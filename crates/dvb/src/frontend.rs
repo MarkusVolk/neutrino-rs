@@ -52,9 +52,19 @@ pub enum Diseqc {
     Unicable2,
 }
 
+/// How the tuner is connected, as numbered in frontend.conf. A linked one takes its signal from another.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Mode {
+    Unused,
+    #[default]
+    Own,
+    Linked,
+}
+
 /// What frontend.conf says about one tuner.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct FrontendConfig {
+    pub mode: Mode,
     pub diseqc: Diseqc,
     /// By orbital position; the others have a universal LNB.
     pub lnbs: HashMap<i16, Lnb>,
@@ -77,7 +87,13 @@ impl FrontendConfig {
         for prefix in [format!("fe{number}_"), format!("fe{adapter}_{number}_")] {
             for (key, value) in text.lines().filter_map(|line| line.split_once('=')) {
                 let Some(key) = key.trim().strip_prefix(&prefix) else { continue };
-                if key == "diseqcType" {
+                if key == "mode" {
+                    config.mode = match value.trim() {
+                        "0" => Mode::Unused,
+                        "3" | "4" => Mode::Linked,
+                        _ => Mode::Own,
+                    };
+                } else if key == "diseqcType" {
                     config.diseqc = match value.trim() {
                         "1" => Diseqc::Mini,
                         "2" => Diseqc::Smatv,
@@ -162,7 +178,7 @@ impl Frontend {
         }
     }
 
-    /// Makes the next zap tune again, after a transponder that is locked delivered nothing.
+    /// Makes the next zap tune again: what is locked is not the transponder, or delivers nothing.
     pub(crate) fn forget(&mut self) {
         self.tuned = None;
     }
@@ -172,6 +188,11 @@ impl Frontend {
         let Tuning::Satellite(satellite) = &transponder.tuning else {
             return Err(Error::Unsupported("cable or terrestrial transponder"));
         };
+        match self.config.mode {
+            Mode::Own => {}
+            Mode::Unused => return Err(Error::Unsupported("tuner that is not used")),
+            Mode::Linked => return Err(Error::Unsupported("linked tuner")),
+        }
         if self.config.diseqc != Diseqc::None {
             return Err(Error::Unsupported("DiSEqC"));
         }
@@ -208,6 +229,8 @@ impl Frontend {
 
     fn set_tone(&mut self, tone: Tone, settle_ms: u64) -> Result<()> {
         if self.tone != Some(tone) {
+            // a call that fails may have switched all the same
+            self.tone = None;
             self.done(sys::set_tone(&self.device, tone))?;
             self.tone = Some(tone);
             sleep(Duration::from_millis(settle_ms));
@@ -217,6 +240,7 @@ impl Frontend {
 
     fn set_voltage(&mut self, voltage: Voltage, settle_ms: u64) -> Result<()> {
         if self.voltage != Some(voltage) {
+            self.voltage = None;
             self.done(sys::set_voltage(&self.device, voltage))?;
             self.voltage = Some(voltage);
             sleep(Duration::from_millis(settle_ms));
@@ -289,13 +313,16 @@ mod tests {
                     fe0_position_130=130,-1,-1,-1,0,0,5150,5150,0,1,0,1\n\
                     fe0_0_position_192=192,-1,-1,-1,0,0,9750,10750,11800,1,0,1\n\
                     fe0_0_position_-300=short,1\n\
-                    fe1_diseqcType=3\n";
+                    fe1_diseqcType=3\n\
+                    fe1_mode=0\nfe0_1_mode=3\n";
         let config = FrontendConfig::parse(text, 0, 0);
         assert_eq!(config.diseqc, Diseqc::None);
         assert_eq!(config.lnbs[&192], Lnb { low: 9750, high: 10750, switch: 11800 });
         assert_eq!(config.lnbs[&130], Lnb { low: 5150, high: 5150, switch: 0 });
         assert_eq!(config.lnbs.len(), 2);
-        assert_eq!(FrontendConfig::parse(text, 0, 1).diseqc, Diseqc::V1_0);
+        assert_eq!(config.mode, Mode::Own);
+        let second = FrontendConfig::parse(text, 0, 1);
+        assert_eq!((second.diseqc, second.mode), (Diseqc::V1_0, Mode::Linked));
     }
 
     #[test]

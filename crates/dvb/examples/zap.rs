@@ -21,14 +21,14 @@ fn main() -> ExitCode {
 
 /// Whether all channels were found and received.
 fn run() -> Result<bool, Box<dyn Error>> {
-    let (mut adapter, mut number, mut demux) = (0, 0, 0);
+    let (mut adapter, mut number, mut demux) = (0, 0, None);
     let mut names = Vec::new();
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         let option = match arg.as_str() {
             "--adapter" => &mut adapter,
             "--frontend" => &mut number,
-            "--demux" => &mut demux,
+            "--demux" => demux.insert(0),
             _ => {
                 names.push(arg);
                 continue;
@@ -50,7 +50,7 @@ fn run() -> Result<bool, Box<dyn Error>> {
         eprintln!("left out: {problem}");
     }
     let mut frontend = Frontend::open(adapter, number, FrontendConfig::load(&dir, adapter, number)?)?;
-    let demux = Demux { adapter, number: demux };
+    let demux = Demux { adapter, number: demux.unwrap_or(number) };
     let cancel = Cancel::new()?;
     let mut all = true;
     for name in names {

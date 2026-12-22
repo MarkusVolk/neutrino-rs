@@ -62,14 +62,16 @@ pub fn resolve(
     }
     timings.lock = start.elapsed();
 
-    let pat = Pat::find(demux, id.service_id(), PAT_TIMEOUT, cancel);
-    if matches!(pat, Err(Error::Timeout(_))) {
-        frontend.forget();
-    }
-    let pmt_pid = pat?;
+    let mut tune_again = |e| {
+        if !matches!(e, Error::Cancelled) {
+            frontend.forget();
+        }
+        e
+    };
+    let pmt_pid = Pat::find(demux, id.service_id(), PAT_TIMEOUT, cancel).map_err(&mut tune_again)?;
     timings.pat = start.elapsed();
 
-    let pmt = Pmt::read(demux, pmt_pid, id.service_id(), PMT_TIMEOUT, cancel)?;
+    let pmt = Pmt::read(demux, pmt_pid, id.service_id(), PMT_TIMEOUT, cancel).map_err(&mut tune_again)?;
     timings.pmt = start.elapsed();
     if pmt.video.is_none() && pmt.audio.is_empty() {
         return Err(Error::NotFound("video or audio in the PMT"));

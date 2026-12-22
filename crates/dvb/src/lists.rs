@@ -203,7 +203,7 @@ struct File {
 fn read(dir: &Path, name: &str) -> Result<Option<File>> {
     let path = dir.join(name);
     match std::fs::read(&path) {
-        Ok(bytes) => Ok(Some(File { path, text: decode(bytes) })),
+        Ok(bytes) => Ok(Some(File { path, text: without_comments(&decode(bytes)) })),
         Err(e) => Err(Error::io(path, e)),
     }
 }
@@ -211,6 +211,20 @@ fn read(dir: &Path, name: &str) -> Result<Option<File>> {
 /// Hand-written files are often Latin-1, whatever they declare.
 fn decode(bytes: Vec<u8>) -> String {
     String::from_utf8(bytes).unwrap_or_else(|e| e.as_bytes().iter().map(|&b| char::from(b)).collect())
+}
+
+/// The old program takes a "--" inside a comment, the parser does not. Lines stay for its messages.
+fn without_comments(text: &str) -> String {
+    let mut kept = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some((before, comment)) = rest.split_once("<!--") {
+        // one without an end is left for the parser to report
+        let Some((inside, after)) = comment.split_once("-->") else { break };
+        kept.push_str(before);
+        kept.extend(inside.chars().filter(|&c| c == '\n'));
+        rest = after;
+    }
+    kept + rest
 }
 
 impl File {

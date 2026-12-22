@@ -179,6 +179,12 @@ fn broken_files() {
 }
 
 #[test]
+fn comments_as_the_old_program_takes_them() {
+    assert_eq!(without_comments("a<!-- x\n -- y\n--->b<!----><!-- c --><d/>"), "a\n\nb<d/>");
+    assert_eq!(without_comments("<a/><!-- no end"), "<a/><!-- no end");
+}
+
+#[test]
 fn numbers_as_strtol() {
     let doc = Document::parse(r#"<a b=" -192" c="0x1f" d="1fz" e="010" f="x" g="99999999999999999999"/>"#).unwrap();
     let value = |name, base| number(doc.root_element(), name, base);

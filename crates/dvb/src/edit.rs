@@ -2,12 +2,14 @@
 //! nobody knows stay. Afterwards the lists have to be loaded again.
 //! Formats: docs/contracts/files.md, sections 2.1 to 2.3.
 
+mod scanned;
 mod services;
 mod xml;
 
+pub use scanned::{Found, Pids, Scanned};
 pub use services::{Services, save_web_numbers};
 
-use crate::lists::{Channel, Place, Tuning, nearby};
+use crate::lists::{Channel, Place, nearby};
 use crate::{ChannelId, Lists, Options, Result};
 use std::collections::HashSet;
 use std::path::Path;
@@ -130,10 +132,12 @@ impl Bouquets {
         }
     }
 
+    /// Takes it out of the lists, but not out of the file.
     pub fn hide(&mut self, bouquet: usize, hidden: bool) -> bool {
         self.flag(bouquet, "hidden", hidden)
     }
 
+    /// Marks it for the guide scan; that for channels is nn-scan.
     pub fn scan(&mut self, bouquet: usize, scanned: bool) -> bool {
         self.flag(bouquet, "epg", scanned)
     }
@@ -326,8 +330,7 @@ fn resolve(entry: &Element, user: bool, lists: &Lists) -> Option<ChannelId> {
     if received(place.id) || user && lists.channels.contains_key(&place.id) {
         return Some(place.id);
     }
-    let cable_only = || lists.transponders.values().all(|t| matches!(t.tuning, Tuning::Cable(_)));
-    if !user && !cable_only() {
+    if !user && !lists.cable_only() {
         return None;
     }
     let same = lists.channels.keys().filter(|id| !place.id.is_web() && id.without_place() == place.id.without_place());

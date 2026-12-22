@@ -117,6 +117,7 @@ fn transponders_of_new_and_old_files() {
         frequency: 11_000_000,
         symbol_rate: 22_000_000,
         vertical: false,
+        circular: false,
         modulation: 0,
         fec: 3,
         inversion: 2,
@@ -197,4 +198,69 @@ fn numbers_as_strtol() {
 fn latin1_is_read() {
     assert_eq!(decode(vec![b'M', 0xfc]), "M\u{fc}");
     assert_eq!(decode("Mü".into()), "Mü");
+}
+
+/// SCN-03
+#[test]
+fn when_transponders_are_the_same() {
+    let satellite = Satellite {
+        system: System::Dvbs2,
+        frequency: 11_000_000,
+        symbol_rate: 22_000_000,
+        vertical: false,
+        circular: false,
+        modulation: 9,
+        fec: 3,
+        inversion: 2,
+        stream: Some(InputStream { id: 5, scrambling_code: 8, mode: 1 }),
+    };
+    let on = |position, tuning| Transponder { id: TransponderId(0), position, tuning };
+    let sat = |change: fn(&mut Satellite)| {
+        let mut changed = satellite.clone();
+        change(&mut changed);
+        on(192, Tuning::Satellite(changed))
+    };
+    let one = sat(|_| {});
+    let relation = |other: &Transponder| (one.is_near(other), one.is_same(other));
+    assert_eq!(relation(&Transponder { position: 193, ..one.clone() }), (false, false));
+    for (other, expected) in [
+        (sat(|s| s.frequency += 3000), (true, true)),
+        (sat(|s| s.frequency += 3001), (false, false)),
+        (sat(|s| s.vertical = true), (false, false)),
+        (sat(|s| s.circular = true), (true, true)),
+        (sat(|s| s.stream = None), (false, false)),
+        (sat(|s| s.stream.as_mut().unwrap().mode = 0), (false, false)),
+        (sat(|s| s.stream.as_mut().unwrap().scrambling_code = 1), (false, false)),
+        (sat(|s| s.symbol_rate += 1), (true, false)),
+        (sat(|s| s.system = System::Dvbs), (true, false)),
+        (sat(|s| s.modulation = QAM_AUTO), (true, false)),
+        (sat(|s| s.fec = FEC_AUTO), (true, true)),
+        (sat(|s| s.fec = 1), (true, false)),
+    ] {
+        assert_eq!(relation(&other), expected, "{other:?}");
+    }
+
+    let cable = |frequency, modulation| {
+        on(FIRST_CABLE, Tuning::Cable(Cable { frequency, symbol_rate: 1, modulation, fec: 9, inversion: 2 }))
+    };
+    assert!(cable(346_000, 3).is_same(&cable(343_000, QAM_AUTO)) && !cable(346_000, 3).is_same(&cable(346_000, 5)));
+    assert!(!cable(346_000, 3).is_near(&cable(342_999, 3)));
+    let antenna = |frequency, stream| {
+        let fixed = Terrestrial {
+            second: true,
+            frequency,
+            bandwidth: 0,
+            modulation: 6,
+            transmission: 0,
+            fec_high: 9,
+            fec_low: 9,
+            guard: 0,
+            hierarchy: 0,
+            inversion: 2,
+            stream,
+        };
+        on(FIRST_TERRESTRIAL, Tuning::Terrestrial(fixed))
+    };
+    assert!(antenna(490_000, 0).is_same(&antenna(490_000, 0)) && !antenna(490_000, 0).is_near(&antenna(490_001, 0)));
+    assert!(!antenna(490_000, 0).is_near(&antenna(490_000, 1)));
 }

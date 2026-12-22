@@ -31,6 +31,8 @@ pub struct Options {
     pub one_channel_per_tuner: bool,
     /// 1 writes channel names into ubouquets.xml, 2 into bouquets.xml.
     pub write_names: u32,
+    /// A scan reads the PIDs of each channel as well.
+    pub scan_pids: bool,
     pub site: Site,
 }
 
@@ -67,6 +69,7 @@ impl Options {
             rezap: Duration::from_secs(value("rezapTimeout", 0..=3600, 1).into()),
             one_channel_per_tuner: value("noSameFE", 0..=1, 0) == 1,
             write_names: value("writeChannelsNames", 0..=3, 3),
+            scan_pids: file.get("scanPids").is_some_and(|text| text == "true" || integer(text) == 1),
             site: Site {
                 latitude: if north { latitude } else { -latitude },
                 longitude: if east { longitude } else { -longitude },

@@ -8,10 +8,15 @@ use std::io::ErrorKind;
 use std::path::Path;
 
 /// First position given to a terrestrial or cable provider whose file states none.
-const FIRST_TERRESTRIAL: i16 = 0xe11;
-const FIRST_CABLE: i16 = 0xf01;
+pub(crate) const FIRST_TERRESTRIAL: i16 = 0xe11;
+pub(crate) const FIRST_CABLE: i16 = 0xf01;
 
 const RADIO: u8 = 2;
+
+/// Of linux/dvb/frontend.h: what the driver finds out itself.
+pub(crate) const FEC_AUTO: u32 = 9;
+pub(crate) const QAM_AUTO: u32 = 6;
+pub(crate) const INVERSION_AUTO: u32 = 2;
 
 /// Values of the `f` attribute that mean the channel is on air: new or updated.
 const PRESENT: i64 = 1 | 4;
@@ -102,6 +107,46 @@ pub struct Transponder {
     pub tuning: Tuning,
 }
 
+impl Transponder {
+    /// Likely the same one, whatever else is said about it: a scan reads only one of the two.
+    pub fn is_near(&self, other: &Self) -> bool {
+        self.position == other.position
+            && match (&self.tuning, &other.tuning) {
+                (Tuning::Satellite(a), Tuning::Satellite(b)) => {
+                    a.vertical == b.vertical && a.frequency.abs_diff(b.frequency) <= 3000 && a.stream == b.stream
+                }
+                (Tuning::Cable(a), Tuning::Cable(b)) => a.frequency.abs_diff(b.frequency) <= 3000,
+                (Tuning::Terrestrial(a), Tuning::Terrestrial(b)) => a.frequency == b.frequency && a.stream == b.stream,
+                _ => false,
+            }
+    }
+
+    /// Tuning to the other one would do the same.
+    pub fn is_same(&self, other: &Self) -> bool {
+        let fec = |a, b| a == b || a == FEC_AUTO || b == FEC_AUTO;
+        let modulation = |a, b| a == b || a == QAM_AUTO || b == QAM_AUTO;
+        self.is_near(other)
+            && match (&self.tuning, &other.tuning) {
+                (Tuning::Satellite(a), Tuning::Satellite(b)) => {
+                    a.symbol_rate == b.symbol_rate
+                        && a.system == b.system
+                        && a.modulation == b.modulation
+                        && fec(a.fec, b.fec)
+                }
+                (Tuning::Cable(a), Tuning::Cable(b)) => {
+                    a.symbol_rate == b.symbol_rate && fec(a.fec, b.fec) && modulation(a.modulation, b.modulation)
+                }
+                (Tuning::Terrestrial(a), Tuning::Terrestrial(b)) => {
+                    a.bandwidth == b.bandwidth
+                        && fec(a.fec_high, b.fec_high)
+                        && fec(a.fec_low, b.fec_low)
+                        && modulation(a.modulation, b.modulation)
+                }
+                _ => false,
+            }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum Tuning {
     Satellite(Satellite),
@@ -110,6 +155,17 @@ pub enum Tuning {
 }
 
 impl Tuning {
+    /// The frequency as the ids have it: in MHz, for cable in steps of 100 kHz.
+    pub fn freq_id(&self) -> u16 {
+        let id = match self {
+            // rounded, as the lists are read
+            Self::Satellite(satellite) => satellite.frequency.saturating_add(500) / 1000,
+            Self::Cable(cable) => cable.frequency / 100,
+            Self::Terrestrial(terrestrial) => terrestrial.frequency / 1000,
+        };
+        id as u16
+    }
+
     pub fn delivery(&self) -> Delivery {
         match self {
             Self::Satellite(Satellite { system: System::Dvbs, .. }) => Delivery::Dvbs,
@@ -135,7 +191,10 @@ pub struct Satellite {
     pub frequency: u32,
     /// In symbols per second.
     pub symbol_rate: u32,
+    /// Or right-handed, if the polarisation is circular.
     pub vertical: bool,
+    /// Received like the linear one with the same voltage.
+    pub circular: bool,
     pub modulation: u32,
     pub fec: u32,
     pub inversion: u32,
@@ -177,6 +236,8 @@ pub struct Terrestrial {
 pub struct InputStream {
     pub id: u32,
     pub scrambling_code: u32,
+    /// 0 root, 1 gold, 2 combo.
+    pub mode: u32,
 }
 
 impl Lists {
@@ -191,6 +252,11 @@ impl Lists {
     /// The channel with a number, as entered on the remote control.
     pub fn by_number(&self, number: u32, radio: bool) -> Option<&Channel> {
         self.channels.values().find(|c| c.present && c.is_radio() == radio && c.number == number && number != 0)
+    }
+
+    /// Bouquets then go by service, as the positions of cable providers are not to be relied on.
+    pub fn cable_only(&self) -> bool {
+        self.transponders.values().all(|t| matches!(t.tuning, Tuning::Cable(_)))
     }
 
     /// By the shown name, without regard to case.
@@ -258,12 +324,12 @@ pub fn load_with(dir: &Path, keep_numbers: bool) -> Result<Lists> {
     Ok(Lists { problems, ..builder.finish() })
 }
 
-struct File {
+pub(crate) struct File {
     path: std::path::PathBuf,
     text: String,
 }
 
-fn read(dir: &Path, name: &str) -> Result<Option<File>> {
+pub(crate) fn read(dir: &Path, name: &str) -> Result<Option<File>> {
     let path = dir.join(name);
     match std::fs::read(&path) {
         Ok(bytes) => Ok(Some(File { path, text: without_comments(&decode(bytes)) })),
@@ -291,14 +357,14 @@ pub(crate) fn without_comments(text: &str) -> String {
 }
 
 impl File {
-    fn parse(&self) -> Result<Document<'_>> {
+    pub fn parse(&self) -> Result<Document<'_>> {
         let options = ParsingOptions { allow_dtd: true, ..Default::default() };
         Document::parse_with_options(&self.text, options)
             .map_err(|source| Error::Xml { path: self.path.clone(), source })
     }
 }
 
-fn children<'a, 'i: 'a>(node: Node<'a, 'i>, name: &'static str) -> impl Iterator<Item = Node<'a, 'i>> {
+pub(crate) fn children<'a, 'i: 'a>(node: Node<'a, 'i>, name: &'static str) -> impl Iterator<Item = Node<'a, 'i>> {
     node.children().filter(move |n| n.has_tag_name(name))
 }
 
@@ -329,16 +395,20 @@ fn number(node: Node, name: &str, base: u32) -> i64 {
 fn split_fec(fec: u32) -> (System, u32, u32) {
     const QPSK: u32 = 0;
     const PSK_8: u32 = 9;
-    const AUTO: u32 = 9;
     // 1/2 2/3 3/4 5/6 7/8 8/9 3/5 4/5 9/10
     const S2: [u32; 9] = [1, 2, 3, 5, 7, 8, 10, 4, 11];
-    let s2 = |first: u32| S2.get((fec - first) as usize).copied().unwrap_or(AUTO);
+    let s2 = |first: u32| S2.get((fec - first) as usize).copied().unwrap_or(FEC_AUTO);
     match fec {
         1..=8 => (System::Dvbs, QPSK, fec),
-        0 | 9 => (System::Dvbs, QPSK, AUTO),
+        0 | 9 => (System::Dvbs, QPSK, FEC_AUTO),
         10..=18 => (System::Dvbs2, QPSK, s2(10)),
         _ => (System::Dvbs2, PSK_8, s2(19)),
     }
+}
+
+/// The files have 0 for a missing mode, which is gold then.
+pub(crate) fn gold(mode: u32) -> u32 {
+    if mode == 0 { 1 } else { mode }
 }
 
 fn satellite<'a>(ts: impl Fn(&str) -> Option<&'a str>) -> Satellite {
@@ -359,10 +429,10 @@ fn satellite<'a>(ts: impl Fn(&str) -> Option<&'a str>) -> Satellite {
         full => full,
     };
     let stream = (system == System::Dvbs2 && value("pli") != 0)
-        .then(|| InputStream { id: value("pli"), scrambling_code: value("plc") })
+        .then(|| InputStream { id: value("pli"), scrambling_code: value("plc"), mode: gold(value("plm")) })
         .filter(|stream| stream.id != u32::MAX);
-    let (vertical, inversion) = (value("pol") & 1 == 1, value("inv"));
-    Satellite { system, frequency, symbol_rate, vertical, modulation, fec, inversion, stream }
+    let (vertical, circular, inversion) = (value("pol") & 1 != 0, value("pol") & 2 != 0, value("inv"));
+    Satellite { system, frequency, symbol_rate, vertical, circular, modulation, fec, inversion, stream }
 }
 
 fn cable<'a>(ts: impl Fn(&str) -> Option<&'a str>) -> Cable {
@@ -398,33 +468,19 @@ fn terrestrial<'a>(ts: impl Fn(&str) -> Option<&'a str>) -> Terrestrial {
     }
 }
 
-/// What a TS element says, for the section it is in, and its frequency as the ids have it.
-fn tuning<'a>(section: &str, ts: impl Fn(&str) -> Option<&'a str>) -> (Tuning, u16) {
-    let (tuning, freq_id) = match section {
-        "cable" => {
-            let cable = cable(ts);
-            let freq_id = cable.frequency / 100;
-            (Tuning::Cable(cable), freq_id)
-        }
-        "terrestrial" => {
-            let terrestrial = terrestrial(ts);
-            let freq_id = terrestrial.frequency / 1000;
-            (Tuning::Terrestrial(terrestrial), freq_id)
-        }
-        _ => {
-            let sat = satellite(ts);
-            let freq_id = sat.frequency / 1000;
-            (Tuning::Satellite(sat), freq_id)
-        }
-    };
-    (tuning, freq_id as u16)
+/// What a TS element says, for the section it is in.
+pub(crate) fn tuning<'a>(section: &str, ts: impl Fn(&str) -> Option<&'a str>) -> Tuning {
+    match section {
+        "cable" => Tuning::Cable(cable(ts)),
+        "terrestrial" => Tuning::Terrestrial(terrestrial(ts)),
+        _ => Tuning::Satellite(satellite(ts)),
+    }
 }
 
 /// The id service 0 of a TS element would have.
 pub(crate) fn channel_base<'a>(section: &str, position: i16, ts: impl Fn(&str) -> Option<&'a str>) -> ChannelId {
     let [stream, network] = ["id", "on"].map(|name| attribute_number(ts(name), 16) as u16);
-    let (_, freq_id) = tuning(section, ts);
-    ChannelId::new(0, network, stream, position, freq_id)
+    ChannelId::new(0, network, stream, position, tuning(section, ts).freq_id())
 }
 
 /// Positions of the sections of services.xml, asked for in the order of the file.
@@ -535,7 +591,8 @@ impl Builder {
 
     fn transponder(&mut self, ts: Node, section: &str, position: i16) {
         let (stream, network) = (number(ts, "id", 16) as u16, number(ts, "on", 16) as u16);
-        let (tuning, freq_id) = tuning(section, |name| ts.attribute(name));
+        let tuning = tuning(section, |name| ts.attribute(name));
+        let freq_id = tuning.freq_id();
         let id = TransponderId::new(freq_id, position, network, stream);
         self.lists.transponders.entry(id).or_insert(Transponder { id, position, tuning });
 
@@ -637,7 +694,7 @@ impl Builder {
         let user = kind == BouquetKind::User;
         let found = match self.lists.channels.contains_key(&id) {
             true => Some(id),
-            false if url.is_none() && (user || self.cable_only()) => self.nearby(place),
+            false if url.is_none() && (user || self.lists.cable_only()) => self.nearby(place),
             false => None,
         };
         let id = match found {
@@ -668,10 +725,6 @@ impl Builder {
             channel.user_name = Some(name.to_owned());
         }
         Some(id)
-    }
-
-    fn cable_only(&self) -> bool {
-        self.lists.transponders.values().all(|t| matches!(t.tuning, Tuning::Cable(_)))
     }
 
     fn nearby(&self, place: Place) -> Option<ChannelId> {

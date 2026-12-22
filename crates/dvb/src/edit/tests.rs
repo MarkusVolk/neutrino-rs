@@ -1,7 +1,8 @@
 use super::*;
-use crate::Error;
 use crate::lists::tests::Dir;
-use crate::lists::{self, BouquetKind};
+use crate::lists::{self, BouquetKind, Cable, Terrestrial, Transponder, Tuning};
+use crate::sources::Kind;
+use crate::{Error, TransponderId};
 use std::fs;
 
 const SERVICES: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
@@ -308,4 +309,203 @@ fn cable_providers_without_a_position_are_found() {
     services.save(&dir.0).unwrap();
     let left = lists::load(&dir.0).unwrap();
     assert_eq!(left.channels.values().map(|c| c.name.as_str()).collect::<Vec<_>>(), ["One"]);
+}
+
+fn found(service: u16, name: &str) -> Found {
+    Found { service, name: name.into(), kind: 1, ..Default::default() }
+}
+
+/// What a scan of the first transponder brings, at this frequency.
+fn scanned(lists: &Lists, mhz: u16, services: Vec<Found>) -> Scanned {
+    let mut transponder = lists.transponders.values().find(|t| t.position == 192).unwrap().clone();
+    transponder.id = TransponderId::new(mhz, 192, 1, 1);
+    let Tuning::Satellite(satellite) = &mut transponder.tuning else { panic!("no satellite") };
+    satellite.frequency = u32::from(mhz) * 1000;
+    Scanned { transponder, services }
+}
+
+fn flag(text: &str, service: &str) -> Option<String> {
+    let line = text.lines().find(|line| line.contains(&format!("i=\"{service}\"")))?;
+    Some(line.split_once(" f=\"")?.1.split_once('"')?.0.to_owned())
+}
+
+/// SCN-08, SCN-13
+#[test]
+fn a_scanned_transponder() {
+    let (dir, lists, _) = setup("scanned");
+    let mut services = Services::load(&dir.0).unwrap();
+    assert!(services.has_channels(192) && services.has_channels(-300) && !services.has_channels(130));
+    let pids = Some(Pids { video: 0x100, audio: 0x101, pcr: 0x100, pmt: 0xff, teletext: 0, format: 6 });
+    let new = Found { scrambled: true, kind: 0x19, pids, ..found(0x20, "Fresh & new") };
+    let all = vec![found(1, "beta"), Found { kind: 0x19, ..found(2, "Alpha HD") }, found(3, "Gone"), new];
+    services.add_scanned("East", &scanned(&lists, 11_000, all), true);
+    services.save(&dir.0).unwrap();
+    let text = read(&dir, "services.xml");
+    let flags = ["0001", "0002", "0003", "0004", "0005", "0020", "000a"].map(|id| flag(&text, id).unwrap());
+    assert_eq!(flags, ["4", "4", "4", "2", "2", "1", "4"]);
+    // what is not known stays, and new ones look like those of the old program
+    assert!(text.contains(r#"num="7" f="4" later="x"/>"#) && text.contains(r#"n="Alpha HD" t="19""#), "{text}");
+    let line = r#"<S i="0020" n="Fresh &amp; new" v="100" a="101" p="100" pmt="ff" tx="0" t="19" vt="6" s="1" num="0" f="1"/>"#;
+    assert!(text.contains(line), "{text}");
+
+    // a first scan marks nothing as new
+    let mut services = Services::load(&dir.0).unwrap();
+    let first = Scanned {
+        transponder: Transponder { position: 130, ..scanned(&lists, 11_000, vec![]).transponder },
+        services: vec![found(1, "One")],
+    };
+    services.add_scanned("South \"13\"", &first, false);
+    services.save(&dir.0).unwrap();
+    let text = read(&dir, "services.xml");
+    let section = r#"	<sat name="South &quot;13&quot;" position="130" diseqc="-1" uncommited="-1">
+		<TS id="0001" on="0001" frq="11000000" inv="2" sr="22000000" fec="3" pol="0" mod="0" sys="0">
+			<S i="0001" n="One" t="1" s="0" num="0" f="4"/>
+"#;
+    assert!(text.contains(section), "{text}");
+}
+
+#[test]
+fn a_transponder_that_moved() {
+    let (dir, lists, mut bouquets) = setup("moved");
+    let mut services = Services::load(&dir.0).unwrap();
+    services.add_scanned("East", &scanned(&lists, 11_002, vec![found(1, "beta"), found(2, "Alpha")]), true);
+    services.save(&dir.0).unwrap();
+    let text = read(&dir, "services.xml");
+    assert!(text.contains(r#"frq="11002000""#) && !text.contains(r#"frq="11000000""#), "{text}");
+    assert_eq!([flag(&text, "0001"), flag(&text, "0005")], [Some("4".into()), Some("2".into())]);
+
+    let lists = lists::load(&dir.0).unwrap();
+    bouquets.provide(&[("zeta".into(), vec![id(&lists, "beta"), id(&lists, "Alpha")])], &lists);
+    let zeta = bouquets.find("zeta").unwrap();
+    assert_eq!(tv(&bouquets, zeta, &lists), ["beta", "First <1>"]);
+    bouquets.save(&dir.0, &lists).unwrap();
+    assert_eq!(read(&dir, "bouquets.xml").matches(r#"<S i="1""#).count(), 1);
+}
+
+#[test]
+fn a_transponder_that_was_there_twice() {
+    let services = r#"<zapit><sat name="East" position="192">
+      <TS id="1" on="1" frq="11000000" sr="22000000" fec="3" pol="0" sys="0"><S i="1" n="One" t="1" num="5" f="4"/></TS>
+      <TS id="1" on="1" frq="11002000" sr="22000000" fec="3" pol="0" sys="1" pli="5"><S i="2" n="Two" t="1" num="6"/></TS>
+    </sat></zapit>"#;
+    let dir = Dir::new("edit-twice", &[("services.xml", services)]);
+    let lists = lists::load(&dir.0).unwrap();
+    let mut services = Services::load(&dir.0).unwrap();
+    services.add_scanned("East", &scanned(&lists, 11_000, vec![found(1, "One"), found(2, "Two")]), true);
+    services.save(&dir.0).unwrap();
+    let text = read(&dir, "services.xml");
+    assert_eq!((text.matches("<TS").count(), text.matches(r#"i="2""#).count()), (1, 1), "{text}");
+    assert!(text.contains(r#"num="6" f="4" s="0""#), "{text}");
+}
+
+#[test]
+fn cable_and_terrestrial_go_by_name() {
+    let services = r#"<zapit><cable name="Net" position="3850"></cable></zapit>"#;
+    let dir = Dir::new("edit-sections", &[("services.xml", services)]);
+    let mut services = Services::load(&dir.0).unwrap();
+    assert_eq!(services.position(Kind::Cable, "Net"), Some(3850));
+    assert_eq!((services.position(Kind::Cable, "Other"), services.position(Kind::Terrestrial, "Net")), (None, None));
+    let cable = Cable { frequency: 346_000, symbol_rate: 6_900_000, modulation: 3, fec: 9, inversion: 2 };
+    let antenna = Terrestrial {
+        second: true,
+        frequency: 490_000,
+        bandwidth: 0,
+        modulation: 6,
+        transmission: 2,
+        fec_high: 9,
+        fec_low: 9,
+        guard: 4,
+        hierarchy: 4,
+        inversion: 2,
+        stream: 1,
+    };
+    for (name, position, tuning) in [("Net", 3850, Tuning::Cable(cable)), ("Air", 0xe11, Tuning::Terrestrial(antenna))]
+    {
+        let transponder = Transponder { id: TransponderId::new(tuning.freq_id(), position, 2, 1), position, tuning };
+        services.add_scanned(name, &Scanned { transponder, services: vec![found(1, name)] }, false);
+    }
+    services.save(&dir.0).unwrap();
+    let text = read(&dir, "services.xml");
+    for line in [
+        r#"<TS id="0001" on="0002" frq="346000" inv="2" sr="6900000" fec="9" mod="3" sys="2">"#,
+        r#"<terrestrial name="Air" position="3601">"#,
+        r#"frq="490000000" inv="2" bw="0" hp="9" lp="9" con="6" tm="2" gi="4" hi="4" pli="1" sys="5">"#,
+    ] {
+        assert!(text.contains(line), "{text}");
+    }
+    // and is read back as it was
+    let lists = lists::load(&dir.0).unwrap();
+    assert_eq!(lists.transponders.values().map(|t| t.position).collect::<Vec<_>>(), [0xe11, 3850]);
+}
+
+/// SVC-09
+#[test]
+fn the_running_transponder() {
+    let (dir, lists, _) = setup("running");
+    let transponder = lists.channels[&id(&lists, "beta")].transponder.unwrap();
+    let mut services = Services::load(&dir.0).unwrap();
+    let mut now = vec![found(1, "beta"), found(2, "Alpha"), found(4, "Tune & Talk"), found(5, "Carol")];
+    // the third is gone already, and the other flag alone is no difference
+    assert!(!services.follow(transponder, &now) && !services.follow(TransponderId(1), &now));
+    now[0].name = "Beta 2".into();
+    now.remove(3);
+    now.extend([found(3, "Gone"), found(6, "Six")]);
+    assert!(services.follow(transponder, &now));
+    assert!(!services.follow(transponder, &now));
+    services.save(&dir.0).unwrap();
+    let text = read(&dir, "services.xml");
+    let flags = ["0001", "0002", "0003", "0004", "0005", "0006"].map(|id| flag(&text, id).unwrap());
+    assert_eq!(flags, ["4", "1", "4", "4", "2", "1"]);
+    assert!(text.contains("Beta 2"));
+}
+
+/// BOU-13
+#[test]
+fn bouquets_of_providers() {
+    let (dir, lists, bouquets) = setup("provided");
+    let ids = ["Carol", "Tune & Talk", "beta"].map(|name| id(&lists, name)).to_vec();
+    let made = [("zeta".to_owned(), ids.clone()), ("Newer".to_owned(), ids), ("None".to_owned(), vec![])];
+
+    let mut updated = bouquets.clone();
+    updated.provide(&made, &lists);
+    let (_, updated) = again(&dir, &lists, &updated);
+    assert_eq!(names(&updated), ["Mine", "Empty", "Acme", "Newer", "zeta"]);
+    // nothing is taken out, and the flags stay
+    assert_eq!(tv(&updated, 4, &lists), ["beta", "Carol", "First <1>"]);
+    assert!(updated.iter().nth(4).unwrap().scanned && updated.iter().nth(2).unwrap().hidden);
+    assert_eq!((tv(&updated, 3, &lists).len(), updated.channels(3, &lists, true).len()), (2, 1));
+
+    let mut other = bouquets.clone();
+    other.clear_provided(Some(-300));
+    assert_eq!(other.len(), 4);
+    other.clear_provided(Some(192));
+    assert_eq!(names(&other), ["Mine", "Empty"]);
+    let mut all = bouquets;
+    all.clear_provided(None);
+    assert_eq!(names(&all), ["Mine", "Empty"]);
+}
+
+/// SCN-14
+#[test]
+fn the_bouquet_of_a_network() {
+    let (dir, lists, mut bouquets) = setup("network");
+    let ids = ["Carol", "Alpha", "Tune & Talk"].map(|name| id(&lists, name));
+    bouquets.number("Net", &ids, &lists);
+    let (lists, mut bouquets) = again(&dir, &lists, &bouquets);
+    assert_eq!(names(&bouquets)[..2], ["Net", "Mine"]);
+    assert_eq!(tv(&bouquets, 0, &lists), ["Carol", "First <1>"]);
+    assert_eq!(bouquets.channels(0, &lists, true).len(), 1);
+    // the second time it stays where it is, with what was added, which goes to the end
+    bouquets.shift(0, 1);
+    bouquets.add_channel(1, id(&lists, "Dora"), &lists);
+    bouquets.number("Net", &[ids[1], ids[0]], &lists);
+    assert_eq!(names(&bouquets)[..2], ["Mine", "Net"]);
+    assert_eq!(tv(&bouquets, 1, &lists), ["First <1>", "Carol", "Dora"]);
+
+    let mut services = Services::load(&dir.0).unwrap();
+    services.reset_numbers();
+    services.give_numbers(&[(ids[0], 12)].into());
+    services.save(&dir.0).unwrap();
+    let kept = lists::load_with(&dir.0, true).unwrap();
+    assert_eq!(kept.channels[&ids[0]].number, 12);
 }

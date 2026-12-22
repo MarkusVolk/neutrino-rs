@@ -12,13 +12,20 @@ pub const DTV_TUNE: u32 = 1;
 pub const DTV_CLEAR: u32 = 2;
 pub const DTV_FREQUENCY: u32 = 3;
 pub const DTV_MODULATION: u32 = 4;
+pub const DTV_BANDWIDTH_HZ: u32 = 5;
 pub const DTV_INVERSION: u32 = 6;
 pub const DTV_SYMBOL_RATE: u32 = 8;
 pub const DTV_INNER_FEC: u32 = 9;
 pub const DTV_PILOT: u32 = 12;
 pub const DTV_ROLLOFF: u32 = 13;
 pub const DTV_DELIVERY_SYSTEM: u32 = 17;
+pub const DTV_CODE_RATE_HP: u32 = 36;
+pub const DTV_CODE_RATE_LP: u32 = 37;
+pub const DTV_GUARD_INTERVAL: u32 = 38;
+pub const DTV_TRANSMISSION_MODE: u32 = 39;
+pub const DTV_HIERARCHY: u32 = 40;
 pub const DTV_STREAM_ID: u32 = 42;
+pub const DTV_ENUM_DELSYS: u32 = 44;
 pub const DTV_STAT_SIGNAL_STRENGTH: u32 = 62;
 pub const DTV_STAT_CNR: u32 = 63;
 pub const DTV_SCRAMBLING_SEQUENCE_INDEX: u32 = 70;
@@ -141,6 +148,27 @@ pub fn set_voltage(fd: impl AsFd, voltage: Voltage) -> Result<()> {
     unsafe { ioctl(fd, IntegerSetter::<{ opcode::none(b'o', 67) }>::new_usize(voltage as usize)) }
 }
 
+/// struct dvb_diseqc_master_cmd
+#[repr(C)]
+struct DiseqcCommand {
+    message: [u8; 6],
+    length: u8,
+}
+
+/// Up to six bytes; the rest is not sent.
+pub fn send_diseqc(fd: impl AsFd, bytes: &[u8]) -> Result<()> {
+    let mut arg = DiseqcCommand { message: [0; 6], length: bytes.len().min(6) as u8 };
+    arg.message.iter_mut().zip(bytes).for_each(|(to, &from)| *to = from);
+    // SAFETY: FE_DISEQC_SEND_MASTER_CMD reads a dvb_diseqc_master_cmd, whose layout `DiseqcCommand` has.
+    unsafe { ioctl(fd, Setter::<{ opcode::write::<DiseqcCommand>(b'o', 63) }, _>::new(arg)) }
+}
+
+/// The tone burst of a mini switch: its second input or its first.
+pub fn send_burst(fd: impl AsFd, second: bool) -> Result<()> {
+    // SAFETY: FE_DISEQC_SEND_BURST takes the value itself, no pointer.
+    unsafe { ioctl(fd, IntegerSetter::<{ opcode::none(b'o', 65) }>::new_usize(second.into())) }
+}
+
 /// Starts a section filter. Byte 0 of filter and mask is the table id, byte 1 is byte 3 of the section:
 /// the length between them cannot be filtered.
 pub fn set_section_filter(fd: impl AsFd, pid: u16, filter: [u8; 16], mask: [u8; 16]) -> Result<()> {
@@ -162,6 +190,7 @@ mod tests {
         assert_eq!(opcode::read::<Info>(b'o', 61) as u32, 0x80a8_6f3d);
         assert_eq!(opcode::read::<Event>(b'o', 78) as u32, 0x8028_6f4e);
         assert_eq!(opcode::write::<SectionFilter>(b'o', 43) as u32, 0x403c_6f2b);
+        assert_eq!(opcode::write::<DiseqcCommand>(b'o', 63) as u32, 0x4007_6f3f);
         assert_eq!(std::mem::offset_of!(SectionFilter, timeout), 0x34);
         assert_eq!(std::mem::offset_of!(Property, data), 0x10);
     }

@@ -1,5 +1,6 @@
 //! The channel and bouquet lists of an existing installation, read only.
 
+use crate::tuners::Delivery;
 use crate::{ChannelId, Error, Result, TransponderId};
 use roxmltree::{Document, Node, ParsingOptions};
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -104,8 +105,20 @@ pub struct Transponder {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Tuning {
     Satellite(Satellite),
-    Cable,
-    Terrestrial,
+    Cable(Cable),
+    Terrestrial(Terrestrial),
+}
+
+impl Tuning {
+    pub fn delivery(&self) -> Delivery {
+        match self {
+            Self::Satellite(Satellite { system: System::Dvbs, .. }) => Delivery::Dvbs,
+            Self::Satellite(_) => Delivery::Dvbs2,
+            Self::Cable(_) => Delivery::Cable,
+            Self::Terrestrial(Terrestrial { second: false, .. }) => Delivery::Terrestrial,
+            Self::Terrestrial(_) => Delivery::Terrestrial2,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -127,6 +140,36 @@ pub struct Satellite {
     pub fec: u32,
     pub inversion: u32,
     pub stream: Option<InputStream>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Cable {
+    /// In kHz.
+    pub frequency: u32,
+    /// In symbols per second.
+    pub symbol_rate: u32,
+    pub modulation: u32,
+    pub fec: u32,
+    pub inversion: u32,
+}
+
+/// Again with the numbers of linux/dvb/frontend.h, also for the bandwidth.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Terrestrial {
+    /// DVB-T2.
+    pub second: bool,
+    /// In kHz.
+    pub frequency: u32,
+    pub bandwidth: u32,
+    pub modulation: u32,
+    pub transmission: u32,
+    pub fec_high: u32,
+    pub fec_low: u32,
+    pub guard: u32,
+    pub hierarchy: u32,
+    pub inversion: u32,
+    /// One of several streams of DVB-T2.
+    pub stream: u32,
 }
 
 /// One of several streams on a DVB-S2 transponder.
@@ -298,6 +341,39 @@ fn satellite(ts: Node) -> Satellite {
     Satellite { system, frequency, symbol_rate, vertical, modulation, fec, inversion, stream }
 }
 
+fn cable(ts: Node) -> Cable {
+    let value = |name| number(ts, name, 0) as u32;
+    let frequency = match value("frq") {
+        hz @ 1_000_001.. => hz / 1000,
+        khz => khz,
+    };
+    let [symbol_rate, modulation, fec, inversion] = ["sr", "mod", "fec", "inv"].map(value);
+    Cable { frequency, symbol_rate, modulation, fec, inversion }
+}
+
+fn terrestrial(ts: Node) -> Terrestrial {
+    /// The bit that stands for DVB-T2 in the old program.
+    const DVB_T2: u32 = 5;
+    let value = |name| number(ts, name, 0) as u32;
+    let frequency = match value("frq") {
+        khz @ ..1_000_000 => khz,
+        hz => hz / 1000,
+    };
+    Terrestrial {
+        second: value("sys") == DVB_T2,
+        frequency,
+        bandwidth: value("bw"),
+        modulation: value("con"),
+        transmission: value("tm"),
+        fec_high: value("hp"),
+        fec_low: value("lp"),
+        guard: value("gi"),
+        hierarchy: value("hi"),
+        inversion: value("inv"),
+        stream: value("pli"),
+    }
+}
+
 /// A bouquet while it is read: hidden and missing entries still take part in the numbering.
 struct Draft {
     name: String,
@@ -357,10 +433,17 @@ impl Builder {
 
     fn transponder(&mut self, ts: Node, position: i16) {
         let (stream, network) = (number(ts, "id", 16) as u16, number(ts, "on", 16) as u16);
-        let raw = number(ts, "frq", 0) as u32;
         let (tuning, freq_id) = match ts.parent().map(|p| p.tag_name().name()) {
-            Some("cable") => (Tuning::Cable, if raw > 1_000_000 { raw / 1000 } else { raw } / 100),
-            Some("terrestrial") => (Tuning::Terrestrial, if raw < 1_000_000 { raw / 1000 } else { raw / 1_000_000 }),
+            Some("cable") => {
+                let cable = cable(ts);
+                let freq_id = cable.frequency / 100;
+                (Tuning::Cable(cable), freq_id)
+            }
+            Some("terrestrial") => {
+                let terrestrial = terrestrial(ts);
+                let freq_id = terrestrial.frequency / 1000;
+                (Tuning::Terrestrial(terrestrial), freq_id)
+            }
             _ => {
                 let sat = satellite(ts);
                 let freq_id = sat.frequency / 1000;
@@ -488,7 +571,7 @@ impl Builder {
     }
 
     fn cable_only(&self) -> bool {
-        self.lists.transponders.values().all(|t| t.tuning == Tuning::Cable)
+        self.lists.transponders.values().all(|t| matches!(t.tuning, Tuning::Cable(_)))
     }
 
     /// The same service on a transponder that moved by up to 2 MHz, so that old favourites live on.
@@ -555,4 +638,4 @@ impl Builder {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

@@ -39,10 +39,10 @@ const FAVOURITES: &str = r#"<zapit>
 </zapit>"#;
 
 /// A directory with the given files, gone at the end of the test.
-struct Dir(PathBuf);
+pub(crate) struct Dir(pub PathBuf);
 
 impl Dir {
-    fn new(test: &str, files: &[(&str, &str)]) -> Self {
+    pub fn new(test: &str, files: &[(&str, &str)]) -> Self {
         let dir = std::env::temp_dir().join(format!("nn-dvb-{}-{test}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         for (name, text) in files {

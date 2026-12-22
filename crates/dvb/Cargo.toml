@@ -9,5 +9,6 @@ workspace = true
 
 [dependencies]
 md5 = "0.8.1"
+nn-config = { path = "../config" }
 roxmltree = "0.21.3"
 rustix = { version = "1.1.7", default-features = false, features = ["std", "fs", "event"] }

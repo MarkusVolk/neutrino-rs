@@ -323,6 +323,7 @@ name = "nn-dvb"
 version = "0.0.1"
 dependencies = [
  "md5",
+ "nn-config",
  "roxmltree",
  "rustix",
 ]

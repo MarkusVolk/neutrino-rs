@@ -24,6 +24,17 @@ impl Cancel {
         matches!(poll(&mut fds, Some(&Timespec { tv_sec: 0, tv_nsec: 0 })), Ok(1))
     }
 
+    /// Waits for the time to pass.
+    pub(crate) fn sleep(&self, time: std::time::Duration) -> Result<()> {
+        let end = Instant::now() + time;
+        // nothing but the end or a cancel can come
+        let never = Self::new().map_err(|e| Error::io("eventfd", e))?;
+        match self.wait(&*never.0, end, "") {
+            Err(Error::Timeout(_)) => Ok(()),
+            other => other,
+        }
+    }
+
     /// Waits until the device has something to read.
     pub(crate) fn wait(&self, device: impl AsFd, deadline: Instant, what: &'static str) -> Result<()> {
         loop {
@@ -62,6 +73,8 @@ mod tests {
         assert!(!cancel.is_cancelled());
         cancel.clone().cancel();
         assert!(cancel.is_cancelled());
+        assert!(matches!(cancel.sleep(Duration::from_secs(60)), Err(Error::Cancelled)));
+        assert!(Cancel::new().unwrap().sleep(Duration::from_millis(1)).is_ok());
         let far = Instant::now() + Duration::from_secs(60);
         assert!(matches!(cancel.wait(&*device.0, far, "x"), Err(Error::Cancelled)));
     }

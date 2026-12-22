@@ -54,7 +54,7 @@ pub fn resolve(
 
     let mut timings = Timings { reused: frontend.is_tuned(transponder.id), ..Default::default() };
     if !timings.reused {
-        frontend.start(transponder)?;
+        frontend.start(transponder, cancel)?;
     }
     timings.tuning = start.elapsed();
     if !timings.reused {

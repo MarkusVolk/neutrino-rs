@@ -1,18 +1,27 @@
 //! `/api/v1`. Contract: docs/contracts/web.md, section 2.
 
+mod channels;
+mod extensions;
+mod guide;
+mod mounts;
+mod recordings;
 mod sign_in;
+mod system;
+mod timers;
 
 use crate::access::{Granted, Level};
-use crate::http::{Request, Response, SERVER, Url};
+use crate::http::{Body, Request, Response, SERVER, Url};
 use crate::site::Site;
 use crate::text::{decode, same_secret};
 use crate::{access, json};
-use Level::{Public, System, Write};
+use Level::{Public, Read, System, Write};
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
+use std::path::Path;
 
-/// The most a body may have, and that of a piece of a file for an extension.
+/// The most a body may have, but for a piece of a file for an extension.
 pub(crate) const MOST_BODY: usize = 256 * 1024;
+const UPLOAD: &str = "ext/{}/upload";
 
 pub(crate) type Answer = Result<Response, Problem>;
 
@@ -29,6 +38,49 @@ const fn route(method: &'static str, path: &'static str, level: Level, answer: f
 
 /// Each with the level it needs at least. A path with a word goes before one with `{}` in that place.
 const ROUTES: &[Route] = &[
+    route("GET", "system/info", Read, system::info),
+    route("GET", "system/standby", Read, system::standby),
+    route("POST", "system/standby", System, system::set_standby),
+    route("POST", "system/message", Write, system::message),
+    route("POST", "system/power", System, system::power),
+    route("GET", "channels", Read, channels::list),
+    route("GET", "channels/current", Read, channels::current),
+    route("GET", "channels/{}", Read, channels::one),
+    route("GET", "channels/{}/logo", Read, channels::logo),
+    route("GET", "bouquets", Read, channels::bouquets),
+    route("POST", "zap", Write, channels::zap),
+    route("GET", "osd/remote/keys", Read, system::keys),
+    route("GET", "osd/remote/layout", Read, system::layout),
+    route("POST", "osd/remote/key", Write, system::key),
+    route("GET", "osd/screenshot", Read, system::screenshot),
+    route("GET", "epg/current", Read, guide::current),
+    route("GET", "epg/grid", Read, guide::grid),
+    route("GET", "epg/events/{}", Read, guide::event),
+    route("GET", "timers", Read, timers::list),
+    route("POST", "timers", Write, timers::new),
+    route("GET", "timers/series", Read, timers::series),
+    route("POST", "timers/series", Write, timers::series_new),
+    route("DELETE", "timers/series/{}", Write, timers::series_delete),
+    route("DELETE", "timers/{}", Write, timers::delete),
+    route("GET", "recordings", Read, recordings::list),
+    route("GET", "recordings/{}/file", Read, recordings::file),
+    route("GET", "recordings/{}/cover", Read, recordings::cover),
+    route("POST", "recordings/covers", System, recordings::covers),
+    route("POST", "recordings/{}/play", Write, recordings::play),
+    route("POST", "recordings/{}/rename", System, recordings::rename),
+    route("DELETE", "recordings/{}", System, recordings::delete),
+    route("GET", "mounts", Read, mounts::list),
+    route("POST", "mounts/shares", System, mounts::share_new),
+    route("POST", "mounts/shares/{}", System, mounts::share_set),
+    route("DELETE", "mounts/shares/{}", System, mounts::share_delete),
+    route("POST", "mounts/shares/{}/mount", Write, mounts::share_mount),
+    route("POST", "mounts/shares/{}/umount", Write, mounts::share_unmount),
+    route("POST", "mounts/drives/{}/mount", Write, mounts::drive_mount),
+    route("POST", "mounts/drives/{}/umount", Write, mounts::drive_unmount),
+    route("POST", "mounts/record", System, mounts::record_dir),
+    route("POST", "mounts/scan", System, mounts::scan),
+    route("POST", "mounts/browse", System, mounts::browse),
+    route("GET", "stream/{}", Read, channels::stream),
     route("POST", "login", Public, sign_in::login),
     route("GET", "session", Public, sign_in::session),
     route("POST", "logout", Write, sign_in::logout),
@@ -39,6 +91,11 @@ const ROUTES: &[Route] = &[
     route("GET", "pair/devices", System, sign_in::devices),
     route("DELETE", "pair/devices/{}", System, sign_in::device_delete),
     route("GET", "system/ca", Public, sign_in::authority),
+    route("GET", "theme", Public, system::theme),
+    route("GET", "texts", Public, system::texts),
+    route("GET", "ext", Read, extensions::list),
+    route("POST", "ext/{}/run", Write, extensions::run),
+    route("PUT", UPLOAD, Write, extensions::upload),
 ];
 
 /// Why something was not done, as RFC 9457 has it.
@@ -103,6 +160,27 @@ pub(crate) fn json(status: u16, body: &Value) -> Response {
     Response::new(status).with("Content-Type", "application/json").body(body.to_string())
 }
 
+/// A whole file, None if it is not there.
+pub(crate) fn found_file(path: &Path, kind: &str) -> Option<Response> {
+    let file = std::fs::File::open(path).ok()?;
+    let about = file.metadata().ok().filter(|about| about.is_file())?;
+    let mut answer = Response::new(200).with("Content-Type", kind);
+    answer.body = Body::File { file, start: 0, len: about.len() };
+    Some(answer)
+}
+
+/// An identifier in hexadecimal digits, with or without `0x`.
+pub(crate) fn parse_hex(text: &str) -> Option<u64> {
+    let digits = text.strip_prefix("0x").or(text.strip_prefix("0X")).filter(|digits| !digits.is_empty());
+    let digits = digits.unwrap_or(text);
+    let is_good = digits.bytes().all(|b| b.is_ascii_hexdigit());
+    u64::from_str_radix(digits, 16).ok().filter(|_| is_good && digits.len() <= 16)
+}
+
+pub(crate) fn parse_uint(text: &str) -> Option<u64> {
+    text.parse().ok().filter(|_| text.len() <= 19 && text.bytes().all(|b| b.is_ascii_digit()))
+}
+
 /// `{"items": [...]}`
 pub(crate) fn items(items: impl IntoIterator<Item = Value>) -> Value {
     Value::Object(Map::from_iter([("items".into(), items.into_iter().collect())]))
@@ -129,6 +207,15 @@ impl Call<'_> {
 
     pub fn query(&self, name: &str) -> Option<&str> {
         self.query.get(name).map(String::as_str)
+    }
+
+    pub fn query_flag(&self, name: &str, default: bool) -> Result<bool, Problem> {
+        match self.query(name) {
+            None => Ok(default),
+            Some("true" | "1" | "") => Ok(true),
+            Some("false" | "0") => Ok(false),
+            _ => Err(problem(400, "bad-bool", format!("parameter {name} is not true or false"))),
+        }
     }
 
     /// The body as one flat object that has no other members than these; those of `needed` have to be there.
@@ -179,6 +266,23 @@ impl Fields {
             Some(_) => Err(problem(400, "bad-string", format!("{name} is not a string of at most {most} bytes"))),
         }
     }
+
+    pub fn flag(&self, name: &str, default: bool) -> Result<bool, Problem> {
+        let bad = || problem(400, "bad-bool", format!("{name} is not true or false"));
+        self.get(name)?.map_or(Ok(default), |value| value.as_bool().ok_or_else(bad))
+    }
+
+    /// 0 without one.
+    pub fn int(&self, name: &str) -> Result<i64, Problem> {
+        let bad = || problem(400, "bad-int", format!("{name} is not a whole number"));
+        self.get(name)?.map_or(Ok(0), |value| json::whole(value).ok_or_else(bad))
+    }
+
+    /// 0 without one.
+    pub fn hex(&self, name: &str) -> Result<u64, Problem> {
+        let bad = || problem(400, "bad-int", format!("parameter {name} is not a hexadecimal identifier"));
+        self.get(name)?.map_or(Ok(0), |value| value.as_str().and_then(parse_hex).ok_or_else(bad))
+    }
 }
 
 fn parts(path: &str) -> impl Iterator<Item = &str> {
@@ -205,8 +309,14 @@ pub(crate) fn handles(path: &str) -> bool {
     path == "/api" || path.starts_with("/api/")
 }
 
-pub(crate) fn body_limit(_site: &Site, _head: &Request, _url: &Url) -> usize {
-    MOST_BODY
+/// A large body is only read for a caller who may send one.
+pub(crate) fn body_limit(site: &Site, head: &Request, url: &Url) -> usize {
+    let Ok((route, args)) = find(&head.method, &url.path) else { return MOST_BODY };
+    let is_upload = route.path == UPLOAD && !site.access.is_foreign_page(&head.headers);
+    match is_upload && extensions::takes_pieces(site, &args[0], site.access.granted(head).level) {
+        true => extensions::MOST_PIECE,
+        false => MOST_BODY,
+    }
 }
 
 pub(crate) fn answer(site: &Site, request: &Request, url: &Url) -> Response {

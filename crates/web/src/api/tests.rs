@@ -1,3 +1,7 @@
+mod drives;
+mod files;
+mod live;
+
 use super::*;
 use crate::access::Level::Read;
 use crate::fake::{Test, code, is, request, value};

@@ -8,7 +8,8 @@ use crate::http::plain;
 use crate::http::{Files, Handler, Request, Response, SERVER, Url};
 use crate::tv::Tv;
 use std::net::IpAddr;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 /// The ports the servers have in the end; 0 for one that does not run.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -21,6 +22,9 @@ pub struct Site {
     pub(crate) access: Access,
     pub(crate) tv: Arc<dyn Tv>,
     pub(crate) certificates: Certificates,
+    /// Held while the picture of the screen is taken.
+    pub(crate) capture: Mutex<()>,
+    settings: Mutex<()>,
     files: Files,
     no_keep_alive: Vec<String>,
     ports: Mutex<Ports>,
@@ -29,7 +33,18 @@ pub struct Site {
 impl Site {
     pub fn new(config: &Config, access: Access, certificates: Certificates, tv: Arc<dyn Tv>) -> Self {
         let no_keep_alive = config.no_keep_alive.clone();
-        Self { access, tv, certificates, files: config.files(), no_keep_alive, ports: Mutex::default() }
+        let (capture, settings, ports) = (Mutex::default(), Mutex::default(), Mutex::default());
+        Self { access, tv, certificates, capture, settings, files: config.files(), no_keep_alive, ports }
+    }
+
+    /// A file of the web interface itself, which nothing replaces.
+    pub(crate) fn own_file(&self, name: &str) -> PathBuf {
+        self.files.own.join(name)
+    }
+
+    /// Held by who looks at the settings and then changes them.
+    pub(crate) fn lock_settings(&self) -> MutexGuard<'_, ()> {
+        self.settings.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     pub fn ports(&self) -> Ports {

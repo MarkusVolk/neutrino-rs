@@ -175,6 +175,10 @@ impl Access {
         }
     }
 
+    pub fn surroundings(&self) -> &dyn Surroundings {
+        &*self.surroundings
+    }
+
     /// Leaves the address of the server and a new token for the programs of the box, in files only its user reads.
     /// Without them those programs get nothing: requests of the box itself count for nothing, see `network_level`.
     pub fn announce(&self, dir: &Path, port: u16) -> Result<()> {

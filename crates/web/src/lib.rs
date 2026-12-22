@@ -1,8 +1,6 @@
 //! The web server of the box: pages, the interfaces for programs and the server for assistants.
 //! Contracts: docs/contracts/web.md, docs/contracts/mcp.md, docs/contracts/files.md sections 1.2, 1.7 and 1.13.
 #![deny(unsafe_code)]
-// until the rest of the interface uses it
-#![allow(dead_code)]
 
 pub mod access;
 mod api;
@@ -12,8 +10,10 @@ mod date;
 mod der;
 pub mod http;
 mod json;
+mod keys;
 pub mod pairing;
 mod random;
+pub mod recordings;
 pub mod site;
 pub mod surroundings;
 mod text;

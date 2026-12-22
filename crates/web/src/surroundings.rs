@@ -1,9 +1,24 @@
+use nn_record::LocalTime;
 use std::fs;
 use std::net::{IpAddr, Ipv6Addr};
 use std::path::PathBuf;
 use std::time::{Instant, SystemTime};
 
-/// The time and the network the server lives in.
+/// What Linux says about the box.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct System {
+    pub image_version: String,
+    pub kernel: String,
+    /// Seconds.
+    pub uptime: u64,
+    /// Bytes; what programs can still get counts as free.
+    pub memory_total: u64,
+    pub memory_free: u64,
+    pub root_total: u64,
+    pub root_free: u64,
+}
+
+/// The time and the machine the server lives in.
 pub trait Surroundings: Send + Sync {
     /// Seconds since 1970.
     fn now(&self) -> i64;
@@ -16,6 +31,9 @@ pub trait Surroundings: Send + Sync {
     fn domains(&self) -> Vec<String>;
     /// The address under which a tunnel shows the box on the internet, as it is set; empty without one.
     fn public_url(&self) -> String;
+    /// A time as the clock on the wall shows it.
+    fn local(&self, at: i64) -> LocalTime;
+    fn system(&self) -> System;
 }
 
 /// As Linux tells them in its files.
@@ -23,12 +41,26 @@ pub struct Linux {
     root: PathBuf,
     started: Instant,
     public_url: Box<dyn Fn() -> String + Send + Sync>,
+    local: Box<dyn Fn(i64) -> LocalTime + Send + Sync>,
 }
 
 impl Linux {
-    /// Below that directory are `proc` and `etc`. `public_url` asks the settings.
-    pub fn new(root: impl Into<PathBuf>, public_url: impl Fn() -> String + Send + Sync + 'static) -> Self {
-        Self { root: root.into(), started: Instant::now(), public_url: Box::new(public_url) }
+    /// Below that directory are `proc` and `etc`. `public_url` asks the settings, `local` knows the time zone.
+    pub fn new(
+        root: impl Into<PathBuf>,
+        public_url: impl Fn() -> String + Send + Sync + 'static,
+        local: impl Fn(i64) -> LocalTime + Send + Sync + 'static,
+    ) -> Self {
+        let (public_url, local) = (Box::new(public_url), Box::new(local));
+        Self { root: root.into(), started: Instant::now(), public_url, local }
+    }
+
+    /// The value of a line `key=value` or `key="value"`.
+    fn value(&self, name: &str, key: &str) -> Option<String> {
+        let text = self.read(name);
+        let value = text.lines().find_map(|line| line.strip_prefix(key)?.strip_prefix('='))?;
+        let inside = value.strip_prefix('"').and_then(|value| value.strip_suffix('"'));
+        Some(inside.unwrap_or(value).to_owned()).filter(|value| !value.is_empty())
     }
 
     fn read(&self, name: &str) -> String {
@@ -85,11 +117,38 @@ impl Surroundings for Linux {
     fn public_url(&self) -> String {
         (self.public_url)()
     }
+
+    fn local(&self, at: i64) -> LocalTime {
+        (self.local)(at)
+    }
+
+    fn system(&self) -> System {
+        let image = self.value(".version", "imageversion").or_else(|| self.value("etc/os-release", "PRETTY_NAME"));
+        let memory = self.read("proc/meminfo");
+        let memory = |name: &str| {
+            let line = memory.lines().find_map(|line| line.strip_prefix(name)?.strip_prefix(':'));
+            line.and_then(|line| line.trim().strip_suffix(" kB")?.trim().parse::<u64>().ok()).map(|kb| kb * 1024)
+        };
+        let uptime = self.read("proc/uptime");
+        let uptime = uptime.split('.').next().and_then(|seconds| seconds.trim().parse().ok());
+        let root = rustix::fs::statvfs(&self.root).ok();
+        let (root_total, root_free) = root.map_or((0, 0), |fs| (fs.f_blocks * fs.f_frsize, fs.f_bavail * fs.f_frsize));
+        System {
+            image_version: image.unwrap_or_default(),
+            kernel: self.read("proc/sys/kernel/osrelease").trim().into(),
+            uptime: uptime.unwrap_or(0),
+            memory_total: memory("MemTotal").unwrap_or(0),
+            memory_free: memory("MemAvailable").or_else(|| memory("MemFree")).unwrap_or(0),
+            root_total,
+            root_free,
+        }
+    }
 }
 
 #[cfg(test)]
 pub mod fake {
     use super::*;
+    use crate::date::Date;
     use std::sync::Mutex;
     use std::sync::atomic::{AtomicI64, Ordering};
 
@@ -97,6 +156,12 @@ pub mod fake {
     pub struct Fake {
         pub time: AtomicI64,
         pub url: Mutex<String>,
+    }
+
+    pub fn utc(at: i64) -> LocalTime {
+        let Date { year, month, day, hour, minute, second, .. } = Date::new(at);
+        let [month, day, hour, minute, second] = [month, day, hour, minute, second].map(|n| n as u8);
+        LocalTime { year: year as u16, month, day, hour, minute, second }
     }
 
     impl Default for Fake {
@@ -135,18 +200,28 @@ pub mod fake {
         fn public_url(&self) -> String {
             self.url.lock().unwrap().clone()
         }
+
+        /// It lives in Greenwich.
+        fn local(&self, at: i64) -> LocalTime {
+            utc(at)
+        }
+
+        fn system(&self) -> System {
+            System { image_version: "image".into(), kernel: "7.0".into(), uptime: 5, ..System::default() }
+        }
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use super::fake::utc;
     use super::*;
     use crate::testdir::TestDir;
 
     #[test]
     fn from_the_files_of_linux() {
         let dir = TestDir::new();
-        let empty = Linux::new(dir.path(), String::new);
+        let empty = Linux::new(dir.path(), String::new, utc);
         assert_eq!((empty.addresses(), empty.host_name(), empty.domains()), (vec![], "neutrino".into(), vec![]));
         dir.write(
             "proc/net/fib_trie",
@@ -166,7 +241,24 @@ mod tests {
     }
 
     #[test]
+    fn what_linux_says() {
+        let dir = TestDir::new();
+        let linux = Linux::new(dir.path(), String::new, utc);
+        assert_eq!((linux.system().uptime, linux.system().image_version.as_str()), (0, ""));
+        dir.write("proc/uptime", "123.45 99.0\n");
+        dir.write("proc/meminfo", "MemTotal:        2000 kB\nMemFree: 10 kB\nMemAvailable:    1000 kB\n");
+        dir.write("proc/sys/kernel/osrelease", "7.0-box\n");
+        dir.write("etc/os-release", "NAME=x\nPRETTY_NAME=\"The Image\"\n");
+        let system = linux.system();
+        assert_eq!((system.uptime, system.memory_total, system.memory_free), (123, 2_048_000, 1_024_000));
+        assert_eq!((system.kernel.as_str(), system.image_version.as_str()), ("7.0-box", "The Image"));
+        assert!(system.root_total > system.root_free);
+        dir.write(".version", "imageversion=1.2\n");
+        assert_eq!(linux.system().image_version, "1.2");
+    }
+
+    #[test]
     fn this_machine_has_an_address() {
-        assert!(Linux::new("/", String::new).addresses().contains(&IpAddr::from([127, 0, 0, 1])));
+        assert!(Linux::new("/", String::new, utc).addresses().contains(&IpAddr::from([127, 0, 0, 1])));
     }
 }

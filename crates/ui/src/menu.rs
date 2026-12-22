@@ -1,5 +1,6 @@
 //! A menu in the looks of the old ones: a window as high as its items, a hint for the selected one below.
 
+use crate::canvas::Paint;
 use crate::window::{Metrics, Scale, Window, colour_icon, draw_framed, draw_scrollbar};
 use crate::{Action, Canvas, Colour, Corners, Face, Image, Profile, Rect, Reply, Screen, Skin};
 use std::ops::Range;
@@ -64,6 +65,19 @@ enum Stale {
 struct Faces {
     item: Rc<Face>,
     hint: Rc<Face>,
+    foot: Rc<Face>,
+}
+
+/// What a menu shows.
+#[derive(Clone, Debug, Default)]
+pub struct MenuData {
+    pub title: String,
+    pub icon: String,
+    pub items: Vec<MenuItem>,
+    /// Without a selectable item there the next one is taken.
+    pub selected: usize,
+    /// What coloured keys do besides choosing items, where there are any.
+    pub foot: Vec<(Colour, String)>,
 }
 
 pub struct MenuScreen {
@@ -76,6 +90,9 @@ pub struct MenuScreen {
     /// The width of the items and of the column of icons in them.
     item_width: i32,
     icon_width: i32,
+    /// The height of the highest page.
+    content_h: i32,
+    foot: Vec<(Colour, String)>,
     hint_box: Option<Rect>,
     items: Vec<MenuItem>,
     selected: Option<usize>,
@@ -86,26 +103,25 @@ pub struct MenuScreen {
 const LINE_WIDTH: i32 = 16;
 
 impl MenuScreen {
-    /// A menu in the middle of a picture of this size. Without a selectable item at
-    /// `selected` the next one is taken.
-    pub fn new(
-        skin: Rc<Skin>,
-        profile: Rc<Profile>,
-        (width, height): (i32, i32),
-        title: impl Into<String>,
-        icon: &str,
-        mut items: Vec<MenuItem>,
-        selected: usize,
-    ) -> Self {
+    /// A menu in the middle of a picture of this size.
+    pub fn new(skin: Rc<Skin>, profile: Rc<Profile>, (width, height): (i32, i32), data: MenuData) -> Self {
+        let MenuData { title, icon, mut items, selected, mut foot } = data;
+        foot.retain(|_| profile.has_colours);
         number(&mut items, &profile);
         let s = Scale(height);
         let m = Metrics::new(s, &skin.theme);
-        let faces = Faces { item: skin.fonts.face(s.px(20), true), hint: skin.fonts.face(s.px(16), false) };
+        let faces = Faces {
+            item: skin.fonts.face(s.px(20), true),
+            hint: skin.fonts.face(s.px(16), false),
+            foot: skin.fonts.face(s.px(14), false),
+        };
+        let foot_h = if foot.is_empty() { 0 } else { (faces.foot.height() + s.px(6)).max(m.icon + s.px(4)) };
         let line = s.px(LINE_WIDTH);
         let hint_h = (2 * faces.hint.height() + 2 * m.small_gap).max(s.px(32) + 2 * m.small_gap);
         let hinted = items.iter().any(|i| !i.hint.is_empty());
 
-        let highest = (height - if hinted { hint_h } else { 0 }) * 9 / 10 - Window::head_height(&skin, s) - m.gap;
+        let highest =
+            (height - if hinted { hint_h } else { 0 }) * 9 / 10 - Window::head_height(&skin, s) - m.gap - foot_h;
         let heights: Vec<_> = items.iter().map(|i| item_height(i, &faces.item, &m)).collect();
         let (pages, content_h) = pages(&heights, highest);
         let scrollbar = if pages.len() > 2 { m.scrollbar } else { 0 };
@@ -116,12 +132,14 @@ impl MenuScreen {
             faces.item.width(&i.name) + if value == 0 { 0 } else { value + m.gap }
         };
         let widest = items.iter().map(text).max().unwrap_or(0) + 2 * m.gap;
-        let widest = widest.max(width * 3 / 10) + icon_width + scrollbar;
+        let labels = foot.iter().map(|(_, label)| m.icon + m.small_gap + 2 * m.gap + faces.foot.width(label)).max();
+        let labels = labels.unwrap_or(0) * foot.len() as i32;
+        let widest = (widest.max(width * 3 / 10) + icon_width + scrollbar).max(labels);
         let room = width - 2 * line - 2 * m.gap - m.shadow;
 
         // the gap keeps the last item off the round corners
-        let body = (widest.min(room), content_h + m.gap.max(m.radius));
-        let window = Window::new(&skin, s, title.into(), icon, body, room);
+        let body = (widest.min(room), content_h + m.gap.max(m.radius).max(foot_h + m.small_gap));
+        let window = Window::new(&skin, s, title, &icon, body, room);
         let outer = window.outer();
         let below = if hinted { m.small_gap + hint_h + m.shadow } else { 0 };
         let window = window.at((width - outer.w) / 2, (height - outer.h - below) / 2);
@@ -139,6 +157,8 @@ impl MenuScreen {
             pages,
             item_width,
             icon_width,
+            content_h,
+            foot,
             hint_box,
             items,
             selected,
@@ -297,7 +317,7 @@ impl MenuScreen {
 
     fn draw_page(&self, canvas: &mut Canvas) {
         let (b, m) = (self.window.body, &self.window.m);
-        let content = Rect::new(b.x, b.y, b.w, b.h - m.gap.max(m.radius));
+        let content = Rect::new(b.x, b.y, b.w, self.content_h);
         canvas.fill(content, self.skin.theme.content[0]);
         for i in self.shown() {
             self.draw_item(canvas, i);
@@ -305,6 +325,28 @@ impl MenuScreen {
         if self.pages.len() > 2 {
             let bar = Rect::new(b.x + self.item_width, b.y, m.scrollbar, content.h);
             draw_scrollbar(canvas, &self.skin, m, bar, self.pages.len() - 1, self.page());
+        }
+    }
+
+    /// Below the items, in the round end of the window.
+    fn draw_foot(&self, canvas: &mut Canvas) {
+        if self.foot.is_empty() {
+            return;
+        }
+        let (t, m, f, b) = (&self.skin.theme, &self.window.m, &self.faces.foot, self.window.body);
+        let top = b.y + self.content_h + m.small_gap;
+        let r = Rect::new(b.x, top, b.w, b.bottom() - top);
+        let lines = t.foot_gradient.lines(t.foot[0], t.content[0], r.h);
+        canvas.fill_round(r, m.radius, Corners::BOTTOM, Paint::Lines(&lines));
+        // evenly spread
+        let part = r.w / self.foot.len() as i32;
+        for ((colour, label), left) in self.foot.iter().zip((r.x..).step_by(part.max(1) as usize)) {
+            let mut x = left + m.gap;
+            if let Some(icon) = self.skin.icons.get(colour_icon(*colour), m.icon) {
+                canvas.blit(&icon, x, r.y + (r.h - icon.height()) / 2);
+                x += icon.width() + m.small_gap;
+            }
+            f.draw(canvas, x, f.baseline(r.y, r.h), left + part - x, label, t.foot_text);
         }
     }
 
@@ -416,6 +458,7 @@ impl Screen for MenuScreen {
             Stale::All => {
                 self.window.draw(canvas, &self.skin.theme);
                 self.draw_page(canvas);
+                self.draw_foot(canvas);
             }
             Stale::Page => self.draw_page(canvas),
             Stale::Items(items) if items.is_empty() => return,
@@ -460,7 +503,9 @@ mod tests {
 
     fn menu(skin: &Rc<Skin>, profile: &str, items: Vec<MenuItem>, selected: usize) -> MenuScreen {
         let profile = Rc::new(Profile::parse(profile).unwrap());
-        MenuScreen::new(skin.clone(), profile, (1280, 720), "Menu", "games", items, selected)
+        let foot = vec![(Colour::Green, "Does something".into())];
+        let data = MenuData { title: "Menu".into(), icon: "games".into(), items, selected, foot };
+        MenuScreen::new(skin.clone(), profile, (1280, 720), data)
     }
 
     #[test]
@@ -603,7 +648,12 @@ mod tests {
         let Some(skin) = skins().next() else { return };
         for (w, h) in [(1920, 1080), (720, 576), (100, 50), (1, 1)] {
             let profile = Rc::new(Profile::default());
-            let mut m = MenuScreen::new(skin.clone(), profile, (w, h), "Title", "games", items(30), 2);
+            let mut m = MenuScreen::new(
+                skin.clone(),
+                profile,
+                (w, h),
+                MenuData { title: "Title".into(), items: items(30), selected: 2, ..MenuData::default() },
+            );
             let mut px = vec![0; (w * h) as usize];
             m.draw(&mut Canvas::new(&mut px, w as usize, h as usize, w as usize));
         }

@@ -1,10 +1,12 @@
 //! A film: the bar with its title and place, the keys, marks, and the way back to live TV.
 
 use super::quick::Order;
-use super::{Content, Effect, State};
+use super::skips::Skips;
+use super::{Answer, Content, Effect, Layer, State};
 use crate::films::{self, Film, News, Note, Tracks};
 use nn_record::MovieInfo;
 use nn_record::info::{Bookmark, MAX_BOOKMARKS};
+use nn_script::{Played, Video};
 use nn_ui::{Action, Colour, MenuItem, PlayerBar, PlayerData, Shortcut};
 use std::path::PathBuf;
 use std::time::{Duration, Instant, SystemTime};
@@ -53,6 +55,15 @@ pub(super) struct Showing {
     marks_off: Duration,
     /// The place before a jump, and until when the player may still tell of it.
     seeking: Option<(Duration, Instant)>,
+    skips: Skips,
+    asker: Option<Asker>,
+}
+
+/// The plugin that waits for the end of the film.
+struct Asker {
+    /// Its screens, which come back.
+    layers: Vec<Layer>,
+    played: Played,
 }
 
 /// Something in the film that happens by itself.
@@ -148,10 +159,43 @@ impl State {
         };
         let audio = info.audio.iter().find(|track| track.selected).map(|track| track.pid);
         let film = Film { address: path.to_string_lossy().into_owned(), start, growing, audio, ..Film::default() };
+        self.layers.clear();
+        effects.extend(self.begin_film(title, Some(path), info, film));
+        effects
+    }
+
+    /// The video of a plugin, which gets its answer at the end. None if it cannot be played.
+    pub fn play_video(&mut self, video: Video) -> Option<Vec<Effect>> {
+        if self.film.is_some() || self.has_page() || self.is_in_standby() {
+            return None;
+        }
+        self.drop_info();
+        self.films += 1;
+        let mut about = video.about.into_iter();
+        let info = MovieInfo {
+            title: video.title.clone(),
+            subtitle: about.next().unwrap_or_default(),
+            description: about.collect::<Vec<_>>().join("\n"),
+            ..MovieInfo::default()
+        };
+        let film = Film { address: video.address, sound: video.sound, ..Film::default() };
+        let asker = Asker { layers: std::mem::take(&mut self.layers), played: Played::LeaveAll };
+        let effects = self.begin_film(video.title, None, info, film);
+        if let Some(film) = &mut self.film {
+            film.asker = Some(asker);
+            film.skips = Skips::new(video.skips);
+        }
+        // it waits for the viewer
+        self.asked = true;
+        Some(effects)
+    }
+
+    fn begin_film(&mut self, title: String, path: Option<PathBuf>, info: MovieInfo, film: Film) -> Vec<Effect> {
+        let start = film.start;
         self.film = Some(Showing {
             id: self.films,
             title,
-            path: Some(path),
+            path,
             length: Duration::from_secs(60 * u64::from(info.minutes)),
             info,
             open: false,
@@ -164,11 +208,12 @@ impl State {
             // where it begins there may be one, which would end it at once
             marks_off: start + Duration::from_secs(1),
             seeking: None,
+            skips: Skips::default(),
+            asker: None,
         });
         self.forget_playing();
-        effects.extend(self.forget_teletext());
+        let mut effects = self.forget_teletext();
         effects.push(Effect::Film(films::Order::Open(self.films, film)));
-        self.layers.clear();
         self.rearranged = true;
         effects.extend(self.show_bar());
         effects
@@ -190,16 +235,31 @@ impl State {
             }
             effects.push(Effect::Film(films::Order::Note(path, Note::Stopped(at, now))));
         }
+        if let Some(asker) = film.asker {
+            self.layers = asker.layers;
+            self.rearranged = true;
+            self.asked = false;
+            effects.push(Effect::Answer(Answer::Played(asker.played)));
+        }
         effects
     }
 
     /// Back to where the film was chosen, over live TV.
     pub(super) fn leave_film(&mut self) -> Vec<Effect> {
-        let mut effects = self.end_film();
-        // whatever lay over the film belongs to it
+        self.leave_film_as(Played::Stopped)
+    }
+
+    fn leave_film_as(&mut self, played: Played) -> Vec<Effect> {
+        // whatever lies over the film belongs to it
         self.layers.clear();
         self.rearranged = true;
+        let asker = self.film.as_mut().and_then(|film| film.asker.as_mut());
+        let is_asked_for = asker.map(|asker| asker.played = played).is_some();
+        let mut effects = self.end_film();
         effects.extend(self.current().map(|channel| self.tune_in(channel)).unwrap_or_default());
+        if is_asked_for {
+            return effects;
+        }
         effects.extend(self.show_films());
         effects
     }
@@ -223,15 +283,31 @@ impl State {
             }
             News::Failed(_, why) => {
                 let title = film.title.clone();
-                let mut effects = self.leave_film();
+                let asker = film.asker.take();
+                let is_asked_for = asker.is_some();
+                let mut effects = if let Some(asker) = asker {
+                    let mut effects = self.end_film();
+                    self.layers = asker.layers;
+                    effects.extend(self.current().map(|channel| self.tune_in(channel)).unwrap_or_default());
+                    effects
+                } else {
+                    self.leave_film()
+                };
                 let text = format!("{title}\n{}\n{why}", self.text("films.not_played"));
+                if is_asked_for {
+                    // the plugin goes on when it was read
+                    let title = self.text("messagebox.info").to_owned();
+                    self.show_notice(&title, text.trim_end());
+                    effects.extend(self.refresh());
+                    return effects;
+                }
                 effects.extend(self.tell(text.trim_end()));
                 effects
             }
             News::At(_, at, length) => self.film_goes_on(at, length),
             News::Ended(_) => {
                 film.at = film.length;
-                self.leave_film()
+                self.leave_film_as(Played::ToTheEnd)
             }
             News::Closed(_) => Vec::new(),
         }
@@ -247,6 +323,9 @@ impl State {
         if !length.is_zero() {
             film.length = length;
         }
+        if let Some(to) = film.skips.at(at) {
+            return self.go_to(to);
+        }
         // not where the viewer jumped over it
         let goes_on = film.speed == 1 && at >= before && at - before < Duration::from_secs(3);
         let mark = if goes_on { film.mark(before, at) } else { None };
@@ -255,7 +334,7 @@ impl State {
                 let to = to.min(film.last());
                 return self.go_to(to);
             }
-            Some(Mark::End) => return self.leave_film(),
+            Some(Mark::End) => return self.leave_film_as(Played::ToTheEnd),
             None => {}
         }
         if goes_on && film.mark(before + NOTICE, at + NOTICE).is_some() {
@@ -378,6 +457,7 @@ impl State {
     pub(super) fn go_to(&mut self, to: Duration) -> Vec<Effect> {
         let Some(film) = self.film.as_mut().filter(|film| film.open) else { return Vec::new() };
         film.jump = None;
+        film.skips.jumped(to);
         let old = std::mem::replace(&mut film.at, to);
         film.seeking = (old.abs_diff(to) > NEAR).then(|| (old, Instant::now() + SEEK_TIME));
         let mut effects = vec![Effect::Film(films::Order::Seek(to))];

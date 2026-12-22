@@ -8,14 +8,21 @@ use std::sync::mpsc::{Receiver, channel};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use nn_script::{Abort, Button, Commands, Hint, Host, Input, Menu, MessageBox, Outcome, Output, Page, Plugin, Reply};
+use nn_script::{
+    Abort, Button, Chosen, Commands, Hint, Host, Input, Key, Menu, MessageBox, Outcome, Output, Page, Panel, Played,
+    Plugin, Progress, Reply, Video, View,
+};
 
 /// What the viewer does with the menu or dialog that comes next.
 #[derive(Clone, Copy, Debug)]
+// not every test needs all of them
+#[allow(dead_code)]
 pub enum Do {
     Choose(&'static str),
     Type(&'static str),
     Press(Button),
+    /// A key of the menu, with the item of this number selected.
+    Key(Key, usize),
     Cancel,
 }
 
@@ -27,12 +34,21 @@ pub struct Viewer {
     pub menus: Vec<Menu>,
     pub hints_open: i32,
     pub menus_open: Vec<u32>,
+    pub panels_open: i32,
 }
 
 impl Viewer {
     pub fn new(language: &'static str, steps: impl IntoIterator<Item = Do>) -> Self {
         let steps = steps.into_iter().collect();
-        Self { language, steps, seen: Vec::new(), menus: Vec::new(), hints_open: 0, menus_open: Vec::new() }
+        Self {
+            language,
+            steps,
+            seen: Vec::new(),
+            menus: Vec::new(),
+            hints_open: 0,
+            menus_open: Vec::new(),
+            panels_open: 0,
+        }
     }
 
     fn next(&mut self) -> Do {
@@ -45,7 +61,15 @@ impl Host for Viewer {
         self.language.into()
     }
 
-    fn menu(&mut self, menu: Menu, reply: Reply<usize>) {
+    fn screen(&mut self) -> (i32, i32) {
+        (1280, 720)
+    }
+
+    fn directory(&mut self, name: &str) -> Option<String> {
+        (name == "CONFIGDIR").then(|| "/config".into())
+    }
+
+    fn menu(&mut self, menu: Menu, reply: Reply<Chosen>) {
         self.seen.push(format!("menu {}", menu.title));
         if !self.menus_open.contains(&menu.id) {
             self.menus_open.push(menu.id);
@@ -53,7 +77,11 @@ impl Host for Viewer {
         match self.next() {
             Do::Choose(name) => {
                 let index = menu.items.iter().position(|i| i.name == name && i.selectable());
-                reply.send(index.unwrap_or_else(|| panic!("no {name} in {menu:#?}")));
+                reply.send(Chosen::Item(index.unwrap_or_else(|| panic!("no {name} in {menu:#?}"))));
+            }
+            Do::Key(key, at) => {
+                assert!(menu.keys.contains(&key), "{key:?} in {menu:#?}");
+                reply.send(Chosen::Key(key, Some(at)));
             }
             Do::Cancel => drop(reply),
             step => panic!("{step:?} in menu {}", menu.title),
@@ -62,7 +90,8 @@ impl Host for Viewer {
     }
 
     fn menu_closed(&mut self, id: u32) {
-        assert_eq!(self.menus_open.pop(), Some(id));
+        // a script may hide a menu more than once
+        self.menus_open.retain(|open| *open != id);
     }
 
     fn input(&mut self, input: Input, reply: Reply<String>) {
@@ -95,6 +124,32 @@ impl Host for Viewer {
         self.hints_open -= 1;
     }
 
+    fn panel(&mut self, panel: Panel) {
+        self.panels_open += 1;
+        self.seen.push(format!("panel {panel:?}"));
+    }
+
+    fn progress(&mut self, progress: Progress) {
+        self.seen.push(format!("progress {} {} {}", progress.title, progress.done, progress.text));
+    }
+
+    fn panel_closed(&mut self, _id: u32) {
+        self.panels_open -= 1;
+    }
+
+    fn view(&mut self, view: Option<View>) {
+        self.seen.push(format!("view {:?}", view.map(|view| (view.title, view.text, view.for_viewer))));
+    }
+
+    fn listen(&mut self, time: Duration) {
+        self.seen.push(format!("listen {}", time.as_millis()));
+    }
+
+    fn play(&mut self, video: Video, reply: Reply<Played>) {
+        self.seen.push(format!("play {video:?}"));
+        reply.send(Played::Stopped);
+    }
+
     fn start_plugin(&mut self, name: String, reply: Reply<()>) {
         self.seen.push(format!("start {name}"));
         reply.send(());
@@ -121,6 +176,10 @@ impl<F: Fn(&str) -> String + Send> Commands for Pretend<F> {
         let command = command.to_str().unwrap();
         self.ran.lock().unwrap().push(command.into());
         Ok(Output { stdout: (self.answer)(command).into_bytes(), code: 0 })
+    }
+
+    fn execute(&self, command: &OsStr, abort: &Abort) -> io::Result<i32> {
+        self.run(command, abort).map(|output| output.code)
     }
 }
 

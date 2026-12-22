@@ -9,10 +9,22 @@ mod api;
 mod command;
 mod description;
 mod host;
+mod media;
+mod menu;
 mod plugin;
+mod programs;
+mod screen;
 
 pub use abort::Abort;
 pub use command::{Commands, Output, Shell};
 pub use description::{Description, Kind};
-pub use host::{Button, Hint, Host, Input, Item, ItemKind, Key, Menu, MessageBox, Page, Reply};
+pub use host::{
+    Button, Chosen, Hint, Host, Input, Item, ItemKind, Key, Menu, MessageBox, Page, Panel, Part, Place, Played,
+    Progress, Reply, Video, View,
+};
 pub use plugin::{Outcome, Plugin};
+
+/// As one word of the shell, whatever is in it.
+pub fn quoted(word: &str) -> String {
+    format!("'{}'", word.replace('\'', r"'\''"))
+}

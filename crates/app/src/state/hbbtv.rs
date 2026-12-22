@@ -6,12 +6,12 @@ use super::quick::Order;
 use super::skips::Skips;
 use super::{Answer, Effect, State};
 use crate::films::{self, Film, News};
-use crate::resolver::{Found, quoted};
+use crate::resolver::Found;
 use nn_config::table;
 use nn_dvb::ait::App;
 use nn_dvb::lists::Channel;
 use nn_hal::Drm;
-use nn_script::Page;
+use nn_script::{Page, quoted};
 use nn_ui::{MenuItem, Rect};
 use std::time::{Duration, Instant};
 

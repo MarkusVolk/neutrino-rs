@@ -106,7 +106,9 @@ impl State {
     /// What is on the screen is for the viewer: no program sees it or does anything to it.
     pub fn is_for_viewer(&self) -> bool {
         let deletes = |content: &Content| matches!(content, Content::Ask { order: Order::DeleteFilm(_), .. });
-        self.has_question() || self.layers.iter().any(|layer| deletes(&layer.content))
+        self.has_question()
+            || self.view().is_some_and(|view| view.for_viewer)
+            || self.layers.iter().any(|layer| deletes(&layer.content))
     }
 
     /// The viewer has pressed a key.
@@ -378,7 +380,7 @@ impl State {
 
     /// Nothing is under way: the plugin, if there is one, waits for an answer.
     pub fn is_settled(&self) -> bool {
-        self.depth == 0 || self.asked || self.has_page()
+        self.depth == 0 || self.asked || self.is_listened_to() || self.has_page()
     }
 
     /// What tells one screen from another while keys are pressed: which window it is, not what is in it.
@@ -439,6 +441,9 @@ impl State {
         if let Some(over) = self.over.last().filter(|over| over.has_answer) {
             return Some(message(over.screen.title(), over.screen.text(), over.answers()));
         }
+        if let Some(view) = self.view().filter(|_| !self.asked) {
+            return Some(format!("Window: {}\n{}\n", view.title, view.text));
+        }
         let content = &self.layers.last()?.content;
         let about = |details: &nn_ui::Details| {
             let parts = [&details.around.left, &details.around.right, &details.summary, &details.text];
@@ -462,6 +467,12 @@ impl State {
                 format!("Text input: {}\nCurrent text: {}\n", screen.title(), screen.text())
             }
             Content::Hint { screen, .. } => {
+                format!("Window: {}\n{}\nA plugin works.\n", screen.title(), screen.text())
+            }
+            Content::Panel { screen, .. } => {
+                format!("Window: {}\n{}\nA plugin works.\n", screen.title(), screen.text())
+            }
+            Content::Progress { screen, .. } => {
                 format!("Window: {}\n{}\nA plugin works.\n", screen.title(), screen.text())
             }
             Content::Message { screen, .. }
@@ -666,6 +677,7 @@ impl State {
         let mut effects = Vec::new();
         if self.depth > 0 {
             effects.extend(self.close_page("the plugin was ended"));
+            effects.extend(self.end_film());
         }
         while self.depth > 0 {
             effects.extend(self.abort());

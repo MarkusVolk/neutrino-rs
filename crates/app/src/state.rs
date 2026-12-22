@@ -7,6 +7,7 @@ mod menus;
 mod over;
 mod pages;
 mod player;
+mod plugin;
 mod power;
 pub mod programmes;
 mod quick;
@@ -27,10 +28,10 @@ use nn_config::{Settings, table};
 use nn_dvb::memory::History;
 use nn_dvb::{ChannelId, Lists, TunerId};
 use nn_locale::Texts;
-use nn_script::{Button, Hint, Input, ItemKind, Key, Menu, MessageBox};
+use nn_script::{Button, Key, Played, View};
 use nn_ui::{
     Action, Answer as Choice, Canvas, Colour, Command, DetailsScreen, DialogScreen, InfoBar, InputScreen, ListScreen,
-    MenuItem, MenuItemKind, MenuScreen, PlayerBar, Profile, Reply, Row, Screen, Shortcut, Skin,
+    MenuData, MenuItem, MenuScreen, PanelScreen, PlayerBar, Profile, ProgressScreen, Reply, Row, Screen, Skin,
 };
 use pages::Page;
 use programmes::{About, Events};
@@ -39,17 +40,21 @@ use std::collections::HashSet;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 use teletext::{Reader, Teletext};
 
 /// What the viewer has answered to the plugin that asks.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Answer {
     Item(usize),
+    /// One of the keys of the menu, and the item that was selected.
+    Key(Key, Option<usize>),
     Text(String),
     Button(Button),
     /// The page in the browser has gone.
     Ended,
+    /// The video has ended.
+    Played(Played),
     /// Left without an answer, or a message of the program itself was read.
     Cancel,
 }
@@ -93,6 +98,8 @@ pub enum Effect {
     Answer(Answer),
     /// The plugin started last is to end at once; its screens are gone already.
     AbortPlugin,
+    /// For the plugin that listens.
+    Press(Key),
     /// Everything that plays ends or begins; without `cec` the TV set stays as it is.
     Standby {
         on: bool,
@@ -153,11 +160,16 @@ pub(crate) enum Content {
         id: u32,
         screen: MenuScreen,
         face: String,
+        /// What else can be pressed, and what is said about it.
+        keys: Vec<(Key, Answer)>,
+        labels: Vec<(Key, String)>,
     },
     Message {
         screen: DialogScreen,
         buttons: Vec<Button>,
         face: String,
+        /// How long it stays without a key.
+        time: Option<Duration>,
     },
     Input(InputScreen),
     /// Whether to leave the input below without its text.
@@ -165,6 +177,14 @@ pub(crate) enum Content {
     Hint {
         id: u32,
         screen: DialogScreen,
+    },
+    Panel {
+        id: u32,
+        screen: Box<PanelScreen>,
+    },
+    Progress {
+        id: u32,
+        screen: Box<ProgressScreen>,
     },
     /// Something the program itself has to say.
     Notice(DialogScreen),
@@ -202,6 +222,10 @@ pub struct State {
     asked: bool,
     /// What the viewer has just left with Back.
     left: Option<String>,
+    /// So long the plugin wants the keys.
+    listens: Option<Instant>,
+    /// What the plugin says to clients about its screen.
+    view: Option<View>,
     volume: u8,
     step: u8,
     muted: bool,
@@ -283,6 +307,8 @@ impl Content {
             Self::FilmAbout(screen) => &mut **screen,
             Self::Input(screen) | Self::Search(screen) | Self::Value { screen, .. } => screen,
             Self::Teletext(reader) => &mut **reader,
+            Self::Panel { screen, .. } => &mut **screen,
+            Self::Progress { screen, .. } => &mut **screen,
             Self::Message { screen, .. }
             | Self::Ask { screen, .. }
             | Self::Discard(screen)
@@ -297,33 +323,13 @@ impl Content {
         matches!(self, Self::Menu { .. } | Self::Choice { .. } | Self::Page { .. })
     }
 
+    /// A plugin shows it while it works.
+    fn is_shown_only(&self) -> bool {
+        matches!(self, Self::Hint { .. } | Self::Panel { .. } | Self::Progress { .. })
+    }
+
     fn is_menu(&self) -> bool {
         matches!(self, Self::Menu { .. })
-    }
-}
-
-fn menu_item(item: &nn_script::Item) -> MenuItem {
-    let kind = match item.kind {
-        ItemKind::Back => MenuItemKind::Back,
-        ItemKind::Separator => MenuItemKind::Separator,
-        ItemKind::Forwarder | ItemKind::Keyboard => MenuItemKind::Entry,
-    };
-    let key = item.key.map(|key| match key {
-        Key::Red => Shortcut::Colour(Colour::Red),
-        Key::Green => Shortcut::Colour(Colour::Green),
-        Key::Yellow => Shortcut::Colour(Colour::Yellow),
-        Key::Blue => Shortcut::Colour(Colour::Blue),
-        Key::Digit(d) => Shortcut::Digit(d),
-    });
-    let unnamed_back = kind == MenuItemKind::Back && item.name.is_empty();
-    MenuItem {
-        kind,
-        name: if unnamed_back { MenuItem::back().name } else { item.name.clone() },
-        value: item.value.clone(),
-        hint: item.hint.clone(),
-        key,
-        disabled: !item.enabled,
-        ..MenuItem::default()
     }
 }
 
@@ -382,6 +388,8 @@ impl State {
             depth: 0,
             asked: false,
             left: None,
+            listens: None,
+            view: None,
             volume: sound.volume,
             step: sound.step,
             muted: false,
@@ -439,6 +447,11 @@ impl State {
         }
     }
 
+    /// Of the picture.
+    pub fn size(&self) -> (i32, i32) {
+        self.size
+    }
+
     pub fn current(&self) -> Option<ChannelId> {
         self.channels.get(self.current).copied()
     }
@@ -484,6 +497,9 @@ impl State {
         }
         if self.depth > 0 && !self.asked {
             return self.act_while_busy(action);
+        }
+        if let Some(effects) = self.press_in_menu(&action) {
+            return effects;
         }
         let Some(layer) = self.layers.last_mut() else { return self.act_live(action) };
         // choosing one plays it here, so the key does not do the same
@@ -588,23 +604,6 @@ impl State {
         }
     }
 
-    /// The plugin computes or waits for a program, so nobody would get an answer.
-    fn act_while_busy(&mut self, action: Action) -> Vec<Effect> {
-        if action == Action::Back {
-            return self.abort();
-        }
-        match self.layers.last_mut().map(|l| &mut l.content) {
-            None => return self.act_live(action),
-            Some(Content::Hint { screen, .. }) => {
-                if screen.on_action(action.clone()) == Reply::Handled {
-                    return vec![Effect::Draw];
-                }
-            }
-            Some(_) => {}
-        }
-        self.act_on_sound(action)
-    }
-
     /// Back on the topmost screen.
     fn leave(&mut self) -> Vec<Effect> {
         let depth = self.depth;
@@ -673,6 +672,8 @@ impl State {
                 effects
             }
             Content::Hint { .. }
+            | Content::Panel { .. }
+            | Content::Progress { .. }
             | Content::Info(_)
             | Content::Player(_)
             | Content::About(_)
@@ -790,68 +791,12 @@ impl State {
     }
 
     fn menu(&self, title: &str, icon: &str, items: Vec<MenuItem>, selected: usize) -> MenuScreen {
-        MenuScreen::new(self.skin.clone(), self.profile.clone(), self.size, title, icon, items, selected)
+        let data = MenuData { title: title.into(), icon: icon.into(), items, selected, foot: Vec::new() };
+        MenuScreen::new(self.skin.clone(), self.profile.clone(), self.size, data)
     }
 
     fn dialog(&self, title: &str, text: &str, choices: Vec<Choice>, selected: usize) -> DialogScreen {
         DialogScreen::message(self.skin.clone(), &self.profile, self.size, title, text, choices, selected)
-    }
-
-    /// The `show_` and `close_` methods only change the layers; `refresh` then tells what to do.
-    fn show(&mut self, content: Content) {
-        self.drop_info();
-        self.asked = !matches!(content, Content::Hint { .. });
-        self.layers.push(Layer { depth: self.depth, content });
-        self.rearranged = true;
-    }
-
-    fn close(&mut self, is_it: impl Fn(&Content) -> bool) {
-        let (before, depth) = (self.layers.len(), self.depth);
-        self.layers.retain(|l| l.depth != depth || !is_it(&l.content));
-        self.rearranged |= self.layers.len() != before;
-    }
-
-    pub fn show_menu(&mut self, menu: Menu) {
-        self.close_menu(menu.id);
-        let names = menu.items.iter().map(|i| i.name.as_str());
-        let face = std::iter::once(menu.title.as_str()).chain(names).collect::<Vec<_>>().join("\n");
-        let items = menu.items.iter().map(menu_item).collect();
-        let screen = self.menu(&menu.title, &menu.icon, items, menu.selected.unwrap_or(0));
-        self.show(Content::Menu { id: menu.id, screen, face });
-    }
-
-    pub fn close_menu(&mut self, id: u32) {
-        self.close(|c| matches!(c, Content::Menu { id: i, .. } if *i == id));
-    }
-
-    pub fn show_hint(&mut self, hint: Hint) {
-        self.close_hint(hint.id);
-        let screen = DialogScreen::hint(self.skin.clone(), self.size, hint.title, hint.text);
-        self.show(Content::Hint { id: hint.id, screen });
-    }
-
-    pub fn close_hint(&mut self, id: u32) {
-        self.close(|c| matches!(c, Content::Hint { id: i, .. } if *i == id));
-    }
-
-    pub fn show_message(&mut self, message: MessageBox) {
-        let selected = message.buttons.iter().position(|b| Some(*b) == message.default).unwrap_or(0);
-        let choices = message.buttons.iter().map(|b| choice(&self.texts, *b)).collect();
-        let screen = self.dialog(&message.title, &message.text, choices, selected);
-        let face = message.title + "\n" + &message.text;
-        self.show(Content::Message { screen, buttons: message.buttons, face });
-    }
-
-    pub fn show_input(&mut self, input: Input) {
-        let (skin, profile) = (self.skin.clone(), self.profile.clone());
-        let screen = InputScreen::new(skin, profile, self.size, input.title, input.text, self.texts.language());
-        self.show(Content::Input(screen));
-    }
-
-    /// A message of the program. A plugin that waits goes on when it was read.
-    pub fn show_notice(&mut self, title: &str, text: &str) {
-        let screen = self.dialog(title, text, vec![choice(&self.texts, Button::Ok)], 0);
-        self.show(Content::Notice(screen));
     }
 
     #[cfg(test)]
@@ -862,20 +807,6 @@ impl State {
     #[cfg(test)]
     pub(crate) fn asks(&self) -> bool {
         self.asked
-    }
-
-    pub fn plugin_started(&mut self) {
-        self.depth += 1;
-        self.asked = false;
-        self.left = None;
-    }
-
-    /// The plugin started last is gone, and so are its screens.
-    pub fn plugin_ended(&mut self) {
-        self.close(|_| true);
-        self.depth = self.depth.saturating_sub(1);
-        self.asked = false;
-        self.left = None;
     }
 
     fn change_volume(&mut self, up: bool) -> Vec<Effect> {

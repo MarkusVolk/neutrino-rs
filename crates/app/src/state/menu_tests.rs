@@ -1,6 +1,7 @@
 use super::pages::MAIN;
 use super::tests::state;
 use super::*;
+use nn_ui::MenuItemKind;
 
 /// Opens a page by the names of its entries, as the texts call them.
 fn open(name: &str, path: &[&str]) -> Option<State> {

@@ -1,6 +1,6 @@
 //! What the viewer sees and hears of the running channel: infobar, guide and sound.
 
-use super::{Content, Effect, State};
+use super::{Answer, Content, Effect, State};
 use nn_config::{Settings, table};
 use nn_dvb::memory::{AudioMap, Kept};
 use nn_dvb::psi::{Audio, AudioCodec, Pmt, Subtitle, VideoCodec};
@@ -362,6 +362,7 @@ impl State {
             Content::Channels => self.viewing.list_time,
             Content::Events(_) | Content::About(_) => self.viewing.guide_time,
             Content::Choice { .. } | Content::Page { .. } => self.viewing.menu_time,
+            Content::Message { time, .. } => time,
             _ => None,
         }
     }
@@ -408,6 +409,9 @@ impl State {
         }
         if self.closing().is_none_or(|end| end > now) {
             return Vec::new();
+        }
+        if let Some(Content::Message { .. }) = self.layers.last().map(|layer| &layer.content) {
+            return self.answer(Answer::Cancel, false);
         }
         let typed = self.picked_number().is_some();
         let effects = if typed { self.take_pick() } else { self.pop() };

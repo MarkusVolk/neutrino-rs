@@ -1,17 +1,31 @@
 use std::sync::mpsc::Sender;
+use std::time::Duration;
 
-/// A key a script may bind to a menu item.
+/// A key a script may bind to a menu item, or listen to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Key {
     Red,
     Green,
     Yellow,
     Blue,
-    /// 1 to 9
     Digit(u8),
+    Ok,
+    Home,
+    Setup,
+    Up,
+    Down,
+    Left,
+    Right,
+    PageUp,
+    PageDown,
+    Info,
+    Record,
+    Play,
+    Stop,
+    Next,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ItemKind {
     /// Closes the menu.
     Back,
@@ -19,6 +33,8 @@ pub enum ItemKind {
     Forwarder,
     /// Asks for a text with [`Host::input`].
     Keyboard,
+    /// Has one of these values.
+    Chooser(Vec<String>),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -46,6 +62,18 @@ pub struct Menu {
     pub items: Vec<Item>,
     /// The item chosen last.
     pub selected: Option<usize>,
+    /// Keys that do something else than choose an item.
+    pub keys: Vec<Key>,
+    /// What to say about them at the bottom: the name of an icon and a text.
+    pub footer: Vec<(String, String)>,
+}
+
+/// What the viewer has done in a menu.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Chosen {
+    Item(usize),
+    /// One of the keys of the menu, and the item that was selected.
+    Key(Key, Option<usize>),
 }
 
 /// In the order the old message box shows them.
@@ -78,6 +106,8 @@ pub struct MessageBox {
     pub text: String,
     pub buttons: Vec<Button>,
     pub default: Option<Button>,
+    /// How long it stays without an answer.
+    pub time: Option<Duration>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -92,6 +122,73 @@ pub struct Hint {
     pub id: u32,
     pub title: String,
     pub text: String,
+}
+
+/// From the left and the top.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Place {
+    pub x: i32,
+    pub y: i32,
+    pub width: i32,
+    pub height: i32,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Part {
+    Text(String),
+    /// A PNG file.
+    Picture(String),
+}
+
+/// A window of the plugin's own.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Panel {
+    pub id: u32,
+    pub title: String,
+    pub icon: String,
+    pub place: Place,
+    /// Their places are inside of the window, below its title.
+    pub parts: Vec<(Place, Part)>,
+}
+
+/// How far some work is.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Progress {
+    pub id: u32,
+    pub title: String,
+    pub text: String,
+    /// In thousandths.
+    pub done: u16,
+}
+
+/// What clients learn about a screen of the plugin.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct View {
+    pub title: String,
+    pub text: String,
+    /// No client may see it or press a key.
+    pub for_viewer: bool,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Video {
+    pub title: String,
+    pub address: String,
+    /// Where the sound is, if it comes from elsewhere.
+    pub sound: String,
+    /// What to say about it.
+    pub about: Vec<String>,
+    /// The parts to leave out.
+    pub skips: Vec<(Duration, Duration)>,
+}
+
+/// Why a video has ended.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Played {
+    ToTheEnd,
+    Stopped,
+    /// Something else wants the screen, so the plugin should end, too.
+    LeaveAll,
 }
 
 /// A page of the web in the browser, which takes the place of live TV.
@@ -132,8 +229,13 @@ pub trait Host {
     /// The language of the OSD, named as the old locale files are.
     fn language(&mut self) -> String;
 
-    /// Shows a menu, or an open one again with new contents. The answer is the index of an item.
-    fn menu(&mut self, menu: Menu, reply: Reply<usize>);
+    /// The size of the OSD.
+    fn screen(&mut self) -> (i32, i32);
+    /// One of the directories of the program, by the name it had in the old one.
+    fn directory(&mut self, name: &str) -> Option<String>;
+
+    /// Shows a menu, or an open one again with new contents.
+    fn menu(&mut self, menu: Menu, reply: Reply<Chosen>);
     fn menu_closed(&mut self, id: u32);
 
     fn input(&mut self, input: Input, reply: Reply<String>);
@@ -141,6 +243,18 @@ pub trait Host {
 
     fn hint(&mut self, hint: Hint);
     fn hint_closed(&mut self, id: u32);
+
+    fn panel(&mut self, panel: Panel);
+    fn progress(&mut self, progress: Progress);
+    /// Both kinds.
+    fn panel_closed(&mut self, id: u32);
+    fn view(&mut self, view: Option<View>);
+
+    /// For so long the plugin wants the keys, which go to [`Plugin::press`](crate::Plugin::press).
+    fn listen(&mut self, time: Duration);
+
+    /// The answer comes when the video has ended.
+    fn play(&mut self, video: Video, reply: Reply<Played>);
 
     /// Starts the plugin with this name in its `.cfg`; the answer comes when it has ended.
     fn start_plugin(&mut self, name: String, reply: Reply<()>);

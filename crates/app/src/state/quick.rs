@@ -38,6 +38,8 @@ pub(crate) enum Order {
     App(App),
     Plugins,
     Plugin(PathBuf),
+    /// Of the menu below.
+    PluginKey(nn_script::Key),
     /// A command of the screen below.
     Command(String),
     /// The channel that is on; true even if it is recorded already.
@@ -267,6 +269,7 @@ impl State {
             Order::Film(path, at) => self.start_film(&path, at),
             Order::DeleteFilm(path) => self.delete_film(path),
             Order::LeaveFilm => self.leave_film(),
+            Order::PluginKey(key) => self.press_menu_key(key),
             Order::FilmSound(id) => self.choose_film_sound(id),
             Order::FilmSubtitles(id) => self.choose_film_subtitles(id),
             Order::FilmTitle(id) => vec![Effect::Film(films::Order::Title(id))],

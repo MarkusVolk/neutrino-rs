@@ -1,0 +1,307 @@
+//! What plugins show, and the keys they ask for.
+
+use super::quick::Order;
+use super::{Answer, Content, Effect, Layer, State, choice};
+use nn_script::{Button, Hint, Input, Item, ItemKind, Key, Menu, MessageBox, Panel, Place, Progress, View};
+use nn_ui::panel::Part;
+use nn_ui::{
+    Action, Colour, DialogScreen, Image, InputScreen, MenuData, MenuItem, MenuItemKind, MenuScreen, PanelScreen,
+    ProgressScreen, Rect, Reply, Screen, Shortcut,
+};
+use std::time::{Duration, Instant};
+
+/// A plugin that listens has this long to do so again before its keys mean something else.
+const PAUSE: Duration = Duration::from_secs(2);
+
+/// The key of a remote control that does what the viewer has done.
+fn key_of(action: &Action) -> Option<Key> {
+    Some(match action {
+        Action::Up => Key::Up,
+        Action::Down => Key::Down,
+        Action::Left => Key::Left,
+        Action::Right => Key::Right,
+        Action::Confirm => Key::Ok,
+        Action::Back => Key::Home,
+        Action::MainMenu => Key::Setup,
+        Action::Info => Key::Info,
+        Action::PageUp => Key::PageUp,
+        Action::PageDown => Key::PageDown,
+        Action::PlayPause => Key::Play,
+        Action::Stop => Key::Stop,
+        Action::Digit(digit) => Key::Digit(*digit),
+        Action::Command(name) => match name.as_str() {
+            "red" => Key::Red,
+            "green" => Key::Green,
+            "yellow" => Key::Yellow,
+            "blue" => Key::Blue,
+            "record" => Key::Record,
+            "next" => Key::Next,
+            _ => return None,
+        },
+        _ => return None,
+    })
+}
+
+/// The key an icon of the old program shows.
+fn key_of_icon(name: &str) -> Option<Key> {
+    Some(match name.strip_prefix("btn_")? {
+        "red" => Key::Red,
+        "green" => Key::Green,
+        "yellow" => Key::Yellow,
+        "blue" => Key::Blue,
+        "record" => Key::Record,
+        "info" => Key::Info,
+        "play" => Key::Play,
+        "stop" => Key::Stop,
+        _ => return None,
+    })
+}
+
+/// How a menu itself knows the key.
+fn shortcut(key: Key) -> Option<Shortcut> {
+    Some(match key {
+        Key::Red => Shortcut::Colour(Colour::Red),
+        Key::Green => Shortcut::Colour(Colour::Green),
+        Key::Yellow => Shortcut::Colour(Colour::Yellow),
+        Key::Blue => Shortcut::Colour(Colour::Blue),
+        Key::Digit(digit) => Shortcut::Digit(digit),
+        _ => return None,
+    })
+}
+
+fn menu_item(item: &nn_script::Item) -> MenuItem {
+    let kind = match &item.kind {
+        ItemKind::Back => MenuItemKind::Back,
+        ItemKind::Separator => MenuItemKind::Separator,
+        ItemKind::Forwarder | ItemKind::Keyboard | ItemKind::Chooser(_) => MenuItemKind::Entry,
+    };
+    let longest = match &item.kind {
+        ItemKind::Chooser(options) => options.iter().max_by_key(|option| option.chars().count()).cloned(),
+        _ => None,
+    };
+    let unnamed_back = kind == MenuItemKind::Back && item.name.is_empty();
+    MenuItem {
+        kind,
+        name: if unnamed_back { MenuItem::back().name } else { item.name.clone() },
+        value: item.value.clone(),
+        hint: item.hint.clone(),
+        longest: longest.unwrap_or_default(),
+        key: item.key.and_then(shortcut),
+        disabled: !item.enabled,
+    }
+}
+
+impl State {
+    /// The plugin computes or waits for a program, so nobody would get an answer.
+    pub(super) fn act_while_busy(&mut self, action: Action) -> Vec<Effect> {
+        if self.is_listened_to()
+            && let Some(key) = key_of(&action)
+        {
+            return vec![Effect::Press(key)];
+        }
+        if action == Action::Back {
+            return self.abort();
+        }
+        match self.layers.last_mut().map(|l| &mut l.content) {
+            None => return self.act_live(action),
+            Some(Content::Hint { screen, .. }) => {
+                if screen.on_action(action.clone()) == Reply::Handled {
+                    return vec![Effect::Draw];
+                }
+            }
+            Some(_) => {}
+        }
+        self.act_on_sound(action)
+    }
+
+    /// The keys the menu of a plugin has besides its items. Those to move and choose stay what they are, and so does
+    /// Back; the menu key leaves all of it, as in the other menus.
+    pub(super) fn press_in_menu(&mut self, action: &Action) -> Option<Vec<Effect>> {
+        let Some(Content::Menu { keys, labels, .. }) = self.layers.last().map(|layer| &layer.content) else {
+            return None;
+        };
+        let has = |key: Key| keys.iter().any(|(known, _)| *known == key);
+        let key = match action {
+            Action::Back | Action::Up | Action::Down | Action::Confirm | Action::PageUp | Action::PageDown => {
+                return None;
+            }
+            Action::MainMenu if has(Key::Home) => Key::Home,
+            Action::Context if !labels.is_empty() => {
+                let entry = |(key, label): &(Key, String)| (MenuItem::entry(label), Some(Order::PluginKey(*key)));
+                let entries = labels.iter().map(entry).collect();
+                let title = self.text("action.options").to_owned();
+                return Some(self.show_choice(&title, entries, 0));
+            }
+            action => key_of(action)?,
+        };
+        has(key).then(|| self.press_menu_key(key))
+    }
+
+    pub(super) fn press_menu_key(&mut self, key: Key) -> Vec<Effect> {
+        let Some(Content::Menu { keys, screen, .. }) = self.layers.last().map(|layer| &layer.content) else {
+            return Vec::new();
+        };
+        let selected = screen.selected();
+        let answer = match keys.iter().find(|(known, _)| *known == key) {
+            Some((_, Answer::Key(key, _))) => Answer::Key(*key, selected),
+            Some((_, answer)) => answer.clone(),
+            None => return Vec::new(),
+        };
+        self.answer(answer, true)
+    }
+
+    /// The `show_` and `close_` methods only change the layers; `refresh` then tells what to do.
+    fn show(&mut self, content: Content) {
+        self.drop_info();
+        self.asked = !content.is_shown_only();
+        if self.asked {
+            self.listens = None;
+        }
+        self.layers.push(Layer { depth: self.depth, content });
+        self.rearranged = true;
+    }
+
+    fn close(&mut self, is_it: impl Fn(&Content) -> bool) {
+        let (before, depth) = (self.layers.len(), self.depth);
+        self.layers.retain(|l| l.depth != depth || !is_it(&l.content));
+        self.rearranged |= self.layers.len() != before;
+    }
+
+    pub fn show_menu(&mut self, menu: Menu) {
+        self.close_menu(menu.id);
+        let names = menu.items.iter().map(|i| i.name.as_str());
+        let face = std::iter::once(menu.title.as_str()).chain(names).collect::<Vec<_>>().join("\n");
+        let own = |item: &Item| item.key.filter(|key| item.selectable() && shortcut(*key).is_none());
+        let keys = menu.items.iter().enumerate().filter_map(|(at, item)| Some((own(item)?, Answer::Item(at))));
+        let keys = menu.keys.iter().map(|key| (*key, Answer::Key(*key, None))).chain(keys).collect();
+        let labels: Vec<_> =
+            menu.footer.iter().filter_map(|(icon, text)| Some((key_of_icon(icon)?, text.clone()))).collect();
+        let foot = labels.iter().filter_map(|(key, text)| match shortcut(*key)? {
+            Shortcut::Colour(colour) => Some((colour, text.clone())),
+            Shortcut::Digit(_) => None,
+        });
+        // at first something else than the way back
+        let first = || menu.items.iter().position(|item| item.selectable() && item.kind != ItemKind::Back);
+        let selected = menu.selected.or_else(first).unwrap_or(0);
+        let data = MenuData {
+            foot: foot.collect(),
+            items: menu.items.iter().map(menu_item).collect(),
+            title: menu.title,
+            icon: menu.icon,
+            selected,
+        };
+        let screen = MenuScreen::new(self.skin.clone(), self.profile.clone(), self.size, data);
+        self.show(Content::Menu { id: menu.id, screen, face, keys, labels });
+    }
+
+    pub fn close_menu(&mut self, id: u32) {
+        self.close(|c| matches!(c, Content::Menu { id: i, .. } if *i == id));
+    }
+
+    pub fn show_hint(&mut self, hint: Hint) {
+        self.close_hint(hint.id);
+        let screen = DialogScreen::hint(self.skin.clone(), self.size, hint.title, hint.text);
+        self.show(Content::Hint { id: hint.id, screen });
+    }
+
+    pub fn close_hint(&mut self, id: u32) {
+        self.close(|c| matches!(c, Content::Hint { id: i, .. } if *i == id));
+    }
+
+    pub fn show_message(&mut self, message: MessageBox) {
+        let selected = message.buttons.iter().position(|b| Some(*b) == message.default).unwrap_or(0);
+        let choices = message.buttons.iter().map(|b| choice(&self.texts, *b)).collect();
+        let screen = self.dialog(&message.title, &message.text, choices, selected);
+        let face = message.title + "\n" + &message.text;
+        self.show(Content::Message { screen, buttons: message.buttons, face, time: message.time });
+        self.close_at = message.time.map(|time| Instant::now() + time);
+    }
+
+    pub fn show_panel(&mut self, panel: Panel) {
+        self.close_panel(panel.id);
+        let rect = |place: Place| Rect::new(place.x, place.y, place.width, place.height);
+        let part = |(place, part): (Place, nn_script::Part)| {
+            let part = match part {
+                nn_script::Part::Text(text) => Part::Text(text),
+                nn_script::Part::Picture(file) => match Image::load_png(&file) {
+                    Ok(image) => Part::Picture(image),
+                    Err(e) => {
+                        eprintln!("[plugins] {file}: {e}");
+                        return None;
+                    }
+                },
+            };
+            Some((rect(place), part))
+        };
+        let parts = panel.parts.into_iter().filter_map(part).collect();
+        let screen = PanelScreen::new(self.skin.clone(), self.size, panel.title, &panel.icon, rect(panel.place), parts);
+        self.show(Content::Panel { id: panel.id, screen: Box::new(screen) });
+    }
+
+    pub fn show_progress(&mut self, progress: Progress) {
+        let depth = self.depth;
+        for layer in self.layers.iter_mut().filter(|layer| layer.depth == depth) {
+            if let Content::Progress { id, screen } = &mut layer.content
+                && *id == progress.id
+            {
+                self.rearranged |= screen.set(progress.text, progress.done);
+                return;
+            }
+        }
+        let screen = ProgressScreen::new(self.skin.clone(), self.size, progress.title, progress.text, progress.done);
+        self.show(Content::Progress { id: progress.id, screen: Box::new(screen) });
+    }
+
+    pub fn close_panel(&mut self, id: u32) {
+        self.close(|c| matches!(c, Content::Panel { id: i, .. } | Content::Progress { id: i, .. } if *i == id));
+    }
+
+    /// What clients get to read instead of the screen; None for the screen itself.
+    pub fn set_view(&mut self, view: Option<View>) {
+        self.view = view;
+    }
+
+    pub(super) fn view(&self) -> Option<&View> {
+        self.view.as_ref()
+    }
+
+    /// The plugin wants the keys for so long.
+    pub fn listen(&mut self, time: Duration) {
+        self.listens = Some(Instant::now() + time + PAUSE);
+    }
+
+    pub(super) fn is_listened_to(&self) -> bool {
+        self.listens.is_some_and(|until| Instant::now() < until)
+    }
+
+    pub fn show_input(&mut self, input: Input) {
+        let (skin, profile) = (self.skin.clone(), self.profile.clone());
+        let screen = InputScreen::new(skin, profile, self.size, input.title, input.text, self.texts.language());
+        self.show(Content::Input(screen));
+    }
+
+    /// A message of the program. A plugin that waits goes on when it was read.
+    pub fn show_notice(&mut self, title: &str, text: &str) {
+        let screen = self.dialog(title, text, vec![choice(&self.texts, Button::Ok)], 0);
+        self.show(Content::Notice(screen));
+    }
+
+    pub fn plugin_started(&mut self) {
+        self.depth += 1;
+        self.forget_wishes();
+    }
+
+    fn forget_wishes(&mut self) {
+        self.asked = false;
+        self.left = None;
+        self.listens = None;
+        self.view = None;
+    }
+
+    /// The plugin started last is gone, and so are its screens.
+    pub fn plugin_ended(&mut self) {
+        self.close(|_| true);
+        self.depth = self.depth.saturating_sub(1);
+        self.forget_wishes();
+    }
+}

@@ -343,6 +343,7 @@ impl Program {
                 Effect::StartPlugin(script) => self.start_plugin(&script)?,
                 Effect::Answer(answer) => self.plugins.answer(answer),
                 Effect::AbortPlugin => self.plugins.abort(),
+                Effect::Press(key) => self.plugins.press(key),
             }
         }
         let window = self.state.window();
@@ -766,7 +767,7 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
         None => Vec::new(),
     };
     let asked = sender.clone();
-    let plugins = Plugins::new(found, move |script| {
+    let plugins = Plugins::new(found, &options.config, move |script| {
         let asked = asked.clone();
         Plugin::start(script, Shell, move || {
             let _ = asked.send(Event::Plugin);

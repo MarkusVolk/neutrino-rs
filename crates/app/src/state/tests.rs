@@ -3,10 +3,9 @@ use super::*;
 use nn_dvb::TunerId;
 use nn_dvb::psi::{Audio, AudioCodec, Pmt, Subtitle, VideoCodec};
 use nn_epg::read::Notice;
-use nn_script::Item;
+use nn_script::{Hint, Input, Item, ItemKind, Menu, MessageBox};
 use nn_ui::{CellFont, Fonts, Icons, InfoData, Theme};
 use std::path::Path;
-use std::time::Duration;
 
 const SERVICES: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
 <zapit api="4">
@@ -307,12 +306,12 @@ fn item(kind: ItemKind, name: &str) -> Item {
 
 fn menu(id: u32, title: &str) -> Menu {
     let items = vec![item(ItemKind::Back, ""), item(ItemKind::Forwarder, "One"), item(ItemKind::Keyboard, "Two")];
-    Menu { id, title: title.into(), icon: String::new(), items, selected: None }
+    Menu { id, title: title.into(), icon: String::new(), items, selected: None, keys: Vec::new(), footer: Vec::new() }
 }
 
 fn message(text: &str) -> MessageBox {
     let buttons = vec![Button::No, Button::Yes];
-    MessageBox { title: "Title".into(), text: text.into(), buttons, default: Some(Button::Yes) }
+    MessageBox { title: "Title".into(), text: text.into(), buttons, default: Some(Button::Yes), time: None }
 }
 
 /// With a plugin that has nothing on the screen yet.
@@ -526,7 +525,7 @@ fn answers_of_a_menu() {
     let Some(mut s) = with_plugin("menu") else { return };
     s.show_menu(menu(1, "Main"));
     assert_eq!(s.refresh(), [Effect::Draw]);
-    s.act(Action::Down);
+    // the way back is not what is selected at first
     assert_eq!(s.act(Action::Confirm), [Effect::Draw, answer(Answer::Item(1))]);
     // the action of the item runs: the menu stays, but nobody asks
     assert_eq!(s.act(Action::Confirm), []);
@@ -1173,11 +1172,19 @@ fn a_menu_and_an_input_in_words() {
         enabled,
     };
     let items = vec![
-        item("Part", nn_script::ItemKind::Separator, "", true),
-        item("First", nn_script::ItemKind::Forwarder, "a", true),
-        item("Second", nn_script::ItemKind::Forwarder, "", false),
+        item("Part", ItemKind::Separator, "", true),
+        item("First", ItemKind::Forwarder, "a", true),
+        item("Second", ItemKind::Forwarder, "", false),
     ];
-    let menu = Menu { id: 1, title: "Things".into(), icon: String::new(), items, selected: Some(1) };
+    let menu = Menu {
+        id: 1,
+        title: "Things".into(),
+        icon: String::new(),
+        items,
+        selected: Some(1),
+        keys: Vec::new(),
+        footer: Vec::new(),
+    };
     s.show_menu(menu);
     assert_eq!(s.screen_text(), "Menu: Things\n--- Part ---\n> 2. First = a\n  3. Second (not selectable)\n");
     assert!(s.select("second").unwrap_err().contains("cannot be chosen"));

@@ -3,8 +3,8 @@
 
 use nn_ui::{
     Action, Answer, Around, BarPlace, Canvas, Colour, Command, Details, DetailsScreen, DialogScreen, EventRow,
-    EventsScreen, Fonts, Icons, Image, InfoBar, InfoData, InputScreen, MenuItem, MenuScreen, Profile, Programme,
-    Screen, Shortcut, Skin, Theme,
+    EventsScreen, Fonts, Icons, Image, InfoBar, InfoData, InputScreen, MenuData, MenuItem, MenuScreen, Profile,
+    Programme, Screen, Shortcut, Skin, Theme,
 };
 use std::error::Error;
 use std::path::Path;
@@ -76,7 +76,14 @@ fn main() -> Result<(), Box<dyn Error>> {
     let file = |what: &str| Path::new(out).join(format!("{name}-{device}-{what}.png"));
 
     let menu = |games, selected| {
-        MenuScreen::new(skin.clone(), profile.clone(), SIZE, "PC streaming", "games", items(games), selected)
+        let data = MenuData {
+            title: "PC streaming".into(),
+            icon: "games".into(),
+            items: items(games),
+            selected,
+            foot: vec![(Colour::Red, "Newest".into()), (Colour::Green, "Oldest".into())],
+        };
+        MenuScreen::new(skin.clone(), profile.clone(), SIZE, data)
     };
     let mut first = menu(0, 3);
     save(&file("menu"), &mut [&mut first])?;

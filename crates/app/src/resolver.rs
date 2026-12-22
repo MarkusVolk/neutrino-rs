@@ -43,11 +43,6 @@ fn part(line: &str) -> Option<(Duration, Duration)> {
     (from < to).then_some((from, to))
 }
 
-/// As one word of the shell, whatever is in it.
-pub fn quoted(word: &str) -> String {
-    format!("'{}'", word.replace('\'', r"'\''"))
-}
-
 /// One command at a time.
 #[derive(Default)]
 pub struct Resolver(Option<Arc<Abort>>);
@@ -86,6 +81,7 @@ impl Drop for Resolver {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use nn_script::quoted;
     use std::sync::mpsc::{RecvTimeoutError, channel};
 
     #[test]

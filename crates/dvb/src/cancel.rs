@@ -29,6 +29,11 @@ impl Cancel {
         matches!(self.wait(&*self.0, Instant::now() + time, "sleep"), Err(Error::Timeout(_)))
     }
 
+    /// The same for a caller that gives up with an error.
+    pub(crate) fn pause(&self, time: Duration) -> Result<()> {
+        if self.sleep(time) { Ok(()) } else { Err(Error::Cancelled) }
+    }
+
     /// Waits until the device has something to read.
     pub(crate) fn wait(&self, device: impl AsFd, deadline: Instant, what: &'static str) -> Result<()> {
         loop {
@@ -68,6 +73,8 @@ mod tests {
         cancel.clone().cancel();
         assert!(cancel.is_cancelled());
         assert!(!cancel.sleep(Duration::from_secs(60)));
+        assert!(matches!(cancel.pause(Duration::from_secs(60)), Err(Error::Cancelled)));
+        assert!(Cancel::new().unwrap().pause(Duration::from_millis(1)).is_ok());
         let far = Instant::now() + Duration::from_secs(60);
         assert!(matches!(cancel.wait(&*device.0, far, "x"), Err(Error::Cancelled)));
     }

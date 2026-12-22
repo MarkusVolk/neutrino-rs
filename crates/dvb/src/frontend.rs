@@ -1,122 +1,20 @@
-//! The tuner: one universal LNB, DVB-S and DVB-S2.
+//! An open tuner: feeding the antenna, tuning, the signal.
 
-use crate::lists::{Satellite, System, Transponder, Tuning};
+use crate::diseqc::{self, Step, Wanted};
+use crate::lists::{Cable, Satellite, System, Terrestrial, Transponder, Tuning};
 use crate::sys::{self, Tone, Voltage};
 use crate::{Cancel, Error, Result, TransponderId};
 use rustix::io::Errno;
-use std::collections::HashMap;
 use std::fs::{File, OpenOptions};
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
+pub use crate::tuners::{Deliveries, Delivery, Diseqc, FrontendConfig, Lnb, Mode, TunerId};
+
 /// How long the old program waits for a lock.
 pub const LOCK_TIMEOUT: Duration = Duration::from_secs(4);
-
-/// Oscillators and the border between the bands, in MHz.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Lnb {
-    pub low: u32,
-    pub high: u32,
-    pub switch: u32,
-}
-
-impl Default for Lnb {
-    fn default() -> Self {
-        Self { low: 9750, high: 10600, switch: 11700 }
-    }
-}
-
-impl Lnb {
-    /// Intermediate frequency in kHz, and whether it takes the high band.
-    fn convert(self, frequency: u32) -> (u32, bool) {
-        let high = frequency >= self.switch * 1000;
-        let oscillator = if high { self.high } else { self.low };
-        (frequency.abs_diff(oscillator * 1000), high)
-    }
-}
-
-/// The switch between dish and tuner, numbered as in frontend.conf. Only `None` can be tuned with.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum Diseqc {
-    #[default]
-    None,
-    Mini,
-    Smatv,
-    V1_0,
-    V1_1,
-    V1_2,
-    Advanced,
-    Unicable,
-    Unicable2,
-}
-
-/// How the tuner is connected, as numbered in frontend.conf. A linked one takes its signal from another.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum Mode {
-    Unused,
-    #[default]
-    Own,
-    Linked,
-}
-
-/// What frontend.conf says about one tuner.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct FrontendConfig {
-    pub mode: Mode,
-    pub diseqc: Diseqc,
-    /// By orbital position; the others have a universal LNB.
-    pub lnbs: HashMap<i16, Lnb>,
-}
-
-impl FrontendConfig {
-    /// Reads frontend.conf in the ZAPITDIR; the defaults without the file.
-    pub fn load(dir: &Path, adapter: u32, number: u32) -> Result<Self> {
-        let path = dir.join("frontend.conf");
-        match std::fs::read(&path) {
-            Ok(bytes) => Ok(Self::parse(&String::from_utf8_lossy(&bytes), adapter, number)),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Self::default()),
-            Err(e) => Err(Error::io(path, e)),
-        }
-    }
-
-    fn parse(text: &str, adapter: u32, number: u32) -> Self {
-        let mut config = Self::default();
-        // the key without the adapter is the older one and gives way
-        for prefix in [format!("fe{number}_"), format!("fe{adapter}_{number}_")] {
-            for (key, value) in text.lines().filter_map(|line| line.split_once('=')) {
-                let Some(key) = key.trim().strip_prefix(&prefix) else { continue };
-                if key == "mode" {
-                    config.mode = match value.trim() {
-                        "0" => Mode::Unused,
-                        "3" | "4" => Mode::Linked,
-                        _ => Mode::Own,
-                    };
-                } else if key == "diseqcType" {
-                    config.diseqc = match value.trim() {
-                        "1" => Diseqc::Mini,
-                        "2" => Diseqc::Smatv,
-                        "3" => Diseqc::V1_0,
-                        "4" => Diseqc::V1_1,
-                        "5" => Diseqc::V1_2,
-                        "6" => Diseqc::Advanced,
-                        "7" => Diseqc::Unicable,
-                        "8" => Diseqc::Unicable2,
-                        _ => Diseqc::None,
-                    };
-                } else if let Some(position) = key.strip_prefix("position_").and_then(|p| p.parse().ok()) {
-                    // position, four switch settings, order, the LNB, use in scan, USALS, configured
-                    let values: Vec<u32> = value.split(',').map(|v| v.trim().parse().unwrap_or(0)).collect();
-                    if let [_, _, _, _, _, _, low, high, switch, _, _, _, ..] = values[..] {
-                        config.lnbs.insert(position, Lnb { low, high, switch });
-                    }
-                }
-            }
-        }
-        config
-    }
-}
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Signal {
@@ -125,6 +23,38 @@ pub struct Signal {
     pub strength: u16,
     pub snr: u16,
     pub snr_db: Option<f32>,
+}
+
+/// Looks for tuners in the usual places: those that are there with what they receive, and those another program holds.
+pub fn probe() -> (Vec<(TunerId, Deliveries)>, Vec<TunerId>) {
+    let (mut found, mut busy) = (Vec::new(), Vec::new());
+    for id in (0..4).flat_map(|adapter| (0..4).map(move |number| TunerId { adapter, number })) {
+        match open_device(&device_path(id)) {
+            Ok(device) => found.extend(deliveries(&device).map(|deliveries| (id, deliveries))),
+            Err(Error::Io { source, .. }) if source.kind() == std::io::ErrorKind::ResourceBusy => busy.push(id),
+            Err(_) => {}
+        }
+    }
+    (found, busy)
+}
+
+fn device_path(id: TunerId) -> PathBuf {
+    PathBuf::from(format!("/dev/dvb/adapter{}/frontend{}", id.adapter, id.number))
+}
+
+/// None if the driver does not tell.
+fn deliveries(device: &File) -> Option<Deliveries> {
+    let data = sys::get_property(device, sys::DTV_ENUM_DELSYS).ok()?;
+    let count = u32::from_ne_bytes(data[32..36].try_into().ok()?);
+    let known = |&system: &u8| match system {
+        1 | 2 | 18 => Some(Delivery::Cable),
+        3 => Some(Delivery::Terrestrial),
+        5 => Some(Delivery::Dvbs),
+        6 => Some(Delivery::Dvbs2),
+        16 => Some(Delivery::Terrestrial2),
+        _ => None,
+    };
+    Some(data[..32].iter().take(count as usize).filter_map(known).collect())
 }
 
 /// An open tuner. It feeds the LNB as long as it lives.
@@ -137,21 +67,43 @@ pub struct Frontend {
     voltage: Option<Voltage>,
     tone: Option<Tone>,
     tuned: Option<TransponderId>,
+    /// The switches on the cable have been woken up.
+    awake: bool,
+    rotor_position: i16,
+    /// When the motor will stand still.
+    turning: Option<Instant>,
 }
 
 impl Frontend {
     pub fn open(adapter: u32, number: u32, config: FrontendConfig) -> Result<Self> {
-        let path = PathBuf::from(format!("/dev/dvb/adapter{adapter}/frontend{number}"));
+        let path = device_path(TunerId { adapter, number });
         let device = open_device(&path)?;
         let capabilities = sys::capabilities(&device).map_err(|e| Error::io(&path, e))?;
         let multistream = capabilities & sys::FE_CAN_MULTISTREAM != 0;
-        Ok(Self { device, path, config, multistream, voltage: None, tone: None, tuned: None })
+        let rotor_position = config.rotor_position;
+        let (voltage, tone, tuned, turning) = (None, None, None, None);
+        Ok(Self { device, path, config, multistream, voltage, tone, tuned, awake: false, rotor_position, turning })
+    }
+
+    /// Where the dish points; to be kept in frontend.conf, as the motor cannot be asked.
+    pub fn rotor_position(&self) -> i16 {
+        self.rotor_position
+    }
+
+    /// How long the motor still needs.
+    pub fn turning(&self) -> Option<Duration> {
+        self.turning.map(|end| end.saturating_duration_since(Instant::now())).filter(|left| !left.is_zero())
     }
 
     /// Tunes and waits for the lock.
     pub fn tune(&mut self, transponder: &Transponder, timeout: Duration, cancel: &Cancel) -> Result<()> {
-        self.start(transponder)?;
+        self.start(transponder, cancel)?;
         self.wait_lock(transponder.id, timeout, cancel)
+    }
+
+    /// Other tuners speak on the same cable, so a command may be lost.
+    pub(crate) fn shares_cable(&self) -> bool {
+        self.config.diseqc.is_unicable()
     }
 
     /// Whether the transponder is tuned and still received.
@@ -183,34 +135,77 @@ impl Frontend {
         self.tuned = None;
     }
 
-    /// Sets the LNB and gives the transponder to the driver.
-    pub(crate) fn start(&mut self, transponder: &Transponder) -> Result<()> {
-        let Tuning::Satellite(satellite) = &transponder.tuning else {
-            return Err(Error::Unsupported("cable or terrestrial transponder"));
-        };
-        match self.config.mode {
-            Mode::Own => {}
-            Mode::Unused => return Err(Error::Unsupported("tuner that is not used")),
-            Mode::Linked => return Err(Error::Unsupported("linked tuner")),
-        }
-        if self.config.diseqc != Diseqc::None {
-            return Err(Error::Unsupported("DiSEqC"));
-        }
-        if satellite.stream.is_some() && !self.multistream {
-            return Err(Error::Unsupported("multistream transponder"));
+    /// Sets the antenna and gives the transponder to the driver. Waits for a motor, but not for the lock.
+    pub(crate) fn start(&mut self, transponder: &Transponder, cancel: &Cancel) -> Result<()> {
+        if self.config.mode == Mode::Unused {
+            return Err(Error::Unsupported("tuner that is not used"));
         }
         self.tuned = None;
-        let lnb = self.config.lnbs.get(&transponder.position).copied().unwrap_or_default();
-        let (frequency, high) = lnb.convert(satellite.frequency);
-
-        // the tone rides on the voltage, so it is off while that changes
-        self.set_tone(Tone::Off, 20)?;
-        self.set_voltage(if satellite.vertical { Voltage::V13 } else { Voltage::V18 }, 100)?;
-        self.set_tone(if high { Tone::On } else { Tone::Off }, 15)?;
-
+        let commands = match &transponder.tuning {
+            Tuning::Satellite(satellite) => {
+                if satellite.stream.is_some() && !self.multistream {
+                    return Err(Error::Unsupported("multistream transponder"));
+                }
+                let frequency = self.aim(satellite, transponder.position, cancel)?;
+                tune_commands(satellite, frequency, self.multistream)
+            }
+            Tuning::Cable(cable) => {
+                self.set_voltage(Voltage::Off, 100)?;
+                cable_commands(cable)
+            }
+            Tuning::Terrestrial(terrestrial) => {
+                self.set_voltage(if self.config.powered { Voltage::V13 } else { Voltage::Off }, 100)?;
+                terrestrial_commands(terrestrial)
+            }
+        };
         // a lock of the last transponder may still be queued
         while let Ok(_) | Err(Errno::OVERFLOW) = sys::event_status(&self.device) {}
-        self.done(sys::set_properties(&self.device, &tune_commands(satellite, frequency, self.multistream)))
+        self.done(sys::set_properties(&self.device, &commands))
+    }
+
+    /// Selects dish, polarisation and band; the frequency the tuner has to go to, in kHz.
+    fn aim(&mut self, satellite: &Satellite, position: i16, cancel: &Cancel) -> Result<u32> {
+        let setup = self.config.satellites.get(&position).copied().unwrap_or_default();
+        let (intermediate, high) = setup.lnb.convert(satellite.frequency);
+        let wanted = Wanted { frequency: satellite.frequency, intermediate, vertical: satellite.vertical, high };
+        if matches!(self.config.mode, Mode::Loop(_)) {
+            // whoever feeds the cable has set it already
+            return Ok(intermediate);
+        }
+        if !self.awake {
+            self.run(&diseqc::power_on(self.config.diseqc))?;
+            self.awake = true;
+        }
+        let (select, frequency) = diseqc::select(&self.config, &setup, wanted)?;
+        self.run(&diseqc::switch(&self.config, &setup, wanted))?;
+        if let Some((steps, time)) = diseqc::turn(&self.config, self.rotor_position, position) {
+            self.run(&steps)?;
+            self.rotor_position = position;
+            self.turning = Some(Instant::now() + time);
+        }
+        // also if a zap before this one has set it going
+        if let Some(left) = self.turning() {
+            cancel.pause(left)?;
+        }
+        self.run(&select)?;
+        Ok(frequency)
+    }
+
+    fn run(&mut self, steps: &[Step]) -> Result<()> {
+        let pause = |ms| sleep(Duration::from_millis(ms));
+        for step in steps {
+            match *step {
+                Step::Tone(tone, settle) => self.set_tone(tone, settle)?,
+                Step::Voltage(voltage, settle) => self.set_voltage(voltage, settle)?,
+                Step::Send(message, wait) => {
+                    self.done(sys::send_diseqc(&self.device, message.bytes()))?;
+                    pause(wait);
+                }
+                Step::Burst(second) => self.done(sys::send_burst(&self.device, second))?,
+                Step::Wait(wait) => pause(wait),
+            }
+        }
+        Ok(())
     }
 
     pub(crate) fn wait_lock(&mut self, id: TransponderId, timeout: Duration, cancel: &Cancel) -> Result<()> {
@@ -255,6 +250,12 @@ impl Frontend {
 
 impl Drop for Frontend {
     fn drop(&mut self) {
+        if matches!(self.config.mode, Mode::Loop(_)) {
+            return;
+        }
+        if self.awake {
+            let _ = self.run(&diseqc::standby(&self.config));
+        }
         let _ = self.set_tone(Tone::Off, 20);
         // the pause keeps a tuner that is opened again at once from switching the LNB too fast
         let _ = self.set_voltage(Voltage::Off, 50);
@@ -293,6 +294,52 @@ fn tune_commands(satellite: &Satellite, frequency: u32, multistream: bool) -> Ve
     commands
 }
 
+fn cable_commands(cable: &Cable) -> Vec<(u32, u32)> {
+    const SYS_DVBC_ANNEX_A: u32 = 1;
+    vec![
+        (sys::DTV_CLEAR, 0),
+        (sys::DTV_DELIVERY_SYSTEM, SYS_DVBC_ANNEX_A),
+        (sys::DTV_FREQUENCY, cable.frequency.saturating_mul(1000)),
+        (sys::DTV_MODULATION, cable.modulation),
+        (sys::DTV_SYMBOL_RATE, cable.symbol_rate),
+        (sys::DTV_INNER_FEC, cable.fec),
+        (sys::DTV_INVERSION, cable.inversion),
+        (sys::DTV_TUNE, 0),
+    ]
+}
+
+fn terrestrial_commands(signal: &Terrestrial) -> Vec<(u32, u32)> {
+    const SYS_DVBT: u32 = 3;
+    const SYS_DVBT2: u32 = 16;
+    let bandwidth = match signal.bandwidth {
+        1 => 7_000_000,
+        2 => 6_000_000,
+        3 => 0,
+        4 => 5_000_000,
+        5 => 10_000_000,
+        6 => 1_712_000,
+        _ => 8_000_000,
+    };
+    let mut commands = vec![
+        (sys::DTV_CLEAR, 0),
+        (sys::DTV_DELIVERY_SYSTEM, if signal.second { SYS_DVBT2 } else { SYS_DVBT }),
+        (sys::DTV_FREQUENCY, signal.frequency.saturating_mul(1000)),
+        (sys::DTV_CODE_RATE_LP, signal.fec_low),
+        (sys::DTV_CODE_RATE_HP, signal.fec_high),
+        (sys::DTV_MODULATION, signal.modulation),
+        (sys::DTV_TRANSMISSION_MODE, signal.transmission),
+        (sys::DTV_GUARD_INTERVAL, signal.guard),
+        (sys::DTV_HIERARCHY, signal.hierarchy),
+        (sys::DTV_BANDWIDTH_HZ, bandwidth),
+        (sys::DTV_INVERSION, signal.inversion),
+    ];
+    if signal.second {
+        commands.push((sys::DTV_STREAM_ID, signal.stream));
+    }
+    commands.push((sys::DTV_TUNE, 0));
+    commands
+}
+
 const SCALE_DECIBEL: u8 = 1;
 const SCALE_RELATIVE: u8 = 2;
 
@@ -306,33 +353,6 @@ fn statistic(data: &[u8], scale: u8) -> Option<i64> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn config_keys_old_and_new() {
-        let text = "fe0_position_192=192,-1,-1,-1,0,0,9000,10000,11000,1,0,1\n\
-                    fe0_position_130=130,-1,-1,-1,0,0,5150,5150,0,1,0,1\n\
-                    fe0_0_position_192=192,-1,-1,-1,0,0,9750,10750,11800,1,0,1\n\
-                    fe0_0_position_-300=short,1\n\
-                    fe1_diseqcType=3\n\
-                    fe1_mode=0\nfe0_1_mode=3\n";
-        let config = FrontendConfig::parse(text, 0, 0);
-        assert_eq!(config.diseqc, Diseqc::None);
-        assert_eq!(config.lnbs[&192], Lnb { low: 9750, high: 10750, switch: 11800 });
-        assert_eq!(config.lnbs[&130], Lnb { low: 5150, high: 5150, switch: 0 });
-        assert_eq!(config.lnbs.len(), 2);
-        assert_eq!(config.mode, Mode::Own);
-        let second = FrontendConfig::parse(text, 0, 1);
-        assert_eq!((second.diseqc, second.mode), (Diseqc::V1_0, Mode::Linked));
-    }
-
-    #[test]
-    fn universal_lnb() {
-        let lnb = Lnb::default();
-        assert_eq!(lnb.convert(11_494_000), (1_744_000, false));
-        assert_eq!(lnb.convert(11_700_000), (1_100_000, true));
-        // C band: the oscillator is above the signal
-        assert_eq!(Lnb { low: 5150, high: 5150, switch: 0 }.convert(3_700_000), (1_450_000, true));
-    }
 
     #[test]
     fn commands_for_both_systems() {
@@ -352,6 +372,32 @@ mod tests {
         let s2 = tune_commands(&satellite, 1_744_000, true);
         assert_eq!(s2[7..], [(13, 0), (12, 2), (42, u32::MAX), (70, 0), (1, 0)]);
         assert_eq!(tune_commands(&satellite, 1_744_000, false)[7..], [(13, 0), (12, 2), (1, 0)]);
+    }
+
+    #[test]
+    fn commands_for_cable_and_terrestrial() {
+        let cable = Cable { frequency: 330_000, symbol_rate: 6_900_000, modulation: 5, fec: 9, inversion: 2 };
+        let expected = [(2, 0), (17, 1), (3, 330_000_000), (4, 5), (8, 6_900_000), (9, 9), (6, 2), (1, 0)];
+        assert_eq!(cable_commands(&cable), expected);
+        let mut signal = Terrestrial {
+            second: false,
+            frequency: 650_000,
+            bandwidth: 1,
+            modulation: 6,
+            transmission: 2,
+            fec_high: 9,
+            fec_low: 9,
+            guard: 0,
+            hierarchy: 4,
+            inversion: 2,
+            stream: 3,
+        };
+        let first = terrestrial_commands(&signal);
+        assert_eq!(first[1..4], [(17, 3), (3, 650_000_000), (37, 9)]);
+        assert_eq!(first[9..], [(5, 7_000_000), (6, 2), (1, 0)]);
+        signal.second = true;
+        let second = terrestrial_commands(&signal);
+        assert_eq!((second[1], second[11]), ((17, 16), (42, 3)));
     }
 
     #[test]

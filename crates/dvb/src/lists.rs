@@ -1,8 +1,9 @@
-//! The channel and bouquet lists of an existing installation, read only.
+//! The channel and bouquet lists of an existing installation, read only; see [`crate::edit`] for changes.
 
+use crate::tuners::Delivery;
 use crate::{ChannelId, Error, Result, TransponderId};
 use roxmltree::{Document, Node, ParsingOptions};
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::io::ErrorKind;
 use std::path::Path;
 
@@ -104,8 +105,20 @@ pub struct Transponder {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Tuning {
     Satellite(Satellite),
-    Cable,
-    Terrestrial,
+    Cable(Cable),
+    Terrestrial(Terrestrial),
+}
+
+impl Tuning {
+    pub fn delivery(&self) -> Delivery {
+        match self {
+            Self::Satellite(Satellite { system: System::Dvbs, .. }) => Delivery::Dvbs,
+            Self::Satellite(_) => Delivery::Dvbs2,
+            Self::Cable(_) => Delivery::Cable,
+            Self::Terrestrial(Terrestrial { second: false, .. }) => Delivery::Terrestrial,
+            Self::Terrestrial(_) => Delivery::Terrestrial2,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -129,6 +142,36 @@ pub struct Satellite {
     pub stream: Option<InputStream>,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Cable {
+    /// In kHz.
+    pub frequency: u32,
+    /// In symbols per second.
+    pub symbol_rate: u32,
+    pub modulation: u32,
+    pub fec: u32,
+    pub inversion: u32,
+}
+
+/// Again with the numbers of linux/dvb/frontend.h, also for the bandwidth.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Terrestrial {
+    /// DVB-T2.
+    pub second: bool,
+    /// In kHz.
+    pub frequency: u32,
+    pub bandwidth: u32,
+    pub modulation: u32,
+    pub transmission: u32,
+    pub fec_high: u32,
+    pub fec_low: u32,
+    pub guard: u32,
+    pub hierarchy: u32,
+    pub inversion: u32,
+    /// One of several streams of DVB-T2.
+    pub stream: u32,
+}
+
 /// One of several streams on a DVB-S2 transponder.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct InputStream {
@@ -145,6 +188,11 @@ impl Lists {
         bouquet.channels.iter().filter_map(|id| self.channels.get(id))
     }
 
+    /// The channel with a number, as entered on the remote control.
+    pub fn by_number(&self, number: u32, radio: bool) -> Option<&Channel> {
+        self.channels.values().find(|c| c.present && c.is_radio() == radio && c.number == number && number != 0)
+    }
+
     /// By the shown name, without regard to case.
     pub fn find(&self, name: &str) -> Option<&Channel> {
         let matches = |c: &&Channel| c.present && c.display_name().to_lowercase() == name.to_lowercase();
@@ -154,7 +202,16 @@ impl Lists {
 
 /// Reads the lists from a ZAPITDIR. Only a broken services.xml is an error, as without it nothing is left;
 /// what is wrong with the other files goes into [`Lists::problems`].
+///
+/// The channels are numbered anew.
 pub fn load(dir: &Path) -> Result<Lists> {
+    load_with(dir, false)
+}
+
+/// As [`load`]. With `keep_numbers`, the setting keep_channel_numbers, a stored number counts, and the others go
+/// on behind the highest. Then [`crate::edit::Services::set_numbers`] and [`crate::edit::save_web_numbers`] have to
+/// write them down.
+pub fn load_with(dir: &Path, keep_numbers: bool) -> Result<Lists> {
     let mut problems = Vec::new();
     let services = match read(dir, "services.xml") {
         Err(Error::Io { path, source }) if source.kind() == ErrorKind::NotFound && dir.is_dir() => {
@@ -175,8 +232,9 @@ pub fn load(dir: &Path) -> Result<Lists> {
     let changes = optional("myservices.xml");
     let providers = optional("bouquets.xml");
     let favourites = optional("ubouquets.xml");
+    let web_numbers = if keep_numbers { optional("webchannels.xml") } else { None };
 
-    let mut builder = Builder::default();
+    let mut builder = Builder { keep_numbers, ..Default::default() };
     for (file, broken_is_fatal) in [(services, true), (changes, false)] {
         match file.as_ref().map(File::parse).transpose() {
             Ok(Some(doc)) => builder.services(doc.root_element()),
@@ -191,6 +249,11 @@ pub fn load(dir: &Path) -> Result<Lists> {
             Ok(None) => {}
             Err(e) => problems.push(e),
         }
+    }
+    match web_numbers.as_ref().map(File::parse).transpose() {
+        Ok(Some(doc)) => builder.web_numbers(doc.root_element()),
+        Ok(None) => {}
+        Err(e) => problems.push(e),
     }
     Ok(Lists { problems, ..builder.finish() })
 }
@@ -209,12 +272,12 @@ fn read(dir: &Path, name: &str) -> Result<Option<File>> {
 }
 
 /// Hand-written files are often Latin-1, whatever they declare.
-fn decode(bytes: Vec<u8>) -> String {
+pub(crate) fn decode(bytes: Vec<u8>) -> String {
     String::from_utf8(bytes).unwrap_or_else(|e| e.as_bytes().iter().map(|&b| char::from(b)).collect())
 }
 
 /// The old program takes a "--" inside a comment, the parser does not. Lines stay for its messages.
-fn without_comments(text: &str) -> String {
+pub(crate) fn without_comments(text: &str) -> String {
     let mut kept = String::with_capacity(text.len());
     let mut rest = text;
     while let Some((before, comment)) = rest.split_once("<!--") {
@@ -240,8 +303,8 @@ fn children<'a, 'i: 'a>(node: Node<'a, 'i>, name: &'static str) -> impl Iterator
 }
 
 /// An attribute as strtol reads it: base 0 goes by the prefix, garbage ends the number, none is 0.
-fn number(node: Node, name: &str, base: u32) -> i64 {
-    let text = node.attribute(name).unwrap_or("").trim_start();
+pub(crate) fn attribute_number(value: Option<&str>, base: u32) -> i64 {
+    let text = value.unwrap_or("").trim_start();
     let (negative, text) = match text.strip_prefix('-') {
         Some(rest) => (true, rest),
         None => (false, text.strip_prefix('+').unwrap_or(text)),
@@ -256,6 +319,10 @@ fn number(node: Node, name: &str, base: u32) -> i64 {
     let digits = text.chars().map_while(|c| c.to_digit(base));
     let value = digits.fold(0i64, |n, d| n.saturating_mul(base.into()).saturating_add(d.into()));
     if negative { -value } else { value }
+}
+
+fn number(node: Node, name: &str, base: u32) -> i64 {
+    attribute_number(node.attribute(name), base)
 }
 
 /// Code rate, system and modulation of the oldest files, which put all three into one number.
@@ -274,9 +341,9 @@ fn split_fec(fec: u32) -> (System, u32, u32) {
     }
 }
 
-fn satellite(ts: Node) -> Satellite {
-    let value = |name| number(ts, name, 0) as u32;
-    let (system, modulation, fec) = match ts.attribute("sys") {
+fn satellite<'a>(ts: impl Fn(&str) -> Option<&'a str>) -> Satellite {
+    let value = |name| attribute_number(ts(name), 0) as u32;
+    let (system, modulation, fec) = match ts("sys") {
         // 0 is DVB-S, 1 DVB-S2 and 12 DVB-S2X, which is DVB-S2 to the driver
         Some(_) if value("sys") == 0 => (System::Dvbs, value("mod"), value("fec")),
         Some(_) => (System::Dvbs2, value("mod"), value("fec")),
@@ -298,6 +365,141 @@ fn satellite(ts: Node) -> Satellite {
     Satellite { system, frequency, symbol_rate, vertical, modulation, fec, inversion, stream }
 }
 
+fn cable<'a>(ts: impl Fn(&str) -> Option<&'a str>) -> Cable {
+    let value = |name| attribute_number(ts(name), 0) as u32;
+    let frequency = match value("frq") {
+        hz @ 1_000_001.. => hz / 1000,
+        khz => khz,
+    };
+    let [symbol_rate, modulation, fec, inversion] = ["sr", "mod", "fec", "inv"].map(value);
+    Cable { frequency, symbol_rate, modulation, fec, inversion }
+}
+
+fn terrestrial<'a>(ts: impl Fn(&str) -> Option<&'a str>) -> Terrestrial {
+    /// The bit that stands for DVB-T2 in the old program.
+    const DVB_T2: u32 = 5;
+    let value = |name| attribute_number(ts(name), 0) as u32;
+    let frequency = match value("frq") {
+        khz @ ..1_000_000 => khz,
+        hz => hz / 1000,
+    };
+    Terrestrial {
+        second: value("sys") == DVB_T2,
+        frequency,
+        bandwidth: value("bw"),
+        modulation: value("con"),
+        transmission: value("tm"),
+        fec_high: value("hp"),
+        fec_low: value("lp"),
+        guard: value("gi"),
+        hierarchy: value("hi"),
+        inversion: value("inv"),
+        stream: value("pli"),
+    }
+}
+
+/// What a TS element says, for the section it is in, and its frequency as the ids have it.
+fn tuning<'a>(section: &str, ts: impl Fn(&str) -> Option<&'a str>) -> (Tuning, u16) {
+    let (tuning, freq_id) = match section {
+        "cable" => {
+            let cable = cable(ts);
+            let freq_id = cable.frequency / 100;
+            (Tuning::Cable(cable), freq_id)
+        }
+        "terrestrial" => {
+            let terrestrial = terrestrial(ts);
+            let freq_id = terrestrial.frequency / 1000;
+            (Tuning::Terrestrial(terrestrial), freq_id)
+        }
+        _ => {
+            let sat = satellite(ts);
+            let freq_id = sat.frequency / 1000;
+            (Tuning::Satellite(sat), freq_id)
+        }
+    };
+    (tuning, freq_id as u16)
+}
+
+/// The id service 0 of a TS element would have.
+pub(crate) fn channel_base<'a>(section: &str, position: i16, ts: impl Fn(&str) -> Option<&'a str>) -> ChannelId {
+    let [stream, network] = ["id", "on"].map(|name| attribute_number(ts(name), 16) as u16);
+    let (_, freq_id) = tuning(section, ts);
+    ChannelId::new(0, network, stream, position, freq_id)
+}
+
+/// Positions of the sections of services.xml, asked for in the order of the file.
+#[derive(Default)]
+pub(crate) struct Places {
+    providers: HashMap<String, i16>,
+    terrestrials: i16,
+    cables: i16,
+}
+
+impl Places {
+    /// None for an element that is no section. Cable and terrestrial providers have no orbital position, but
+    /// the bouquets refer to them by one.
+    pub fn position<'a>(&mut self, section: &str, attribute: impl Fn(&str) -> Option<&'a str>) -> Option<i16> {
+        let stated = attribute_number(attribute("position"), 10) as i16;
+        let (count, first) = match section {
+            "sat" => return Some(stated),
+            "cable" => (&mut self.cables, FIRST_CABLE),
+            "terrestrial" => (&mut self.terrestrials, FIRST_TERRESTRIAL),
+            _ => return None,
+        };
+        let name = attribute("name").unwrap_or("");
+        if let Some(&known) = self.providers.get(name) {
+            return Some(known);
+        }
+        let position = match stated {
+            0 => {
+                *count += 1;
+                first + *count - 1
+            }
+            stated => stated,
+        };
+        self.providers.insert(name.to_owned(), position);
+        Some(position)
+    }
+}
+
+/// The channel an entry of a bouquet names, whether it exists or not.
+#[derive(Clone, Copy)]
+pub(crate) struct Place {
+    pub id: ChannelId,
+    position: i16,
+    freq_id: u16,
+}
+
+impl Place {
+    pub fn of<'a>(entry: impl Fn(&str) -> Option<&'a str>) -> Self {
+        let position = attribute_number(entry("s"), 10) as i16;
+        let freq_id = match attribute_number(entry("frq"), 10) as u16 {
+            khz @ 20_001.. => khz / 1000,
+            mhz => mhz,
+        };
+        let id = match entry("u") {
+            Some(url) => ChannelId::from_url(url),
+            None => {
+                let [service, network, stream] = ["i", "on", "t"].map(|name| attribute_number(entry(name), 16) as u16);
+                ChannelId::new(service, network, stream, position, freq_id)
+            }
+        };
+        Self { id, position, freq_id }
+    }
+}
+
+/// The same service on a transponder that moved by up to 2 MHz, so that old favourites live on.
+/// Only satellites are told apart by position: there is hardly a second cable or terrestrial provider.
+pub(crate) fn nearby(lists: &Lists, same: impl Iterator<Item = ChannelId>, place: Place) -> Option<ChannelId> {
+    let fits = |other: &ChannelId| {
+        let Some(transponder) = lists.channels.get(other).and_then(|c| c.transponder) else { return false };
+        let satellite = matches!(lists.transponders[&transponder].tuning, Tuning::Satellite(_));
+        transponder.freq_id().abs_diff(place.freq_id) < 3
+            && (!satellite || lists.transponders[&transponder].position == place.position)
+    };
+    same.filter(fits).min()
+}
+
 /// A bouquet while it is read: hidden and missing entries still take part in the numbering.
 struct Draft {
     name: String,
@@ -310,10 +512,10 @@ struct Draft {
 #[derive(Default)]
 struct Builder {
     lists: Lists,
-    /// Positions of cable and terrestrial providers.
-    providers: HashMap<String, i16>,
-    terrestrials: i16,
-    cables: i16,
+    places: Places,
+    /// Whether the numbers in the files count, and those taken so far, television and radio apart.
+    keep_numbers: bool,
+    taken: [BTreeSet<u32>; 2],
     /// All channels with the same service, whatever their transponder.
     same_service: HashMap<u64, Vec<ChannelId>>,
     favourites: Vec<Draft>,
@@ -323,56 +525,23 @@ struct Builder {
 impl Builder {
     fn services(&mut self, root: Node) {
         for section in root.children().filter(Node::is_element) {
-            let position = match section.tag_name().name() {
-                "sat" => number(section, "position", 10) as i16,
-                "cable" | "terrestrial" => self.provider_position(section),
-                _ => continue,
-            };
+            let name = section.tag_name().name();
+            let Some(position) = self.places.position(name, |name| section.attribute(name)) else { continue };
             for ts in children(section, "TS") {
-                self.transponder(ts, position);
+                self.transponder(ts, name, position);
             }
         }
     }
 
-    /// These have no orbital position, but the bouquets refer to them by one.
-    fn provider_position(&mut self, section: Node) -> i16 {
-        let name = section.attribute("name").unwrap_or("");
-        if let Some(&known) = self.providers.get(name) {
-            return known;
-        }
-        let (count, first) = match section.tag_name().name() {
-            "cable" => (&mut self.cables, FIRST_CABLE),
-            _ => (&mut self.terrestrials, FIRST_TERRESTRIAL),
-        };
-        let position = match number(section, "position", 10) as i16 {
-            0 => {
-                *count += 1;
-                first + *count - 1
-            }
-            stated => stated,
-        };
-        self.providers.insert(name.to_owned(), position);
-        position
-    }
-
-    fn transponder(&mut self, ts: Node, position: i16) {
+    fn transponder(&mut self, ts: Node, section: &str, position: i16) {
         let (stream, network) = (number(ts, "id", 16) as u16, number(ts, "on", 16) as u16);
-        let raw = number(ts, "frq", 0) as u32;
-        let (tuning, freq_id) = match ts.parent().map(|p| p.tag_name().name()) {
-            Some("cable") => (Tuning::Cable, if raw > 1_000_000 { raw / 1000 } else { raw } / 100),
-            Some("terrestrial") => (Tuning::Terrestrial, if raw < 1_000_000 { raw / 1000 } else { raw / 1_000_000 }),
-            _ => {
-                let sat = satellite(ts);
-                let freq_id = sat.frequency / 1000;
-                (Tuning::Satellite(sat), freq_id)
-            }
-        };
-        let id = TransponderId::new(freq_id as u16, position, network, stream);
+        let (tuning, freq_id) = tuning(section, |name| ts.attribute(name));
+        let id = TransponderId::new(freq_id, position, network, stream);
         self.lists.transponders.entry(id).or_insert(Transponder { id, position, tuning });
 
         for s in children(ts, "S") {
             let service = number(s, "i", 16) as u16;
-            let channel_id = ChannelId::new(service, network, stream, position, freq_id as u16);
+            let channel_id = ChannelId::new(service, network, stream, position, freq_id);
             match s.attribute("action") {
                 None | Some("add") => {}
                 Some("remove") => {
@@ -384,19 +553,44 @@ impl Builder {
                 Some(_) => continue,
             }
             let flags = number(s, "f", 10);
+            let service_type = number(s, "t", 16) as u8;
+            let kept_number = self.take_number(s, service_type == RADIO);
             self.add(Channel {
                 id: channel_id,
                 transponder: Some(id),
                 position,
                 name: s.attribute("n").unwrap_or("").to_owned(),
                 user_name: None,
-                number: 0,
-                service_type: number(s, "t", 16) as u8,
+                number: kept_number,
+                service_type,
                 scrambled: number(s, "s", 16) != 0,
                 locked: false,
                 url: None,
                 present: flags == 0 || flags & PRESENT != 0,
             });
+        }
+    }
+
+    /// The number in the file. 0 if it is of no use: numbers are given anew, or another channel has it.
+    fn take_number(&mut self, entry: Node, radio: bool) -> u32 {
+        let number = u32::try_from(number(entry, "num", 10)).unwrap_or(0);
+        let free = self.keep_numbers && number != 0 && self.taken[usize::from(radio)].insert(number);
+        if free { number } else { 0 }
+    }
+
+    fn web_numbers(&mut self, root: Node) {
+        // after a scan the channels of the tuner come first
+        let scanned = self.lists.channels.values().any(|c| c.transponder.is_some());
+        if scanned && self.taken.iter().all(BTreeSet::is_empty) {
+            return;
+        }
+        for entry in root.children().filter(Node::is_element) {
+            let id = entry.attribute("id").and_then(|id| id.trim().parse().ok()).filter(|id: &ChannelId| id.is_web());
+            let Some(radio) = id.and_then(|id| self.lists.channel(id)).map(Channel::is_radio) else { continue };
+            let number = self.take_number(entry, radio);
+            if let Some(channel) = id.and_then(|id| self.lists.channels.get_mut(&id)).filter(|_| number != 0) {
+                channel.number = number;
+            }
         }
     }
 
@@ -438,23 +632,12 @@ impl Builder {
     }
 
     fn bouquet_entry(&mut self, s: Node, kind: BouquetKind) -> Option<ChannelId> {
-        let position = number(s, "s", 10) as i16;
-        let freq_id = match number(s, "frq", 10) as u16 {
-            khz @ 20_001.. => khz / 1000,
-            mhz => mhz,
-        };
-        let url = s.attribute("u");
-        let id = match url {
-            Some(url) => ChannelId::from_url(url),
-            None => {
-                let [service, network, stream] = ["i", "on", "t"].map(|name| number(s, name, 16) as u16);
-                ChannelId::new(service, network, stream, position, freq_id)
-            }
-        };
+        let place = Place::of(|name| s.attribute(name));
+        let (id, url) = (place.id, s.attribute("u"));
         let user = kind == BouquetKind::User;
         let found = match self.lists.channels.contains_key(&id) {
             true => Some(id),
-            false if url.is_none() && (user || self.cable_only()) => self.nearby(id, position, freq_id),
+            false if url.is_none() && (user || self.cable_only()) => self.nearby(place),
             false => None,
         };
         let id = match found {
@@ -465,7 +648,7 @@ impl Builder {
                 self.add(Channel {
                     id,
                     transponder: None,
-                    position: if url.is_some() { 0 } else { position },
+                    position: if url.is_some() { 0 } else { place.position },
                     name: s.attribute("n").unwrap_or("").to_owned(),
                     user_name: None,
                     number: 0,
@@ -488,20 +671,11 @@ impl Builder {
     }
 
     fn cable_only(&self) -> bool {
-        self.lists.transponders.values().all(|t| t.tuning == Tuning::Cable)
+        self.lists.transponders.values().all(|t| matches!(t.tuning, Tuning::Cable(_)))
     }
 
-    /// The same service on a transponder that moved by up to 2 MHz, so that old favourites live on.
-    /// Only satellites are told apart by position: there is hardly a second cable or terrestrial provider.
-    fn nearby(&self, id: ChannelId, position: i16, freq_id: u16) -> Option<ChannelId> {
-        let candidates = self.same_service.get(&id.without_place())?;
-        let fits = |other: &ChannelId| {
-            let Some(transponder) = self.lists.channels.get(other).and_then(|c| c.transponder) else { return false };
-            let satellite = matches!(self.lists.transponders[&transponder].tuning, Tuning::Satellite(_));
-            transponder.freq_id().abs_diff(freq_id) < 3
-                && (!satellite || self.lists.transponders[&transponder].position == position)
-        };
-        candidates.iter().copied().filter(fits).min()
+    fn nearby(&self, place: Place) -> Option<ChannelId> {
+        nearby(&self.lists, self.same_service.get(&place.id.without_place())?.iter().copied(), place)
     }
 
     fn finish(mut self) -> Lists {
@@ -528,7 +702,7 @@ impl Builder {
         drafts.push(Draft { name, kind: BouquetKind::Rest, hidden: false, locked: false, channels: rest });
 
         let mut lists = self.lists;
-        let (mut tv, mut radio) = (1, 1);
+        let [mut tv, mut radio] = self.taken.map(|taken| taken.last().map_or(1, |last| last.saturating_add(1)));
         for draft in drafts {
             for id in &draft.channels {
                 let Some(channel) = lists.channels.get_mut(id) else { continue };
@@ -555,4 +729,4 @@ impl Builder {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

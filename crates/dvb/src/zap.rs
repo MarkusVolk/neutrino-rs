@@ -1,8 +1,7 @@
 //! From a channel to its PIDs.
 
-use crate::frontend::LOCK_TIMEOUT;
 use crate::psi::{Audio, Demux, PAT_TIMEOUT, PMT_TIMEOUT, Pat, Pmt, VideoCodec};
-use crate::{Cancel, ChannelId, Error, Frontend, Lists, Result};
+use crate::{Cancel, ChannelId, Error, Frontend, Lists, Options, Result};
 use std::fmt;
 use std::time::{Duration, Instant};
 
@@ -36,34 +35,109 @@ impl fmt::Display for Timings {
     }
 }
 
-/// Blocks until the PIDs are known, so it belongs on a thread of its own.
-pub fn resolve(
-    lists: &Lists,
-    id: ChannelId,
+/// What a zap has to go by.
+#[derive(Clone, Copy, Debug)]
+pub struct Request<'a> {
+    pub lists: &'a Lists,
+    pub channel: ChannelId,
+    pub demux: Demux,
+    pub options: &'a Options,
+    /// Nobody else uses the tuner, so it may be tuned again; see [`crate::allocate::Grant`].
+    pub alone: bool,
+}
+
+/// A channel that is ready to be played.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Tuned {
+    pub pmt: Pmt,
+    pub pmt_pid: u16,
+    /// Of the attempt that succeeded.
+    pub timings: Timings,
+}
+
+impl Tuned {
+    pub fn pids(&self) -> Pids {
+        let Pmt { video, audio, scrambled, .. } = self.pmt.clone();
+        Pids { pcr: clock(&self.pmt), video, audio, pmt: self.pmt_pid, scrambled }
+    }
+}
+
+/// The PID with the clock. A sender that names none has it in the video.
+pub fn clock(pmt: &Pmt) -> u16 {
+    const NONE: u16 = 0x1fff;
+    match pmt.video {
+        Some((video, _)) if pmt.pcr == NONE => video,
+        _ => pmt.pcr,
+    }
+}
+
+/// A pause of up to a second. On a shared cable two tuners may have spoken at once, and must not do so again.
+pub fn random_pause() -> Duration {
+    use std::hash::{BuildHasher, RandomState};
+    Duration::from_millis(RandomState::new().hash_one(0) % 1000)
+}
+
+/// Tunes until the channel is there, as often as the settings allow. `pause` is asked how long to wait before
+/// the next attempt. Blocks, so it belongs on the thread that owns the tuner.
+pub fn tune(
+    request: &Request,
     frontend: &mut Frontend,
-    demux: Demux,
+    pause: impl FnMut() -> Duration,
     cancel: &Cancel,
-) -> Result<(Pids, Timings)> {
+) -> Result<Tuned> {
+    // the standard for shared cables asks for more than one attempt
+    let least = if frontend.shares_cable() { 2 } else { 0 };
+    let attempts = request.options.retries.max(least);
+    with_retries(attempts, pause, cancel, || attempt(request, frontend, cancel))
+}
+
+fn with_retries<T>(
+    mut left: u32,
+    mut pause: impl FnMut() -> Duration,
+    cancel: &Cancel,
+    mut attempt: impl FnMut() -> Result<T>,
+) -> Result<T> {
+    loop {
+        match attempt() {
+            // these stay as they are however often one asks
+            Err(e @ (Error::Cancelled | Error::Unsupported(_) | Error::NotFound(CHANNEL | TRANSPONDER | TRACKS))) => {
+                return Err(e);
+            }
+            Err(_) if left > 0 => {
+                left -= 1;
+                cancel.pause(pause())?;
+            }
+            result => return result,
+        }
+    }
+}
+
+const CHANNEL: &str = "channel";
+const TRANSPONDER: &str = "transponder";
+const TRACKS: &str = "video or audio in the PMT";
+
+fn attempt(request: &Request, frontend: &mut Frontend, cancel: &Cancel) -> Result<Tuned> {
+    let &Request { lists, channel: id, demux, options, alone } = request;
     let start = Instant::now();
-    let channel = lists.channel(id).ok_or(Error::NotFound("channel"))?;
+    let channel = lists.channel(id).ok_or(Error::NotFound(CHANNEL))?;
     if channel.url.is_some() {
         return Err(Error::Unsupported("web channel"));
     }
     let transponder =
-        channel.transponder.and_then(|id| lists.transponders.get(&id)).ok_or(Error::NotFound("transponder"))?;
+        channel.transponder.and_then(|id| lists.transponders.get(&id)).ok_or(Error::NotFound(TRANSPONDER))?;
 
-    let mut timings = Timings { reused: frontend.is_tuned(transponder.id), ..Default::default() };
+    let mut timings = Timings { reused: !alone || frontend.is_tuned(transponder.id), ..Default::default() };
     if !timings.reused {
-        frontend.start(transponder)?;
+        frontend.start(transponder, cancel)?;
     }
     timings.tuning = start.elapsed();
     if !timings.reused {
-        frontend.wait_lock(transponder.id, LOCK_TIMEOUT, cancel)?;
+        frontend.wait_lock(transponder.id, options.lock_timeout, cancel)?;
     }
     timings.lock = start.elapsed();
 
     let mut tune_again = |e| {
-        if !matches!(e, Error::Cancelled) {
+        if alone && !matches!(e, Error::Cancelled) {
             frontend.forget();
         }
         e
@@ -74,8 +148,69 @@ pub fn resolve(
     let pmt = Pmt::read(demux, pmt_pid, id.service_id(), PMT_TIMEOUT, cancel).map_err(&mut tune_again)?;
     timings.pmt = start.elapsed();
     if pmt.video.is_none() && pmt.audio.is_empty() {
-        return Err(Error::NotFound("video or audio in the PMT"));
+        return Err(Error::NotFound(TRACKS));
     }
-    let Pmt { pcr, video, audio, scrambled, .. } = pmt;
-    Ok((Pids { pcr, video, audio, pmt: pmt_pid, scrambled }, timings))
+    Ok(Tuned { pmt, pmt_pid, timings })
+}
+
+/// One attempt with the usual settings, and only what playing needs.
+pub fn resolve(
+    lists: &Lists,
+    id: ChannelId,
+    frontend: &mut Frontend,
+    demux: Demux,
+    cancel: &Cancel,
+) -> Result<(Pids, Timings)> {
+    let request = Request { lists, channel: id, demux, options: &Options::default(), alone: true };
+    let tuned = attempt(&request, frontend, cancel)?;
+    Ok((tuned.pids(), tuned.timings))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// ZAP-02, ZAP-03
+    #[test]
+    fn retries() {
+        let tries = |left, error: fn() -> Error| {
+            let (mut count, mut pauses) = (0, 0);
+            let pause = || {
+                pauses += 1;
+                Duration::ZERO
+            };
+            let result: Result<()> = with_retries(left, pause, &Cancel::new().unwrap(), || {
+                count += 1;
+                Err(error())
+            });
+            assert!(result.is_err() && pauses == count - 1);
+            count
+        };
+        assert_eq!(tries(0, || Error::Timeout("lock")), 1);
+        assert_eq!(tries(2, || Error::Timeout("PAT")), 3);
+        assert_eq!(tries(1, || Error::NotFound("service in the PAT")), 2);
+        assert_eq!(tries(5, || Error::NotFound(TRACKS)), 1);
+        assert_eq!(tries(5, || Error::NotFound(CHANNEL)), 1);
+        assert_eq!(tries(5, || Error::Cancelled), 1);
+        assert!(random_pause() < Duration::from_secs(1));
+    }
+
+    #[test]
+    fn a_newer_zap_ends_the_pause() {
+        let cancel = Cancel::new().unwrap();
+        cancel.cancel();
+        let result: Result<()> = with_retries(3, || Duration::from_secs(60), &cancel, || Err(Error::Timeout("lock")));
+        assert!(matches!(result, Err(Error::Cancelled)));
+    }
+
+    /// ZAP-13
+    #[test]
+    fn clock_of_a_channel_without_one() {
+        let mut pmt = crate::psi::Pmt { pcr: 0x1fff, video: Some((0x100, VideoCodec::H264)), ..Default::default() };
+        assert_eq!(clock(&pmt), 0x100);
+        pmt.pcr = 0x101;
+        assert_eq!(clock(&pmt), 0x101);
+        pmt = Pmt { pcr: 0x1fff, video: None, ..pmt };
+        assert_eq!(clock(&pmt), 0x1fff);
+    }
 }

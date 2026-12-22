@@ -119,7 +119,7 @@ pub(crate) mod tests {
             Audio { pid, codec, language, description: false, receiver_mix: false }
         };
         let audio = audio.iter().map(track).collect();
-        Pmt { service: 1, version: 0, pcr, video, audio, scrambled: false, streams }
+        Pmt { service: 1, version: 0, pcr, video, audio, scrambled: false, streams, ..Default::default() }
     }
 
     fn tracks(audio: u8, list: &[(u16, AudioCodec)]) -> Vec<u16> {

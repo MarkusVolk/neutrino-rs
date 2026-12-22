@@ -331,7 +331,7 @@ fn keys_and_choices() {
     let one = lock(&b.remote.pressing);
     assert_eq!(b.bad("tv_key", json!({"key": "ok"})), "another client presses keys");
     drop(one);
-    for tool in ["tv_menu", "tv_hbbtv", "tv_media", "tv_series_timers", "tv_nothing"] {
+    for tool in ["tv_hbbtv", "tv_media", "tv_series_timers", "tv_nothing"] {
         b.bad(tool, json!({}));
     }
     b.good("tv_standby", json!({}));
@@ -339,6 +339,35 @@ fn keys_and_choices() {
     assert_eq!(b.bad("tv_select", json!({"choice": "1"})), "the box is in standby");
     // a channel wakes it
     assert!(b.remote.zap(b.remote.watchable[1]) && b.remote.mode() == Mode::Tv);
+}
+
+#[test]
+fn walks_through_the_menus() {
+    let Some(b) = bench("walk") else { return };
+    // the texts of the bench are their keys
+    let audio = ["mainsettings.head", "mainsettings.audio"];
+    let step = ["mainsettings.head", "mainsettings.audio", "audiomenu.volume_step"];
+    let said = b.good("tv_menu", json!({"path": audio}));
+    assert!(said.contains("audiomenu.volume_step: 1 to 25") && said.contains("Menu: mainsettings.audio"), "{said}");
+    // not above what the viewer has open, unless it is to be seen
+    assert!(b.bad("tv_menu", json!({"path": step, "set": 7})).starts_with("a menu or dialog is open"));
+    assert!(b.good("tv_menu", json!({"path": ["audiomenu.volume_step"], "set": 6, "here": true})).contains("live TV"));
+    b.did("Draw");
+
+    assert_eq!(b.good("tv_menu", json!({"path": step, "set": "7"})), "audiomenu.volume_step = 7");
+    assert!(b.did("SaveSettings"));
+    assert!(b.good("tv_screen", json!({})).starts_with("No menu is open"));
+    assert!(b.bad("tv_menu", json!({"path": step, "set": "99"})).contains("it takes 1 to 25"));
+    let start = ["mainsettings.head", "mainsettings.audio", "audiomenu.volume_start"];
+    b.good("tv_menu", json!({"path": start, "set": "audiomenu.volume_last_used"}));
+
+    // unseen, nothing may happen but the change
+    assert!(b.bad("tv_menu", json!({"path": ["moviebrowser.head"], "set": "x"})).contains("is no setting"));
+    assert!(b.bad("tv_menu", json!({"path": ["moviebrowser.head", "1"], "set": "x"})).contains("is no menu"));
+    assert!(b.good("tv_screen", json!({})).starts_with("No menu is open"));
+    assert!(b.bad("tv_menu", json!({"path": [step[0], step[1], step[2], "1"]})).starts_with("\"audiomenu"));
+    b.bad("tv_menu", json!({}));
+    b.bad("tv_menu", json!({"path": ["nothing"]}));
 }
 
 #[test]

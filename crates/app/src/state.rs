@@ -12,6 +12,7 @@ mod quick;
 pub mod remote;
 pub mod teletext;
 mod timers;
+pub mod walk;
 
 pub use live::{Moment, Programmes, Viewing, Voices};
 pub use power::Exit;

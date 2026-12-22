@@ -17,7 +17,7 @@ use std::time::Duration;
 
 pub const VIEWER_ONLY: &str =
     "a question for the viewer at the TV is open; remote clients can neither read nor answer it";
-const STANDBY: &str = "the box is in standby";
+pub(super) const STANDBY: &str = "the box is in standby";
 const BUSY: &str = "a plugin works; look with tv_screen until it asks something";
 
 /// How many lines of a list are described, around the selected one.

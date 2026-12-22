@@ -28,7 +28,7 @@ error.
 | mounting, search for hosts and shares | not supported; the settings of shares can be read and written |
 | list of drives | empty |
 | covers | none are fetched |
-| HbbTV, media folders, `tv_menu` | the tool says so |
+| HbbTV, media folders | the tool says so |
 | screenshot of the video without the OSD | not possible, the box gives both in one |
 | signal, CA systems, sub channels, PID of the PMT | nothing or 0 |
 | rate and format of the picture, rate and channels of the sound | unknown |

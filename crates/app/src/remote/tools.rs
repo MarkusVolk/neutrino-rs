@@ -2,6 +2,7 @@
 
 use super::{Remote, lock};
 use crate::state::remote::{VIEWER_ONLY, Zapped, day_and_time, find};
+use crate::state::walk::Walk;
 use crate::state::{Effect, NoTimer, State};
 use nn_config::table;
 use nn_dvb::ChannelId;
@@ -234,7 +235,7 @@ impl Assistant for Remote {
                 Err("this version cannot list media folders yet; tv_recordings has the recordings".into())
             }
             "tv_hbbtv" => Err("this box has no HbbTV".into()),
-            "tv_menu" => Err("this version cannot walk through menus yet; use tv_key, tv_screen and tv_select".into()),
+            "tv_menu" => self.walk(input, end)?,
             _ => Err("unknown tool".into()),
         };
         Ok(match told {
@@ -695,6 +696,26 @@ impl Remote {
             Err(why) => (Err(why), Vec::new()),
         });
         Ok(done.ok_or_else(late)?.map(|()| self.with_screen("done", end)))
+    }
+
+    fn walk(&self, input: &Map<String, Value>, end: Instant) -> Result<Told, String> {
+        let name = |value: &Value| value.as_str().map_or_else(|| value.to_string(), str::to_owned);
+        let path = match input.get("path") {
+            Some(Value::Array(names)) => names.iter().map(name).collect(),
+            Some(one) => vec![name(one)],
+            None => Vec::new(),
+        };
+        let set = input.get("set").map(name);
+        let here = flag(input, "here") == Some(true);
+        let visible = flag(input, "visible").unwrap_or(here || set.is_none());
+        let leave = flag(input, "leave").unwrap_or(set.is_some());
+        let walk = Walk { path, set, leave, here, visible };
+        let said = self.act(move |state| state.walk(&walk)).ok_or_else(late)?;
+        if !visible {
+            return Ok(said);
+        }
+        let with_screen = |said: String| self.with_screen(&said, end);
+        Ok(said.map(with_screen).map_err(with_screen))
     }
 
     fn press_keys(&self, input: &Map<String, Value>, end: Instant) -> Result<Told, String> {

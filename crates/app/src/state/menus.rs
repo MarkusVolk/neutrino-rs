@@ -8,7 +8,7 @@ use nn_dvb::tracks::Wishes;
 use nn_ui::{InputScreen, MenuItem, MenuScreen, Shortcut};
 
 /// Above the entries: the way back and a line.
-const HEAD: usize = 2;
+pub(super) const HEAD: usize = 2;
 
 /// Instead of a language, as the old program has it.
 const NONE: &str = "none";
@@ -42,7 +42,7 @@ impl State {
         items
     }
 
-    fn page_item(&self, entry: &Entry) -> MenuItem {
+    pub(super) fn page_item(&self, entry: &Entry) -> MenuItem {
         let named =
             |name: &str, hint: &str| MenuItem { hint: self.text(hint).to_owned(), ..MenuItem::entry(self.text(name)) };
         match entry {
@@ -71,7 +71,7 @@ impl State {
     }
 
     /// A number of a setting as the viewer reads it.
-    fn number_text(&self, value: &Value, number: i64) -> String {
+    pub(super) fn number_text(&self, value: &Value, number: i64) -> String {
         if let Some((_, name)) = value.names.iter().find(|(special, _)| *special == number) {
             return self.text(name).to_owned();
         }
@@ -113,7 +113,7 @@ impl State {
 
     // --- choosing ---
 
-    fn page_entry(&self, index: usize) -> Option<&'static Entry> {
+    pub(super) fn page_entry(&self, index: usize) -> Option<&'static Entry> {
         let Content::Page { page, .. } = &self.layers.last()?.content else { return None };
         page.entries.get(index.checked_sub(HEAD)?)
     }
@@ -131,15 +131,20 @@ impl State {
             }
             Some(Entry::Dear(kind, name, at)) => {
                 let own = self.dear(kind, *at).to_owned();
-                let mut names: Vec<_> = self.voices.languages.names().map(str::to_owned).collect();
-                names.sort_unstable();
-                names.dedup();
-                let none = (self.text("options.off").to_owned(), NONE.to_owned());
-                let names = std::iter::once(none).chain(names.into_iter().map(|name| (name.clone(), name))).collect();
+                let names = self.dear_languages();
                 self.show_texts(name, format!("{kind}_{at}"), names, &own)
             }
             Some(Entry::Line | Entry::Heading(_)) => Vec::new(),
         }
+    }
+
+    /// All languages a track may have and none, as shown and as kept.
+    pub(super) fn dear_languages(&self) -> Vec<(String, String)> {
+        let mut names: Vec<_> = self.voices.languages.names().map(str::to_owned).collect();
+        names.sort_unstable();
+        names.dedup();
+        let none = (self.text("options.off").to_owned(), NONE.to_owned());
+        std::iter::once(none).chain(names.into_iter().map(|name| (name.clone(), name))).collect()
     }
 
     /// Texts to choose from, as shown and as kept under the key.

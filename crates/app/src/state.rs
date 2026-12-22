@@ -1,8 +1,10 @@
 //! What the program does, without doing it: events go in, effects come out. The main loop carries them out.
 
+use nn_config::{Settings, table};
 use nn_dvb::psi::{AudioCodec, VideoCodec};
 use nn_dvb::zap::Pids;
 use nn_dvb::{ChannelId, Lists};
+use nn_locale::Texts;
 use nn_script::{Button, Hint, Input, ItemKind, Key, Menu, MessageBox};
 use nn_ui::{
     Action, Answer as Choice, Canvas, Colour, DialogScreen, InputScreen, ListScreen, MenuItem, MenuItemKind,
@@ -90,7 +92,7 @@ pub struct State {
     skin: Rc<Skin>,
     profile: Rc<Profile>,
     size: (i32, i32),
-    language: String,
+    pub(crate) texts: Rc<Texts>,
     plugins: Vec<PluginEntry>,
     /// From the bottom up.
     layers: Vec<Layer>,
@@ -103,10 +105,25 @@ pub struct State {
     /// What the viewer has just left with Back.
     left: Option<String>,
     volume: u8,
+    step: u8,
     muted: bool,
 }
 
-const VOLUME_STEP: u8 = 5;
+/// What the viewer has set about the sound.
+#[derive(Clone, Copy, Debug)]
+pub struct Sound {
+    pub volume: u8,
+    pub step: u8,
+}
+
+impl Sound {
+    pub fn new(settings: &Settings) -> Self {
+        // below zero: as it was at the end
+        let start = settings.get(table::START_VOLUME);
+        let volume = if start < 0 { settings.get(table::CURRENT_VOLUME) } else { start };
+        Self { volume: volume.clamp(0, 100) as u8, step: settings.get(table::CURRENT_VOLUME_STEP).clamp(1, 100) as u8 }
+    }
+}
 
 impl Content {
     fn screen<'s>(&'s mut self, list: &'s mut ListScreen) -> &'s mut dyn Screen {
@@ -150,13 +167,14 @@ fn menu_item(item: &nn_script::Item) -> MenuItem {
 }
 
 /// With the keys the old message box had for it.
-fn choice(button: Button) -> Choice {
+fn choice(texts: &Texts, button: Button) -> Choice {
+    let named = |key| Choice::new(texts.get(key));
     match button {
-        Button::Ok => Choice::new("OK"),
-        Button::No => Choice::new("No").on(Colour::Red).leaving(),
-        Button::Yes => Choice::new("Yes").on(Colour::Green),
-        Button::Cancel => Choice::new("Cancel").leaving(),
-        Button::Back => Choice::new("Back").leaving(),
+        Button::Ok => named("messagebox.ok"),
+        Button::No => named("messagebox.no").on(Colour::Red).leaving(),
+        Button::Yes => named("messagebox.yes").on(Colour::Green),
+        Button::Cancel => named("messagebox.cancel").leaving(),
+        Button::Back => named("messagebox.back").leaving(),
     }
 }
 
@@ -167,6 +185,8 @@ impl State {
         skin: Rc<Skin>,
         profile: Rc<Profile>,
         size: (i32, i32),
+        texts: Rc<Texts>,
+        sound: Sound,
     ) -> Self {
         // a favourite is in its provider's bouquet, too
         let mut seen = HashSet::new();
@@ -180,8 +200,8 @@ impl State {
         }
         let current = first.and_then(|id| channels.iter().position(|c| *c == id)).unwrap_or(0);
         let mut list = ListScreen::new(skin.clone(), profile.clone(), size.0, size.1);
-        list.set_title("All channels");
-        list.set_commands("Zap", "Options", Vec::new());
+        list.set_title(texts.get("channellist.head"));
+        list.set_commands(texts.get("action.watch"), texts.get("action.options"), Vec::new());
         let mut state = Self {
             lists,
             channels,
@@ -190,14 +210,15 @@ impl State {
             skin,
             profile,
             size,
-            language: "english".into(),
+            texts,
             plugins: Vec::new(),
             layers: Vec::new(),
             rearranged: false,
             depth: 0,
             asked: false,
             left: None,
-            volume: 60,
+            volume: sound.volume,
+            step: sound.step,
             muted: false,
         };
         state.list.set_rows((0..state.channels.len()).map(|i| state.row(i)).collect());
@@ -221,13 +242,13 @@ impl State {
         self.channels.get(self.current).copied()
     }
 
-    /// Named as the locale files of the old program are.
-    pub fn set_language(&mut self, language: String) {
-        self.language = language;
+    pub fn text<'a>(&'a self, key: &'a str) -> &'a str {
+        self.texts.get(key)
     }
 
+    /// Named as its file is.
     pub fn language(&self) -> &str {
-        &self.language
+        self.texts.language()
     }
 
     /// What the list of plugins offers.
@@ -279,8 +300,8 @@ impl State {
 
     fn act_on_sound(&mut self, action: Action) -> Vec<Effect> {
         match action {
-            Action::VolumeUp => self.set_volume(self.volume.saturating_add(VOLUME_STEP).min(100)),
-            Action::VolumeDown => self.set_volume(self.volume.saturating_sub(VOLUME_STEP)),
+            Action::VolumeUp => self.set_volume(self.volume.saturating_add(self.step).min(100)),
+            Action::VolumeDown => self.set_volume(self.volume.saturating_sub(self.step)),
             Action::Mute => {
                 self.muted = !self.muted;
                 vec![Effect::Mute(self.muted)]
@@ -313,8 +334,9 @@ impl State {
             Some(Content::Menu { face, .. }) => (Some(face.clone()), true),
             Some(Content::Message { face, .. }) => (Some(face.clone()), false),
             Some(Content::Input(input)) if input.changed() => {
-                let choices = vec![Choice::new("Yes").on(Colour::Green), Choice::new("Cancel").leaving()];
-                let question = self.dialog("Text input", "Discard changes?", choices, 0);
+                let choices = [Button::Yes, Button::Cancel].map(|b| choice(&self.texts, b)).to_vec();
+                let text = self.texts.get("messagebox.discard");
+                let question = self.dialog(self.texts.get("input.title"), text, choices, 0);
                 return self.push(Content::Discard(question));
             }
             Some(Content::Input(_)) => (None, false),
@@ -425,9 +447,9 @@ impl State {
             self.plugins.iter().map(|p| MenuItem { hint: p.description.clone(), ..MenuItem::entry(p.name.clone()) }),
         );
         if self.plugins.is_empty() {
-            items.push(MenuItem { disabled: true, ..MenuItem::entry("No plugins found") });
+            items.push(MenuItem { disabled: true, ..MenuItem::entry(self.texts.get("plugins.none")) });
         }
-        self.menu("Plugins", "", items, 2)
+        self.menu(self.texts.get("plugins.title"), "", items, 2)
     }
 
     fn menu(&self, title: &str, icon: &str, items: Vec<MenuItem>, selected: usize) -> MenuScreen {
@@ -476,7 +498,7 @@ impl State {
 
     pub fn show_message(&mut self, message: MessageBox) {
         let selected = message.buttons.iter().position(|b| Some(*b) == message.default).unwrap_or(0);
-        let choices = message.buttons.iter().map(|b| choice(*b)).collect();
+        let choices = message.buttons.iter().map(|b| choice(&self.texts, *b)).collect();
         let screen = self.dialog(&message.title, &message.text, choices, selected);
         let face = message.title + "\n" + &message.text;
         self.show(Content::Message { screen, buttons: message.buttons, face });
@@ -484,13 +506,13 @@ impl State {
 
     pub fn show_input(&mut self, input: Input) {
         let (skin, profile) = (self.skin.clone(), self.profile.clone());
-        let screen = InputScreen::new(skin, profile, self.size, input.title, input.text, &self.language);
+        let screen = InputScreen::new(skin, profile, self.size, input.title, input.text, self.texts.language());
         self.show(Content::Input(screen));
     }
 
     /// A message of the program. A plugin that waits goes on when it was read.
     pub fn show_notice(&mut self, title: &str, text: &str) {
-        let screen = self.dialog(title, text, vec![choice(Button::Ok)], 0);
+        let screen = self.dialog(title, text, vec![choice(&self.texts, Button::Ok)], 0);
         self.show(Content::Notice(screen));
     }
 

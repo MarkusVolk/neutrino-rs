@@ -95,7 +95,7 @@ impl Bench {
             Some(Content::Menu { face, .. }) => format!("menu {}", first(face)),
             Some(Content::Message { screen, .. }) => format!("message {}", screen.text()),
             Some(Content::Hint { screen, .. }) => format!("hint {}", screen.text()),
-            Some(Content::Notice(screen)) => format!("notice {}", screen.text()),
+            Some(Content::Notice(screen)) => format!("notice {}: {}", screen.title(), screen.text()),
             Some(Content::Input(screen)) => format!("input {}", screen.text()),
             Some(_) => "other".into(),
         }
@@ -174,7 +174,7 @@ fn moonlight_runs_unmodified() {
     let (enter, entered): (Sender<()>, _) = channel();
     let program = Moonlight { paired: Arc::default(), entered: Arc::new(Mutex::new(entered)) };
     let Some(mut b) = Bench::new("moonlight", move || program.clone()) else { return };
-    b.state.set_language("deutsch".into());
+    b.state.texts = crate::state::tests::texts("deutsch");
     b.start(&script);
 
     b.wait("menu Computer suchen");
@@ -199,7 +199,7 @@ fn moonlight_runs_unmodified() {
     b.act(Action::Confirm);
     b.wait("menu PC-Streaming");
     b.choose("It's a game");
-    b.wait("notice It's a game cannot be started here.");
+    b.wait("notice It's a game: Dieses Plugin kann hier nicht gestartet werden.");
     b.act(Action::Confirm);
     b.wait("menu PC-Streaming");
     b.choose("Entkoppeln");
@@ -307,7 +307,7 @@ fn a_missing_script_is_told() {
 #[test]
 fn finds_lua_plugins_only() {
     let Some(mut b) = Bench::new("find", || Shell) else { return };
-    b.state.set_language("deutsch".into());
+    b.state.texts = crate::state::tests::texts("deutsch");
     b.write("b", "");
     b.write("a", "");
     std::fs::write(b.dir.join("game.cfg"), "type=1\nname=Game\n").unwrap();

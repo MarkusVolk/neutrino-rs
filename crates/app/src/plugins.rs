@@ -85,7 +85,7 @@ impl Plugins {
                 self.running.push(Running { name, plugin, waiting: None });
                 state.plugin_started();
             }
-            Err(e) => state.show_notice("Plugin", &format!("{name}: {e}")),
+            Err(e) => state.show_notice(&name, &e.to_string()),
         }
         state.refresh()
     }
@@ -103,14 +103,17 @@ impl Plugins {
                 // the plugin that started it goes on when this was read
                 Outcome::Failed(error) => {
                     let name = ended.map(|r| r.name).unwrap_or_default();
-                    state.show_notice("Plugin", &format!("{name}: {error}"));
+                    state.show_notice(&name, &error);
                 }
                 Outcome::Finished | Outcome::Aborted => self.answer(Answer::Cancel),
             }
         } else if let Some(name) = start {
             match self.found.iter().find(|f| f.description.name == name || f.stem == name) {
                 Some(found) => return self.start(&found.script.clone(), state),
-                None => state.show_notice("Plugin", &format!("{name} cannot be started here.")),
+                None => {
+                    let text = state.text("plugins.not_here").to_owned();
+                    state.show_notice(&name, &text);
+                }
             }
         }
         state.refresh()

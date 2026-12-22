@@ -2,6 +2,7 @@
 //! Formats: docs/contracts/files.md, sections 0.2, 0.4 and 1.1.
 
 mod atomic;
+mod import;
 mod keyvalues;
 pub mod lists;
 mod migrate;
@@ -10,6 +11,7 @@ mod settings;
 pub mod table;
 
 pub use atomic::write;
+pub use import::import;
 pub use keyvalues::KeyValues;
 pub use setting::{Bool, Choice, Int, Kind, Setting, Text, Typed};
 pub use settings::Settings;

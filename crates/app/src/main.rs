@@ -1,6 +1,7 @@
 //! The trial: live TV, the channel list and Lua plugins.
-//! neutrino-rs [--config DIR] [--data DIR] [--theme NAME] [--profile infrared|dpad|keyboard|FILE] [--channel NAME]
+//! neutrino-rs [--config DIR] [--import DIR] [--data DIR] [--theme NAME] [--profile infrared|dpad|keyboard|FILE] [--channel NAME]
 //!               [--plugins DIR] [--plugin FILE]
+//! --config is its own directory; what the old program has in --import is copied there at the first start.
 //! SIGUSR1 writes what the TV shows to /tmp/neutrino-rs.ppm.
 
 mod keys;
@@ -8,14 +9,16 @@ mod plugins;
 mod state;
 mod tuner;
 
+use nn_config::{Settings, table};
 use nn_dvb::psi::Demux;
 use nn_dvb::{ChannelId, Lists};
 use nn_hal::{Hal, Input, KeyEvent};
+use nn_locale::Texts;
 use nn_script::{Plugin, Shell};
 use nn_ui::{Canvas, Fonts, Icons, Profile, Skin, Theme};
 use plugins::Plugins;
 use signal_hook::consts::{SIGINT, SIGTERM, SIGUSR1};
-use state::{Effect, State};
+use state::{Effect, Sound, State};
 use std::error::Error;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -37,6 +40,7 @@ enum Event {
 
 struct Options {
     config: PathBuf,
+    import: PathBuf,
     data: PathBuf,
     theme: String,
     profile: String,
@@ -48,7 +52,8 @@ struct Options {
 impl Options {
     fn parse() -> Result<Self, String> {
         let mut o = Self {
-            config: "/etc/neutrino/config".into(),
+            config: "/etc/neutrino/config-rs".into(),
+            import: "/etc/neutrino/config".into(),
             data: "/usr/share/tuxbox".into(),
             theme: "Tuxbox".into(),
             profile: "infrared".into(),
@@ -61,6 +66,7 @@ impl Options {
             let mut value = || args.next().ok_or(format!("{name} needs a value"));
             match name.as_str() {
                 "--config" => o.config = value()?.into(),
+                "--import" => o.import = value()?.into(),
                 "--data" => o.data = value()?.into(),
                 "--theme" => o.theme = value()?,
                 "--profile" => o.profile = value()?,
@@ -82,16 +88,9 @@ fn last_channel(zapit: &std::path::Path) -> Option<ChannelId> {
     value.trim().parse::<i64>().ok().map(|id| ChannelId(id as u64))
 }
 
-/// The language of the old program.
-fn language(config: &std::path::Path) -> Option<String> {
-    let file = std::fs::read(config.join("neutrino.conf")).ok()?;
-    let file = String::from_utf8_lossy(&file);
-    let value = file.lines().find_map(|l| l.strip_prefix("language="))?.trim();
-    (!value.is_empty()).then(|| value.to_owned())
-}
-
 struct Program {
     hal: Hal,
+    settings: Settings,
     state: State,
     plugins: Plugins,
     tuner: Tuner,
@@ -112,7 +111,10 @@ impl Program {
                 Effect::Play(live) => {
                     self.hal.live_start(&live);
                 }
-                Effect::Volume(percent) => self.hal.set_volume(percent),
+                Effect::Volume(percent) => {
+                    self.hal.set_volume(percent);
+                    self.settings.set(table::CURRENT_VOLUME, percent.into());
+                }
                 Effect::Mute(on) => self.hal.set_mute(on),
                 Effect::Draw => self.draw(),
                 Effect::Clear => {
@@ -187,6 +189,12 @@ impl Program {
 fn main() -> Result<(), Box<dyn Error>> {
     let started = Instant::now();
     let options = Options::parse()?;
+    if nn_config::import(&options.import, &options.config)? {
+        println!("[start] settings taken from {}", options.import.display());
+    }
+    let settings = Settings::load(options.config.join("neutrino.conf"))?;
+    let locales = ["/var/tuxbox/locale".into(), options.data.join("neutrino/locale")];
+    let texts = Rc::new(Texts::load(&locales, &settings.get(table::LANGUAGE))?);
     let zapit = options.config.join("zapit");
     let lists = Arc::new(nn_dvb::lists::load(&zapit)?);
     for problem in &lists.problems {
@@ -210,10 +218,8 @@ fn main() -> Result<(), Box<dyn Error>> {
 
     let mut hal = Hal::open()?;
     let (_, w, h, _) = hal.osd();
-    let mut state = State::new(lists.clone(), first, skin, profile.clone(), (w as i32, h as i32));
-    if let Some(language) = language(&options.config) {
-        state.set_language(language);
-    }
+    let sound = Sound::new(&settings);
+    let mut state = State::new(lists.clone(), first, skin, profile.clone(), (w as i32, h as i32), texts, sound);
 
     let (sender, events) = mpsc::channel();
     let found = match &options.plugins {
@@ -253,7 +259,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         }
     });
 
-    let mut program = Program { hal, state, plugins, tuner, lists, pending: None };
+    let mut program = Program { hal, settings, state, plugins, tuner, lists, pending: None };
     println!("[start] ready after {} ms", started.elapsed().as_millis());
     program.run(program.state.start())?;
     if let Some(script) = &options.plugin {
@@ -293,6 +299,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             }
             Ok(Event::Quit) | Err(RecvTimeoutError::Disconnected) => {
                 program.plugins.finish(&mut program.state);
+                program.settings.save()?;
                 return Ok(());
             }
             Err(RecvTimeoutError::Timeout) => {}

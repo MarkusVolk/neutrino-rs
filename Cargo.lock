@@ -296,8 +296,10 @@ dependencies = [
 name = "neutrino-rs"
 version = "0.0.1"
 dependencies = [
+ "nn-config",
  "nn-dvb",
  "nn-hal",
+ "nn-locale",
  "nn-script",
  "nn-ui",
  "signal-hook",
@@ -327,6 +329,10 @@ dependencies = [
  "libc",
  "pkg-config",
 ]
+
+[[package]]
+name = "nn-locale"
+version = "0.0.1"
 
 [[package]]
 name = "nn-script"

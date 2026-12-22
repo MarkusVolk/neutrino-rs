@@ -12,6 +12,8 @@ because scripts and plugins read it.
 - `lists.rs` has what comes in numbers: shares, other boxes, channel lists, guides, searches. A slot keeps its number,
   the password of a share or box is stored under it.
 - Not here yet: key bindings, theme, user menus, the lists of plugins.
+- The program has a directory of its own (`--config`). At the first start `import` copies there what the old program has;
+  the old directory is only read, so both programs can be used in turn without disturbing each other.
 - `cargo run -p nn-config --example check -- FILE` lists the values of a file that are not taken as they stand.
 
 ## Secrets
@@ -20,3 +22,8 @@ because scripts and plugins read it.
 program wrote. `adopt` takes the secrets out of a neutrino.conf, among them those the old one keeps there in clear text:
 the passwords of other boxes and of the proxy. `is_secret` says which keys must not be shown.
 The secret service of a desktop is still missing; it becomes a third `Store`.
+
+## Texts
+
+`crates/locale` reads the locale files of the old program. Texts it does not have are in `crates/locale/texts`, in all four
+languages; a test compares their keys.

@@ -152,6 +152,10 @@ pub(crate) struct Window {
 }
 
 impl Window {
+    pub fn title(&self) -> &str {
+        &self.title
+    }
+
     /// A window still at the origin, `body` being the size below the head.
     /// It gets as wide as its title needs, but not wider than `max`.
     pub fn new(skin: &Skin, s: Scale, title: String, icon: &str, body: (i32, i32), max: i32) -> Self {

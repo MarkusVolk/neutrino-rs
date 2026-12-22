@@ -15,6 +15,20 @@ const SERVICES: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
   </sat>
 </zapit>"#;
 
+const SOUND: Sound = Sound { volume: 60, step: 5 };
+
+/// Only the texts the old program does not have.
+pub(crate) fn texts(language: &str) -> Rc<Texts> {
+    let dir = std::env::temp_dir().join(format!("nn-texts-{}-{:?}", std::process::id(), std::thread::current().id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    for name in ["english", language] {
+        std::fs::write(dir.join(format!("{name}.locale")), "").unwrap();
+    }
+    let texts = Texts::load(std::slice::from_ref(&dir), language).unwrap();
+    std::fs::remove_dir_all(dir).unwrap();
+    Rc::new(texts)
+}
+
 /// None where the font of the old program is not at hand.
 pub(crate) fn state(name: &str) -> Option<State> {
     let font = Path::new(&std::env::var_os("HOME")?).join("git/neutrino/data/fonts/neutrino.ttf");
@@ -26,7 +40,7 @@ pub(crate) fn state(name: &str) -> Option<State> {
     std::fs::remove_dir_all(&dir).unwrap();
     let skin = Skin { theme: Theme::parse(""), fonts, icons: Icons::default() };
     let profile = Profile::parse(Profile::DPAD).unwrap();
-    Some(State::new(Arc::new(lists), None, Rc::new(skin), Rc::new(profile), (1280, 720)))
+    Some(State::new(Arc::new(lists), None, Rc::new(skin), Rc::new(profile), (1280, 720), texts("english"), SOUND))
 }
 
 fn zapped(effects: &[Effect]) -> Option<ChannelId> {

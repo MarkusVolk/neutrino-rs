@@ -135,6 +135,10 @@ impl DialogScreen {
         }
     }
 
+    pub fn title(&self) -> &str {
+        self.window.title()
+    }
+
     pub fn text(&self) -> &str {
         &self.text
     }

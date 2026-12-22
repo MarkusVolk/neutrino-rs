@@ -8,8 +8,10 @@ license.workspace = true
 workspace = true
 
 [dependencies]
+nn-config = { path = "../config" }
 nn-dvb = { path = "../dvb" }
 nn-hal = { path = "../hal" }
+nn-locale = { path = "../locale" }
 nn-script = { path = "../script" }
 nn-ui = { path = "../ui" }
 signal-hook = { version = "0.3", features = ["iterator"], default-features = false }

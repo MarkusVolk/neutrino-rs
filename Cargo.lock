@@ -185,7 +185,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "neutrino-next"
+name = "neutrino-rs"
 version = "0.0.1"
 dependencies = [
  "nn-dvb",

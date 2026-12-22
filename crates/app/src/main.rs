@@ -1,7 +1,7 @@
 //! The trial: live TV, the channel list and Lua plugins.
-//! neutrino-next [--config DIR] [--data DIR] [--theme NAME] [--profile infrared|dpad|keyboard|FILE] [--channel NAME]
+//! neutrino-rs [--config DIR] [--data DIR] [--theme NAME] [--profile infrared|dpad|keyboard|FILE] [--channel NAME]
 //!               [--plugins DIR] [--plugin FILE]
-//! SIGUSR1 writes what the TV shows to /tmp/neutrino-next.ppm.
+//! SIGUSR1 writes what the TV shows to /tmp/neutrino-rs.ppm.
 
 mod keys;
 mod plugins;
@@ -24,7 +24,7 @@ use std::sync::mpsc::{self, RecvTimeoutError};
 use std::time::{Duration, Instant};
 use tuner::{Tuned, Tuner, Zap};
 
-const SCREENSHOT: &str = "/tmp/neutrino-next.ppm";
+const SCREENSHOT: &str = "/tmp/neutrino-rs.ppm";
 
 enum Event {
     Key(KeyEvent),

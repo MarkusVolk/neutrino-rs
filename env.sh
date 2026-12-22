@@ -7,10 +7,10 @@ sf8008) W=$(ls -d $B/neutrino-sf8008-mainline/tmp/work/*/neutrino/*/ 2>/dev/null
 esac
 W=${W%/}; S=$W/recipe-sysroot; N=$W/recipe-sysroot-native
 [ -d "$S/usr/include" ] || { echo "no sysroot in $W: the image build has not reached neutrino yet"; return 1; }
-export PATH=$HOME/.cache/neutrino-next/rust/bin:$N/usr/bin/$X:$PATH
+export PATH=$HOME/.cache/neutrino-rs/rust/bin:$N/usr/bin/$X:$PATH
 export CARGO_BUILD_TARGET=$T NN_SYSROOT=$S
 u=$(echo $T | tr a-z- A-Z_); l=$(echo $T | tr - _)
-export CARGO_TARGET_${u}_LINKER=$HOME/git/neutrino-next/tools/link-gcc NN_CC=$X-gcc
+export CARGO_TARGET_${u}_LINKER=$HOME/git/neutrino-rs/tools/link-gcc NN_CC=$X-gcc
 export CC_$l="$X-gcc" CXX_$l="$X-g++" AR_$l="$X-ar"
 export CFLAGS_$l="$F --sysroot=$S" CXXFLAGS_$l="$F --sysroot=$S"
 export PKG_CONFIG_ALLOW_CROSS=1 PKG_CONFIG_SYSROOT_DIR=$S PKG_CONFIG_PATH= PKG_CONFIG_LIBDIR=$S/usr/lib/pkgconfig:$S/usr/share/pkgconfig

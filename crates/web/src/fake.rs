@@ -13,12 +13,13 @@ use nn_config::lists::Share;
 use nn_dvb::lists::Channel;
 use nn_dvb::{ChannelId, TransponderId};
 use nn_epg::{Entry, EventId, NowNext};
-use nn_timer::{NewTimer, NoRule, Programme, Rule, SeriesRules, Target, Timer, World};
+use nn_timer::{Change, NewTimer, NoRule, Programme, Rule, SeriesRules, Target, Timer, Tracks, World};
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::Duration;
 
 /// The time in the tests, 2027-01-15 08:00 UTC.
 pub const NOW: i64 = 1_800_000_000;
@@ -52,6 +53,16 @@ pub struct State {
     pub passwords: BTreeMap<usize, String>,
     pub no_mount: Option<NoMount>,
     pub assistant: AssistantSettings,
+    pub is_stopped: bool,
+    pub is_muted: bool,
+    pub is_locked: bool,
+    pub no_signal: bool,
+    pub pids: Pids,
+    pub sub_channels: Vec<(ChannelId, String)>,
+    pub edits: Vec<Edit>,
+    pub web_lists: WebLists,
+    pub movie_dirs: Vec<PathBuf>,
+    pub channel_dir: PathBuf,
 }
 
 #[derive(Default)]
@@ -184,6 +195,144 @@ impl Guide for FakeTv {
         let state = self.state();
         state.broadcasts.iter().find(|b| b.id == id && start.is_none_or(|start| start == b.start)).cloned()
     }
+
+    fn search(&self, words: &str, everywhere: bool) -> Vec<Entry> {
+        let has = |entry: &&Entry| entry.title.contains(words) || everywhere && entry.text.contains(words);
+        let mut found: Vec<Entry> = self.state().guide.iter().filter(has).cloned().collect();
+        found.sort_by_key(|entry| entry.start);
+        found
+    }
+}
+
+impl Extras for FakeTv {
+    fn set_mode(&self, radio: bool) {
+        self.state().mode = if radio { Mode::Radio } else { Mode::Tv };
+    }
+
+    fn record(&self, on: bool) {
+        self.does(format!("record {on}"));
+    }
+
+    fn is_decoding(&self) -> bool {
+        !self.state().is_stopped
+    }
+
+    fn set_decoding(&self, on: bool) {
+        self.state().is_stopped = !on;
+    }
+
+    fn is_guide_read(&self) -> bool {
+        true
+    }
+
+    fn set_guide_read(&self, on: bool) {
+        self.does(format!("guide {on}"));
+    }
+
+    fn volume(&self) -> u8 {
+        35
+    }
+
+    fn is_muted(&self) -> bool {
+        self.state().is_muted
+    }
+
+    fn set_volume(&self, percent: u8) {
+        self.does(format!("volume {percent}"));
+    }
+
+    fn set_muted(&self, on: bool) {
+        self.state().is_muted = on;
+    }
+
+    fn is_locked(&self) -> bool {
+        self.state().is_locked
+    }
+
+    fn set_locked(&self, on: bool) {
+        self.state().is_locked = on;
+    }
+
+    fn picture(&self) -> Picture {
+        Picture { width: 1920, height: 1080, rate: "50fps", format: "16:9" }
+    }
+
+    fn set_format(&self, format: &str) -> bool {
+        self.does(format!("format {format}"))
+    }
+
+    fn sound(&self) -> String {
+        "MPEG stereo (48000)".into()
+    }
+
+    fn ca_systems(&self) -> Vec<u16> {
+        vec![0x1843, 0x0602, 0x0601, 0x7777]
+    }
+
+    fn pids(&self) -> Pids {
+        self.state().pids.clone()
+    }
+
+    fn signal(&self) -> Option<Signal> {
+        (!self.state().no_signal).then_some(Signal { strength: 80, quality: 100, errors: 5 })
+    }
+
+    fn sub_channels(&self) -> Vec<(ChannelId, String)> {
+        self.state().sub_channels.clone()
+    }
+
+    fn zap_sub(&self, channel: ChannelId) {
+        self.does(format!("zap sub {channel}"));
+    }
+
+    fn edit_bouquets(&self, edit: Edit) {
+        self.state().edits.push(edit);
+    }
+
+    fn save_bouquets(&self) {
+        self.does("save bouquets");
+    }
+
+    fn reload_channels(&self, hard: bool) {
+        self.does(format!("reload channels {hard}"));
+    }
+
+    fn reload_settings(&self) {
+        self.does("reload settings");
+    }
+
+    fn reload_plugins(&self) {
+        self.does("reload plugins");
+    }
+
+    fn start_plugin(&self, name: &str) {
+        self.does(format!("plugin {name}"));
+    }
+
+    fn set_web_lists(&self, lists: WebLists) -> bool {
+        self.state().web_lists = lists;
+        true
+    }
+
+    fn channel_dir(&self) -> PathBuf {
+        self.state().channel_dir.clone()
+    }
+
+    fn movie_dirs(&self) -> Vec<PathBuf> {
+        self.state().movie_dirs.clone()
+    }
+
+    fn mac_address(&self) -> String {
+        "02:00:00:AA:BB:CC".into()
+    }
+
+    fn wake(&self, mac: &str) -> bool {
+        self.does(format!("wake {mac}"))
+    }
+
+    fn send_timers(&self, to: &str, by_name: bool, force: bool) -> bool {
+        self.does(format!("send timers {to} {by_name} {force}")) && to == "other"
+    }
 }
 
 impl Timers for FakeTv {
@@ -205,6 +354,15 @@ impl Timers for FakeTv {
 
     fn remove_timer(&self, id: u32) -> bool {
         self.state().timers.0.remove(id)
+    }
+
+    fn change_timer(&self, id: u32, change: Change, tracks: Option<Tracks>) -> bool {
+        let timers = &mut self.state().timers.0;
+        timers.change(id, change, &OneTuner) && tracks.is_none_or(|tracks| timers.set_tracks(id, tracks))
+    }
+
+    fn margins(&self) -> (i64, i64) {
+        self.state().timers.0.margins()
     }
 
     fn series(&self) -> Vec<Rule> {
@@ -494,12 +652,14 @@ impl Test {
             let mut state = tv.state();
             state.channels = Arc::new(channels());
             state.current = Some(ChannelId(FIRST));
+            state.channel_dir = dir.path().join("zapit");
             state.record_dir = dir.path().join("record");
             state.shares = (0..nn_config::lists::SHARES).map(Share::empty).collect();
         }
         let pairing = Arc::new(Pairing::new(dir.path().join("web-devices.json"), world.clone()));
         let access = Access::new(&config, world.clone(), pairing);
-        let site = Site::new(&config, access, Certificates::new(dir.path().join("https")), tv.clone());
+        let mut site = Site::new(&config, access, Certificates::new(dir.path().join("https")), tv.clone());
+        (site.root, site.mode_time) = (dir.path().to_path_buf(), Duration::ZERO);
         site.set_ports(Ports { http: 80, https: 8443 });
         Self { site, tv, world, dir }
     }

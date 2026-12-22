@@ -6,6 +6,7 @@ pub mod access;
 mod api;
 pub mod cert;
 pub mod config;
+mod control;
 mod date;
 mod der;
 pub mod http;

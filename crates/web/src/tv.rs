@@ -6,15 +6,15 @@ use nn_config::lists::Share;
 use nn_dvb::ChannelId;
 use nn_dvb::lists::Channel;
 use nn_epg::{Entry, NowNext};
-use nn_timer::{NewTimer, NoRule, Rule, Target, Timer};
+use nn_timer::{Change, NewTimer, NoRule, Rule, Target, Timer, Tracks};
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 /// All of it. Whatever has the parts is one.
-pub trait Tv: Viewer + Look + Live + Guide + Timers + Recordings + Drives + Assistant + 'static {}
+pub trait Tv: Viewer + Look + Live + Guide + Timers + Recordings + Drives + Extras + Assistant + 'static {}
 
-impl<T: Viewer + Look + Live + Guide + Timers + Recordings + Drives + Assistant + 'static> Tv for T {}
+impl<T: Viewer + Look + Live + Guide + Timers + Recordings + Drives + Extras + Assistant + 'static> Tv for T {}
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Colour(pub u8, pub u8, pub u8);
@@ -51,6 +51,8 @@ pub struct Bouquet {
     pub locked: bool,
     /// Made by the user.
     pub user: bool,
+    /// Made from a list of web channels.
+    pub web: bool,
     pub tv: Vec<ChannelId>,
     pub radio: Vec<ChannelId>,
 }
@@ -160,6 +162,7 @@ pub struct Shot {
 pub struct Model {
     pub vendor: String,
     pub name: String,
+    /// `/control` calls it the architecture.
     pub chipset: String,
 }
 
@@ -222,6 +225,9 @@ pub trait Guide: Send + Sync {
 
     /// `start` tells apart programmes with one id.
     fn broadcast(&self, id: u64, start: Option<i64>) -> Option<Broadcast>;
+
+    /// The programmes of all channels with these words in the title, or `everywhere` in their texts, sorted by time.
+    fn search(&self, words: &str, everywhere: bool) -> Vec<Entry>;
 }
 
 pub trait Timers: Send + Sync {
@@ -238,6 +244,12 @@ pub trait Timers: Send + Sync {
 
     /// Whether there was one.
     fn remove_timer(&self, id: u32) -> bool;
+
+    /// `tracks` if they change, too.
+    fn change_timer(&self, id: u32, change: Change, tracks: Option<Tracks>) -> bool;
+
+    /// The seconds a recording begins before and ends after its programme.
+    fn margins(&self) -> (i64, i64);
 
     fn series(&self) -> Vec<Rule>;
 
@@ -351,6 +363,137 @@ pub trait Drives: Send + Sync {
         user: &str,
         password: &str,
     ) -> Result<Vec<(String, String)>, (NoList, String)>;
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Picture {
+    pub width: u32,
+    pub height: u32,
+    /// Such as `50fps`, else `unknown`.
+    pub rate: &'static str,
+    /// `automatic`, `4:3`, `14:9`, `16:9`, `20:9`, else `unknown`.
+    pub format: &'static str,
+}
+
+/// How good the reception is.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Signal {
+    /// Percent.
+    pub strength: u32,
+    pub quality: u32,
+    pub errors: u32,
+}
+
+/// A sound track as the PMT has it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Track {
+    pub pid: u16,
+    /// The name of its language, or what the PMT says.
+    pub language: String,
+    /// What the guide calls it.
+    pub component: Option<String>,
+    pub ac3: bool,
+    pub aac: bool,
+    pub eac3: bool,
+}
+
+/// 0 for one that is not there.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Pids {
+    pub video: u16,
+    pub audio: Vec<Track>,
+    pub teletext: u16,
+    pub pmt: u16,
+    pub pcr: u16,
+}
+
+/// A change to the bouquets. Places count from 0. It lasts to the next start unless they are saved.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Edit {
+    Hide(usize, bool),
+    Lock(usize, bool),
+    Move(usize, usize),
+    Delete(usize),
+    Add(String),
+    Rename(usize, String),
+    /// The channels of the current mode, TV or radio.
+    Channels(usize, Vec<ChannelId>),
+}
+
+/// Lists of addresses in the settings; None stays as it is.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct WebLists {
+    pub web_tv: Option<Vec<String>>,
+    pub web_radio: Option<Vec<String>>,
+    pub xmltv: Option<Vec<String>>,
+}
+
+/// What only the old interface `/control` asks for.
+pub trait Extras: Send + Sync {
+    fn set_mode(&self, radio: bool);
+
+    /// Starts or ends a recording of the channel that runs.
+    fn record(&self, on: bool);
+
+    /// The picture and the sound of the channel.
+    fn is_decoding(&self) -> bool;
+    fn set_decoding(&self, on: bool);
+
+    /// The guide is read from the channels.
+    fn is_guide_read(&self) -> bool;
+    fn set_guide_read(&self, on: bool);
+
+    /// Percent.
+    fn volume(&self) -> u8;
+    fn is_muted(&self) -> bool;
+    fn set_volume(&self, percent: u8);
+    fn set_muted(&self, on: bool);
+
+    /// The remote control does nothing.
+    fn is_locked(&self) -> bool;
+    fn set_locked(&self, on: bool);
+
+    fn picture(&self) -> Picture;
+
+    /// Takes one of the names of `Picture::format`.
+    fn set_format(&self, format: &str) -> bool;
+
+    /// Such as `MPEG stereo (48000)`.
+    fn sound(&self) -> String;
+
+    /// The systems the channel is scrambled with.
+    fn ca_systems(&self) -> Vec<u16>;
+    fn pids(&self) -> Pids;
+
+    /// None without a tuner.
+    fn signal(&self) -> Option<Signal>;
+
+    /// Other parts of what runs, such as cameras of a race.
+    fn sub_channels(&self) -> Vec<(ChannelId, String)>;
+    fn zap_sub(&self, channel: ChannelId);
+
+    fn edit_bouquets(&self, edit: Edit);
+    fn save_bouquets(&self);
+
+    /// `hard` reads them from the files, else they are saved first.
+    fn reload_channels(&self, hard: bool);
+    fn reload_settings(&self);
+    fn reload_plugins(&self);
+    fn start_plugin(&self, name: &str);
+    fn set_web_lists(&self, lists: WebLists) -> bool;
+
+    /// Where `services.xml` and the bouquets are.
+    fn channel_dir(&self) -> PathBuf;
+
+    /// Those the movie browser is set to.
+    fn movie_dirs(&self) -> Vec<PathBuf>;
+
+    fn mac_address(&self) -> String;
+    fn wake(&self, mac: &str) -> bool;
+
+    /// Moves the recording timers to another box of the settings, given by its name or its address; `force` removes
+    /// them here also when that box did not take them. False if there is no such box.
+    fn send_timers(&self, to: &str, by_name: bool, force: bool) -> bool;
 }
 
 /// The server for assistants, as it is set.

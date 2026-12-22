@@ -4,12 +4,14 @@ use crate::access::Access;
 use crate::api;
 use crate::cert::Certificates;
 use crate::config::Config;
+use crate::control;
 use crate::http::plain;
-use crate::http::{Files, Handler, Request, Response, SERVER, Url};
+use crate::http::{Files, Handler, Headers, Params, Request, Response, SERVER, Url, form_fields};
 use crate::tv::Tv;
 use std::net::IpAddr;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::Duration;
 
 /// The ports the servers have in the end; 0 for one that does not run.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -25,6 +27,10 @@ pub struct Site {
     /// Held while the picture of the screen is taken.
     pub(crate) capture: Mutex<()>,
     settings: Mutex<()>,
+    /// Below it are the files of the system that `/control` shows.
+    pub(crate) root: PathBuf,
+    /// How long a change between TV and radio takes.
+    pub(crate) mode_time: Duration,
     files: Files,
     no_keep_alive: Vec<String>,
     ports: Mutex<Ports>,
@@ -34,7 +40,9 @@ impl Site {
     pub fn new(config: &Config, access: Access, certificates: Certificates, tv: Arc<dyn Tv>) -> Self {
         let no_keep_alive = config.no_keep_alive.clone();
         let (capture, settings, ports) = (Mutex::default(), Mutex::default(), Mutex::default());
-        Self { access, tv, certificates, capture, settings, files: config.files(), no_keep_alive, ports }
+        let (root, mode_time) = ("/".into(), control::MODE_TIME);
+        let files = config.files();
+        Self { access, tv, certificates, capture, settings, root, mode_time, files, no_keep_alive, ports }
     }
 
     /// A file of the web interface itself, which nothing replaces.
@@ -45,6 +53,11 @@ impl Site {
     /// Held by who looks at the settings and then changes them.
     pub(crate) fn lock_settings(&self) -> MutexGuard<'_, ()> {
         self.settings.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// A file for the pages.
+    pub(crate) fn page(&self, url: &Url, headers: &Headers) -> Response {
+        self.files.answer(url, headers).unwrap_or_else(|| error(404))
     }
 
     pub fn ports(&self) -> Ports {
@@ -82,6 +95,18 @@ fn is_open_to_internet(_path: &str) -> bool {
     false
 }
 
+/// Those of the address and of a form.
+fn params(request: &Request, url: &Url) -> Params {
+    let mut params = url.params();
+    let kind = request.headers.get("Content-Type");
+    if request.method == "POST" && kind.starts_with("multipart/form-data") {
+        form_fields(kind, &request.body, &mut params);
+    } else if request.method == "POST" && kind.starts_with("application/x-www-form-urlencoded") {
+        params.parse(&String::from_utf8_lossy(&request.body));
+    }
+    params
+}
+
 fn error(status: u16) -> Response {
     plain(status, "text/html")
 }
@@ -109,7 +134,10 @@ impl Handler for Site {
         if request.too_large {
             return error(413);
         }
-        self.files.answer(&url, &request.headers).unwrap_or_else(|| error(404))
+        if control::handles(&url.path) {
+            return control::answer(self, &request, &url, &params(&request, &url));
+        }
+        self.page(&url, &request.headers)
     }
 
     fn keep_alive(&self, client: IpAddr) -> bool {

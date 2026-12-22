@@ -117,7 +117,7 @@ impl nn_text::teletext::Glyphs for Letters<'_> {
     }
 }
 
-/// A little smaller than the picture, as some TVs cut its edges.
+/// Where subtitles go: a little away from the edges.
 pub fn area((w, h): (i32, i32)) -> Area {
     let edge = h / 40;
     Area { x: edge * w / h.max(1), y: edge, w: w - 2 * (edge * w / h.max(1)), h: h - 2 * edge }
@@ -224,7 +224,7 @@ impl State {
             pages: source.pages.clone(),
             font: self.teletext.font.clone(),
             renderer: Renderer::new(),
-            area: area(self.size),
+            area: Area { x: 0, y: 0, w: self.size.0, h: self.size.1 },
             video: None,
             begun: Instant::now(),
             flash: None,

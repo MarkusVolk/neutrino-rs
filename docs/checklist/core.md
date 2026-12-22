@@ -228,7 +228,7 @@ Paths are relative to ~/git/neutrino (commit af3507d76); `hal:` is ~/git/libstb-
 - **TUN-11** `box`: When a motor turns, then it is waited for 2 s + tenths of a degree / motorRotationSpeed (18 = 1.8 degrees per second; 0 = no wait); the wait can be broken off by another zap. — `src/zapit/frontend.cpp:2371-2421`, `src/zapit/zapit.cpp:645-673`
 - **TUN-12** `box`: When a tuner gets no lock, then it gives up after feTimeout (40 x 100 ms). — `src/zapit/zapit.cpp:429-491`
 - **TUN-13** `box`: When a tuner is closed, then it goes to standby and its voltage is off. — `src/zapit/frontend.cpp:407-427`
-- **TUN-14** `unit`: When a frontend records, then its demux is its number + 1. — `src/zapit/femanager.cpp:1149`
+- **TUN-14** `unit`: When a frontend records, then its demux is its number + 1 for libstb-hal, which opens the device with the number of the frontend. — `src/zapit/femanager.cpp:1149`
 
 ## Zapping and playback
 

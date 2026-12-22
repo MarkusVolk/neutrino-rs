@@ -58,9 +58,9 @@ fn links_take_over_what_the_master_has() {
     tuners.list[1].config.mode = Mode::Loop(0);
     tuners.follow_masters();
     assert_eq!(tuners.list[1].config.diseqc, Diseqc::V1_0);
-    assert_eq!((tuners.enabled(), tuners.pip_demux(8)), (2, Some(3)));
+    assert_eq!(tuners.enabled(), 2);
     tuners.list[0].config.mode = Mode::Unused;
-    assert_eq!((tuners.enabled(), tuners.pip_demux(8), tuners.pip_demux(1)), (1, Some(1), None));
+    assert_eq!(tuners.enabled(), 1);
 }
 
 #[test]

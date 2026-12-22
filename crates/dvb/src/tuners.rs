@@ -3,7 +3,7 @@
 use crate::options::Site;
 use crate::{Error, Result};
 use nn_config::KeyValues;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::path::Path;
 
 const FILE: &str = "frontend.conf";
@@ -20,9 +20,10 @@ pub struct TunerId {
 }
 
 impl TunerId {
-    /// The demux of its own that everything but live TV reads from.
+    /// The device that gets its packets. The old program counts from 1 there, as 0 is live TV in libstb-hal, which
+    /// turns that into this number.
     pub fn demux(self) -> u32 {
-        self.number + 1
+        self.number
     }
 }
 
@@ -452,13 +453,6 @@ impl Tuners {
     /// How many are switched on.
     pub fn enabled(&self) -> usize {
         self.list.iter().filter(|tuner| tuner.config.mode != Mode::Unused).count()
-    }
-
-    /// The first demux that neither live TV nor a tuner needs, for picture in picture.
-    pub fn pip_demux(&self, demuxes: u32) -> Option<u32> {
-        let used = self.list.iter().filter(|tuner| tuner.config.mode != Mode::Unused);
-        let used: BTreeSet<u32> = used.map(|tuner| tuner.id.demux()).chain([0]).collect();
-        (0..demuxes).find(|demux| !used.contains(demux))
     }
 
     /// Writes frontend.conf. False if it was left alone: a tuner the file knows is neither here nor in `busy`,

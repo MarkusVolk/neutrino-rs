@@ -24,6 +24,10 @@ pub enum Action {
     Mute,
     PlayPause,
     Stop,
+    /// Into standby and out of it.
+    Standby,
+    /// The ways to switch off.
+    PowerMenu,
     SeekForward,
     SeekBack,
     Text(char),
@@ -71,6 +75,8 @@ const NAMES: &[(&str, Action)] = &[
     ("mute", Action::Mute),
     ("play-pause", Action::PlayPause),
     ("stop", Action::Stop),
+    ("standby", Action::Standby),
+    ("power-menu", Action::PowerMenu),
     ("seek-forward", Action::SeekForward),
     ("seek-back", Action::SeekBack),
 ];

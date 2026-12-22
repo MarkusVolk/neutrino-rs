@@ -1,5 +1,6 @@
 use std::fs;
 use std::io::{ErrorKind, Result};
+use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
 /// Takes over the settings of the old program, once: `own` stays as it is when it is there already.
@@ -15,6 +16,11 @@ pub fn import(old: &Path, own: &Path) -> Result<bool> {
         _ => {}
     }
     copy(old, &part)?;
+    // there are passwords in it, and the old program left it open to all
+    let web = part.join("nhttpd.conf");
+    if web.exists() {
+        fs::set_permissions(web, fs::Permissions::from_mode(0o600))?;
+    }
     fs::rename(part, own)?;
     Ok(true)
 }
@@ -39,7 +45,6 @@ fn copy(from: &Path, to: &Path) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::os::unix::fs::PermissionsExt;
 
     #[test]
     fn once_and_with_modes() {
@@ -49,12 +54,14 @@ mod tests {
         fs::create_dir_all(root.join("own.part/rest")).unwrap();
         fs::write(old.join("neutrino.conf"), "a=1\n").unwrap();
         fs::write(old.join("zapit/secret"), "x").unwrap();
+        fs::write(old.join("nhttpd.conf"), "x").unwrap();
         fs::set_permissions(old.join("zapit/secret"), fs::Permissions::from_mode(0o600)).unwrap();
         std::os::unix::fs::symlink(&old, old.join("loop")).unwrap();
 
         assert!(import(&old, &own).unwrap());
         assert_eq!(fs::read(own.join("neutrino.conf")).unwrap(), b"a=1\n");
         assert_eq!(fs::metadata(own.join("zapit/secret")).unwrap().permissions().mode() & 0o777, 0o600);
+        assert_eq!(fs::metadata(own.join("nhttpd.conf")).unwrap().permissions().mode() & 0o777, 0o600);
         assert!(!own.join("loop").exists() && !own.join("rest").exists() && !root.join("own.part").exists());
 
         fs::write(own.join("neutrino.conf"), "a=2\n").unwrap();

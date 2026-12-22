@@ -1,0 +1,6 @@
+#!/bin/bash
+# everything that has to be clean before a commit
+cd "$(dirname "$0")/.." || exit 1
+. ./env.sh host || exit 1
+cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings &&
+	cargo test --workspace && tools/hal-test

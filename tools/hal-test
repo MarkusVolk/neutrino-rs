@@ -1,0 +1,18 @@
+#!/bin/bash
+# the run through libstb-hal with a stream made for it; after env.sh host
+cd "$(dirname "$0")/.." || exit 1
+export NN_OUT=$HOME/.cache/neutrino-next/check
+mkdir -p "$NN_OUT"
+ts=$NN_OUT/green.ts
+[ -e "$ts" ] || ffmpeg -v error -f lavfi -i color=green:s=640x360:r=25 -f lavfi -i sine=440 -t 120 \
+	-c:v libx264 -preset ultrafast -g 12 -pix_fmt yuv420p -c:a mp2 -f mpegts "$ts" || exit 1
+t=$(cargo test -p nn-hal --test live --no-run --message-format=json 2>/dev/null |
+	sed -n 's/.*"executable":"\([^"]*\/live-[^"]*\)".*/\1/p' | tail -1)
+[ -x "$t" ] || { echo "libstb-hal run: the test did not build"; exit 1; }
+# NN_HAL_LIB is the build directory of another libstb-hal
+if LD_LIBRARY_PATH=$NN_HAL_LIB HAL_TSDMX_FILE=$ts timeout 100 tools/run-private "$t" --nocapture > "$NN_OUT/live.log" 2>&1; then
+	echo "libstb-hal run: ok"
+else
+	grep -v HAL: "$NN_OUT/live.log" | tail -20
+	exit 1
+fi

@@ -14,7 +14,7 @@ uint32_t *nn_osd_buffer(int *width, int *height, int *stride);
 /* the part x0, y0, x1, y1 has changed */
 void nn_osd_blit(int x0, int y0, int x1, int y1);
 
-/* codec: 0 MPEG2, 1 H.264, 6 HEVC; audio: the AUDIO_FORMAT of libstb-hal; a pid of 0 is not there */
+/* codec: 0 MPEG2, 1 H.264, 6 HEVC; audio: AudioCodec in lib.rs; a pid of 0 is not there */
 bool nn_live_start(int frontend, uint16_t pcr, uint16_t video, int codec, uint16_t audio, int audio_format);
 void nn_live_stop(bool blank);
 /* 0x0 before the first picture */

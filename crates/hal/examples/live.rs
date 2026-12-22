@@ -34,7 +34,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     std::thread::sleep(Duration::from_secs(2));
     if let Some((bgra, w, h)) = hal.screenshot() {
         let mut out = std::io::BufWriter::new(std::fs::File::create(&a[4])?);
-        write!(out, "P6 {w} {h} 255\n")?;
+        writeln!(out, "P6 {w} {h} 255")?;
         for p in bgra.as_chunks::<4>().0 {
             out.write_all(&[p[2], p[1], p[0]])?;
         }

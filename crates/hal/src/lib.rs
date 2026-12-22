@@ -47,15 +47,16 @@ pub enum VideoCodec {
     Hevc = 6,
 }
 
-/// The values are those of AUDIO_FORMAT in libstb-hal.
+/// The numbers the live player of libstb-hal expects, live_psi() in its mpv_player.cpp.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(i32)]
 pub enum AudioCodec {
+    Ac3 = 0,
     Mpeg = 1,
-    Ac3 = 3,
-    Aac = 5,
-    AacPlus = 6,
-    Eac3 = 7,
+    Dts = 2,
+    Aac = 8,
+    AacLatm = 9,
+    Eac3 = 0x22,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -68,14 +69,15 @@ pub struct Live {
 
 #[derive(Debug)]
 pub enum Error {
-    InUse,
+    /// There is one per process, and its player does not come back once it was closed.
+    Used,
     NoDisplay,
 }
 
 impl std::fmt::Display for Error {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(match self {
-            Error::InUse => "libstb-hal is already open",
+            Error::Used => "libstb-hal was opened before",
             Error::NoDisplay => "libstb-hal has no display",
         })
     }
@@ -83,7 +85,7 @@ impl std::fmt::Display for Error {
 
 impl std::error::Error for Error {}
 
-static OPEN: AtomicBool = AtomicBool::new(false);
+static USED: AtomicBool = AtomicBool::new(false);
 
 /// libstb-hal keeps its state in globals: there is one `Hal`, and it stays on the thread that made it.
 pub struct Hal {
@@ -92,12 +94,11 @@ pub struct Hal {
 
 impl Hal {
     pub fn open() -> Result<Self, Error> {
-        if OPEN.swap(true, Ordering::AcqRel) {
-            return Err(Error::InUse);
+        if USED.swap(true, Ordering::AcqRel) {
+            return Err(Error::Used);
         }
-        // SAFETY: OPEN makes sure that this runs once at a time
+        // SAFETY: USED makes sure that this runs once
         if !unsafe { ffi::nn_hal_init() } {
-            OPEN.store(false, Ordering::Release);
             return Err(Error::NoDisplay);
         }
         Ok(Self { _not_send: PhantomData })
@@ -165,6 +166,24 @@ impl Drop for Hal {
     fn drop(&mut self) {
         // SAFETY: made by open(), dropped once
         unsafe { ffi::nn_hal_exit() };
-        OPEN.store(false, Ordering::Release);
     }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LocalTime {
+    pub hour: u8,
+    pub minute: u8,
+    pub second: u8,
+}
+
+/// The time of day in the time zone of the box.
+pub fn local_time() -> LocalTime {
+    // SAFETY: a zeroed tm is valid, and both pointers live through the call
+    let tm = unsafe {
+        let now = libc::time(std::ptr::null_mut());
+        let mut tm = std::mem::zeroed::<libc::tm>();
+        libc::localtime_r(&now, &mut tm);
+        tm
+    };
+    LocalTime { hour: tm.tm_hour as u8, minute: tm.tm_min as u8, second: tm.tm_sec as u8 }
 }

@@ -10,6 +10,9 @@ workspace = true
 [dependencies]
 libc = "0.2"
 
+[dev-dependencies]
+libc = "0.2"
+
 [build-dependencies]
 cc = "1"
 pkg-config = "0.3"

@@ -63,7 +63,8 @@ void nn_osd_blit(int x0, int y0, int x1, int y1)
 bool nn_live_start(int frontend, uint16_t pcr, uint16_t video, int codec, uint16_t audio, int audio_format)
 {
 	cDemux::SetSource(0, frontend);
-	videoDecoder->SetStreamType(static_cast<VIDEO_FORMAT>(codec));
+	/* every filter before the first decoder: the player opens the stream with the PIDs it finds,
+	 * and would open it once more for one that comes later */
 	if (pcr)
 	{
 		pcr_dmx->pesFilter(pcr);
@@ -72,16 +73,19 @@ bool nn_live_start(int frontend, uint16_t pcr, uint16_t video, int codec, uint16
 	if (audio)
 	{
 		audio_dmx->pesFilter(audio);
-		audioDecoder->SetStreamType(audio_format);
 		audio_dmx->Start();
-		audioDecoder->Start();
 	}
 	if (video)
 	{
 		video_dmx->pesFilter(video);
 		video_dmx->Start();
-		videoDecoder->Start(nullptr, pcr, video);
 	}
+	videoDecoder->SetStreamType(static_cast<VIDEO_FORMAT>(codec));
+	audioDecoder->SetStreamType(audio_format);
+	if (audio)
+		audioDecoder->Start();
+	if (video)
+		videoDecoder->Start(nullptr, pcr, video);
 	return video || audio;
 }
 

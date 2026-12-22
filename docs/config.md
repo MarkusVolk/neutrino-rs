@@ -9,5 +9,14 @@ because scripts and plugins read it.
 - Out of range is brought into range, an unknown choice is the default; the file is not changed by that.
 - Unknown keys stay. Everything known is written with its value, since scripts look into the file.
 - `migrate.rs` takes files of all versions of the old program.
-- Not here yet: secrets, key bindings, theme, the numbered lists (shares, remote boxes, web channel lists, user menus).
+- `lists.rs` has what comes in numbers: shares, other boxes, channel lists, guides, searches. A slot keeps its number,
+  the password of a share or box is stored under it.
+- Not here yet: key bindings, theme, user menus, the lists of plugins.
 - `cargo run -p nn-config --example check -- FILE` lists the values of a file that are not taken as they stand.
+
+## Secrets
+
+`crates/secrets`: `Secrets` asks a list of stores, the best first; `SystemdCreds` and `SealedFile` read what the old
+program wrote. `adopt` takes the secrets out of a neutrino.conf, among them those the old one keeps there in clear text:
+the passwords of other boxes and of the proxy. `is_secret` says which keys must not be shown.
+The secret service of a desktop is still missing; it becomes a third `Store`.

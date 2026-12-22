@@ -1,9 +1,10 @@
-//! Draws the menu, the dialogs, the text input and the infobar into PNG files.
+//! Draws the menu, the dialogs, the text input, the infobar and the guide into PNG files.
 //! `screens <font.ttf> <file.theme> <folder for the pictures> [infrared|dpad|keyboard]`
 
 use nn_ui::{
-    Action, Answer, BarPlace, Canvas, Colour, DialogScreen, Fonts, Icons, Image, InfoBar, InfoData, InputScreen,
-    MenuItem, MenuScreen, Profile, Programme, Screen, Shortcut, Skin, Theme,
+    Action, Answer, Around, BarPlace, Canvas, Colour, Command, Details, DetailsScreen, DialogScreen, EventRow,
+    EventsScreen, Fonts, Icons, Image, InfoBar, InfoData, InputScreen, MenuItem, MenuScreen, Profile, Programme,
+    Screen, Shortcut, Skin, Theme,
 };
 use std::error::Error;
 use std::path::Path;
@@ -115,6 +116,45 @@ fn main() -> Result<(), Box<dyn Error>> {
         };
         let mut bar = InfoBar::new(skin.clone(), SIZE, BarPlace::from_number(number), data);
         save(&file(&format!("infobar-{number}")), &mut [&mut bar])?;
+    }
+
+    let about = "Drei Freunde wollen mit einem alten Boot über den See. ".repeat(9);
+    let around =
+        |left: &str, right: &str| Around { left: Some(left.into()), right: Some(right.into()), progress: Some(355) };
+    let commands = vec![
+        Command::new("record", "Aufnehmen").on(Colour::Red),
+        Command::new("search", "Suchen").on(Colour::Green),
+        Command::new("remind", "Umschalten").on(Colour::Yellow),
+        Command::new("sort", "Sortieren").on(Colour::Blue),
+    ];
+    let mut events = EventsScreen::new(skin.clone(), profile.clone(), SIZE, true);
+    events.set_title("Nordlicht HD");
+    events.set_clock("20:47");
+    let row = |i: usize| EventRow {
+        when: format!("Di, {:02}:{:02}, 22. Dez", 20 + i / 4, i % 4 * 15),
+        soon: if i == 2 { "in 13 min".into() } else { String::new() },
+        length: "[45 min]".into(),
+        title: ["Die große Überfahrt", "Hüttengeschichten: Föhn über dem Tal", "Handball live"][i % 3].into(),
+        marked: i == 1,
+        symbols: [vec![], vec![], vec!["marker_record"], vec!["marker_zap", "marker_warning"]][i % 4].clone(),
+    };
+    events.set_rows((0..30).map(row).collect());
+    events.set_commands("Info", "Optionen", commands.clone());
+    events.set_about(about.clone());
+    events.set_around(around("Kanal Blau", "Bergwelt TV"));
+    save(&file("events"), &mut [&mut events])?;
+
+    for large in [false, true] {
+        let mut details = DetailsScreen::new(skin.clone(), profile.clone(), SIZE, large);
+        details.set(Details {
+            title: "Die große Überfahrt".into(),
+            summary: "Fernsehfilm, 2025".into(),
+            text: about.clone() + "\n\nAltersfreigabe: 6\nSpieldauer (Min.): 90\nGenre: Film",
+            around: around("20:15 - 21:45", "Di, 22. Dez"),
+        });
+        details.set_clock("20:47");
+        details.set_commands("Zurück", "Optionen", commands.clone());
+        save(&file(if large { "details-large" } else { "details" }), &mut [&mut details])?;
     }
     Ok(())
 }

@@ -74,6 +74,32 @@ pub(crate) fn draw_scrollbar(canvas: &mut Canvas, skin: &Skin, m: &Metrics, r: R
     canvas.fill_round(knob, m.small_radius, Corners::ALL, t.content[3]);
 }
 
+/// Draws what is below the text of a row in a list and returns the colour of the text.
+/// With `clear` something else was drawn there before.
+pub(crate) fn draw_row_ground(
+    canvas: &mut Canvas,
+    t: &Theme,
+    m: &Metrics,
+    r: Rect,
+    selected: bool,
+    marked: bool,
+    clear: bool,
+) -> u32 {
+    let (text, ground) = match (selected, marked) {
+        (true, _) => (t.selected_text, t.selected[0]),
+        (_, true) => (t.content_text_marked, t.content[1]),
+        _ => (t.content_text, t.content[0]),
+    };
+    let highlighted = selected || marked;
+    if clear && !(highlighted && m.radius == 0) {
+        canvas.fill(r, t.content[0]);
+    }
+    if highlighted {
+        canvas.fill_round(r, m.radius, Corners::ALL, ground);
+    }
+    text
+}
+
 /// A box with a thin line around it.
 pub(crate) fn draw_framed(canvas: &mut Canvas, r: Rect, radius: i32, frame: u32, ground: u32) {
     canvas.fill_round(r, radius, Corners::ALL, frame);

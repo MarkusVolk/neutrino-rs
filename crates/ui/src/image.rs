@@ -120,7 +120,8 @@ const BUILT_IN: &[(&str, &[u8])] = built_in!(
     "5", "5_inactive", "6", "6_inactive", "7", "7_inactive", "8", "8_inactive", "9", "9_inactive",
     "btn_blue", "btn_blue_inactive", "btn_green", "btn_green_inactive", "btn_red", "btn_red_inactive",
     "btn_yellow", "btn_yellow_inactive", "down", "edit", "games", "hint_default", "home", "info",
-    "information", "left", "longpress", "menu", "ok", "up"
+    "information", "left", "longpress", "marker_record", "marker_record_gray", "marker_warning", "marker_zap",
+    "menu", "ok", "right", "up"
 );
 
 /// Name and height, and `None` for an icon that is not there.

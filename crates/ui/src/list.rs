@@ -1,9 +1,11 @@
 //! A list in the looks of the old channel list.
 
 use crate::bar::Bar;
-use crate::canvas::Paint;
-use crate::window::{Metrics, Scale, clear_corners, colour_icon, draw_head, draw_scrollbar, icons_for};
-use crate::{Action, Canvas, Command, Corners, Face, Profile, Rect, Reply, Screen, Skin};
+use crate::cursor::Cursor;
+use crate::frame::Frame;
+use crate::window::{Scale, draw_row_ground, draw_scrollbar};
+use crate::{Action, Canvas, Command, Face, Profile, Rect, Reply, Screen, Skin};
+use std::ops::Range;
 use std::rc::Rc;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -20,131 +22,63 @@ pub struct Row {
     pub dimmed: bool,
 }
 
-struct Layout {
-    head: Rect,
-    clock: Rect,
-    body: Rect,
-    scrollbar: Rect,
-    foot: Rect,
-    row_height: i32,
-    rows: usize,
-    m: Metrics,
-}
-
 struct Faces {
-    title: Rc<Face>,
     name: Rc<Face>,
     event: Rc<Face>,
     number: Rc<Face>,
-    foot: Rc<Face>,
-}
-
-/// What has to be drawn again.
-#[derive(Default)]
-struct Stale {
-    head: bool,
-    clock: bool,
-    body: bool,
-    foot: bool,
-    rows: Vec<usize>,
-}
-
-impl Stale {
-    fn all() -> Self {
-        Self { head: true, body: true, foot: true, ..Self::default() }
-    }
 }
 
 pub struct ListScreen {
-    skin: Rc<Skin>,
-    profile: Rc<Profile>,
-    layout: Layout,
+    frame: Frame,
     faces: Faces,
+    row_height: i32,
     bar: Option<Bar>,
-    title: String,
-    clock: String,
-    confirm_label: String,
-    options_label: String,
-    commands: Vec<Command>,
     rows: Vec<Row>,
+    cursor: Cursor,
     number_width: i32,
-    selected: usize,
-    stale: Stale,
 }
 
 impl ListScreen {
     /// A list for a picture of this size.
     pub fn new(skin: Rc<Skin>, profile: Rc<Profile>, width: i32, height: i32) -> Self {
-        let scale = Scale(height);
-        let face = |size, bold| skin.fonts.face(scale.px(size), bold);
-        let faces = Faces {
-            title: face(30, true),
-            name: face(20, true),
-            event: face(20, false),
-            number: face(14, true),
-            foot: face(14, false),
-        };
-        let layout = Layout::new(&faces, scale, width, height, Metrics::new(scale, &skin.theme));
+        let s = Scale(height);
+        let face = |size, bold| skin.fonts.face(s.px(size), bold);
+        let faces = Faces { name: face(20, true), event: face(20, false), number: face(14, true) };
+        let row_height = faces.name.height().max(faces.event.height());
         let number = &faces.number;
         let bar = Bar::new(&skin.theme, skin.theme.bar_in_lists, number.width("00:00"), number.digit_height());
-        Self {
-            skin,
-            profile,
-            layout,
-            faces,
-            bar,
-            title: String::new(),
-            clock: String::new(),
-            confirm_label: String::new(),
-            options_label: String::new(),
-            commands: Vec::new(),
-            rows: Vec::new(),
-            number_width: 0,
-            selected: 0,
-            stale: Stale::all(),
-        }
+        let frame = Frame::new(skin, profile, (width, height), row_height, 0);
+        let cursor = Cursor::new((frame.body.h / row_height) as usize);
+        Self { frame, faces, row_height, bar, rows: Vec::new(), cursor, number_width: 0 }
     }
 
     pub fn set_title(&mut self, title: impl Into<String>) {
-        self.title = title.into();
-        self.stale.head = true;
+        self.frame.set_title(title.into());
     }
 
-    /// The time as shown. Only its place is drawn again.
+    /// The time as shown.
     pub fn set_clock(&mut self, clock: impl Into<String>) {
-        let clock = clock.into();
-        if clock != self.clock {
-            // the title gets the room the clock leaves
-            let same_width = self.clock_width(&clock) == self.clock_width(&self.clock);
-            self.clock = clock;
-            self.stale.clock = true;
-            self.stale.head |= !same_width;
-        }
+        self.frame.set_clock(clock.into());
     }
 
     /// The commands, and what the footer calls choosing and the options menu.
     pub fn set_commands(&mut self, confirm: impl Into<String>, options: impl Into<String>, commands: Vec<Command>) {
-        self.confirm_label = confirm.into();
-        self.options_label = options.into();
-        self.commands = commands;
-        self.stale.foot = true;
+        self.frame.set_commands(confirm.into(), options.into(), commands);
     }
 
     pub fn commands(&self) -> &[Command] {
-        &self.commands
+        self.frame.commands()
     }
 
     /// The viewer took another input device.
     pub fn set_profile(&mut self, profile: Rc<Profile>) {
-        self.profile = profile;
-        self.stale.foot = true;
+        self.frame.set_profile(profile);
     }
 
     pub fn set_rows(&mut self, rows: Vec<Row>) {
         self.rows = rows;
-        self.selected = self.selected.min(self.rows.len().saturating_sub(1));
+        self.cursor.set_len(self.rows.len());
         self.measure_numbers();
-        self.stale.body = true;
     }
 
     /// Changes one row; an index out of range is ignored.
@@ -156,9 +90,9 @@ impl ListScreen {
         *old = row;
         if renumbered {
             self.measure_numbers();
-            self.stale.body = true;
+            self.cursor.touch_all();
         }
-        self.stale.rows.push(index);
+        self.cursor.touch(index);
     }
 
     pub fn rows(&self) -> &[Row] {
@@ -166,32 +100,21 @@ impl ListScreen {
     }
 
     pub fn selected(&self) -> usize {
-        self.selected
+        self.cursor.selected()
     }
 
     /// The rows on the screen.
-    pub fn shown(&self) -> std::ops::Range<usize> {
-        let first = self.first();
-        first..self.rows.len().min(first + self.layout.rows)
+    pub fn shown(&self) -> Range<usize> {
+        self.cursor.shown()
     }
 
     /// How many rows are shown at a time.
     pub fn page_size(&self) -> usize {
-        self.layout.rows
+        self.cursor.page_size()
     }
 
     pub fn select(&mut self, index: usize) {
-        let index = index.min(self.rows.len().saturating_sub(1));
-        if index == self.selected {
-            return;
-        }
-        let page = self.layout.rows;
-        if index / page != self.selected / page {
-            self.stale.body = true;
-        } else {
-            self.stale.rows.extend([self.selected, index]);
-        }
-        self.selected = index;
+        self.cursor.select(index);
     }
 
     fn measure_numbers(&mut self) {
@@ -199,88 +122,44 @@ impl ListScreen {
         self.number_width = self.faces.number.width(&max.to_string());
     }
 
-    fn first(&self) -> usize {
-        self.selected / self.layout.rows * self.layout.rows
-    }
-
-    fn clock_width(&self, clock: &str) -> i32 {
-        self.faces.title.width(clock)
-    }
-
-    fn step(&mut self, forward: bool) -> Reply {
-        if let Some(last) = self.rows.len().checked_sub(1) {
-            self.select(match (forward, self.selected) {
-                (true, s) if s == last => 0,
-                (true, s) => s + 1,
-                (false, 0) => last,
-                (false, s) => s - 1,
-            });
-        }
-        Reply::Handled
-    }
-
-    fn draw_head(&self, canvas: &mut Canvas) {
-        let (l, t) = (&self.layout, &self.skin.theme);
-        let r = l.head;
-        clear_corners(canvas, r, l.m.radius, true);
-        draw_head(canvas, t, r, l.m.radius);
-        let f = &self.faces.title;
-        let base = f.baseline(r.y, r.h);
-        let clock = self.clock_width(&self.clock);
-        let clock_x = r.right() - l.m.gap - clock;
-        let room = clock_x - l.m.gap - (r.x + l.m.gap);
-        f.draw(canvas, r.x + l.m.gap, base, room, &self.title, t.head_text);
-        f.draw(canvas, clock_x, base, clock, &self.clock, t.head_text);
-    }
-
     fn draw_body(&self, canvas: &mut Canvas) {
-        let (l, t) = (&self.layout, &self.skin.theme);
-        canvas.fill(l.body, t.content[0]);
-        let first = self.first();
-        for i in first..self.rows.len().min(first + l.rows) {
+        let (skin, m, r) = (&self.frame.skin, &self.frame.m, self.frame.body);
+        canvas.fill(r, skin.theme.content[0]);
+        for i in self.cursor.shown() {
             self.draw_row(canvas, i, false);
         }
-        let pages = self.rows.len().div_ceil(l.rows);
-        draw_scrollbar(canvas, &self.skin, &l.m, l.scrollbar, pages, self.selected / l.rows);
+        let (pages, page) = self.cursor.pages();
+        let scrollbar = Rect::new(r.right() - m.scrollbar, r.y, m.scrollbar, r.h);
+        draw_scrollbar(canvas, skin, m, scrollbar, pages, page);
     }
 
     fn draw_row(&self, canvas: &mut Canvas, index: usize, clear: bool) {
-        let (l, t) = (&self.layout, &self.skin.theme);
+        let (m, t, body) = (&self.frame.m, &self.frame.skin.theme, self.frame.body);
         let row = &self.rows[index];
-        let y = l.body.y + (index - self.first()) as i32 * l.row_height;
-        let r = Rect::new(l.body.x, y, l.scrollbar.x - l.body.x, l.row_height);
+        let y = body.y + (index - self.cursor.first()) as i32 * self.row_height;
+        let r = Rect::new(body.x, y, body.w - m.scrollbar, self.row_height);
 
-        let selected = index == self.selected;
-        let (mut text, ground, mut event) = match (selected, row.marked) {
-            (true, _) => (t.selected_text, t.selected[0], t.selected_text),
-            (_, true) => (t.content_text_marked, t.content[1], t.content_text_marked),
-            _ => (t.content_text, t.content[0], t.description_text),
-        };
+        let selected = index == self.cursor.selected();
+        let mut text = draw_row_ground(canvas, t, m, r, selected, row.marked, clear);
+        let mut event = if selected || row.marked { text } else { t.description_text };
         if row.dimmed {
             text = t.inactive_text;
             event = t.inactive_text;
         }
-        let highlighted = selected || row.marked;
-        if clear && !(highlighted && l.m.radius == 0) {
-            canvas.fill(r, t.content[0]);
-        }
-        if highlighted {
-            canvas.fill_round(r, l.m.radius, Corners::ALL, ground);
-        }
 
         let f = &self.faces;
-        let mut x = r.x + l.m.gap;
+        let mut x = r.x + m.gap;
         let number = row.number.to_string();
         let number_x = x + self.number_width - f.number.width(&number);
         let base = f.number.baseline(y, r.h);
         f.number.draw(canvas, number_x, base, self.number_width, &number, text);
-        x += self.number_width + l.m.gap;
+        x += self.number_width + m.gap;
         if let Some(bar) = &self.bar {
             let done = row.progress.unwrap_or(0).min(1000);
             bar.draw(canvas, x, y + (r.h - bar.height()) / 2, done);
-            x += bar.width() + l.m.gap;
+            x += bar.width() + m.gap;
         }
-        let end = r.right() - l.m.gap;
+        let end = r.right() - m.gap;
         let base = f.name.baseline(y, r.h);
         x += f.name.draw(canvas, x, base, end - x, &row.name, text);
         if !row.event.is_empty() && x < end {
@@ -289,159 +168,34 @@ impl ListScreen {
             f.event.draw(canvas, x, base, end - x, &event_text, event);
         }
     }
-
-    /// Icons and label of each thing the footer tells.
-    fn hints(&self) -> Vec<(Vec<&'static str>, &str)> {
-        let mut hints = Vec::new();
-        if !self.confirm_label.is_empty()
-            && let Some(icons) = icons_for(&self.profile, &Action::Confirm)
-        {
-            hints.push((icons, self.confirm_label.as_str()));
-        }
-        let on_key = |c: &Command| c.colour.filter(|_| self.profile.has_colours);
-        let mut coloured: Vec<_> = self.commands.iter().filter_map(|c| Some((on_key(c)?, c))).collect();
-        coloured.sort_by_key(|(colour, _)| *colour);
-        for (colour, c) in &coloured {
-            hints.push((vec![colour_icon(*colour)], c.label.as_str()));
-        }
-        // the rest is in the options menu
-        if coloured.len() < self.commands.len()
-            && let Some(icons) = icons_for(&self.profile, &Action::Context)
-        {
-            hints.push((icons, self.options_label.as_str()));
-        }
-        hints
-    }
-
-    fn draw_foot(&self, canvas: &mut Canvas) {
-        let (l, t) = (&self.layout, &self.skin.theme);
-        let r = l.foot;
-        clear_corners(canvas, r, l.m.radius, false);
-        let lines = t.foot_gradient.lines(t.foot[0], t.content[0], r.h);
-        canvas.fill_round(r, l.m.radius, Corners::BOTTOM, Paint::Lines(&lines));
-
-        let hints = self.hints();
-        if hints.is_empty() {
-            return;
-        }
-        let f = &self.faces.foot;
-        let hints: Vec<_> = hints
-            .into_iter()
-            .map(|(icons, label)| {
-                let icons = icons.iter().map(|n| {
-                    let small = *n == "longpress";
-                    let h = if small { l.m.icon / 2 } else { l.m.icon };
-                    self.skin.icons.get(n, h)
-                });
-                let icons: Vec<_> = icons.flatten().collect();
-                (icons, label, f.width(label))
-            })
-            .collect();
-        let icons: i32 = hints.iter().flat_map(|h| &h.0).map(|i| i.width()).sum();
-        let texts: i32 = hints.iter().map(|h| h.2).sum::<i32>().max(1);
-        let n = hints.len() as i32;
-        let free = r.w - 2 * l.m.gap - icons - n * l.m.small_gap;
-        // too many: all labels get shorter by the same share
-        let label_room = texts.min(free - (n - 1) * l.m.gap).max(0);
-        let between = (free - label_room) / n;
-        let mut x = r.x + l.m.gap + between / 2;
-        for (icons, label, width) in hints {
-            for i in icons {
-                canvas.blit(&i, x, r.y + (r.h - i.height()) / 2);
-                x += i.width();
-            }
-            x += l.m.small_gap;
-            let room = width * label_room / texts;
-            f.draw(canvas, x, f.baseline(r.y, r.h), room, label, t.foot_text);
-            x += room + between;
-        }
-    }
 }
 
 impl Screen for ListScreen {
     fn on_action(&mut self, action: Action) -> Reply {
-        let page = self.layout.rows;
+        if self.cursor.follow(&action) {
+            return Reply::Handled;
+        }
         match action {
-            Action::Up => self.step(false),
-            Action::Down => self.step(true),
-            // many remotes have one rocker for both
-            Action::PageUp | Action::ChannelUp => {
-                self.select(self.selected.saturating_sub(page));
-                Reply::Handled
-            }
-            Action::PageDown | Action::ChannelDown => {
-                self.select(self.selected + page);
-                Reply::Handled
-            }
-            Action::Confirm if !self.rows.is_empty() => Reply::Chosen(self.selected),
-            Action::Back => Reply::Close,
-            Action::Context if !self.commands.is_empty() => Reply::Options,
-            Action::Command(name) => {
-                let command = self.commands.iter().find(|c| c.answers_to(&name));
-                command.map_or(Reply::Ignored, |c| Reply::Run(c.name.clone()))
-            }
-            _ => Reply::Ignored,
+            Action::Confirm if !self.rows.is_empty() => Reply::Chosen(self.cursor.selected()),
+            _ => self.frame.on_action(&action),
         }
     }
 
     fn draw(&mut self, canvas: &mut Canvas) {
-        let mut stale = std::mem::take(&mut self.stale);
-        if stale.head {
-            self.draw_head(canvas);
-        } else if stale.clock {
-            canvas.clipped(self.layout.clock, |c| self.draw_head(c));
-        }
-        if stale.body {
-            self.draw_body(canvas);
-        } else {
-            // several moves between two drawings name a row more than once
-            stale.rows.sort_unstable();
-            stale.rows.dedup();
-            let shown = self.shown();
-            for i in stale.rows.into_iter().filter(|i| shown.contains(i)) {
-                self.draw_row(canvas, i, true);
-            }
-        }
-        if stale.foot {
-            self.draw_foot(canvas);
+        self.frame.draw(canvas);
+        match self.cursor.take_stale() {
+            (true, _) => self.draw_body(canvas),
+            (false, rows) => rows.into_iter().for_each(|i| self.draw_row(canvas, i, true)),
         }
     }
 
     fn invalidate(&mut self) {
-        self.stale = Stale::all();
+        self.frame.invalidate();
+        self.cursor.touch_all();
     }
 
     fn covers(&self) -> bool {
         true
-    }
-}
-
-impl Layout {
-    fn new(faces: &Faces, s: Scale, width: i32, height: i32, m: Metrics) -> Self {
-        let margin = s.px(16);
-        let Metrics { gap, icon, scrollbar: bar_w, .. } = m;
-        let head_h = faces.title.height().max(s.px(39));
-        let foot_h = (faces.foot.height() + s.px(6)).max(icon + s.px(4));
-        let row_height = faces.name.height().max(faces.event.height());
-        let room = height - 2 * s.px(12) - head_h - foot_h;
-        let rows = (room / row_height).max(1);
-        let w = width - 2 * margin;
-        let y = (height - head_h - foot_h - rows * row_height) / 2;
-        let head = Rect::new(margin, y, w, head_h);
-        let body = Rect::new(margin, head.bottom(), w, rows * row_height);
-        // digits differ in width, so a little more than the widest time
-        let clock_w =
-            (0..10).map(|d| faces.title.width(&d.to_string())).max().unwrap_or(0) * 4 + faces.title.width(":") + gap;
-        Self {
-            head,
-            clock: Rect::new(head.right() - clock_w - gap / 2, y, clock_w + gap / 2, head_h),
-            body,
-            scrollbar: Rect::new(body.right() - bar_w, body.y, bar_w, body.h),
-            foot: Rect::new(margin, body.bottom(), w, foot_h),
-            row_height,
-            rows: rows as usize,
-            m,
-        }
     }
 }
 
@@ -521,8 +275,8 @@ mod tests {
         assert_eq!(draw(&mut l, &mut px), None);
         l.on_action(Action::Down);
         let d = draw(&mut l, &mut px).unwrap();
-        assert_eq!(d.h, 2 * l.layout.row_height);
-        assert_eq!(d.right(), l.layout.scrollbar.x);
+        assert_eq!(d.h, 2 * l.row_height);
+        assert_eq!(d.right(), l.frame.body.right() - l.frame.m.scrollbar);
     }
 
     #[test]
@@ -573,11 +327,11 @@ mod tests {
         let Some(mut l) = list(Profile::INFRARED, "", 5) else {
             return;
         };
-        let labels = |l: &ListScreen| l.hints().iter().map(|h| h.1.to_owned()).collect::<Vec<_>>();
+        let labels = |l: &ListScreen| l.frame.hints().iter().map(|h| h.1.to_owned()).collect::<Vec<_>>();
         assert_eq!(labels(&l), ["Watch", "Guide", "Sort", "Options"]);
         l.set_profile(Rc::new(Profile::parse(Profile::DPAD).unwrap()));
         assert_eq!(labels(&l), ["Watch", "Options"]);
-        assert_eq!(l.hints()[1].0, ["ok", "longpress"]);
+        assert_eq!(l.frame.hints()[1].0, ["ok", "longpress"]);
     }
 
     #[test]

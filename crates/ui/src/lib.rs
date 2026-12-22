@@ -3,7 +3,11 @@
 pub mod action;
 mod bar;
 pub mod canvas;
+mod cursor;
+pub mod details;
 pub mod dialog;
+pub mod events;
+mod frame;
 pub mod image;
 pub mod infobar;
 pub mod input;
@@ -22,7 +26,10 @@ mod window;
 
 pub use action::{Action, Colour};
 pub use canvas::{Canvas, Corners, Paint};
+pub use details::{Details, DetailsScreen};
 pub use dialog::{Answer, DialogScreen};
+pub use events::{EventRow, EventsScreen};
+pub use frame::Around;
 pub use image::{Icons, Image};
 pub use infobar::{BarPlace, InfoBar, InfoData, Programme};
 pub use input::InputScreen;

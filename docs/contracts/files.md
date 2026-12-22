@@ -455,8 +455,8 @@ The reader is a scanner, not an XML parser (src/driver/movieinfo.cpp:278-456), a
 - Entities are replaced one kind after the other in the order of src/system/helpers.cpp:1212-1230, `&amp;` before `&lt;`, so
   `&amp;lt;` becomes `<` **(quirk)**; unknown entities stay.
 - audio: attributes in any order, looked up in the rest of the *file*, so a missing one takes that of the next element **(quirk**, src/driver/movieinfo.cpp:327-389).
-  A name containing `/` is lost (:380-382). A repeated pid is dropped (:390-393).
-- bookmarkuser: the order pos, type, name is required (:404-445); a name with `/` is lost (:431-433).
+  A repeated pid is dropped (:390-393).
+- bookmarkuser: the order pos, type, name is required (:404-445).
 - info2 empty: info1 is copied into it (:451-452).
 - Missing file, empty file: no info; the browser shows the file name as title (src/gui/moviebrowser/mb_storage.cpp:227-229). A broken file: whatever was found.
   Unknown tags are ignored **and lost** at the next save.

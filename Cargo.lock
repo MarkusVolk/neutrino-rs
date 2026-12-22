@@ -341,6 +341,15 @@ name = "nn-locale"
 version = "0.0.1"
 
 [[package]]
+name = "nn-record"
+version = "0.0.1"
+dependencies = [
+ "nn-config",
+ "nn-dvb",
+ "rustix",
+]
+
+[[package]]
 name = "nn-script"
 version = "0.0.1"
 dependencies = [

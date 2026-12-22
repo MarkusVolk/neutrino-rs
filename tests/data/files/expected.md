@@ -153,8 +153,8 @@ addresses, with the **same EPG id** as One (quirk: it is not reset, :1748, :1790
 ## recording/ (src/driver/movieinfo.cpp:278-456)
 
 `full.xml`: channelname `Example <HD>`, epgtitle `Tom & Jerry's "Show"`, id 13835902053662265917, info1 `Line one⏎Line two – dash`, info2 = info1 (empty, :451), epgid 3476778913792, mode 1,
-video 5101 type 1, audio 5102 type 0 `deutsch` and 5106 type 1 selected with an **empty name** (`/`, quirk; the second 5102 is dropped), teletext 5104, genre 21/0, `Series`, 95 min, `DEU`, 1987, rating 75, quality 2, age 12,
-last played 1700000000; start 120, end 5600, last 1800; bookmarks (0, 0, ``), (1500, 420, `Break & so`), (3000, -30, empty name because of `/`).
+video 5101 type 1, audio 5102 type 0 `deutsch` and 5106 type 1 selected `AC3/5.1` (the second 5102 is dropped), teletext 5104, genre 21/0, `Series`, 95 min, `DEU`, 1987, rating 75, quality 2, age 12,
+last played 1700000000; start 120, end 5600, last 1800; bookmarks (0, 0, ``), (1500, 420, `Break & so`), (3000, -30, `a/b`).
 
 `odd.xml` (not well-formed): channelname `Old tag`; epgtitle `A <b> &unknown; & bare` (decoded twice, quirk); id 0 (`<idx>` is taken for `<id>`, the number is then read at `>77`, quirk);
 info1 `>⏎`: the text of `<info1/>` runs to the next `<`, and the tag after it, `<info2>`, is skipped with it, so info2 is empty and becomes a copy (quirk); quality 3; length 0; mode 12; productiondate 1999; audio 1 (type 1, selected: taken from the next element, quirk) `first`, audio 2 `second`;

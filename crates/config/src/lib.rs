@@ -3,6 +3,7 @@
 
 mod atomic;
 mod keyvalues;
+pub mod lists;
 mod migrate;
 mod setting;
 mod settings;

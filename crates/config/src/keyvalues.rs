@@ -53,6 +53,10 @@ impl KeyValues {
         self.entries.contains_key(key.as_bytes())
     }
 
+    pub fn keys(&self) -> impl Iterator<Item = &str> {
+        self.entries.keys().filter_map(|key| std::str::from_utf8(key).ok())
+    }
+
     /// Whether that changed anything.
     pub fn set(&mut self, key: &str, value: &str) -> bool {
         debug_assert!(!key.contains(['=', '\n']));

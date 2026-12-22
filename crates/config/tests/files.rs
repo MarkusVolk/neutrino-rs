@@ -1,3 +1,4 @@
+use nn_config::lists::{RemoteBox, SHARES, Share, ShareKind, Sources};
 use nn_config::table::{self, *};
 use nn_config::{KeyValues, Kind, Settings};
 use std::collections::HashSet;
@@ -50,6 +51,50 @@ fn a_file_of_the_old_program() {
     // scripts look for this one
     assert_eq!(file.get("network_nfs_recordingdir"), Some("/media/record/movies"));
     assert!(table::ALL.iter().all(|setting| file.contains(setting.key)));
+}
+
+#[test]
+fn lists_with_numbers() {
+    let copy = Copy::new("lists", Some("neutrino.conf"));
+    let mut settings = Settings::load(copy.path()).unwrap();
+
+    let shares = settings.shares();
+    assert_eq!(
+        (shares.len(), shares[0].host.as_str(), shares[0].remote_dir.as_str()),
+        (SHARES, "192.0.2.10", "/export/a=b")
+    );
+    assert_eq!((shares[0].local_dir.as_str(), &shares[3]), ("/mnt/mnt0", &Share::empty(3)));
+    let share = Share { host: "192.0.2.11".into(), kind: ShareKind::Cifs, mount_at_start: true, ..Share::empty(3) };
+    settings.set_share(3, &share);
+    assert_eq!(settings.shares()[3], share);
+
+    let boxes = settings.remote_boxes();
+    let short: Vec<_> = boxes.iter().map(|(slot, b)| (*slot, b.address.as_str(), b.name.as_str(), b.port)).collect();
+    assert_eq!(short, [(0, "192.0.2.20", "192.0.2.20", 80), (2, "192.0.2.21", "Küche", 8080)]);
+    let new = RemoteBox { address: "192.0.2.22".into(), name: "n".into(), port: 81, user: "u".into(), enabled: false };
+    // the free slot in between, the others keep theirs
+    assert_eq!(settings.add_remote_box(&new), 1);
+    assert_eq!(settings.remote_boxes()[1], (1, new));
+    settings.remove_remote_box(2);
+    assert_eq!(settings.remote_boxes().len(), 2);
+    assert_eq!(settings.file().get("timer_remotebox_ip_count"), Some("2"));
+
+    assert_eq!(settings.sources(Sources::WebTv), ["/etc/neutrino/webtv/a.xml", "http://example.org/list.m3u"]);
+    settings.set_sources(Sources::WebTv, &["b.xml".into()]);
+    assert_eq!(settings.sources(Sources::WebTv), ["b.xml"]);
+    assert!(!settings.file().contains("webtv_xml_2"));
+    settings.set_raw("webradio_xml", "one.xml");
+    assert_eq!(settings.sources(Sources::WebRadio), ["one.xml"]);
+    settings.set_sources(Sources::WebRadio, &[]);
+    assert!(settings.sources(Sources::WebRadio).is_empty() && settings.sources(Sources::Guides).is_empty());
+
+    assert_eq!(settings.searches(), ["Tatort"]);
+    for text in ["News", "Tatort", "", "Sport"] {
+        settings.add_search(text);
+    }
+    assert_eq!(settings.searches(), ["Sport", "Tatort"]);
+    settings.clear_searches();
+    assert!(settings.searches().is_empty());
 }
 
 #[test]

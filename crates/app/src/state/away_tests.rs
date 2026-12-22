@@ -126,7 +126,7 @@ fn plugins_are_where_they_want_to_be() {
     s.set_plugins(vec![
         plugin("first", "type=4\nintegration=1"),
         plugin("library", "type=4\nintegration=2"),
-        plugin("tool", "type=4\nintegration=4"),
+        plugin("tool", "type=4\nintegration=6"),
         plugin("secret", "type=4\nhide=1"),
         plugin("doom", GAME),
     ]);

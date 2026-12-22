@@ -52,6 +52,7 @@ mod ffi {
         pub fn nn_type_into(fd: c_int);
         pub fn nn_is_windowed() -> bool;
         pub fn nn_render_node() -> *const c_char;
+        pub fn nn_version() -> *mut c_char;
         pub fn nn_live_start(
             frontend: c_int,
             pcr: u16,
@@ -212,6 +213,17 @@ impl Hal {
     pub fn type_into(&mut self, end: Option<OwnedFd>) {
         unsafe { ffi::nn_type_into(end.as_ref().map_or(-1, |end| end.as_raw_fd())) };
         self.typing = end;
+    }
+
+    /// What libstb-hal calls itself, with its version.
+    pub fn version(&self) -> String {
+        // SAFETY: a text of its own, which is freed once
+        unsafe {
+            let text = ffi::nn_version();
+            let version = CStr::from_ptr(text).to_string_lossy().trim().to_owned();
+            ffi::nn_free(text.cast());
+            version
+        }
     }
 
     /// The device that draws, empty if that is unknown.

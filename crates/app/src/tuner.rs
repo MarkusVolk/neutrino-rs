@@ -21,6 +21,7 @@ enum Request {
     },
     /// Who asked with this number needs the tuner no longer.
     Release(u64),
+    Lists(Arc<Lists>),
 }
 
 /// Why a channel does not come.
@@ -80,6 +81,11 @@ impl Reach {
     pub fn fit(&self, channels: &[ChannelId]) -> bool {
         let demands: Vec<Demand> = channels.iter().filter_map(|id| Demand::of(&self.lists, *id)).collect();
         self.setup.fit(&demands)
+    }
+
+    /// All that are there.
+    pub fn tuners(&self) -> Vec<TunerId> {
+        self.setup.list.iter().map(|tuner| tuner.id).collect()
     }
 
     /// Tuners switched on.
@@ -213,6 +219,7 @@ impl Tuner {
                         done(worker.tune(serial, kind, channel, &cancel));
                     }
                     Some(Request::Release(serial)) => worker.release(serial),
+                    Some(Request::Lists(lists)) => worker.lists = lists,
                     None => {}
                 }
             }
@@ -265,6 +272,12 @@ impl Tuner {
         if sent { Ok(()) } else { Err(std::io::Error::other("the tuner thread is gone")) }
     }
 
+    /// What is asked for from now on is looked up in these.
+    pub fn set_lists(&mut self, lists: Arc<Lists>) -> std::io::Result<()> {
+        self.reach.lists = lists.clone();
+        self.send(Request::Lists(lists))
+    }
+
     pub fn reach(&self) -> Reach {
         self.reach.clone()
     }
@@ -307,6 +320,7 @@ mod tests {
         drop_overtaken(&mut waiting);
         let number = |r: &Request| match r {
             Request::Tune { serial, .. } | Request::Release(serial) => *serial,
+            Request::Lists(_) => 0,
         };
         assert_eq!(waiting.iter().map(number).collect::<Vec<_>>(), [2, 9, 3, 4]);
     }

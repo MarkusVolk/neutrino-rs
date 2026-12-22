@@ -68,3 +68,10 @@ terminal.interrupt Abbrechen (Strg+C)
 terminal.tab Tabulator
 terminal.scroll Zurückblättern
 terminal.end Terminal beenden
+buildinfo.compiled_for Gebaut für
+service.lists_read Senderlisten neu eingelesen: %s Sender.
+service.lists_unreadable Die Senderlisten lassen sich nicht lesen. Die bisherigen bleiben.
+service.plugins_read Plugins neu eingelesen.
+service.model Modell
+service.running Laufzeit des Programms
+service.loads Last der letzten Stunde

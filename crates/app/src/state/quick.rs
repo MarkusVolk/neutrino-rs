@@ -78,12 +78,17 @@ pub(crate) enum Order {
     ShutDown,
     /// True: the viewer was asked.
     Exit(Exit, bool),
+    // --- service ---
+    ReloadLists,
+    ReloadPlugins,
+    /// What is known about the box or about the software.
+    Tell(super::about::Kind),
 }
 
 /// A channel looked at in the infobar while another one is on.
 pub(crate) struct Pick {
     /// None for a number nobody has.
-    channel: Option<usize>,
+    pub channel: Option<usize>,
     /// The number as far as it is typed.
     typed: Option<u32>,
     /// How many programmes after the running one.
@@ -261,6 +266,13 @@ impl State {
             Order::Timers => return self.show_timers(),
             Order::Timer(id) => return self.show_timer(id),
             Order::Programme(channel, entry) => return self.show_about(channel, *entry),
+            Order::ReloadLists => return vec![Effect::ReloadLists],
+            Order::ReloadPlugins => {
+                let mut effects = vec![Effect::FindPlugins];
+                effects.extend(self.tell_of("service.plugins_read"));
+                return effects;
+            }
+            Order::Tell(kind) => return vec![Effect::Inquire(kind)],
             Order::Command(name) => {
                 let mut effects = self.pop();
                 effects.extend(self.command(&name));

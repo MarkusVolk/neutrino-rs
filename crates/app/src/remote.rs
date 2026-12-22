@@ -2,6 +2,7 @@
 //! do and wait a moment for the answer. What may be read from any thread, as the guide and the lists, is read here.
 
 mod drives;
+mod lists;
 mod logo;
 pub mod picture;
 mod timers;
@@ -10,11 +11,11 @@ mod tools;
 #[cfg(test)]
 mod tests;
 
-use crate::recorder;
-use crate::state::{Effect, Exit, Programmes, State, programmes, tv_channels};
+use crate::state::{Effect, Exit, Programmes, State, programmes};
+use crate::{recorder, sysinfo};
+pub use lists::Shown;
 use nn_config::{Settings, table};
 use nn_dvb::ChannelId;
-use nn_dvb::lists::{BouquetKind, Lists};
 use nn_epg::{Entry, EventId, Field, NowNext, Search};
 use nn_locale::Texts;
 use nn_secrets::{Secrets, Store};
@@ -29,6 +30,8 @@ use nn_web::site::Site;
 use nn_web::start::Servers;
 use nn_web::surroundings::Linux;
 use nn_web::tv::*;
+
+use lists::Known;
 use picture::Capture;
 use std::collections::BTreeMap;
 use std::io;
@@ -52,6 +55,8 @@ pub trait Host {
     fn settings_changed(&mut self) -> bool;
     /// None if the box cannot do it.
     fn capture(&mut self, shot: Shot) -> Option<Capture>;
+    /// Reads the channel lists again. False if they cannot be read; then the old ones stay.
+    fn reload_lists(&mut self) -> bool;
     /// Width and height of the picture of the TV.
     fn video_size(&self) -> Option<(i32, i32)>;
 }
@@ -61,7 +66,7 @@ pub type Job = Box<dyn FnOnce(&mut dyn Host) + Send>;
 
 /// What does not change while the program runs, or only by way of the web server.
 pub struct Fixed {
-    pub lists: Arc<Lists>,
+    pub shown: Shown,
     pub texts: Arc<Texts>,
     pub programmes: Programmes,
     pub theme: Theme,
@@ -98,9 +103,6 @@ pub struct Remote {
     send: Box<dyn Fn(Job) -> bool + Send + Sync>,
     fixed: Fixed,
     language: String,
-    channels: Arc<Channels>,
-    /// What can be watched, in the order of the channel list.
-    watchable: Vec<ChannelId>,
     kept: Arc<Mutex<Kept>>,
     /// Slow: they may ask another program.
     secrets: Mutex<Secrets>,
@@ -111,26 +113,6 @@ pub struct Remote {
 // what one thread leaves behind is still whole
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
-}
-
-/// The channels as clients see them.
-fn channels(lists: &Lists, guides: std::collections::HashMap<ChannelId, ChannelId>) -> Channels {
-    let mut bouquets: Vec<Bouquet> = Vec::new();
-    let mut kinds = Vec::new();
-    for (list, radio) in lists.tv.iter().map(|list| (list, false)).chain(lists.radio.iter().map(|list| (list, true))) {
-        // one with both is there once
-        let known = bouquets.iter().zip(&kinds).position(|(b, kind)| b.name == list.name && *kind == list.kind);
-        let at = known.unwrap_or_else(|| {
-            let (name, user) = (list.name.clone(), list.kind == BouquetKind::User);
-            bouquets.push(Bouquet { name, user, locked: list.locked, ..Bouquet::default() });
-            kinds.push(list.kind);
-            bouquets.len() - 1
-        });
-        let ids = lists.channels_of(list).filter(|channel| channel.present).map(|channel| channel.id).collect();
-        *(if radio { &mut bouquets[at].radio } else { &mut bouquets[at].tv }) = ids;
-    }
-    let all = lists.channels.iter().filter(|(_, channel)| channel.present);
-    Channels { all: all.map(|(id, c)| (*id, c.clone())).collect(), guides, bouquets, ..Channels::default() }
 }
 
 /// The ISO 639-1 code of a language that is named as its file is.
@@ -171,8 +153,6 @@ impl Remote {
         Self {
             send: Box::new(send),
             language: language_code(&fixed.languages, fixed.texts.language()),
-            channels: Arc::new(channels(&fixed.lists, fixed.programmes.maps.clone())),
-            watchable: tv_channels(&fixed.lists),
             fixed,
             kept: Arc::new(Mutex::new(Kept::new(settings))),
             secrets: Mutex::new(secrets),
@@ -219,6 +199,10 @@ impl Remote {
         })
     }
 
+    fn known(&self) -> Arc<Known> {
+        self.fixed.shown.get()
+    }
+
     fn kept(&self) -> MutexGuard<'_, Kept> {
         lock(&self.kept)
     }
@@ -254,7 +238,7 @@ impl Look for Remote {
 
 impl Live for Remote {
     fn channels(&self) -> Arc<Channels> {
-        self.channels.clone()
+        self.known().channels.clone()
     }
 
     fn mode(&self) -> Mode {
@@ -274,7 +258,7 @@ impl Live for Remote {
     }
 
     fn zap(&self, channel: ChannelId) -> bool {
-        if !self.watchable.contains(&channel) {
+        if !self.known().watchable.contains(&channel) {
             return false;
         }
         let zapped = self.act(move |state| {
@@ -331,21 +315,11 @@ impl Live for Remote {
     }
 
     fn logo(&self, channel: ChannelId) -> Option<PathBuf> {
-        logo::find(&self.fixed.logo_dirs, self.channels.get(channel)?)
+        logo::find(&self.fixed.logo_dirs, self.known().channels.get(channel)?)
     }
 
     fn model(&self) -> Model {
-        let read = |path: &str| {
-            let text = std::fs::read_to_string(path).unwrap_or_default();
-            text.trim_matches(|c: char| c == '\0' || c.is_whitespace()).to_owned()
-        };
-        let board = read("/proc/device-tree/model");
-        let (vendor, name) = match board.split_once(' ') {
-            Some((vendor, name)) => (vendor.to_owned(), name.to_owned()),
-            None if board.is_empty() => (read("/sys/class/dmi/id/sys_vendor"), read("/sys/class/dmi/id/product_name")),
-            None => (String::new(), board),
-        };
-        Model { vendor, name, chipset: std::env::consts::ARCH.into() }
+        sysinfo::model()
     }
 
     /// Nothing listens there yet.

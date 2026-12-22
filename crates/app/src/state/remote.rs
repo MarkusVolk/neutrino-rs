@@ -483,6 +483,7 @@ impl State {
                 format!("{}Keys: left and right turn to other programmes\n", about(about_one.screen.details()))
             }
             Content::FilmAbout(screen) => about(screen.details()),
+            Content::Facts(told) => format!("Window: {}\n{}\nAnswers: back\n", told.screen.title(), told.screen.text()),
             Content::Teletext(_) => "Window: Teletext\nThe page can be seen with tv_screenshot; keys: 0 to 9 choose a \
                                      page, up and down turn pages.\nAnswers: back\n"
                 .into(),

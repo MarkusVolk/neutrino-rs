@@ -241,7 +241,7 @@ impl State {
     }
 
     /// Brings what is on the screen up to date.
-    fn guide_shown(&mut self) -> Vec<Effect> {
+    pub(super) fn guide_shown(&mut self) -> Vec<Effect> {
         let data = self.info();
         match self.layers.last_mut().map(|l| &mut l.content) {
             Some(Content::Channels) => {
@@ -254,6 +254,7 @@ impl State {
                 | Content::Films(_)
                 | Content::FilmWall(_)
                 | Content::FilmAbout(_)
+                | Content::Facts(_)
                 | Content::Games(_),
             ) => {
                 self.refresh_guide_screens();
@@ -376,6 +377,7 @@ impl State {
             Content::Channels => self.viewing.list_time,
             Content::Events(_) | Content::About(_) => self.viewing.guide_time,
             Content::Choice { .. } | Content::Page { .. } => self.viewing.menu_time,
+            Content::Facts(told) if told.kind == super::about::Kind::Box => self.viewing.menu_time,
             Content::Films(_) | Content::FilmWall(_) | Content::Games(_) => self.viewing.wall_time,
             Content::Message { time, .. } => *time,
             Content::Terminal(screen) => self.time_of_terminal(screen),
@@ -392,10 +394,18 @@ impl State {
 
     /// When to call `timeout`.
     pub fn deadline(&self) -> Option<Instant> {
-        [self.closing(), self.flash(), self.jump_at(), self.over_until(), self.power_deadline(), self.page_until()]
-            .into_iter()
-            .flatten()
-            .min()
+        [
+            self.closing(),
+            self.flash(),
+            self.jump_at(),
+            self.over_until(),
+            self.power_deadline(),
+            self.page_until(),
+            self.ask_again_at(),
+        ]
+        .into_iter()
+        .flatten()
+        .min()
     }
 
     /// When letters on the screen change by themselves.
@@ -424,7 +434,7 @@ impl State {
             return self.finish_jump();
         }
         if self.closing().is_none_or(|end| end > now) {
-            return Vec::new();
+            return self.ask_again(now).into_iter().collect();
         }
         if let Some(Content::Message { .. }) = self.layers.last().map(|layer| &layer.content) {
             return self.answer(Answer::Cancel, false);

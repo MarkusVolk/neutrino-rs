@@ -9,7 +9,7 @@ use nn_ui::{Around, Colour, Command, Details, DetailsScreen, EventRow, EventsScr
 pub(crate) struct Events {
     pub screen: EventsScreen,
     /// Its place in the list of channels.
-    channel: usize,
+    pub channel: usize,
     entries: Vec<Entry>,
     by_title: bool,
 }
@@ -240,6 +240,7 @@ impl State {
             Content::Films(list) => list.screen.set_clock(clock),
             Content::FilmWall(wall) => wall.screen.set_clock(clock),
             Content::FilmAbout(screen) => screen.set_clock(clock),
+            Content::Facts(told) => told.screen.set_clock(clock),
             Content::Games(wall) => wall.screen.set_clock(clock),
             Content::About(about) => {
                 about.screen.set_clock(clock);

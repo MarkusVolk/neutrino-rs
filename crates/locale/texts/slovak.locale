@@ -68,3 +68,10 @@ terminal.interrupt Prerušiť (Ctrl+C)
 terminal.tab Tabulátor
 terminal.scroll Listovať späť
 terminal.end Ukončiť terminál
+buildinfo.compiled_for Zostavené pre
+service.lists_read Zoznamy kanálov znova načítané: %s kanálov.
+service.lists_unreadable Zoznamy kanálov sa nedajú prečítať. Zostávajú doterajšie.
+service.plugins_read Pluginy znova načítané.
+service.model Model
+service.running Čas behu programu
+service.loads Zaťaženie za poslednú hodinu

@@ -9,6 +9,7 @@
 #include <hardware_caps.h>
 #include <init.h>
 #include <playback_hal.h>
+#include <version_hal.h>
 #include <video_hal.h>
 
 #include "hal_c.h"
@@ -91,6 +92,13 @@ void nn_display_suspend(bool on)
 bool nn_is_windowed(void)
 {
 	return get_hwcaps()->windowed;
+}
+
+char *nn_version(void)
+{
+	hal_libversion_t version;
+	hal_get_lib_version(&version);
+	return strdup((version.vName + " " + version.vGitDescribe).c_str());
 }
 
 const char *nn_render_node(void)

@@ -1,7 +1,9 @@
 use super::*;
 use crate::state::hbbtv::BrowserOrder;
 use crate::state::tests as states;
+use crate::state::tv_channels;
 use crate::state::{Moment, Schedule};
+use nn_dvb::Lists;
 use nn_epg::{Code, Event, Text};
 use serde_json::{Map, Value, json};
 use std::collections::HashMap;
@@ -53,6 +55,11 @@ impl Host for Double {
 
     fn settings(&mut self) -> &mut Settings {
         &mut self.settings
+    }
+
+    fn reload_lists(&mut self) -> bool {
+        lock(&self.effects).push("lists".into());
+        true
     }
 
     fn settings_changed(&mut self) -> bool {
@@ -114,7 +121,7 @@ fn bench(name: &str) -> Option<Bench> {
         return None;
     };
     let fixed = Fixed {
-        lists,
+        shown: Shown::new(&lists, HashMap::new()),
         texts: states::texts("english"),
         programmes,
         theme: Theme::default(),
@@ -189,7 +196,7 @@ impl Bench {
 #[test]
 fn answers_come_from_the_main_loop() {
     let Some(b) = bench("live") else { return };
-    let two = b.remote.watchable[1];
+    let two = b.remote.known().watchable[1];
     assert!(b.remote.zap(two) && !b.remote.zap(ChannelId(1)));
     assert_eq!((b.remote.current(), b.remote.mode()), (Some(two), Mode::Tv));
     assert_eq!(b.remote.streams().video, "hevc");
@@ -281,12 +288,22 @@ fn channels_and_guide_in_words() {
 }
 
 #[test]
+fn other_lists_while_clients_ask() {
+    let Some(b) = bench("lists") else { return };
+    assert!(b.remote.reload_channels(true) && b.did("lists"));
+    let before = b.remote.channels();
+    b.remote.fixed.shown.set(&Lists::default(), HashMap::new());
+    assert_eq!((before.all.len(), b.remote.channels().all.len()), (3, 0));
+    b.bad("tv_zap", json!({"channel": "three"}));
+}
+
+#[test]
 fn timers_by_title_and_time() {
     let Some(b) = bench("timers") else { return };
     let said = b.good("tv_timer_add", json!({"kind": "record", "title": "the hill"}));
     assert!(said.starts_with("Timer ") && said.contains("Three") && said.contains("The Hill"), "{said}");
     let timers = b.remote.timers();
-    assert_eq!((timers.len(), timers[0].target().unwrap().channel), (1, b.remote.watchable[1]));
+    assert_eq!((timers.len(), timers[0].target().unwrap().channel), (1, b.remote.known().watchable[1]));
     assert!(b.good("tv_timers", json!({})).contains("The Hill"));
     b.good("tv_timer_remove", json!({"id": timers[0].id}));
     b.bad("tv_timer_remove", json!({"id": timers[0].id}));
@@ -339,7 +356,7 @@ fn keys_and_choices() {
     assert!(said.starts_with("pressed 1 of 3 times, then the screen changed"), "{said}");
     b.good("tv_key", json!({"key": "ok"}));
     assert!(b.good("tv_select", json!({"choice": "Three"})).starts_with("done\n\n"));
-    assert_eq!(b.remote.current(), Some(b.remote.watchable[1]));
+    assert_eq!(b.remote.current(), Some(b.remote.known().watchable[1]));
     b.bad("tv_input", json!({"text": "a"}));
     assert_eq!(b.bad("tv_key", json!({"key": "power"})), "no key \"power\"");
     let one = lock(&b.remote.pressing);
@@ -352,7 +369,7 @@ fn keys_and_choices() {
     assert_eq!(b.good("tv_screen", json!({})), "the box is in standby\n");
     assert_eq!(b.bad("tv_select", json!({"choice": "1"})), "the box is in standby");
     // a channel wakes it
-    assert!(b.remote.zap(b.remote.watchable[1]) && b.remote.mode() == Mode::Tv);
+    assert!(b.remote.zap(b.remote.known().watchable[1]) && b.remote.mode() == Mode::Tv);
 }
 
 #[test]
@@ -473,7 +490,7 @@ fn over_the_network() {
     let settings = Settings::load(b.dir.join("neutrino.conf")).unwrap();
     // another one for the same main loop, as the site takes it
     let fixed = Fixed {
-        lists: b.remote.fixed.lists.clone(),
+        shown: b.remote.fixed.shown.clone(),
         texts: b.remote.fixed.texts.clone(),
         programmes: b.remote.fixed.programmes.clone(),
         theme: Theme::default(),
@@ -505,7 +522,7 @@ fn over_the_network() {
     let (status, channels) = ask("GET", "channels", "");
     assert_eq!(status, "200", "{channels}");
     assert!(channels.contains("\"Two\""));
-    let two = b.remote.watchable[1];
+    let two = b.remote.known().watchable[1];
     let (status, answer) = ask("POST", "zap", &json!({"channel_id": two.to_string()}).to_string());
     assert!(status.starts_with('2'), "{status} {answer}");
     assert_eq!(b.remote.current(), Some(two));
@@ -524,7 +541,7 @@ fn secrets_in(dir: &Path) -> Secrets {
 fn a_channel_that_is_on_but_did_not_come() {
     let Some(b) = bench("on") else { return };
     b.remote.ask(|host| drop(host.state().not_found()));
-    let two = b.remote.watchable[1];
+    let two = b.remote.known().watchable[1];
     b.is_silent.store(true, Ordering::Relaxed);
     b.remote.zap(two);
     b.remote.ask(|host| drop(host.state().not_found()));

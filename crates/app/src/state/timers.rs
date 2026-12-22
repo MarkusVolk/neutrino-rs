@@ -100,6 +100,12 @@ impl Schedule {
         })
     }
 
+    /// Other channel lists.
+    pub(super) fn set_reach(&mut self, reach: Reach) {
+        self.reach = reach;
+        self.stale = true;
+    }
+
     fn take(&mut self, settings: &Settings) {
         self.options = Options::from_settings(settings);
         self.hours = settings.get(table::RECORD_HOURS);

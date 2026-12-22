@@ -6,9 +6,9 @@ whole display, `state/away.rs` what happens meanwhile. The descriptions are thos
 
 - Folders, the first with a name wins: `/etc/neutrino/plugins`, the setting `plugin_hdd_dir`, `/mnt/plugins`,
   `/usr/share/tuxbox/neutrino/plugins`. `--plugins DIR` has only this one. They are read at the start, with another
-  language, and when a client asks for it.
+  language, and when the viewer or a client asks for it.
 - Shared objects (`.so`) are not run and not shown.
-- A plugin that wants to be in the main, multimedia, settings or power menu is there; for the service, information,
+- A plugin that wants to be in the main, multimedia, settings, service, information or power menu is there; for the
   software and network menu, which are not here yet, it is in the list.
 - The menus come back after a plugin unless its description says otherwise.
 - A script runs behind a hint, Back ends it; what it said is shown at its end.

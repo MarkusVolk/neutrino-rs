@@ -2,43 +2,13 @@
 
 use super::{Remote, lock};
 use crate::state::Effect;
+use crate::sysinfo::mounts;
 use nn_config::lists::{SHARES, Share};
 use nn_dvb::ChannelId;
 use nn_web::tv::*;
 use std::fs;
 use std::net::UdpSocket;
 use std::path::{Path, PathBuf};
-
-/// A path in the lists of the kernel: blanks and the like are octal numbers there.
-fn unescape(text: &str) -> PathBuf {
-    let mut out = String::new();
-    let mut rest = text;
-    while let Some((before, after)) = rest.split_once('\\') {
-        out.push_str(before);
-        let code = after.get(..3).and_then(|digits| u8::from_str_radix(digits, 8).ok());
-        match code {
-            Some(code) => {
-                out.push(char::from(code));
-                rest = &after[3..];
-            }
-            None => {
-                out.push('\\');
-                rest = after;
-            }
-        }
-    }
-    (out + rest).into()
-}
-
-/// The lines of /proc/mounts or fstab.
-fn mounts(text: &str) -> impl Iterator<Item = Mount> {
-    text.lines().filter(|line| !line.starts_with('#')).filter_map(|line| {
-        let mut words = line.split_whitespace();
-        let (device, point, kind) = (words.next()?, words.next()?, words.next()?);
-        let device = unescape(device).to_string_lossy().into_owned();
-        Some(Mount { device, point: unescape(point), kind: kind.into(), is_known: false })
-    })
-}
 
 /// The packet that wakes a computer.
 fn magic(mac: &str) -> Option<Vec<u8>> {
@@ -219,8 +189,9 @@ impl Extras for Remote {
         false
     }
 
+    /// Nothing changes them but the files.
     fn reload_channels(&self, _: bool) -> bool {
-        false
+        self.ask(|host| host.reload_lists()).unwrap_or(false)
     }
 
     fn reload_settings(&self) -> bool {
@@ -278,14 +249,6 @@ impl Extras for Remote {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn lines_of_the_kernel() {
-        let text = "# comment\n/dev/sda1 /media/my\\040drive ext4 rw 0 0\n//192.0.2.1/a /mnt/a cifs rw 0 0\nshort\n";
-        let found: Vec<_> = mounts(text).map(|m| (m.device, m.point, m.kind)).collect();
-        assert_eq!(found[0], ("/dev/sda1".into(), "/media/my drive".into(), "ext4".into()));
-        assert_eq!((found.len(), found[1].2.as_str()), (2, "cifs"));
-    }
 
     #[test]
     fn the_packet_that_wakes() {

@@ -9,7 +9,7 @@ use crate::state::{Effect, NoTimer, State};
 use nn_config::table;
 use nn_dvb::ChannelId;
 use nn_dvb::lists::Channel;
-use nn_epg::{Entry, EventId, Field, Search};
+use nn_epg::{Entry, Field, Search};
 use nn_record::library;
 use nn_script::Kind;
 use nn_timer::{Action, NewTimer, Programme, Target};
@@ -17,7 +17,6 @@ use nn_web::recordings::{self, Recording};
 use nn_web::tv::{Assistant, AssistantSettings, Live, Recordings, Timers};
 use serde_json::{Map, Value};
 use std::cmp::Reverse;
-use std::collections::HashMap;
 use std::sync::TryLockError;
 use std::thread::sleep;
 use std::time::{Duration, Instant};
@@ -280,43 +279,22 @@ impl Remote {
 
     // --- channels ---
 
-    fn name(&self, channel: ChannelId) -> String {
-        self.channels.get(channel).map_or_else(|| channel.to_string(), |channel| channel.display_name().to_owned())
-    }
-
-    fn here(&self) -> impl Iterator<Item = &Channel> {
-        self.watchable.iter().filter_map(|id| self.channels.get(*id))
-    }
-
     /// By number, id or name; without all of these the one that is on.
-    fn channel(&self, what: &str) -> Result<&Channel, String> {
+    fn channel(&self, what: &str) -> Result<Channel, String> {
+        let known = self.known();
         if what.is_empty() {
             let current = self.ask(|host| host.state().current()).flatten();
-            let current = current.and_then(|id| self.channels.get(id));
-            return current.ok_or_else(|| self.say("assistant.tool_no_channel_on").to_owned());
+            let current = current.and_then(|id| known.channels.get(id));
+            return current.cloned().ok_or_else(|| self.say("assistant.tool_no_channel_on").to_owned());
         }
-        if what.len() <= 5
-            && what.bytes().all(|b| b.is_ascii_digit())
-            && let Some(channel) = self.here().find(|channel| Some(channel.number) == what.parse().ok())
-        {
-            return Ok(channel);
-        }
-        if what.len() >= 8
-            && let Ok(id) = u64::from_str_radix(what, 16)
-            && let Some(channel) = self.channels.get(ChannelId(id))
-        {
-            return Ok(channel);
-        }
-        let wanted = what.to_lowercase();
-        let all = self.channels.all_of(false).into_iter().chain(self.channels.all_of(true));
-        let found = named(self.here(), &wanted).or_else(|| named(all, &wanted));
-        found.ok_or_else(|| format!("{} \"{what}\"", self.say("assistant.tool_no_channel")))
+        known.find(what).cloned().ok_or_else(|| format!("{} \"{what}\"", self.say("assistant.tool_no_channel")))
     }
 
     fn list_channels(&self, input: &Map<String, Value>) -> String {
         let query = text(input, "query").to_lowercase();
+        let known = self.known();
         let mut all: Vec<_> =
-            if flag(input, "radio") == Some(true) { self.channels.all_of(true) } else { self.here().collect() };
+            if flag(input, "radio") == Some(true) { known.channels.all_of(true) } else { known.watched().collect() };
         all.sort_by_key(|channel| channel.number);
         all.retain(|channel| channel.display_name().to_lowercase().contains(&query));
         if all.is_empty() {
@@ -342,7 +320,7 @@ impl Remote {
         if channel.is_radio() {
             return Ok(Err(format!("{name} {}", self.say("assistant.tool_is_radio"))));
         }
-        if !self.watchable.contains(&id) {
+        if !self.known().watchable.contains(&id) {
             return Ok(Err(format!("{name} comes from the internet, which this version cannot play yet")));
         }
         let begun = self.act(move |state| {
@@ -385,7 +363,7 @@ impl Remote {
         let details = flag(input, "details") == Some(true);
         let guide = &self.fixed.programmes;
         let mut out = format!("{}\n", channel.display_name());
-        let list = guide.store.read().list(self.channels.guide(channel.id), &guide.languages);
+        let list = guide.store.read().list(self.known().channels.guide(channel.id), &guide.languages);
         let coming: Vec<_> = list.iter().filter(|e| e.end() > from).take(limit(input, 15)).collect();
         for entry in &coming {
             out.push_str(&line(entry));
@@ -404,16 +382,10 @@ impl Remote {
         Ok(out)
     }
 
-    /// The channels that can be watched, by the id their guide is under.
-    fn by_guide(&self) -> HashMap<ChannelId, ChannelId> {
-        // the first in the list counts
-        self.watchable.iter().rev().map(|id| (EventId::new(self.channels.guide(*id), 0).channel(), *id)).collect()
-    }
-
     /// What is not over yet, with the channel to watch it on, the next first.
     fn coming(&self, words: &str, field: Field) -> Vec<(ChannelId, Entry)> {
         let guide = &self.fixed.programmes;
-        let known = self.by_guide();
+        let known = self.known().by_guide();
         let found = guide.store.read().search(&Search::new(words, field), None, &guide.languages);
         let now = nn_hal::now();
         let place = |entry: Entry| {
@@ -433,7 +405,7 @@ impl Remote {
             return Ok(self.say("assistant.tool_nothing_found").into());
         }
         let lines = found.iter().take(limit(input, 20));
-        Ok(lines.map(|(channel, entry)| format!("{}: {}\n", self.name(*channel), line(entry))).collect())
+        Ok(lines.map(|(channel, entry)| format!("{}: {}\n", self.known().name(*channel), line(entry))).collect())
     }
 
     // --- timers ---
@@ -450,7 +422,7 @@ impl Remote {
                 line.push_str(&format!(" - {}", time_of_day(timer.stop)));
             }
             if let Some(Target { channel, title, .. }) = timer.target() {
-                line.push_str(&format!("  {}", self.name(*channel)));
+                line.push_str(&format!("  {}", self.known().name(*channel)));
                 if !title.is_empty() {
                     line.push_str(&format!("  {title}"));
                 }
@@ -495,7 +467,7 @@ impl Remote {
         }
         let channel = self.channel(text(input, "channel"))?.id;
         let guide = &self.fixed.programmes;
-        let (store, under) = (guide.store.read(), self.channels.guide(channel));
+        let (store, under) = (guide.store.read(), self.known().channels.guide(channel));
         let Some(start) = start else {
             let current = store.now_next(under, nn_hal::now(), &guide.languages).current;
             return current.map(|e| (channel, of(&e))).ok_or_else(|| self.say("assistant.tool_no_epg").into());
@@ -526,7 +498,8 @@ impl Remote {
             }
             NewTimer::zap(channel, &programme, 0)
         };
-        let mut line = format!("{}  {}  {}", self.kind(&new.action), self.name(channel), day_and_time(programme.start));
+        let mut line =
+            format!("{}  {}  {}", self.kind(&new.action), self.known().name(channel), day_and_time(programme.start));
         let added = self.act(move |state| match state.put_timer(new, false) {
             Ok((id, effects)) => (Ok(id), effects),
             Err(why) => (Err(why), Vec::new()),
@@ -915,11 +888,4 @@ impl Remote {
         }
         Ok(Ok(self.with_screen("pressed", end)))
     }
-}
-
-/// The one with this name, else the shortest name with it as a part.
-fn named<'a>(channels: impl Iterator<Item = &'a Channel>, wanted: &str) -> Option<&'a Channel> {
-    let named = channels.map(|channel| (channel.display_name().to_lowercase(), channel));
-    let fitting = named.filter(|(name, _)| name.contains(wanted));
-    fitting.min_by_key(|(name, _)| (name != wanted, name.len())).map(|(_, channel)| channel)
 }

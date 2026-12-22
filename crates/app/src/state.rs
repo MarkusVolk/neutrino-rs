@@ -1,5 +1,6 @@
 //! What the program does, without doing it: events go in, effects come out. The main loop carries them out.
 
+pub mod about;
 mod away;
 mod film_wall;
 mod films;
@@ -28,6 +29,7 @@ pub use timers::{NoTimer, Schedule};
 use crate::films::Order as FilmOrder;
 use crate::plugins::Found;
 use crate::programs;
+use crate::tuner::Reach;
 use away::Later;
 use film_wall::FilmWall;
 use films::FilmList;
@@ -110,6 +112,10 @@ pub enum Effect {
     StartPlugin(Box<Found>),
     /// Look for the plugins again.
     FindPlugins,
+    /// Read the channel lists again and tell the viewer how it went.
+    ReloadLists,
+    /// Find out what is known about the box or about the software.
+    Inquire(about::Kind),
     Program(programs::Order),
     /// For the plugin started last.
     Answer(Answer),
@@ -155,6 +161,8 @@ pub(crate) enum Content {
     Films(Box<FilmList>),
     FilmWall(Box<FilmWall>),
     FilmAbout(Box<DetailsScreen>),
+    /// About the box or the software.
+    Facts(Box<about::Told>),
     Games(Box<GameWall>),
     Teletext(Box<Reader>),
     /// What to look for in the teletext.
@@ -328,6 +336,7 @@ impl Content {
             Self::Player(bar) => &mut **bar,
             Self::Films(list) => &mut list.screen,
             Self::FilmAbout(screen) => &mut **screen,
+            Self::Facts(told) => &mut told.screen,
             Self::FilmWall(wall) => &mut wall.screen,
             Self::Games(wall) => &mut wall.screen,
             Self::Input(screen) | Self::Search(screen) | Self::Line(screen) | Self::Value { screen, .. } => screen,
@@ -449,9 +458,48 @@ impl State {
         };
         state.name_list();
         state.take_power_options();
-        state.list.set_rows((0..state.channels.len()).map(|i| state.row(i)).collect());
-        state.list.select(current);
+        state.fill_list(current);
         state
+    }
+
+    fn fill_list(&mut self, selected: usize) {
+        self.list.set_rows((0..self.channels.len()).map(|i| self.row(i)).collect());
+        self.list.select(selected);
+    }
+
+    /// Other channel lists. Who looks at a channel goes on with it, wherever it is now.
+    pub fn set_lists(&mut self, lists: Arc<Lists>, reach: Reach) -> Vec<Effect> {
+        let before = std::mem::replace(&mut self.channels, tv_channels(&lists));
+        self.lists = lists;
+        let place = |at: usize| {
+            let id = self.lists.find_moved(*before.get(at)?)?;
+            self.channels.iter().position(|other| *other == id)
+        };
+        for layers in [&mut self.layers, &mut self.kept] {
+            layers.retain_mut(|layer| {
+                let Content::Events(events) = &mut layer.content else { return true };
+                place(events.channel).map(|at| events.channel = at).is_some()
+            });
+        }
+        if let Some(pick) = &mut self.pick {
+            pick.channel = pick.channel.and_then(place);
+        }
+        let selected = place(self.list.selected());
+        let current = place(self.current).unwrap_or(0);
+        let was = before.get(self.current).copied();
+        self.current = current;
+        self.fill_list(selected.unwrap_or(current));
+        if let Some(schedule) = &mut self.schedule {
+            schedule.set_reach(reach);
+        }
+        self.rearranged = true;
+        let mut effects = self.guide_shown();
+        effects.extend(self.refresh());
+        let is_live = self.film.is_none() && !self.rest.is_standby && !self.has_own_page() && !self.is_away();
+        if is_live && self.current() != was {
+            effects.extend(self.tune_in_again());
+        }
+        effects
     }
 
     /// The texts of the channel list.
@@ -728,6 +776,7 @@ impl State {
             | Content::Player(_)
             | Content::About(_)
             | Content::FilmAbout(_)
+            | Content::Facts(_)
             | Content::Terminal(_)
             | Content::Teletext(_) => Vec::new(),
             Content::Notice(_) => self.answer(Answer::Cancel, false),

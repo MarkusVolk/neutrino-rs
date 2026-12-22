@@ -1,6 +1,7 @@
 //! What is on the pages of the main menu and of the settings. Only settings that do something are here.
 
 use super::Exit;
+use super::about::Kind;
 use super::quick::Order;
 use nn_config::{Settings, table};
 use nn_script::Integration;
@@ -74,6 +75,7 @@ pub(crate) static MAIN: Page = Page {
         Entry::Order("mainmenu.lua", "menu.hint_lua", None, Order::Plugins),
         Entry::Line,
         Entry::Page(&SETTINGS, "menu.hint_settings"),
+        Entry::Page(&SERVICE, "menu.hint_service"),
         Entry::Line,
         Entry::Order("mainmenu.poweroff_menu", "menu.hint_poweroff_menu", None, Order::Power),
     ],
@@ -98,6 +100,30 @@ static SETTINGS: Page = Page {
         Entry::Page(&ENERGY, "menu.hint_misc_energy"),
         Entry::Page(&GUIDE, "menu.hint_misc_epg"),
         Entry::Page(&CEC, "menu.hint_misc_cec"),
+    ],
+};
+
+static SERVICE: Page = Page {
+    title: "servicemenu.head",
+    icon: "settings",
+    plugins: Integration::Service,
+    entries: &[
+        Entry::Order("servicemenu.reload", "menu.hint_reload_channels", Some(Colour::Yellow), Order::ReloadLists),
+        Entry::Line,
+        Entry::Order("servicemenu.restart", "menu.hint_soft_restart", None, Order::Exit(Exit::Restart, false)),
+        Entry::Order("servicemenu.getplugins", "menu.hint_reload_plugins", None, Order::ReloadPlugins),
+        Entry::Line,
+        Entry::Page(&INFORMATION, "menu.hint_info"),
+    ],
+};
+
+static INFORMATION: Page = Page {
+    title: "messagebox.info",
+    icon: "info",
+    plugins: Integration::Information,
+    entries: &[
+        Entry::Order("servicemenu.imageinfo", "menu.hint_imageinfo", Some(Colour::Red), Order::Tell(Kind::Image)),
+        Entry::Order("extra.dboxinfo", "menu.hint_dboxinfo", Some(Colour::Green), Order::Tell(Kind::Box)),
     ],
 };
 
@@ -190,10 +216,7 @@ static GENERAL: Page = Page {
     title: "miscsettings.general",
     icon: "settings",
     plugins: Integration::List,
-    entries: &[
-        Entry::Value(value(table::POWER_STANDBY.info(), "menu.hint_start_tostandby")),
-        Entry::Order("servicemenu.restart", "menu.hint_soft_restart", None, Order::Exit(Exit::Restart, false)),
-    ],
+    entries: &[Entry::Value(value(table::POWER_STANDBY.info(), "menu.hint_start_tostandby"))],
 };
 
 static ENERGY: Page = Page {

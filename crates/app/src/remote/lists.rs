@@ -1,0 +1,100 @@
+//! The channel lists as clients see them.
+
+use nn_dvb::ChannelId;
+use nn_dvb::lists::{BouquetKind, Channel, Lists};
+use nn_epg::EventId;
+use nn_web::tv::{Bouquet, Channels};
+use std::collections::HashMap;
+use std::sync::{Arc, PoisonError, RwLock};
+
+/// What there is until the lists are read again.
+pub struct Known {
+    pub channels: Arc<Channels>,
+    /// What can be watched, in the order of the channel list.
+    pub watchable: Vec<ChannelId>,
+}
+
+/// The main loop exchanges what is in it.
+#[derive(Clone)]
+pub struct Shown(Arc<RwLock<Arc<Known>>>);
+
+impl Shown {
+    pub fn new(lists: &Lists, guides: HashMap<ChannelId, ChannelId>) -> Self {
+        Self(Arc::new(RwLock::new(Arc::new(Known::new(lists, guides)))))
+    }
+
+    pub fn set(&self, lists: &Lists, guides: HashMap<ChannelId, ChannelId>) {
+        let known = Arc::new(Known::new(lists, guides));
+        *self.0.write().unwrap_or_else(PoisonError::into_inner) = known;
+    }
+
+    pub fn get(&self) -> Arc<Known> {
+        self.0.read().unwrap_or_else(PoisonError::into_inner).clone()
+    }
+}
+
+impl Known {
+    fn new(lists: &Lists, guides: HashMap<ChannelId, ChannelId>) -> Self {
+        Self { channels: Arc::new(channels(lists, guides)), watchable: crate::state::tv_channels(lists) }
+    }
+
+    pub fn name(&self, channel: ChannelId) -> String {
+        self.channels.get(channel).map_or_else(|| channel.to_string(), |channel| channel.display_name().to_owned())
+    }
+
+    pub fn watched(&self) -> impl Iterator<Item = &Channel> {
+        self.watchable.iter().filter_map(|id| self.channels.get(*id))
+    }
+
+    /// By number, id or name.
+    pub fn find(&self, what: &str) -> Option<&Channel> {
+        if what.len() <= 5
+            && what.bytes().all(|b| b.is_ascii_digit())
+            && let Some(channel) = self.watched().find(|channel| Some(channel.number) == what.parse().ok())
+        {
+            return Some(channel);
+        }
+        if what.len() >= 8
+            && let Ok(id) = u64::from_str_radix(what, 16)
+            && let Some(channel) = self.channels.get(ChannelId(id))
+        {
+            return Some(channel);
+        }
+        let wanted = what.to_lowercase();
+        let all = self.channels.all_of(false).into_iter().chain(self.channels.all_of(true));
+        named(self.watched(), &wanted).or_else(|| named(all, &wanted))
+    }
+
+    /// The channels that can be watched, by the id their guide is under.
+    pub fn by_guide(&self) -> HashMap<ChannelId, ChannelId> {
+        // the first in the list counts
+        self.watchable.iter().rev().map(|id| (EventId::new(self.channels.guide(*id), 0).channel(), *id)).collect()
+    }
+}
+
+/// The channels as clients see them.
+fn channels(lists: &Lists, guides: std::collections::HashMap<ChannelId, ChannelId>) -> Channels {
+    let mut bouquets: Vec<Bouquet> = Vec::new();
+    let mut kinds = Vec::new();
+    for (list, radio) in lists.tv.iter().map(|list| (list, false)).chain(lists.radio.iter().map(|list| (list, true))) {
+        // one with both is there once
+        let known = bouquets.iter().zip(&kinds).position(|(b, kind)| b.name == list.name && *kind == list.kind);
+        let at = known.unwrap_or_else(|| {
+            let (name, user) = (list.name.clone(), list.kind == BouquetKind::User);
+            bouquets.push(Bouquet { name, user, locked: list.locked, ..Bouquet::default() });
+            kinds.push(list.kind);
+            bouquets.len() - 1
+        });
+        let ids = lists.channels_of(list).filter(|channel| channel.present).map(|channel| channel.id).collect();
+        *(if radio { &mut bouquets[at].radio } else { &mut bouquets[at].tv }) = ids;
+    }
+    let all = lists.channels.iter().filter(|(_, channel)| channel.present);
+    Channels { all: all.map(|(id, c)| (*id, c.clone())).collect(), guides, bouquets, ..Channels::default() }
+}
+
+/// The one with this name, else the shortest name with it as a part.
+fn named<'a>(channels: impl Iterator<Item = &'a Channel>, wanted: &str) -> Option<&'a Channel> {
+    let named = channels.map(|channel| (channel.display_name().to_lowercase(), channel));
+    let fitting = named.filter(|(name, _)| name.contains(wanted));
+    fitting.min_by_key(|(name, _)| (name != wanted, name.len())).map(|(_, channel)| channel)
+}

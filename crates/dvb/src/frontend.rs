@@ -38,6 +38,13 @@ pub fn probe() -> (Vec<(TunerId, Deliveries)>, Vec<TunerId>) {
     (found, busy)
 }
 
+/// What the driver calls the tuner, whoever uses it.
+pub fn name(id: TunerId) -> Option<String> {
+    let flags = rustix::fs::OFlags::NONBLOCK.bits() as i32;
+    let device = OpenOptions::new().read(true).custom_flags(flags).open(device_path(id)).ok()?;
+    sys::name(&device).ok()
+}
+
 fn device_path(id: TunerId) -> PathBuf {
     PathBuf::from(format!("/dev/dvb/adapter{}/frontend{}", id.adapter, id.number))
 }

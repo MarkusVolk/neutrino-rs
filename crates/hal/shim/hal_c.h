@@ -79,6 +79,8 @@ bool nn_osd_source(int socket);
 void nn_display_suspend(bool on);
 /* a window of a desktop, whose keys come through this program */
 bool nn_is_windowed(void);
+/* what libstb-hal calls itself, with its version; to be freed with nn_free */
+char *nn_version(void);
 /* the device that draws, empty if unknown */
 const char *nn_render_node(void);
 

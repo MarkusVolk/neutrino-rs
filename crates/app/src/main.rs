@@ -17,6 +17,7 @@ mod recorder;
 mod remote;
 mod resolver;
 mod state;
+mod sysinfo;
 mod system;
 mod tuner;
 
@@ -46,12 +47,13 @@ use recorder::Recorder;
 use remote::picture::{Capture, shown};
 use resolver::Resolver;
 use signal_hook::consts::{SIGINT, SIGTERM, SIGUSR1};
+use state::about;
 use state::hbbtv::{self, BrowserOrder};
 use state::teletext::Teletext;
 use state::{Effect, Exit, Look, Moment, Schedule, State, Voices};
 use std::collections::HashMap;
 use std::error::Error;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -174,12 +176,18 @@ struct Program {
     recent: PathBuf,
     /// The icons of the menus.
     icons: PathBuf,
+    /// Where the files of the program are.
+    data: PathBuf,
+    started: Instant,
+    load: sysinfo::Load,
     covers: games::Covers,
     pictures: nn_pictures::Reader,
     /// While text is wanted.
     keyboard: Option<Keyboard>,
     tuner: Tuner,
     lists: Arc<Lists>,
+    /// The same for the web server.
+    shown: remote::Shown,
     guide: Guide,
     last: LastChannels,
     zapit: PathBuf,
@@ -271,9 +279,40 @@ impl remote::Host for Program {
         })
     }
 
+    fn reload_lists(&mut self) -> bool {
+        let begun = Instant::now();
+        let lists = match read_lists(&self.zapit) {
+            Ok(lists) => lists,
+            Err(e) => {
+                eprintln!("[lists] {e}");
+                return false;
+            }
+        };
+        self.lists = lists.clone();
+        let programmes = self.guide.programmes(&self.config);
+        self.shown.set(&lists, programmes.maps.clone());
+        self.state.set_programmes(programmes);
+        if let Err(e) = self.tuner.set_lists(lists.clone()) {
+            self.broken = Some(e.into());
+            return false;
+        }
+        let effects = self.state.set_lists(lists, self.tuner.reach());
+        println!("[lists] read again in {} ms", begun.elapsed().as_millis());
+        remote::Host::run(self, effects);
+        true
+    }
+
     fn video_size(&self) -> Option<(i32, i32)> {
         self.hal.video_size()
     }
+}
+
+fn read_lists(zapit: &Path) -> nn_dvb::Result<Arc<Lists>> {
+    let lists = nn_dvb::lists::load(zapit)?;
+    for problem in &lists.problems {
+        eprintln!("[lists] left out: {problem}");
+    }
+    Ok(Arc::new(lists))
 }
 
 impl Program {
@@ -389,6 +428,29 @@ impl Program {
                 }
                 Effect::StartPlugin(found) => self.start_plugin(&found)?,
                 Effect::FindPlugins => self.find_plugins()?,
+                Effect::Inquire(kind) => {
+                    let effects = match kind {
+                        about::Kind::Image => {
+                            let info = sysinfo::of_image(&self.data, self.state.language(), &self.hal.version());
+                            self.state.image_known(&info)
+                        }
+                        about::Kind::Box => {
+                            let recordings = self.state.settings.get(table::NETWORK_NFS_RECORDINGDIR);
+                            let tuners = self.tuner.reach().tuners();
+                            let info = sysinfo::of_box(&mut self.load, self.started, &tuners, recordings.as_ref());
+                            self.state.box_known(&info)
+                        }
+                    };
+                    self.run(effects)?;
+                }
+                Effect::ReloadLists => {
+                    let done = remote::Host::reload_lists(self);
+                    let effects = self.state.lists_read(done);
+                    self.run(effects)?;
+                    if let Some(e) = self.broken.take() {
+                        return Err(e);
+                    }
+                }
                 Effect::Program(programs::Order::Start { script, args, exit_key }) => {
                     self.clear();
                     self.hal.hand_over(true);
@@ -838,10 +900,7 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
     let locales: [PathBuf; 2] = ["/var/tuxbox/locale".into(), options.data.join("neutrino/locale")];
     let texts = Arc::new(Texts::load(&locales, &settings.get(table::LANGUAGE))?);
     let zapit = options.config.join("zapit");
-    let lists = Arc::new(nn_dvb::lists::load(&zapit)?);
-    for problem in &lists.problems {
-        eprintln!("[lists] left out: {problem}");
-    }
+    let lists = read_lists(&zapit)?;
     let last = LastChannels::load(&zapit)?;
     let first = match &options.channel {
         Some(name) => Some(lists.find(name).ok_or(format!("no channel {name}"))?.id),
@@ -895,7 +954,9 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
     let guide = Guide::start(&state.settings, &options.config, move |n| {
         let _ = news.send(Event::News(n));
     })?;
-    state.set_programmes(guide.programmes(&options.config));
+    let programmes = guide.programmes(&options.config);
+    let shown = remote::Shown::new(&lists, programmes.maps.clone());
+    state.set_programmes(programmes.clone());
     let news = sender.clone();
     let films = Films::new(hal.player(), state.settings.get(table::SUBS_CHARSET), move |n| {
         let _ = news.send(Event::Film(n));
@@ -945,11 +1006,15 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
         systems: options.data.join("neutrino/games"),
         recent: options.config.join("games.recent"),
         icons: options.data.join("neutrino/icons"),
+        data: options.data.join("neutrino"),
+        started,
+        load: sysinfo::Load::default(),
         covers: games::Covers::default(),
         pictures,
         keyboard: None,
         tuner,
         lists,
+        shown,
         guide,
         last,
         zapit,
@@ -973,9 +1038,9 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
     };
     let _servers = if options.web {
         let fixed = remote::Fixed {
-            lists: program.lists.clone(),
+            shown: program.shown.clone(),
             texts,
-            programmes: program.guide.programmes(&options.config),
+            programmes,
             theme,
             logo_dirs: vec![
                 program.state.settings.get(table::LOGO_HDD_DIR).into(),
@@ -1035,6 +1100,7 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
     let mut keys = keys::Keys::default();
     loop {
         let moment = program.moment();
+        program.load.tick(moment.now.div_euclid(60));
         let mut effects = program.state.tick(moment);
         effects.extend(program.state.timeout(Instant::now()));
         program.run(effects)?;

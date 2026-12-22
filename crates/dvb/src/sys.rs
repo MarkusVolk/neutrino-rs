@@ -71,7 +71,8 @@ struct Properties {
 /// struct dvb_frontend_info up to its last member, which is all that is of interest here.
 #[repr(C)]
 struct Info {
-    head: [u32; 41],
+    name: [u8; 128],
+    numbers: [u32; 9],
     caps: u32,
 }
 
@@ -131,6 +132,14 @@ pub fn get_property(fd: impl AsFd, cmd: u32) -> Result<PropertyData> {
 pub fn capabilities(fd: impl AsFd) -> Result<u32> {
     // SAFETY: FE_GET_INFO fills a dvb_frontend_info, whose size `Info` has.
     unsafe { ioctl(fd, Getter::<{ opcode::read::<Info>(b'o', 61) }, Info>::new()) }.map(|info| info.caps)
+}
+
+/// What the driver calls the tuner.
+pub fn name(fd: impl AsFd) -> Result<String> {
+    // SAFETY: as above
+    let info = unsafe { ioctl(fd, Getter::<{ opcode::read::<Info>(b'o', 61) }, Info>::new()) }?;
+    let name = info.name.split(|byte| *byte == 0).next().unwrap_or_default();
+    Ok(String::from_utf8_lossy(name).trim().to_owned())
 }
 
 pub fn event_status(fd: impl AsFd) -> Result<u32> {

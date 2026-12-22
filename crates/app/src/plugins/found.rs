@@ -67,7 +67,12 @@ impl Found {
     pub fn is_listed(&self) -> bool {
         !matches!(
             self.about.integration,
-            Integration::Main | Integration::Multimedia | Integration::Settings | Integration::Power
+            Integration::Main
+                | Integration::Multimedia
+                | Integration::Settings
+                | Integration::Service
+                | Integration::Information
+                | Integration::Power
         )
     }
 

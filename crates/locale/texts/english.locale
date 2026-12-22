@@ -68,3 +68,10 @@ terminal.interrupt Interrupt (Ctrl+C)
 terminal.tab Tab
 terminal.scroll Scroll back
 terminal.end End the terminal
+buildinfo.compiled_for Built for
+service.lists_read Channel lists read again: %s channels.
+service.lists_unreadable The channel lists cannot be read. The old ones stay in use.
+service.plugins_read Plugins read again.
+service.model Model
+service.running Uptime of the program
+service.loads Load of the last hour

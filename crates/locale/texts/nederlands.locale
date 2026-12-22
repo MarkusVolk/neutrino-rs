@@ -68,3 +68,10 @@ terminal.interrupt Afbreken (Ctrl+C)
 terminal.tab Tab
 terminal.scroll Terugbladeren
 terminal.end Terminal beëindigen
+buildinfo.compiled_for Gebouwd voor
+service.lists_read Zenderlijsten opnieuw gelezen: %s zenders.
+service.lists_unreadable De zenderlijsten kunnen niet worden gelezen. De oude blijven in gebruik.
+service.plugins_read Plugins opnieuw gelezen.
+service.model Model
+service.running Looptijd van het programma
+service.loads Belasting van het laatste uur

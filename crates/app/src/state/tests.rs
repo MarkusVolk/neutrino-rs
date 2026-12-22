@@ -54,6 +54,84 @@ pub(crate) fn state(name: &str) -> Option<State> {
     Some(state)
 }
 
+/// The channel lists with some lines of theirs changed.
+fn changed_lists(name: &str, change: impl Fn(String) -> String) -> Arc<Lists> {
+    let dir = std::env::temp_dir().join(format!("nn-lists-{}-{name}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("services.xml"), change(SERVICES.into())).unwrap();
+    let lists = nn_dvb::lists::load(&dir).unwrap();
+    std::fs::remove_dir_all(dir).unwrap();
+    Arc::new(lists)
+}
+
+#[test]
+fn other_lists_keep_the_channel() {
+    let Some(mut s) = state("other-lists") else { return };
+    s.start();
+    s.step(1);
+    let three = s.current().unwrap();
+    s.act(Action::Command("epg".into()));
+    let renew = |s: &mut State, lists: Arc<Lists>| {
+        let reach = Reach::new(nn_dvb::Tuners::default(), lists.clone());
+        s.set_lists(lists, reach)
+    };
+    let line = "<S i=\"0003\" n=\"Three\" t=\"1\"/>";
+    // another name and one channel less before it
+    let effects = renew(
+        &mut s,
+        changed_lists("less", |text| {
+            text.replace("<S i=\"0001\" n=\"One\" t=\"1\"/>", "").replace("n=\"Three\"", "n=\"Third\"")
+        }),
+    );
+    assert_eq!((zapped(&effects), s.current(), s.channels.len()), (None, Some(three), 2));
+    let row = &s.list.rows()[s.current];
+    assert_eq!((row.marked, row.name.as_str()), (true, "Third"));
+    let Some(Content::Events(events)) = s.top() else { panic!("closed") };
+    assert_eq!(events.name(&s), "Third");
+    // it is on another frequency now
+    let effects = renew(&mut s, changed_lists("moved", |text| text.replace("11000000", "12000000")));
+    let moved = zapped(&effects).unwrap();
+    assert!(moved != three && moved.without_place() == three.without_place());
+    // and now it is gone
+    let effects = renew(&mut s, changed_lists("gone", |text| text.replace(line, "")));
+    assert_eq!(zapped(&effects), s.current());
+    assert!(s.top().is_none() && s.current == 0);
+    renew(&mut s, Arc::new(Lists::default()));
+    assert_eq!((s.current(), s.channels.len()), (None, 0));
+    assert!(s.step(1).is_empty());
+}
+
+#[test]
+fn what_is_known_about_the_box() {
+    use crate::sysinfo::{BoxInfo, Disk, ImageInfo, Share};
+    let Some(mut s) = state("box") else { return };
+    s.act(Action::MainMenu);
+    let share = Share { total: 4 << 30, used: 1 << 30 };
+    let info = BoxInfo {
+        model: "A box".into(),
+        loads: vec![100, 200],
+        load: Some(123),
+        memory: share.clone(),
+        disks: vec![Disk { point: "/media".into(), space: share, is_for_recordings: true }],
+        ..BoxInfo::default()
+    };
+    s.box_known(&info);
+    let depth = s.layers.len();
+    let Some(Content::Facts(told)) = s.top() else { panic!("not shown") };
+    assert!(told.screen.text().contains("A box") && told.screen.text().contains("25 %"));
+    // the numbers are asked for again and take the place of the old ones
+    let at = s.deadline().unwrap();
+    assert!(s.timeout(at - Duration::from_secs(1)).is_empty());
+    assert_eq!(s.timeout(at), [Effect::Inquire(about::Kind::Box)]);
+    s.box_known(&BoxInfo { model: "Another".into(), ..info });
+    let Some(Content::Facts(told)) = s.top() else { panic!("gone") };
+    assert!(told.screen.text().contains("Another") && s.layers.len() == depth);
+    s.act(Action::Back);
+    assert_eq!(s.layers.len(), depth - 1);
+    s.image_known(&ImageInfo { license: "Free".into(), ..ImageInfo::default() });
+    assert!(s.ask_again_at().is_none() && matches!(s.top(), Some(Content::Facts(_))));
+}
+
 fn zapped(effects: &[Effect]) -> Option<ChannelId> {
     effects.iter().find_map(|e| if let Effect::Zap(id) = e { Some(*id) } else { None })
 }

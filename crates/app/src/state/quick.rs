@@ -1,6 +1,7 @@
 //! The menus of the program itself, and choosing a channel in the infobar.
 
 use super::{Content, Effect, State};
+use crate::films;
 use nn_dvb::ChannelId;
 use nn_dvb::psi::Subtitle;
 use nn_epg::{Entry, NowNext};
@@ -43,6 +44,17 @@ pub(crate) enum Order {
     /// As the viewer wants it in the list of the timers.
     RemoveTimer(u32),
     Programme(ChannelId, Box<Entry>),
+    Films,
+    /// From this place on.
+    Film(PathBuf, Duration),
+    DeleteFilm(PathBuf),
+    // --- of the film that is on ---
+    LeaveFilm,
+    FilmSound(i32),
+    FilmSubtitles(Option<i32>),
+    FilmTitle(i32),
+    GoTo(Duration),
+    AddMark,
 }
 
 /// A channel looked at in the infobar while another one is on.
@@ -96,6 +108,7 @@ impl State {
             text,
             entry("recordingmenu.multimenu.rec_akt", Order::Record(false)),
             entry("timerlist.name", Order::Timers),
+            entry("moviebrowser.head", Order::Films),
             entry("channellist.history", Order::History),
             entry("plugins.title", Order::Plugins),
         ];
@@ -156,6 +169,7 @@ impl State {
         let commands = match self.layers.last().map(|l| &l.content) {
             Some(Content::Channels) => self.list.commands(),
             Some(Content::Events(events)) => events.screen.commands(),
+            Some(Content::Films(list)) => list.screen.commands(),
             Some(Content::About(about)) => about.screen.commands(),
             Some(Content::Teletext(_)) => return self.show_teletext_menu(0),
             _ => return Vec::new(),
@@ -212,6 +226,15 @@ impl State {
             // the first two entries lead back
             Order::Page(action) => self.act_on_page(action, index.saturating_sub(2)),
             Order::Search => self.ask_search(),
+            Order::Films => self.show_films(),
+            Order::Film(path, at) => self.start_film(&path, at),
+            Order::DeleteFilm(path) => self.delete_film(path),
+            Order::LeaveFilm => self.leave_film(),
+            Order::FilmSound(id) => self.choose_film_sound(id),
+            Order::FilmSubtitles(id) => self.choose_film_subtitles(id),
+            Order::FilmTitle(id) => vec![Effect::Film(films::Order::Title(id))],
+            Order::GoTo(at) => self.go_to(at),
+            Order::AddMark => self.add_mark(),
             Order::Plugin(script) => vec![Effect::StartPlugin(script)],
             Order::Record(again) => self.record_channel(again),
             Order::StopRecording(id) => self.end_recording(id),
@@ -229,7 +252,11 @@ impl State {
 
     /// Runs a command of the topmost screen, or of live TV.
     pub(super) fn command(&mut self, name: &str) -> Vec<Effect> {
+        if self.film.is_some() && (self.layers.is_empty() || self.bar_shown()) {
+            return self.act_on_film(Action::Command(name.to_owned()));
+        }
         match (self.layers.last().map(|l| &l.content), name) {
+            (None, "films") => self.show_films(),
             (None, "epg") => self.show_events(self.current),
             (None, "teletext") => self.show_teletext(),
             (None, "subtitles") => self.show_subtitles(),
@@ -239,6 +266,9 @@ impl State {
             (None, _) if colour(name) == Some(Colour::Blue) => self.show_plugins(),
             (Some(Content::Channels), "epg") => self.show_events(self.list.selected()),
             (Some(Content::Channels), "about") => self.show_running(self.list.selected()),
+            (Some(Content::Films(_)), "sort") => self.sort_films(),
+            (Some(Content::Films(_)), "delete") => self.delete_selected(),
+            (Some(Content::Films(_)), "about") => self.show_selected_film(),
             (Some(Content::Events(_)), "sort") => self.sort_events(),
             (Some(Content::Events(_)), "timers") => self.show_timers(),
             (Some(Content::Events(_) | Content::About(_)), "timer" | "record") => self.timer_for_shown(true),

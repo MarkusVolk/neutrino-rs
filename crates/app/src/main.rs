@@ -4,6 +4,7 @@
 //! --config is its own directory; what the old program has in --import is copied there at the first start.
 //! SIGUSR1 writes what the TV shows to /tmp/neutrino-rs.ppm.
 
+mod films;
 mod guide;
 mod keys;
 mod plugins;
@@ -12,13 +13,14 @@ mod recorder;
 mod state;
 mod tuner;
 
+use films::Films;
 use guide::{Guide, News};
 use nn_config::{Settings, table};
 use nn_dvb::allocate::Use;
 use nn_dvb::memory::LastChannels;
 use nn_dvb::psi::Pmt;
 use nn_dvb::watch::PmtWatch;
-use nn_dvb::{Lists, zap};
+use nn_dvb::{ChannelId, Lists, zap};
 use nn_hal::{Hal, Input, KeyEvent};
 use nn_locale::Texts;
 use nn_script::{Plugin, Shell};
@@ -49,6 +51,10 @@ enum Event {
     Tables(u64, Pmt),
     News(News),
     Recording(recorder::News),
+    Film(films::News),
+    Found(films::Found),
+    /// It could not be deleted, and why.
+    NotDeleted(String),
     /// Subtitles, with the number of their track.
     Caption(u64, Cue<Caption>),
     /// What is new in the teletext of this PID.
@@ -107,6 +113,14 @@ struct Program {
     /// The numbers of the recordings, and of what they asked of the tuners.
     recorded: HashMap<u32, u64>,
     config: PathBuf,
+    /// Goes before the Hal.
+    films: Films,
+    /// The number of the film that has the video, and the channel that waits for it.
+    film: Option<u64>,
+    after_film: Option<ChannelId>,
+    /// Where films are looked for, and whether that is going on.
+    film_dirs: Vec<PathBuf>,
+    finding: bool,
     hal: Hal,
     settings: Settings,
     state: State,
@@ -117,6 +131,8 @@ struct Program {
     last: LastChannels,
     zapit: PathBuf,
     sender: Sender<Event>,
+    /// The number of the last zap, which may have a tuner.
+    live: Option<u64>,
     /// The zap that is on, and who looks for changes of its tracks.
     on: Option<(u64, PmtWatch)>,
     subtitles: Subtitles,
@@ -131,6 +147,24 @@ impl Program {
     fn run(&mut self, effects: Vec<Effect>) -> Result<(), Box<dyn Error>> {
         for effect in effects {
             match effect {
+                Effect::Zap(channel) if self.film.is_some() => self.after_film = Some(channel),
+                Effect::Film(order) => {
+                    if let films::Order::Open(id, _) = &order {
+                        self.leave_live();
+                        self.film = Some(*id);
+                    }
+                    self.films.order(order);
+                }
+                Effect::FindFilms(known) => self.find_films(known)?,
+                Effect::DeleteFilm(path) => {
+                    let sender = self.sender.clone();
+                    let name = path.display().to_string();
+                    films::delete(path, move |result| {
+                        if let Err(e) = result {
+                            let _ = sender.send(Event::NotDeleted(format!("{name}: {e}")));
+                        }
+                    })?;
+                }
                 Effect::Zap(channel) => {
                     self.on = None;
                     self.subtitles.stop();
@@ -138,6 +172,7 @@ impl Program {
                     self.guide.leave();
                     let zap = self.tuner.zap(channel)?;
                     self.hal.live_stop(true);
+                    self.live = Some(zap.serial);
                     self.pending = Some((zap, self.hal.video_size().is_none()));
                 }
                 Effect::Play(live) => {
@@ -190,6 +225,46 @@ impl Program {
             self.hal.video_window(window.map(hal_rect));
         }
         Ok(())
+    }
+
+    /// The player and the tuner are free.
+    fn leave_live(&mut self) {
+        self.on = None;
+        self.pending = None;
+        self.after_film = None;
+        self.subtitles.stop();
+        self.teletext = None;
+        self.guide.leave();
+        self.hal.live_stop(true);
+        if let Some(serial) = self.live.take() {
+            self.tuner.leave(serial);
+        }
+    }
+
+    fn film_news(&mut self, news: films::News) -> Result<(), Box<dyn Error>> {
+        if let films::News::Closed(id) = news {
+            // another one may have been opened meanwhile
+            self.film.take_if(|film| *film == id);
+            if self.film.is_none()
+                && let Some(channel) = self.after_film.take()
+            {
+                return self.run(vec![Effect::Zap(channel)]);
+            }
+            return Ok(());
+        }
+        let effects = self.state.film_news(news);
+        self.run(effects)
+    }
+
+    fn find_films(&mut self, known: Vec<nn_record::library::Entry>) -> std::io::Result<()> {
+        // what is there is reported anyway
+        if std::mem::replace(&mut self.finding, true) {
+            return Ok(());
+        }
+        let sender = self.sender.clone();
+        films::find(self.film_dirs.clone(), known, move |found| {
+            let _ = sender.send(Event::Found(found));
+        })
     }
 
     fn read_subtitles(&mut self, track: state::teletext::Subtitles) {
@@ -426,6 +501,11 @@ fn main() -> Result<(), Box<dyn Error>> {
         let _ = news.send(Event::News(n));
     })?;
     state.set_programmes(guide.programmes(&options.config));
+    let news = sender.clone();
+    let films = Films::new(hal.player(), settings.get(table::SUBS_CHARSET), move |n| {
+        let _ = news.send(Event::Film(n));
+    })?;
+    let film_dirs = [table::NETWORK_NFS_RECORDINGDIR, table::NETWORK_NFS_MOVIEDIR].map(|dir| settings.get(dir));
     let mut input = Input::open()?;
     let pressed = sender.clone();
     std::thread::spawn(move || {
@@ -452,6 +532,11 @@ fn main() -> Result<(), Box<dyn Error>> {
         recorder,
         recorded: HashMap::new(),
         config: options.config,
+        films,
+        film: None,
+        after_film: None,
+        film_dirs: film_dirs.into_iter().filter(|dir| !dir.is_empty()).map(PathBuf::from).collect(),
+        finding: false,
         hal,
         settings,
         state,
@@ -462,6 +547,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         last,
         zapit,
         sender,
+        live: None,
         on: None,
         subtitles,
         teletext: None,
@@ -514,6 +600,16 @@ fn main() -> Result<(), Box<dyn Error>> {
                 }
             }
             Ok(Event::Recording(news)) => program.recording_news(news)?,
+            Ok(Event::Film(news)) => program.film_news(news)?,
+            Ok(Event::Found(found)) => {
+                program.finding &= !matches!(found, films::Found::All(_));
+                let effects = program.state.films_found(found);
+                program.run(effects)?;
+            }
+            Ok(Event::NotDeleted(why)) => {
+                let effects = program.state.film_not_deleted(&why);
+                program.run(effects)?;
+            }
             Ok(Event::News(news)) => {
                 let notice = if let News::Guide(notice) = news { Some(notice) } else { None };
                 let effects = program.state.guide_changed(notice);

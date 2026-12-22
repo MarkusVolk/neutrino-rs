@@ -1,6 +1,8 @@
 //! What the program does, without doing it: events go in, effects come out. The main loop carries them out.
 
+mod films;
 mod live;
+mod player;
 mod programmes;
 mod quick;
 pub mod teletext;
@@ -9,6 +11,8 @@ mod timers;
 pub use live::{Moment, Programmes, Viewing, Voices};
 pub use timers::Schedule;
 
+use crate::films::Order as FilmOrder;
+use films::FilmList;
 use live::Sides;
 use nn_config::{Settings, table};
 use nn_dvb::memory::History;
@@ -16,8 +20,8 @@ use nn_dvb::{ChannelId, Lists, TunerId};
 use nn_locale::Texts;
 use nn_script::{Button, Hint, Input, ItemKind, Key, Menu, MessageBox};
 use nn_ui::{
-    Action, Answer as Choice, Canvas, Colour, Command, DialogScreen, InfoBar, InputScreen, ListScreen, MenuItem,
-    MenuItemKind, MenuScreen, Profile, Reply, Row, Screen, Shortcut, Skin,
+    Action, Answer as Choice, Canvas, Colour, Command, DetailsScreen, DialogScreen, InfoBar, InputScreen, ListScreen,
+    MenuItem, MenuItemKind, MenuScreen, PlayerBar, Profile, Reply, Row, Screen, Shortcut, Skin,
 };
 use programmes::{About, Events};
 use quick::{Order, Pick};
@@ -61,6 +65,11 @@ pub enum Effect {
     Record(u32, ChannelId),
     StopRecording(u32),
     SaveTimers,
+    /// Something for the player.
+    Film(FilmOrder),
+    /// Look for films; these are known.
+    FindFilms(Vec<nn_record::library::Entry>),
+    DeleteFilm(PathBuf),
     StartPlugin(PathBuf),
     /// For the plugin started last.
     Answer(Answer),
@@ -89,6 +98,10 @@ pub(crate) enum Content {
     Events(Box<Events>),
     /// One programme.
     About(Box<About>),
+    /// The bar of the film that is on, as the infobar always the topmost.
+    Player(Box<PlayerBar>),
+    Films(Box<FilmList>),
+    FilmAbout(Box<DetailsScreen>),
     Teletext(Box<Reader>),
     /// What to look for in the teletext.
     Search(InputScreen),
@@ -170,6 +183,17 @@ pub struct State {
     playing: Option<live::Playing>,
     teletext: Teletext,
     schedule: Option<Schedule>,
+    // --- films ---
+    /// The one that is on.
+    film: Option<player::Showing>,
+    /// How many there were.
+    films: u64,
+    library: Vec<nn_record::library::Entry>,
+    /// What the search has found so far.
+    found_films: HashSet<PathBuf>,
+    searching: bool,
+    /// The one chosen last.
+    last_film: Option<PathBuf>,
 }
 
 /// What all screens are made with.
@@ -205,6 +229,9 @@ impl Content {
             Self::Choice { screen, .. } | Self::Menu { screen, .. } => screen,
             Self::Events(events) => &mut events.screen,
             Self::About(about) => &mut about.screen,
+            Self::Player(bar) => &mut **bar,
+            Self::Films(list) => &mut list.screen,
+            Self::FilmAbout(screen) => &mut **screen,
             Self::Input(screen) | Self::Search(screen) => screen,
             Self::Teletext(reader) => &mut **reader,
             Self::Message { screen, .. }
@@ -322,6 +349,12 @@ impl State {
             playing: None,
             teletext,
             schedule: None,
+            film: None,
+            films: 0,
+            library: Vec::new(),
+            found_films: HashSet::new(),
+            searching: false,
+            last_film: None,
         };
         state.list.set_rows((0..state.channels.len()).map(|i| state.row(i)).collect());
         state.list.select(current);
@@ -379,6 +412,9 @@ impl State {
         if self.info_shown() {
             return self.act_on_info(action);
         }
+        if self.film.is_some() && (self.layers.is_empty() || self.bar_shown()) {
+            return self.act_on_film(action);
+        }
         if self.depth > 0 && !self.asked {
             return self.act_while_busy(action);
         }
@@ -388,6 +424,7 @@ impl State {
                 match layer.content {
                     Content::Channels => self.fill_rows(),
                     Content::Events(_) => self.events_moved(),
+                    Content::Films(_) => self.films_moved(),
                     _ => {}
                 }
                 vec![Effect::Draw]
@@ -397,7 +434,7 @@ impl State {
             Reply::Options => self.show_options(),
             Reply::Run(name) => self.command(&name),
             Reply::Ignored => match (&layer.content, action) {
-                (Content::Channels, Action::Info) => self.command("about"),
+                (Content::Channels | Content::Films(_), Action::Info) => self.command("about"),
                 (Content::Events(_) | Content::About(_), Action::Left) => self.turn_page(-1),
                 (Content::Events(_) | Content::About(_), Action::Right) => self.turn_page(1),
                 (_, action) => self.act_on_sound(action),
@@ -458,6 +495,7 @@ impl State {
                 self.push(Content::Channels)
             }
             Action::Context | Action::MainMenu if self.depth == 0 => self.show_quick(),
+            Action::PlayPause if self.depth == 0 => self.show_films(),
             Action::Stop if self.depth == 0 => self.show_recordings(),
             Action::Command(name) if self.depth == 0 => self.command(&name),
             _ => self.act_on_sound(action),
@@ -530,6 +568,7 @@ impl State {
             }
             Content::Choice { .. } => self.order(index),
             Content::Events(_) => self.show_selected(index),
+            Content::Films(_) => self.choose_film(),
             // it stays until the plugin closes it, as its action may take some time
             Content::Menu { .. } => self.answer(Answer::Item(index), true),
             Content::Message { buttons, .. } => self.answer(Answer::Button(buttons[index]), false),
@@ -553,7 +592,12 @@ impl State {
                 }
                 effects
             }
-            Content::Hint { .. } | Content::Info(_) | Content::About(_) | Content::Teletext(_) => Vec::new(),
+            Content::Hint { .. }
+            | Content::Info(_)
+            | Content::Player(_)
+            | Content::About(_)
+            | Content::FilmAbout(_)
+            | Content::Teletext(_) => Vec::new(),
             Content::Notice(_) => self.answer(Answer::Cancel, false),
         }
     }
@@ -598,6 +642,9 @@ impl State {
         if self.info_shown() {
             self.layers.pop();
             self.pick = None;
+        }
+        if self.bar_shown() {
+            self.layers.pop();
         }
     }
 
@@ -755,7 +802,8 @@ impl State {
     }
 
     fn zap_to(&mut self, index: usize) -> Vec<Effect> {
-        if index == self.current || index >= self.channels.len() {
+        // from a film it is the way back
+        if index == self.current && self.film.is_none() || index >= self.channels.len() {
             return Vec::new();
         }
         let old = std::mem::replace(&mut self.current, index);
@@ -767,6 +815,13 @@ impl State {
     }
 
     fn zap(&mut self, channel: ChannelId) -> Vec<Effect> {
+        let mut effects = self.end_film();
+        effects.extend(self.tune_in(channel));
+        effects
+    }
+
+    /// Live TV, with nothing else that plays.
+    fn tune_in(&mut self, channel: ChannelId) -> Vec<Effect> {
         self.forget_playing();
         let closed = self.forget_teletext();
         self.pick = None;

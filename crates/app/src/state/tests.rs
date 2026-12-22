@@ -854,3 +854,186 @@ fn a_timer_is_deleted_in_the_list() {
     s.act(Action::Left);
     assert!(s.act(Action::Confirm).contains(&Effect::StopRecording(id)));
 }
+
+fn film(name: &str, info: nn_record::MovieInfo) -> nn_record::library::Entry {
+    let dir = std::env::temp_dir().join(format!("nn-films-{}-{name}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join(format!("{name}.ts"));
+    std::fs::write(&path, "").unwrap();
+    // one that is not written any more
+    let old = std::time::SystemTime::now() - Duration::from_secs(3600);
+    std::fs::File::options().write(true).open(&path).unwrap().set_modified(old).unwrap();
+    info.save(&path).unwrap();
+    let mut scan = nn_record::library::Scan::start(vec![dir.clone()], true, Vec::new()).unwrap();
+    let mut found = Vec::new();
+    while !scan.is_done() {
+        found.extend(scan.wait(Duration::from_secs(5)));
+    }
+    std::fs::remove_dir_all(dir).unwrap();
+    found.pop().unwrap()
+}
+
+/// What the player was told.
+fn orders(effects: &[Effect]) -> Vec<FilmOrder> {
+    effects.iter().filter_map(|e| if let Effect::Film(order) = e { Some(order.clone()) } else { None }).collect()
+}
+
+/// The list with this film, and the film started from its beginning or its last mark.
+fn with_film(name: &str, info: nn_record::MovieInfo) -> Option<(State, PathBuf, Vec<Effect>)> {
+    use crate::films::Found;
+    let mut s = state(name)?;
+    s.start();
+    assert!(s.act(Action::PlayPause).contains(&Effect::FindFilms(Vec::new())));
+    let entry = film(name, info);
+    let path = entry.path.clone();
+    s.films_found(Found::Some(vec![entry]));
+    s.films_found(Found::All(Vec::new()));
+    let mut effects = s.act(Action::Confirm);
+    if matches!(s.top(), Some(Content::Choice { .. })) {
+        effects = s.act(Action::Confirm);
+    }
+    Some((s, path, effects))
+}
+
+fn at(seconds: u64) -> crate::films::News {
+    crate::films::News::At(1, Duration::from_secs(seconds), Duration::from_secs(5400))
+}
+
+fn opened() -> crate::films::News {
+    crate::films::News::Opened(1, Box::default())
+}
+
+fn bar(s: &State) -> nn_ui::PlayerData {
+    match s.top() {
+        Some(Content::Player(bar)) => bar.data().clone(),
+        _ => panic!("no bar"),
+    }
+}
+
+#[test]
+fn a_film_from_the_list_and_back() {
+    let info = nn_record::MovieInfo { title: "A film".into(), minutes: 90, ..Default::default() };
+    let Some((mut s, path, effects)) = with_film("film", info) else { return };
+    let Some(FilmOrder::Open(1, film)) = orders(&effects).pop() else { panic!("{effects:?}") };
+    assert_eq!((film.address, film.start, film.growing), (path.display().to_string(), Duration::ZERO, false));
+    // not before it is open
+    assert_eq!(orders(&s.act(Action::PlayPause)), []);
+    s.film_news(opened());
+    s.film_news(at(600));
+    let data = bar(&s);
+    assert_eq!((data.title.as_str(), data.at.as_str(), data.length.as_str()), ("A film", "0:10:00", "1:30:00"));
+
+    assert_eq!(orders(&s.act(Action::Confirm)), [FilmOrder::Speed(0)]);
+    assert_eq!((bar(&s).icon, s.deadline()), ("mp_pause", None));
+    assert_eq!(orders(&s.act(Action::SeekForward)), [FilmOrder::Speed(2)]);
+    assert_eq!(orders(&s.act(Action::SeekForward)), [FilmOrder::Speed(4)]);
+    assert_eq!(orders(&s.act(Action::SeekBack)), [FilmOrder::Speed(-2)]);
+    // a jump ends that
+    let to = |seconds| FilmOrder::Seek(Duration::from_secs(seconds));
+    assert_eq!(orders(&s.act(Action::Digit(6))), [to(900), FilmOrder::Speed(1)]);
+    assert_eq!(orders(&s.act(Action::Digit(7))), [to(300)]);
+    assert_eq!(orders(&s.act(Action::Digit(5))), [to(2700)]);
+
+    // back closes the bar, and then the film
+    s.act(Action::Back);
+    let effects = s.act(Action::Back);
+    let orders = orders(&effects);
+    assert!(
+        matches!(&orders[..], [FilmOrder::Close, FilmOrder::Note(p, crate::films::Note::Stopped(2700, _))] if *p == path)
+    );
+    assert_eq!(zapped(&effects), s.current());
+    assert!(matches!(s.top(), Some(Content::Films(_))));
+    // it can go on there
+    s.act(Action::Confirm);
+    let Some(FilmOrder::Open(2, film)) = self::orders(&s.act(Action::Confirm)).pop() else { panic!() };
+    assert_eq!(film.start, Duration::from_secs(2700));
+}
+
+#[test]
+fn presses_make_one_jump() {
+    let Some((mut s, ..)) = with_film("jump", Default::default()) else { return };
+    s.film_news(opened());
+    s.film_news(at(600));
+    for _ in 0..3 {
+        assert_eq!(orders(&s.act(Action::Right)), []);
+    }
+    assert_eq!((bar(&s).right.as_str(), bar(&s).at.as_str()), ("+1:00", "0:11:00"));
+    // where it is meanwhile does not matter
+    s.film_news(at(601));
+    s.act(Action::Left);
+    assert_eq!(bar(&s).right, "+0:30");
+    let due = s.jump_at().unwrap();
+    assert_eq!(orders(&s.timeout(due - Duration::from_millis(1))), []);
+    assert_eq!(orders(&s.timeout(due)), [FilmOrder::Seek(Duration::from_secs(630))]);
+    // not over the end
+    s.film_news(at(5300));
+    s.act(Action::Digit(9));
+    s.film_news(at(5390));
+    s.act(Action::Right);
+    assert_eq!(orders(&s.act(Action::Confirm)), []);
+}
+
+#[test]
+fn marks_of_a_film() {
+    use nn_record::info::Bookmark;
+    let bookmarks = vec![Bookmark { position: 100, jump: 300, name: String::new() }];
+    let info = nn_record::MovieInfo { minutes: 90, end: 5000, bookmarks, ..Default::default() };
+    let Some((mut s, ..)) = with_film("marks", info) else { return };
+    s.film_news(opened());
+    s.film_news(at(98));
+    s.act(Action::Back);
+    let seek = FilmOrder::Seek(Duration::from_secs(400));
+    assert_eq!(orders(&s.film_news(at(100))), std::slice::from_ref(&seek));
+    // not if the viewer wants to see it
+    s.act(Action::Digit(2));
+    s.film_news(at(98));
+    s.act(Action::Digit(0));
+    assert_eq!(orders(&s.film_news(at(101))), []);
+    // nor by jumping over it
+    s.act(Action::Digit(2));
+    assert_eq!(orders(&s.film_news(at(200))), []);
+    s.film_news(at(4999));
+    assert_eq!(orders(&s.film_news(at(5000)))[0], FilmOrder::Close);
+}
+
+#[test]
+fn a_film_ends_or_does_not_begin() {
+    use crate::films::{News, Note};
+    let Some((mut s, ..)) = with_film("ends", Default::default()) else { return };
+    s.film_news(opened());
+    s.film_news(at(5399));
+    // news of another film
+    assert_eq!(s.film_news(News::Ended(7)), []);
+    let effects = s.film_news(News::Ended(1));
+    assert!(matches!(orders(&effects)[..], [FilmOrder::Close, FilmOrder::Note(_, Note::Stopped(0, _))]));
+
+    let Some((mut s, ..)) = with_film("fails", Default::default()) else { return };
+    let effects = s.film_news(News::Failed(1, "why".into()));
+    assert_eq!(orders(&effects), [FilmOrder::Close]);
+    assert_eq!(zapped(&effects), s.current());
+    assert!(matches!(s.top(), Some(Content::Told(_))));
+}
+
+#[test]
+fn a_zap_ends_the_film() {
+    let Some((mut s, ..)) = with_film("zap", Default::default()) else { return };
+    s.film_news(opened());
+    let other = s.channels[1];
+    let effects = s.zap_to_channel(other);
+    let close = effects.iter().position(|e| *e == Effect::Film(FilmOrder::Close)).unwrap();
+    let zap = effects.iter().position(|e| *e == Effect::Zap(other)).unwrap();
+    assert!(close < zap && s.film.is_none());
+}
+
+#[test]
+fn films_are_deleted_after_a_question() {
+    let Some(mut s) = state("delete") else { return };
+    s.show_films();
+    let entry = film("delete", Default::default());
+    s.films_found(crate::films::Found::Some(vec![entry.clone()]));
+    s.act(Action::Command("red".into()));
+    assert!(matches!(s.top(), Some(Content::Ask { .. })));
+    s.act(Action::Left);
+    assert!(s.act(Action::Confirm).contains(&Effect::DeleteFilm(entry.path)));
+    assert!(s.library.is_empty() && matches!(s.top(), Some(Content::Films(_))));
+}

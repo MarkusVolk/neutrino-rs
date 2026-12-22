@@ -1,0 +1,554 @@
+//! A film: the bar with its title and place, the keys, marks, and the way back to live TV.
+
+use super::quick::Order;
+use super::{Content, Effect, State};
+use crate::films::{self, Film, News, Note, Tracks};
+use nn_record::MovieInfo;
+use nn_record::info::{Bookmark, MAX_BOOKMARKS};
+use nn_ui::{Action, Colour, MenuItem, PlayerBar, PlayerData, Shortcut};
+use std::path::PathBuf;
+use std::time::{Duration, Instant, SystemTime};
+
+/// A jump is made this long after the last press.
+const JUMP_DELAY: Duration = Duration::from_millis(750);
+/// The seconds of the presses of one jump; from then on each adds as much as the last one.
+const JUMPS: [u64; 6] = [10, 30, 60, 180, 300, 600];
+/// The end of a film can only be reached by watching it.
+const BEFORE_END: Duration = Duration::from_secs(10);
+/// How long before a mark the viewer learns of it, and how long marks are off when they are not wanted.
+const NOTICE: Duration = Duration::from_secs(5);
+const MARKS_OFF: Duration = Duration::from_secs(10);
+const FASTEST: i32 = 64;
+
+/// The viewer is choosing where to go.
+struct Jump {
+    /// Presses forward, or back if it is negative.
+    steps: i32,
+    from: Duration,
+    to: Duration,
+    at: Instant,
+}
+
+/// The film that is on.
+pub(super) struct Showing {
+    id: u64,
+    title: String,
+    /// None for a stream.
+    path: Option<PathBuf>,
+    info: MovieInfo,
+    /// Not so while it is being opened.
+    open: bool,
+    at: Duration,
+    length: Duration,
+    /// 0 stands, 1 plays.
+    speed: i32,
+    jump: Option<Jump>,
+    tracks: Tracks,
+    audio: Option<i32>,
+    subtitles: Option<i32>,
+    /// Marks do nothing before this place.
+    marks_off: Duration,
+}
+
+/// Something in the film that happens by itself.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Mark {
+    Jump(Duration),
+    End,
+}
+
+fn seconds(at: u32) -> Duration {
+    Duration::from_secs(at.into())
+}
+
+pub(super) fn clock(time: Duration) -> String {
+    let s = time.as_secs();
+    format!("{}:{:02}:{:02}", s / 3600, s / 60 % 60, s % 60)
+}
+
+impl Jump {
+    fn text(&self) -> String {
+        let s = self.to.abs_diff(self.from).as_secs();
+        let sign = if self.to < self.from { '-' } else { '+' };
+        if s < 3600 {
+            format!("{sign}{}:{:02}", s / 60, s % 60)
+        } else {
+            format!("{sign}{}", clock(Duration::from_secs(s)))
+        }
+    }
+}
+
+/// How far so many presses lead.
+fn jump_length(steps: u32) -> Duration {
+    let last = JUMPS.len() as u32;
+    let further = u64::from(steps.saturating_sub(last)) * JUMPS[JUMPS.len() - 1];
+    let first = steps.min(last).checked_sub(1).map_or(0, |at| JUMPS[at as usize]);
+    Duration::from_secs(first + further)
+}
+
+impl Showing {
+    /// The last place that can be jumped to.
+    fn last(&self) -> Duration {
+        self.length.saturating_sub(BEFORE_END)
+    }
+
+    fn data(&self) -> PlayerData {
+        let at = self.jump.as_ref().map_or(self.at, |jump| jump.to);
+        let icon = match self.speed {
+            0 => "mp_pause",
+            1 => "mp_play",
+            speed if speed < 0 => "mp_b-skip",
+            _ => "mp_f-skip",
+        };
+        let speed = || if matches!(self.speed, 0 | 1) { String::new() } else { format!("{}x", self.speed.abs()) };
+        PlayerData {
+            icon,
+            title: self.title.clone(),
+            right: self.jump.as_ref().map_or_else(speed, Jump::text),
+            at: clock(at),
+            length: if self.length.is_zero() { String::new() } else { clock(self.length) },
+            progress: (at.as_millis() * 1000).checked_div(self.length.as_millis()).unwrap_or(0).min(1000) as u16,
+        }
+    }
+
+    /// What is marked after `from` and up to `to`.
+    fn mark(&self, from: Duration, to: Duration) -> Option<Mark> {
+        let between = |at: u32| at > 0 && from.max(self.marks_off) < seconds(at) && seconds(at) <= to;
+        let jump = self.info.bookmarks.iter().find(|mark| mark.jump != 0 && between(mark.position));
+        let jump = jump.map(|mark| Mark::Jump(seconds(mark.position.saturating_add_signed(mark.jump))));
+        jump.or_else(|| between(self.info.end).then_some(Mark::End))
+    }
+}
+
+impl State {
+    /// Plays a recording from a place, or another film.
+    pub(super) fn play_film(&mut self, path: PathBuf, info: MovieInfo, growing: bool, start: Duration) -> Vec<Effect> {
+        let mut effects = self.end_film();
+        self.films += 1;
+        let title = if info.title.is_empty() {
+            path.file_stem().unwrap_or_default().to_string_lossy().into_owned()
+        } else {
+            info.title.clone()
+        };
+        let audio = info.audio.iter().find(|track| track.selected).map(|track| track.pid);
+        let film = Film { address: path.to_string_lossy().into_owned(), start, growing, audio };
+        self.film = Some(Showing {
+            id: self.films,
+            title,
+            path: Some(path),
+            length: Duration::from_secs(60 * u64::from(info.minutes)),
+            info,
+            open: false,
+            at: start,
+            speed: 1,
+            jump: None,
+            tracks: Tracks::default(),
+            audio: None,
+            subtitles: None,
+            // where it begins there may be one, which would end it at once
+            marks_off: start + Duration::from_secs(1),
+        });
+        self.forget_playing();
+        effects.extend(self.forget_teletext());
+        effects.push(Effect::Film(films::Order::Open(self.films, film)));
+        self.layers.clear();
+        self.rearranged = true;
+        effects.extend(self.show_bar());
+        effects
+    }
+
+    /// The film goes; what comes next is up to the caller.
+    pub(super) fn end_film(&mut self) -> Vec<Effect> {
+        let Some(film) = self.film.take() else { return Vec::new() };
+        self.drop_bar();
+        let mut effects = vec![Effect::Film(films::Order::Close)];
+        if let Some(path) = film.path.filter(|_| film.open) {
+            let now = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap_or_default().as_secs();
+            // at the end of the film there is nothing to go on with
+            let at =
+                if film.length > BEFORE_END && film.at >= film.length - BEFORE_END { 0 } else { film.at.as_secs() };
+            let at = u32::try_from(at).unwrap_or(u32::MAX);
+            if let Some(entry) = self.library.iter_mut().find(|entry| entry.path == path) {
+                entry.info.get_or_insert_default().stopped_at = at;
+            }
+            effects.push(Effect::Film(films::Order::Note(path, Note::Stopped(at, now))));
+        }
+        effects
+    }
+
+    /// Back to where the film was chosen, over live TV.
+    pub(super) fn leave_film(&mut self) -> Vec<Effect> {
+        let mut effects = self.end_film();
+        // whatever lay over the film belongs to it
+        self.layers.clear();
+        self.rearranged = true;
+        effects.extend(self.current().map(|channel| self.tune_in(channel)).unwrap_or_default());
+        effects.extend(self.show_films());
+        effects
+    }
+
+    pub fn film_news(&mut self, news: News) -> Vec<Effect> {
+        let id = match &news {
+            News::Opened(id, _) | News::Failed(id, _) | News::At(id, ..) | News::Ended(id) | News::Closed(id) => *id,
+        };
+        let Some(film) = self.film.as_mut().filter(|film| film.id == id) else { return Vec::new() };
+        match news {
+            News::Opened(_, tracks) => {
+                film.open = true;
+                let chosen = film.info.audio.iter().find(|track| track.selected).map(|track| i32::from(track.pid));
+                let known = |id: &i32| tracks.audio.iter().any(|track| track.id == *id);
+                film.audio = chosen.filter(known).or(tracks.audio.first().map(|track| track.id));
+                film.tracks = *tracks;
+                self.offer_bar()
+            }
+            News::Failed(_, why) => {
+                let title = film.title.clone();
+                let mut effects = self.leave_film();
+                let text = format!("{title}\n{}\n{why}", self.text("films.not_played"));
+                effects.extend(self.tell(text.trim_end()));
+                effects
+            }
+            News::At(_, at, length) => self.film_goes_on(at, length),
+            News::Ended(_) => {
+                film.at = film.length;
+                self.leave_film()
+            }
+            News::Closed(_) => Vec::new(),
+        }
+    }
+
+    fn film_goes_on(&mut self, at: Duration, length: Duration) -> Vec<Effect> {
+        let Some(film) = &mut self.film else { return Vec::new() };
+        let before = std::mem::replace(&mut film.at, at);
+        if !length.is_zero() {
+            film.length = length;
+        }
+        // not where the viewer jumped over it
+        let goes_on = film.speed == 1 && at >= before && at - before < Duration::from_secs(3);
+        let mark = if goes_on { film.mark(before, at) } else { None };
+        match mark {
+            Some(Mark::Jump(to)) => {
+                let to = to.min(film.last());
+                return self.go_to(to);
+            }
+            Some(Mark::End) => return self.leave_film(),
+            None => {}
+        }
+        if goes_on && film.mark(before + NOTICE, at + NOTICE).is_some() {
+            return self.offer_bar();
+        }
+        self.bar_changed()
+    }
+
+    // --- the bar ---
+
+    pub(super) fn bar_shown(&self) -> bool {
+        matches!(self.layers.last().map(|l| &l.content), Some(Content::Player(_)))
+    }
+
+    fn bar_changed(&mut self) -> Vec<Effect> {
+        let Some(film) = &self.film else { return Vec::new() };
+        match self.layers.last_mut().map(|l| &mut l.content) {
+            Some(Content::Player(bar)) => bar.set(film.data()).then_some(Effect::Draw).into_iter().collect(),
+            _ => Vec::new(),
+        }
+    }
+
+    /// Shows the bar, or what is new in it.
+    pub(super) fn show_bar(&mut self) -> Vec<Effect> {
+        let Some(film) = &self.film else { return Vec::new() };
+        // it stays as long as the film stands
+        let stays = self.viewing.bar_time.filter(|_| film.speed != 0);
+        self.close_at = stays.map(|time| Instant::now() + time);
+        if self.bar_shown() {
+            return self.bar_changed();
+        }
+        let data = film.data();
+        let hint = |icon, key: &str| (icon, self.text(key).to_owned());
+        let hints = vec![
+            hint("up", "movieplayer.help_button_up"),
+            hint("left", "mpkey.rewind"),
+            hint("right", "mpkey.forward"),
+            hint("down", "mpkey.audio"),
+        ];
+        let bar = PlayerBar::new(self.skin.clone(), self.size, hints, data);
+        self.push(Content::Player(Box::new(bar)))
+    }
+
+    /// The same where nobody asked for it.
+    fn offer_bar(&mut self) -> Vec<Effect> {
+        if self.layers.is_empty() || self.bar_shown() { self.show_bar() } else { Vec::new() }
+    }
+
+    fn drop_bar(&mut self) {
+        if self.bar_shown() {
+            self.layers.pop();
+            self.rearranged = true;
+        }
+    }
+
+    // --- the keys ---
+
+    /// Keys while nothing but the bar is shown.
+    pub(super) fn act_on_film(&mut self, action: Action) -> Vec<Effect> {
+        let Some(film) = &self.film else { return Vec::new() };
+        let speed = film.speed;
+        let middle = film.length / 2;
+        let before_end = film.length.saturating_sub(Duration::from_secs(60));
+        let jumping = film.jump.is_some();
+        match action {
+            Action::Stop => self.leave_film(),
+            Action::Back if self.bar_shown() => {
+                if let Some(film) = &mut self.film {
+                    film.jump = None;
+                }
+                self.pop()
+            }
+            Action::Back => self.leave_film(),
+            Action::Confirm if jumping => self.finish_jump(),
+            Action::Confirm | Action::PlayPause => self.set_speed(if speed == 1 { 0 } else { 1 }),
+            Action::SeekForward => self.set_speed(if speed > 1 { (speed * 2).min(FASTEST) } else { 2 }),
+            Action::SeekBack => self.set_speed(if speed < 0 { (speed * 2).max(-FASTEST) } else { -2 }),
+            Action::Left => self.jump_further(-1),
+            Action::Right => self.jump_further(1),
+            Action::PageUp => self.jump_by(10),
+            Action::PageDown => self.jump_by(-10),
+            Action::Digit(0) => {
+                if let Some(film) = &mut self.film {
+                    film.marks_off = film.at + MARKS_OFF;
+                }
+                Vec::new()
+            }
+            Action::Digit(2) => self.go_to(Duration::ZERO),
+            Action::Digit(5) => self.go_to(middle),
+            Action::Digit(8) => self.go_to(before_end),
+            Action::Digit(digit @ (1 | 3 | 4 | 6 | 7 | 9)) => {
+                let minutes = [1, 5, 10][usize::from(digit - 1) / 3];
+                self.jump_by(if digit % 3 == 1 { -60 * minutes } else { 60 * minutes })
+            }
+            Action::Down => self.show_film_sounds(),
+            Action::Up | Action::Info => self.show_film_about(),
+            Action::Context | Action::MainMenu => self.show_film_menu(),
+            Action::Command(name) => match name.as_str() {
+                "green" => self.show_film_sounds(),
+                "yellow" => self.show_marks(),
+                "subtitles" => self.show_film_subtitles(),
+                "record" => self.record_channel(false),
+                "timers" => self.show_timers(),
+                "epg" => self.show_film_about(),
+                _ => Vec::new(),
+            },
+            action => self.act_on_sound(action),
+        }
+    }
+
+    fn set_speed(&mut self, speed: i32) -> Vec<Effect> {
+        let Some(film) = self.film.as_mut().filter(|film| film.open) else { return Vec::new() };
+        film.speed = speed;
+        let mut effects = vec![Effect::Film(films::Order::Speed(speed))];
+        effects.extend(self.show_bar());
+        effects
+    }
+
+    /// Goes there at once. A film that stood goes on.
+    pub(super) fn go_to(&mut self, to: Duration) -> Vec<Effect> {
+        let Some(film) = self.film.as_mut().filter(|film| film.open) else { return Vec::new() };
+        film.jump = None;
+        film.at = to;
+        let mut effects = vec![Effect::Film(films::Order::Seek(to))];
+        if film.speed != 1 {
+            film.speed = 1;
+            effects.push(Effect::Film(films::Order::Speed(1)));
+        }
+        effects.extend(self.show_bar());
+        effects
+    }
+
+    fn jump_by(&mut self, seconds: i64) -> Vec<Effect> {
+        let Some(film) = &self.film else { return Vec::new() };
+        let by = Duration::from_secs(seconds.unsigned_abs());
+        let to = if seconds < 0 { film.at.saturating_sub(by) } else { (film.at + by).min(film.last().max(film.at)) };
+        self.go_to(to)
+    }
+
+    /// Each press leads further, one the other way takes a step back.
+    fn jump_further(&mut self, by: i32) -> Vec<Effect> {
+        let Some(film) = self.film.as_mut().filter(|film| film.open) else { return Vec::new() };
+        let last = film.last().max(film.at);
+        let (at, now) = (film.at, Instant::now());
+        let jump = film.jump.get_or_insert(Jump { steps: 0, from: at, to: at, at: now });
+        jump.at = now + JUMP_DELAY;
+        let at_end = if by > 0 { jump.steps > 0 && jump.to >= last } else { jump.steps < 0 && jump.to.is_zero() };
+        if !at_end {
+            jump.steps += by;
+            let length = jump_length(jump.steps.unsigned_abs());
+            jump.to = if jump.steps < 0 { jump.from.saturating_sub(length) } else { (jump.from + length).min(last) };
+        }
+        self.show_bar()
+    }
+
+    pub(super) fn jump_at(&self) -> Option<Instant> {
+        self.film.as_ref()?.jump.as_ref().map(|jump| jump.at)
+    }
+
+    pub(super) fn finish_jump(&mut self) -> Vec<Effect> {
+        let jump = self.film.as_mut().and_then(|film| film.jump.take());
+        match jump {
+            Some(jump) if jump.to != jump.from => self.go_to(jump.to),
+            _ => self.bar_changed(),
+        }
+    }
+
+    // --- its menus ---
+
+    fn show_film_menu(&mut self) -> Vec<Effect> {
+        let entry = |key: &str, order| (MenuItem::entry(self.text(key)), Some(order));
+        let entries = vec![
+            entry("EPGMenu.eventinfo", Order::Command("epg".into())),
+            entry("AUDIOSelectMenue.head", Order::Command("green".into())),
+            entry("subtitles.head", Order::Command("subtitles".into())),
+            entry("mpkey.bookmark", Order::Command("yellow".into())),
+            entry("timerlist.name", Order::Timers),
+            entry("mpkey.stop", Order::LeaveFilm),
+        ];
+        let title = self.text("quick.title").to_owned();
+        self.show_choice(&title, entries, 0)
+    }
+
+    fn language_name(&self, code: &str) -> String {
+        let name = self.voices.languages.name(code);
+        if name.is_empty() { code.to_owned() } else { name.to_owned() }
+    }
+
+    fn show_film_sounds(&mut self) -> Vec<Effect> {
+        let Some(film) = &self.film else { return Vec::new() };
+        let entry = |track: &nn_hal::AudioTrack| {
+            // the recording knows them by their PID, and may have a name for it
+            let kept = film.info.audio.iter().find(|kept| i32::from(kept.pid) == track.id);
+            let mut name = kept.map(|kept| kept.name.clone()).filter(|name| !name.is_empty()).unwrap_or_else(|| {
+                let codec = track.codec.map_or(String::new(), |codec| format!(" ({codec})"));
+                self.language_name(&track.language) + &codec
+            });
+            if track.description {
+                name = format!("{name} ({})", self.text("audiomenu.ad"));
+            }
+            (MenuItem::entry(name), Some(Order::FilmSound(track.id)))
+        };
+        let tracks = &film.tracks.audio;
+        let selected = tracks.iter().position(|track| Some(track.id) == film.audio).unwrap_or(0);
+        let mut entries: Vec<_> = tracks.iter().map(entry).collect();
+        if !film.tracks.subtitles.is_empty() {
+            let item = MenuItem::entry(self.text("subtitles.head"));
+            entries.push((item, Some(Order::Command("subtitles".into()))));
+        }
+        self.show_list("AUDIOSelectMenue.head", entries, "infoviewer.notavailable", selected)
+    }
+
+    fn show_film_subtitles(&mut self) -> Vec<Effect> {
+        let Some(film) = &self.film else { return Vec::new() };
+        let tracks = &film.tracks.subtitles;
+        let mut entries: Vec<_> = tracks
+            .iter()
+            .map(|t| {
+                (
+                    MenuItem::entry(self.language_name(&t.language)),
+                    t.supported.then_some(Order::FilmSubtitles(Some(t.id))),
+                )
+            })
+            .collect();
+        if !entries.is_empty() {
+            entries.push((MenuItem::entry(self.text("subtitles.stop")), Some(Order::FilmSubtitles(None))));
+        }
+        let selected = tracks.iter().position(|t| Some(t.id) == film.subtitles).unwrap_or(tracks.len());
+        self.show_list("subtitles.head", entries, "subtitles.none", selected)
+    }
+
+    pub(super) fn choose_film_sound(&mut self, id: i32) -> Vec<Effect> {
+        let Some(film) = &mut self.film else { return Vec::new() };
+        film.audio = Some(id);
+        vec![Effect::Film(films::Order::Audio(id))]
+    }
+
+    pub(super) fn choose_film_subtitles(&mut self, id: Option<i32>) -> Vec<Effect> {
+        let Some(film) = &mut self.film else { return Vec::new() };
+        film.subtitles = id;
+        vec![Effect::Film(films::Order::Subtitles(id))]
+    }
+
+    fn show_film_about(&mut self) -> Vec<Effect> {
+        let Some(film) = &self.film else { return Vec::new() };
+        let (info, title) = (film.info.clone(), film.title.clone());
+        self.show_film_details(title, &info, film.length)
+    }
+
+    /// The titles and chapters of the film, or where it can go on from.
+    fn show_marks(&mut self) -> Vec<Effect> {
+        let Some(film) = &self.film else { return Vec::new() };
+        let (tracks, info) = (&film.tracks, &film.info);
+        let place = |name: String, at: Duration| {
+            (MenuItem { value: clock(at), ..MenuItem::entry(name) }, Some(Order::GoTo(at)))
+        };
+        let mut entries: Vec<_> = tracks
+            .titles
+            .iter()
+            .filter(|_| tracks.titles.len() > 1)
+            .map(|title| {
+                let order = (!title.running).then_some(Order::FilmTitle(title.id));
+                (MenuItem::entry(format!("{} {}", self.text("movieplayer.titles"), title.name)), order)
+            })
+            .collect();
+        entries.extend(tracks.chapters.iter().map(|chapter| place(chapter.name.clone(), chapter.at)));
+        if entries.is_empty() {
+            let item = MenuItem {
+                key: Some(Shortcut::Colour(Colour::Red)),
+                ..MenuItem::entry(self.text("moviebrowser.book_add"))
+            };
+            entries.push((item, film.path.is_some().then_some(Order::AddMark)));
+            entries.extend(self.marks_of(info).into_iter().map(|(name, at)| place(name, at)));
+        }
+        let title = self.text("moviebrowser.book_head").to_owned();
+        self.show_choice(&title, entries, 0)
+    }
+
+    /// Where a recording can be started from, but for its beginning.
+    pub(super) fn marks_of(&self, info: &MovieInfo) -> Vec<(String, Duration)> {
+        let named = |key: &str| self.text(key).trim_end_matches(':').to_owned();
+        let mut marks = vec![
+            (named("moviebrowser.book_lastmoviestop"), info.stopped_at),
+            (named("moviebrowser.book_moviestart"), info.start),
+        ];
+        let plain = info.bookmarks.iter().filter(|mark| mark.jump == 0);
+        marks.extend(plain.map(|mark| (mark.name.clone(), mark.position)));
+        marks.into_iter().filter(|(_, at)| *at > 0).map(|(name, at)| (name, seconds(at))).collect()
+    }
+
+    pub(super) fn add_mark(&mut self) -> Vec<Effect> {
+        let name = self.text("moviebrowser.book_new").to_owned();
+        let full = self.film.as_ref().is_some_and(|film| film.info.bookmarks.len() >= MAX_BOOKMARKS);
+        if full {
+            let text = self.text("movieplayer.toomanybookmarks").to_owned();
+            return self.tell(&text);
+        }
+        let Some(film) = &mut self.film else { return Vec::new() };
+        let mark = Bookmark { position: film.at.as_secs().max(1) as u32, jump: 0, name };
+        film.info.add_bookmark(mark.clone());
+        let Some(path) = film.path.clone() else { return Vec::new() };
+        if let Some(entry) = self.library.iter_mut().find(|entry| entry.path == path) {
+            entry.info.get_or_insert_default().add_bookmark(mark.clone());
+        }
+        let mut effects = vec![Effect::Film(films::Order::Note(path, Note::Mark(mark)))];
+        effects.extend(self.show_bar());
+        effects
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn presses_lead_further() {
+        let seconds: Vec<_> = (0..9).map(|n| jump_length(n).as_secs()).collect();
+        assert_eq!(seconds, [0, 10, 30, 60, 180, 300, 600, 1200, 1800]);
+    }
+}

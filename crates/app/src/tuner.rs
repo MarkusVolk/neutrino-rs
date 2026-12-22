@@ -231,6 +231,14 @@ impl Tuner {
         Ok(Zap { serial, begun: Instant::now() })
     }
 
+    /// Live TV needs its tuner no longer. The number is that of its zap.
+    pub fn leave(&mut self, serial: u64) {
+        if let Some(cancel) = self.live.take() {
+            cancel.cancel();
+        }
+        let _ = self.send(Request::Release(serial));
+    }
+
     /// Looks for a tuner beside live TV. The number is for `release`, which has to follow once it is not needed.
     pub fn tune(&mut self, kind: Use, channel: ChannelId) -> std::io::Result<u64> {
         let cancel = Cancel::new()?;

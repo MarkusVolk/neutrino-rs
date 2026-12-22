@@ -43,3 +43,7 @@ teletext.swap Omhoog en omlaag wisselen
 subtitles.hearing_impaired voor slechthorenden
 subtitles.none Momenteel geen ondertitels
 timers.none Geen timers.
+films.none Geen films gevonden.
+films.recorded Deze opname loopt nog.
+films.not_deleted De film kon niet worden verwijderd.
+films.not_played De film kan niet worden afgespeeld.

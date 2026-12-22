@@ -74,7 +74,7 @@ impl State {
     }
 
     /// Lets something change the topmost screen with all else at hand.
-    fn with_top(&mut self, change: impl FnOnce(&Self, &mut Content)) {
+    pub(super) fn with_top(&mut self, change: impl FnOnce(&Self, &mut Content)) {
         if let Some(mut layer) = self.layers.pop() {
             change(self, &mut layer.content);
             self.layers.push(layer);

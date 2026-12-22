@@ -1,0 +1,260 @@
+//! The thread that owns the player, as opening and jumping may wait for a drive or the network; and the search for
+//! films.
+
+use nn_hal::{AudioTrack, Cancel, Chapter, Player, SubtitleTrack, Title};
+use nn_record::MovieInfo;
+use nn_record::info::Bookmark;
+use nn_record::library::{self, Entry, Scan};
+use std::io;
+use std::path::{Path, PathBuf};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
+use std::thread::JoinHandle;
+use std::time::Duration;
+
+/// How often it is asked where the film is.
+const LOOK: Duration = Duration::from_millis(250);
+
+/// What to play.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Film {
+    /// A file or an address.
+    pub address: String,
+    pub start: Duration,
+    /// It is still being recorded.
+    pub growing: bool,
+    /// The PID of the sound that was chosen when it was recorded.
+    pub audio: Option<u16>,
+}
+
+/// What is to be kept about a recording.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Note {
+    /// Where the viewer stopped, and when.
+    Stopped(u32, u64),
+    Mark(Bookmark),
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Order {
+    /// The number comes back with the news.
+    Open(u64, Film),
+    Speed(i32),
+    Seek(Duration),
+    Audio(i32),
+    Subtitles(Option<i32>),
+    Title(i32),
+    Close,
+    Note(PathBuf, Note),
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Tracks {
+    pub audio: Vec<AudioTrack>,
+    pub subtitles: Vec<SubtitleTrack>,
+    pub chapters: Vec<Chapter>,
+    pub titles: Vec<Title>,
+}
+
+/// The number is that of the film.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum News {
+    /// It plays.
+    Opened(u64, Box<Tracks>),
+    /// The text may be empty.
+    Failed(u64, String),
+    /// Where it is, and how long it is, 0 if nobody knows.
+    At(u64, Duration, Duration),
+    /// At its end. It has to be closed nevertheless.
+    Ended(u64),
+    /// The video and the sound are free for live TV.
+    Closed(u64),
+}
+
+enum Command {
+    Open(u64, Film, Cancel),
+    Order(Order),
+}
+
+struct Worker {
+    player: Player,
+    charset: String,
+    tell: Box<dyn Fn(News) + Send>,
+    /// The number of the last film.
+    film: u64,
+    open: bool,
+    last: Option<(Duration, Duration)>,
+}
+
+impl Worker {
+    fn run(mut self, inbox: Receiver<Command>) {
+        loop {
+            let command = if self.open {
+                match inbox.recv_timeout(LOOK) {
+                    Err(RecvTimeoutError::Timeout) => None,
+                    Err(RecvTimeoutError::Disconnected) => break,
+                    Ok(command) => Some(command),
+                }
+            } else {
+                let Ok(command) = inbox.recv() else { break };
+                Some(command)
+            };
+            match command {
+                Some(Command::Open(id, film, cancel)) => self.open(id, &film, &cancel),
+                Some(Command::Order(order)) => self.carry_out(order),
+                None => {}
+            }
+            self.look();
+        }
+        self.player.close();
+    }
+
+    fn open(&mut self, id: u64, film: &Film, cancel: &Cancel) {
+        (self.film, self.last) = (id, None);
+        if let Err(why) = self.player.open(&film.address, film.start, film.growing, ("", ""), cancel) {
+            println!("[film] {}: {why}", film.address);
+            (self.tell)(News::Failed(id, why));
+            return;
+        }
+        println!("[film] {}", film.address);
+        if let Some(pid) = film.audio {
+            self.player.set_audio(pid.into());
+        }
+        self.open = true;
+        self.player.set_speed(1);
+        let player = &self.player;
+        let (audio, subtitles) = (player.audio(), player.subtitles());
+        let tracks = Tracks { audio, subtitles, chapters: player.chapters(), titles: player.titles() };
+        (self.tell)(News::Opened(id, Box::new(tracks)));
+    }
+
+    fn carry_out(&mut self, order: Order) {
+        let player = &mut self.player;
+        let done = match order {
+            Order::Open(..) => true,
+            Order::Speed(speed) => player.set_speed(speed),
+            Order::Seek(to) => player.seek(to),
+            Order::Audio(id) => player.set_audio(id),
+            Order::Subtitles(id) => player.set_subtitles(id, &self.charset),
+            Order::Title(id) => {
+                player.set_title(id);
+                true
+            }
+            Order::Close => {
+                player.close();
+                self.open = false;
+                (self.tell)(News::Closed(self.film));
+                true
+            }
+            Order::Note(path, note) => {
+                if let Err(e) = keep(&path, note) {
+                    eprintln!("[film] {}: {e}", path.display());
+                }
+                true
+            }
+        };
+        if !done {
+            println!("[film] the player refused");
+        }
+    }
+
+    fn look(&mut self) {
+        if !self.open {
+            return;
+        }
+        let place = self.player.position();
+        if place.is_none() {
+            self.open = false;
+            (self.tell)(News::Ended(self.film));
+        }
+        if let Some((at, length)) = place.filter(|_| place != self.last) {
+            (self.tell)(News::At(self.film, at, length));
+        }
+        self.last = place;
+    }
+}
+
+fn keep(path: &Path, note: Note) -> io::Result<()> {
+    let new =
+        || MovieInfo { title: path.file_stem().unwrap_or_default().to_string_lossy().into(), ..Default::default() };
+    let change = |info: &mut MovieInfo| match note {
+        Note::Stopped(at, now) => (info.stopped_at, info.last_played) = (at, now),
+        Note::Mark(mark) => drop(info.add_bookmark(mark)),
+    };
+    MovieInfo::update(path, new, change).map(drop)
+}
+
+pub struct Films {
+    commands: Option<Sender<Command>>,
+    thread: Option<JoinHandle<()>>,
+    /// Ends the opening of the last film.
+    cancel: Cancel,
+}
+
+impl Films {
+    /// `charset` is that of subtitles that do not say theirs. `tell` runs on the thread of the player.
+    pub fn new(player: Player, charset: String, tell: impl Fn(News) + Send + 'static) -> io::Result<Self> {
+        let (commands, inbox) = mpsc::channel();
+        let cancel = player.cancel();
+        let worker = Worker { player, charset, tell: Box::new(tell), film: 0, open: false, last: None };
+        let thread = std::thread::Builder::new().name("films".into()).spawn(move || worker.run(inbox))?;
+        Ok(Self { commands: Some(commands), thread: Some(thread), cancel })
+    }
+
+    /// Live TV has to be stopped before a film is opened.
+    pub fn order(&mut self, order: Order) {
+        let command = match order {
+            Order::Open(id, film) => {
+                self.cancel = self.cancel.another();
+                Command::Open(id, film, self.cancel.clone())
+            }
+            order => {
+                if order == Order::Close {
+                    self.cancel.cancel();
+                }
+                Command::Order(order)
+            }
+        };
+        if let Some(commands) = &self.commands {
+            let _ = commands.send(command);
+        }
+    }
+}
+
+/// The player has to be gone before the Hal.
+impl Drop for Films {
+    fn drop(&mut self) {
+        self.cancel.cancel();
+        self.commands = None;
+        if let Some(thread) = self.thread.take() {
+            let _ = thread.join();
+        }
+    }
+}
+
+/// What the search for films has found.
+#[derive(Debug)]
+pub enum Found {
+    Some(Vec<Entry>),
+    /// All was found but for what is in these directories.
+    All(Vec<PathBuf>),
+}
+
+/// Looks for films. What is `known` is not read again as long as it stays the same.
+pub fn find(dirs: Vec<PathBuf>, known: Vec<Entry>, tell: impl Fn(Found) + Send + 'static) -> io::Result<()> {
+    let mut scan = Scan::start(dirs, true, known)?;
+    let find = move || {
+        while !scan.is_done() {
+            let entries = scan.wait(LOOK);
+            if !entries.is_empty() {
+                tell(Found::Some(entries));
+            }
+        }
+        tell(Found::All(scan.failed().to_vec()));
+    };
+    std::thread::Builder::new().name("find films".into()).spawn(find).map(drop)
+}
+
+/// Deletes a film, which may take seconds. `tell` gets what went wrong.
+pub fn delete(path: PathBuf, tell: impl FnOnce(io::Result<()>) + Send + 'static) -> io::Result<()> {
+    std::thread::Builder::new().name("delete film".into()).spawn(move || tell(library::delete(&path))).map(drop)
+}

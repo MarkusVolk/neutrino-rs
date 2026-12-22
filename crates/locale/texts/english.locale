@@ -43,3 +43,7 @@ teletext.swap Swap up and down
 subtitles.hearing_impaired for the hard of hearing
 subtitles.none No subtitles at the moment
 timers.none No timers.
+films.none No films found.
+films.recorded This recording is still running.
+films.not_deleted The film could not be deleted.
+films.not_played The film cannot be played.

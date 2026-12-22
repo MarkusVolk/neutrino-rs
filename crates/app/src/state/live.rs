@@ -75,6 +75,8 @@ pub struct Viewing {
     pub place: BarPlace,
     /// With the name of the satellite or provider.
     pub source: bool,
+    /// The same for the bar of a film.
+    pub bar_time: Option<Duration>,
     pub list_time: Option<Duration>,
     pub guide_time: Option<Duration>,
     pub menu_time: Option<Duration>,
@@ -92,6 +94,7 @@ impl Viewing {
             stays: time(settings.get(table::TIMING_INFOBAR_TV)),
             place: BarPlace::from_number(settings.get(table::INFOBAR_PROGRESSBAR) as i32),
             source: settings.get(table::INFOBAR_SAT_DISPLAY),
+            bar_time: time(settings.get(table::TIMING_INFOBAR_MEDIA_VIDEO)),
             list_time: time(settings.get(table::TIMING_CHANLIST)),
             guide_time: time(settings.get(table::TIMING_EPG)),
             menu_time: time(settings.get(table::TIMING_MENU)),
@@ -357,14 +360,14 @@ impl State {
 
     /// The viewer is there, so the time starts anew.
     pub(super) fn stay(&mut self) {
-        if !self.info_shown() {
+        if !self.info_shown() && !self.bar_shown() {
             self.close_at = self.time_of_top().map(|time| Instant::now() + time);
         }
     }
 
     /// When to call `timeout`.
     pub fn deadline(&self) -> Option<Instant> {
-        [self.closing(), self.flash()].into_iter().flatten().min()
+        [self.closing(), self.flash(), self.jump_at()].into_iter().flatten().min()
     }
 
     /// When letters on the screen change by themselves.
@@ -376,12 +379,15 @@ impl State {
     }
 
     fn closing(&self) -> Option<Instant> {
-        self.close_at.filter(|_| self.info_shown() || self.time_of_top().is_some())
+        self.close_at.filter(|_| self.info_shown() || self.bar_shown() || self.time_of_top().is_some())
     }
 
     pub fn timeout(&mut self, now: Instant) -> Vec<Effect> {
         if self.flash().is_some_and(|at| at <= now) {
             return vec![Effect::Draw];
+        }
+        if self.jump_at().is_some_and(|at| at <= now) {
+            return self.finish_jump();
         }
         if self.closing().is_none_or(|end| end > now) {
             return Vec::new();

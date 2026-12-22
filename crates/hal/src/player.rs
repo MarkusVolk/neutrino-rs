@@ -28,6 +28,11 @@ pub struct Cancel {
 }
 
 impl Cancel {
+    /// For another film of the same player.
+    pub fn another(&self) -> Self {
+        Self { raw: self.raw.clone(), cancelled: Arc::default() }
+    }
+
     pub fn cancel(&self) {
         self.cancelled.store(true, Ordering::SeqCst);
         unsafe { ffi::nn_player_abort(self.raw.0) }

@@ -43,3 +43,7 @@ teletext.swap Vymeniť hore a dole
 subtitles.hearing_impaired pre nepočujúcich
 subtitles.none Momentálne žiadne titulky
 timers.none Žiadne časovače.
+films.none Nenašli sa žiadne filmy.
+films.recorded Táto nahrávka ešte beží.
+films.not_deleted Film sa nepodarilo vymazať.
+films.not_played Film sa nedá prehrať.

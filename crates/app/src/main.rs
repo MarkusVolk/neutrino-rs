@@ -1,6 +1,7 @@
 //! The trial: live TV, the channel list and Lua plugins.
 //! neutrino-next [--config DIR] [--data DIR] [--theme NAME] [--profile infrared|dpad|keyboard|FILE] [--channel NAME]
 //!               [--plugins DIR] [--plugin FILE]
+//! SIGUSR1 writes what the TV shows to /tmp/neutrino-next.ppm.
 
 mod keys;
 mod plugins;
@@ -13,6 +14,7 @@ use nn_hal::{Hal, Input, KeyEvent};
 use nn_script::{Plugin, Shell};
 use nn_ui::{Canvas, Fonts, Icons, Profile, Skin, Theme};
 use plugins::Plugins;
+use signal_hook::consts::{SIGINT, SIGTERM, SIGUSR1};
 use state::{Effect, State};
 use std::error::Error;
 use std::path::PathBuf;
@@ -22,11 +24,14 @@ use std::sync::mpsc::{self, RecvTimeoutError};
 use std::time::{Duration, Instant};
 use tuner::{Tuned, Tuner, Zap};
 
+const SCREENSHOT: &str = "/tmp/neutrino-next.ppm";
+
 enum Event {
     Key(KeyEvent),
     Tuned(Tuned),
     /// A plugin wants something.
     Plugin,
+    Screenshot,
     Quit,
 }
 
@@ -137,6 +142,16 @@ impl Program {
         }
     }
 
+    fn screenshot(&mut self, path: &std::path::Path) -> std::io::Result<()> {
+        let Some((bgra, w, h)) = self.hal.screenshot() else { return Err(std::io::Error::other("no picture")) };
+        let mut file = format!("P6\n{w} {h}\n255\n").into_bytes();
+        file.extend(bgra.as_chunks::<4>().0.iter().flat_map(|&[b, g, r, _]| [r, g, b]));
+        // whole or not at all: who waits for the file reads it at once
+        let part = path.with_extension("part");
+        std::fs::write(&part, file)?;
+        std::fs::rename(part, path)
+    }
+
     fn tuned(&mut self, tuned: Tuned) -> Result<(), Box<dyn Error>> {
         // a zap that was overtaken
         if self.pending.is_none_or(|(zap, _)| zap.serial != tuned.serial) {
@@ -228,10 +243,13 @@ fn main() -> Result<(), Box<dyn Error>> {
             }
         }
     });
-    let mut signals = signal_hook::iterator::Signals::new([signal_hook::consts::SIGTERM, signal_hook::consts::SIGINT])?;
+    let mut signals = signal_hook::iterator::Signals::new([SIGTERM, SIGINT, SIGUSR1])?;
     std::thread::spawn(move || {
-        if signals.forever().next().is_some() {
-            let _ = sender.send(Event::Quit);
+        for signal in signals.forever() {
+            let event = if signal == SIGUSR1 { Event::Screenshot } else { Event::Quit };
+            if sender.send(event).is_err() {
+                return;
+            }
         }
     });
 
@@ -267,6 +285,11 @@ fn main() -> Result<(), Box<dyn Error>> {
             Ok(Event::Plugin) => {
                 let effects = program.plugins.pump(&mut program.state);
                 program.run(effects)?;
+            }
+            Ok(Event::Screenshot) => {
+                if let Err(e) = program.screenshot(SCREENSHOT.as_ref()) {
+                    eprintln!("[screenshot] {e}");
+                }
             }
             Ok(Event::Quit) | Err(RecvTimeoutError::Disconnected) => {
                 program.plugins.finish(&mut program.state);

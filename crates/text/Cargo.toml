@@ -1,0 +1,12 @@
+[package]
+name = "nn-text"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+nn-config = { path = "../config" }
+nn-dvb = { path = "../dvb" }

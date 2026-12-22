@@ -1218,3 +1218,27 @@ fn timers_from_outside() {
     s.tick(Moment { now: 1_000_000, right: false });
     assert_eq!(s.put_timer(timer, true).unwrap_err(), NoTimer::NoClock);
 }
+
+#[test]
+fn the_list_of_films_goes_to_the_last_one() {
+    use crate::films::Found;
+    let info = |title: &str| nn_record::MovieInfo { title: title.into(), ..Default::default() };
+    let (first, second) = (film("list-first", info("First")), film("list-second", info("Second")));
+    let Some((mut s, path, _)) = with_film("list-last", info("Last")) else { return };
+    let chosen = |s: &State| match s.top() {
+        Some(Content::Films(list)) => s.library[list.screen.selected()].path.clone(),
+        _ => panic!("no list"),
+    };
+    s.film_news(opened());
+    s.act(Action::Stop);
+    s.library.clear();
+    // it comes with the others, but later
+    s.films_found(Found::Some(vec![first.clone()]));
+    s.films_found(Found::Some(vec![second, film("list-last", info("Last"))]));
+    assert_eq!(chosen(&s).file_name(), path.file_name());
+    // now the viewer has gone elsewhere
+    s.act(Action::Up);
+    let there = chosen(&s);
+    s.films_found(Found::Some(vec![first]));
+    assert_eq!(chosen(&s), there);
+}

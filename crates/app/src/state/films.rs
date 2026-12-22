@@ -17,11 +17,18 @@ pub(crate) struct FilmList {
     by_title: bool,
     /// In the order of the rows.
     paths: Vec<PathBuf>,
+    /// The viewer has gone to an entry. Until then the list, which comes bit by bit, goes to the last film.
+    moved: bool,
 }
 
 impl FilmList {
     fn selected(&self) -> Option<&PathBuf> {
         self.paths.get(self.screen.selected())
+    }
+
+    /// What stays selected when the list changes.
+    fn kept<'a>(&'a self, last: Option<&'a PathBuf>) -> Option<&'a PathBuf> {
+        if self.moved { self.selected() } else { last }
     }
 }
 
@@ -34,7 +41,7 @@ impl State {
     pub(super) fn show_films(&mut self) -> Vec<Effect> {
         let mut screen = EventsScreen::new(self.skin.clone(), self.profile.clone(), self.size, true);
         screen.set_clock(self.clock());
-        let mut list = FilmList { screen, by_title: false, paths: Vec::new() };
+        let mut list = FilmList { screen, by_title: false, paths: Vec::new(), moved: false };
         self.searching = true;
         self.fill_films(&mut list);
         let mut effects = self.push(Content::Films(Box::new(list)));
@@ -78,7 +85,7 @@ impl State {
     }
 
     fn fill_films(&mut self, list: &mut FilmList) {
-        let selected = list.selected().or(self.last_film.as_ref()).cloned();
+        let selected = list.kept(self.last_film.as_ref()).cloned();
         if list.by_title {
             self.library.sort_by_cached_key(|entry| (entry.title().to_lowercase(), Reverse(entry.modified)));
         } else {
@@ -146,6 +153,7 @@ impl State {
     pub(super) fn films_moved(&mut self) {
         self.with_top(|state, content| {
             if let Content::Films(list) = content {
+                list.moved = true;
                 state.fill_film(list);
             }
         });
@@ -153,7 +161,7 @@ impl State {
 
     pub(super) fn sort_films(&mut self) -> Vec<Effect> {
         if let Some(Content::Films(list)) = self.layers.last_mut().map(|l| &mut l.content) {
-            list.by_title = !list.by_title;
+            (list.by_title, list.moved) = (!list.by_title, true);
         }
         self.films_changed()
     }

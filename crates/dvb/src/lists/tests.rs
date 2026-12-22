@@ -187,7 +187,7 @@ fn comments_as_the_old_program_takes_them() {
 #[test]
 fn numbers_as_strtol() {
     let doc = Document::parse(r#"<a b=" -192" c="0x1f" d="1fz" e="010" f="x" g="99999999999999999999"/>"#).unwrap();
-    let value = |name, base| number(doc.root_element(), name, base);
+    let value = |name, base| attribute_number(doc.root_element().attribute(name), base);
     assert_eq!((value("b", 10), value("c", 0), value("c", 16), value("d", 16)), (-192, 31, 31, 31));
     assert_eq!((value("e", 0), value("e", 10), value("f", 10), value("none", 0)), (8, 10, 0, 0));
     assert_eq!(value("g", 10), i64::MAX);

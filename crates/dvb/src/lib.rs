@@ -4,6 +4,7 @@
 pub mod allocate;
 mod cancel;
 mod diseqc;
+pub mod edit;
 mod error;
 pub mod frontend;
 mod id;

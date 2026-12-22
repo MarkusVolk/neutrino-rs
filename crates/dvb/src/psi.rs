@@ -201,8 +201,25 @@ pub struct Audio {
     pub receiver_mix: bool,
 }
 
-/// The program map table of one service.
 #[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Subtitle {
+    /// Pictures. The two pages tell the services on one PID apart.
+    Dvb { pid: u16, language: String, kind: u8, composition: u16, ancillary: u16 },
+    /// The page as it is typed, in hexadecimal: 0x150 is page 150.
+    Teletext { pid: u16, language: String, page: u16, hearing_impaired: bool },
+}
+
+impl Subtitle {
+    /// ISO 639, three letters.
+    pub fn language(&self) -> &str {
+        match self {
+            Self::Dvb { language, .. } | Self::Teletext { language, .. } => language,
+        }
+    }
+}
+
+/// The program map table of one service.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Pmt {
     pub service: u16,
     pub version: u8,
@@ -211,6 +228,14 @@ pub struct Pmt {
     pub video: Option<(u16, VideoCodec)>,
     pub audio: Vec<Audio>,
     pub scrambled: bool,
+    pub subtitles: Vec<Subtitle>,
+    pub teletext: Option<u16>,
+    /// That of the first teletext page.
+    pub teletext_language: String,
+    /// Where the table with the HbbTV applications is.
+    pub applications: Option<u16>,
+    /// Component tag and PID: the guide names the tracks of a programme by the tag.
+    pub components: Vec<(u8, u16)>,
 }
 
 impl Pmt {
@@ -229,9 +254,8 @@ impl Pmt {
             service: u16::from_be_bytes([section[3], section[4]]),
             version: section[5] >> 1 & 0x1f,
             pcr: pid(body[0], body[1]),
-            video: None,
-            audio: Vec::new(),
             scrambled: descriptors(common).any(|(tag, _)| tag == CA),
+            ..Default::default()
         };
         while let [kind, high, low, rest @ ..] = streams {
             let (info, next) = sized(rest).ok_or(BAD)?;
@@ -243,6 +267,9 @@ impl Pmt {
 
     fn stream(&mut self, kind: u8, pid: u16, info: &[u8]) {
         self.scrambled |= descriptors(info).any(|(tag, _)| tag == CA);
+        for descriptor in descriptors(info) {
+            self.data(kind, pid, descriptor);
+        }
         let video = match kind {
             0x01 | 0x02 => Some(VideoCodec::Mpeg2),
             0x1b => Some(VideoCodec::H264),
@@ -274,11 +301,58 @@ impl Pmt {
             None => self.audio.push(audio),
         }
     }
+
+    /// Everything that comes with picture and sound.
+    fn data(&mut self, kind: u8, pid: u16, descriptor: (u8, &[u8])) {
+        match descriptor {
+            (COMPONENT, [tag, ..]) => self.components.push((*tag, pid)),
+            (APPLICATIONS, _) if kind == 0x05 => self.applications = Some(pid),
+            (TELETEXT, entries) => {
+                self.teletext = Some(pid);
+                for &[a, b, c, place, page] in entries.as_chunks::<5>().0 {
+                    let language = letters(&[a, b, c]);
+                    let magazine = if place & 7 == 0 { 8 } else { u16::from(place & 7) };
+                    let page = magazine << 8 | u16::from(page);
+                    match place >> 3 {
+                        1 => self.teletext_language = language,
+                        kind @ (2 | 5) => self.teletext_subtitle(pid, language, page, kind == 5),
+                        _ => {}
+                    }
+                }
+            }
+            (SUBTITLING, entries) if kind == 0x06 => {
+                for &[a, b, c, kind, c1, c2, a1, a2] in entries.as_chunks::<8>().0 {
+                    let (language, composition) = (letters(&[a, b, c]), u16::from_be_bytes([c1, c2]));
+                    let subtitle =
+                        Subtitle::Dvb { pid, language, kind, composition, ancillary: u16::from_be_bytes([a1, a2]) };
+                    if !self.subtitles.contains(&subtitle) {
+                        self.subtitles.push(subtitle);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// One for each language, the last one counts.
+    fn teletext_subtitle(&mut self, pid: u16, language: String, page: u16, hearing_impaired: bool) {
+        let same = |known: &&mut Subtitle| matches!(known, Subtitle::Teletext { .. }) && known.language() == language;
+        let place = self.subtitles.iter_mut().find(same);
+        let subtitle = Subtitle::Teletext { pid, language: language.clone(), page, hearing_impaired };
+        match place {
+            Some(known) => *known = subtitle,
+            None => self.subtitles.push(subtitle),
+        }
+    }
 }
 
 const REGISTRATION: u8 = 0x05;
 const CA: u8 = 0x09;
 const LANGUAGE: u8 = 0x0a;
+const COMPONENT: u8 = 0x52;
+const TELETEXT: u8 = 0x56;
+const SUBTITLING: u8 = 0x59;
+const APPLICATIONS: u8 = 0x6f;
 const EXTENSION: u8 = 0x7f;
 const SUPPLEMENTARY_AUDIO: u8 = 0x06;
 
@@ -292,8 +366,11 @@ fn described_codec((tag, data): (u8, &[u8])) -> Option<AudioCodec> {
     }
 }
 
+fn letters(code: &[u8]) -> String {
+    code.iter().map(|&b| char::from(b)).filter(char::is_ascii_alphabetic).collect()
+}
+
 fn describe(pid: u16, codec: AudioCodec, info: &[u8]) -> Audio {
-    let letters = |code: &[u8]| code.iter().map(|&b| char::from(b)).filter(char::is_ascii_alphabetic).collect();
     let mut audio = Audio { pid, codec, language: String::new(), description: false, receiver_mix: false };
     let mut supplementary = None;
     for descriptor in descriptors(info) {
@@ -440,6 +517,41 @@ mod tests {
                 (0x106, AudioCodec::Aac, "", false),
             ]
         );
+    }
+
+    #[test]
+    fn subtitles_teletext_and_applications() {
+        let teletext =
+            |entries: &[[u8; 5]]| [&[TELETEXT, entries.len() as u8 * 5], entries.concat().as_slice()].concat();
+        let data = pmt(
+            &[],
+            &[
+                stream(
+                    0x06,
+                    0x200,
+                    &teletext(&[
+                        [b'd', b'e', b'u', 1 << 3 | 1, 0],
+                        [b'd', b'e', b'u', 2 << 3, 0x88],
+                        [b'e', b'n', b'g', 5 << 3 | 1, 0x50],
+                        [b'd', b'e', b'u', 2 << 3 | 1, 0x51],
+                    ]),
+                ),
+                stream(0x06, 0x201, &[SUBTITLING, 8, b'd', b'e', b'u', 0x10, 0, 1, 0, 2, COMPONENT, 1, 7]),
+                // no private data, so it means something else here
+                stream(0x05, 0x202, &[SUBTITLING, 8, b'd', b'e', b'u', 0x10, 0, 1, 0, 2, APPLICATIONS, 3, 0, 0, 0]),
+            ],
+        );
+        let pmt = Pmt::parse(&data).unwrap();
+        assert_eq!((pmt.teletext, pmt.teletext_language.as_str()), (Some(0x200), "deu"));
+        assert_eq!((pmt.applications, pmt.components), (Some(0x202), vec![(7, 0x201)]));
+        let text = |language: &str, page, hearing_impaired| Subtitle::Teletext {
+            pid: 0x200,
+            language: language.into(),
+            page,
+            hearing_impaired,
+        };
+        let picture = Subtitle::Dvb { pid: 0x201, language: "deu".into(), kind: 0x10, composition: 1, ancillary: 2 };
+        assert_eq!(pmt.subtitles, [text("deu", 0x151, false), text("eng", 0x150, true), picture]);
     }
 
     #[test]

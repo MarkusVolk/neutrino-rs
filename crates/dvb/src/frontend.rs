@@ -101,6 +101,11 @@ impl Frontend {
         self.wait_lock(transponder.id, timeout, cancel)
     }
 
+    /// Other tuners speak on the same cable, so a command may be lost.
+    pub(crate) fn shares_cable(&self) -> bool {
+        self.config.diseqc.is_unicable()
+    }
+
     /// Whether the transponder is tuned and still received.
     pub fn is_tuned(&self, id: TransponderId) -> bool {
         self.tuned == Some(id) && !self.lost_lock()

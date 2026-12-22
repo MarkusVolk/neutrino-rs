@@ -8,10 +8,13 @@ mod error;
 pub mod frontend;
 mod id;
 pub mod lists;
+pub mod memory;
 pub mod options;
 pub mod psi;
 mod sys;
+pub mod tracks;
 pub mod tuners;
+pub mod watch;
 pub mod zap;
 
 pub use cancel::Cancel;

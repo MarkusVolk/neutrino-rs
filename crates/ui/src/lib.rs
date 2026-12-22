@@ -1,9 +1,11 @@
 //! Drawing, themes, input actions and screens. Knows neither the HAL nor DVB.
 
 pub mod action;
+mod bar;
 pub mod canvas;
 pub mod dialog;
 pub mod image;
+pub mod infobar;
 pub mod input;
 pub mod keys;
 pub mod list;
@@ -22,6 +24,7 @@ pub use action::{Action, Colour};
 pub use canvas::{Canvas, Corners, Paint};
 pub use dialog::{Answer, DialogScreen};
 pub use image::{Icons, Image};
+pub use infobar::{BarPlace, InfoBar, InfoData, Programme};
 pub use input::InputScreen;
 pub use list::{ListScreen, Row};
 pub use menu::{MenuItem, MenuItemKind, MenuScreen, Shortcut};

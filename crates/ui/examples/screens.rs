@@ -1,9 +1,9 @@
-//! Draws the menu, the dialogs and the text input into PNG files.
+//! Draws the menu, the dialogs, the text input and the infobar into PNG files.
 //! `screens <font.ttf> <file.theme> <folder for the pictures> [infrared|dpad|keyboard]`
 
 use nn_ui::{
-    Action, Answer, Canvas, Colour, DialogScreen, Fonts, Icons, Image, InputScreen, MenuItem, MenuScreen, Profile,
-    Screen, Shortcut, Skin, Theme,
+    Action, Answer, BarPlace, Canvas, Colour, DialogScreen, Fonts, Icons, Image, InfoBar, InfoData, InputScreen,
+    MenuItem, MenuScreen, Profile, Programme, Screen, Shortcut, Skin, Theme,
 };
 use std::error::Error;
 use std::path::Path;
@@ -72,7 +72,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let profile = Rc::new(Profile::parse(profile)?);
     let name = Path::new(theme).file_stem().unwrap_or_default().display().to_string();
     let skin = Rc::new(Skin { theme: Theme::load(theme)?, fonts: Fonts::load(font, &[])?, icons: Icons::default() });
-    let file = |what| Path::new(out).join(format!("{name}-{device}-{what}.png"));
+    let file = |what: &str| Path::new(out).join(format!("{name}-{device}-{what}.png"));
 
     let menu = |games, selected| {
         MenuScreen::new(skin.clone(), profile.clone(), SIZE, "PC streaming", "games", items(games), selected)
@@ -98,5 +98,23 @@ fn main() -> Result<(), Box<dyn Error>> {
         input.on_action(a);
     }
     save(&file("input-keys"), &mut [&mut first, &mut input])?;
+
+    let programme = |start: &str, title: &str, time: &str| {
+        Some(Programme { start: start.into(), title: title.into(), time: time.into() })
+    };
+    for number in 0..4 {
+        let data = InfoData {
+            number: "12".into(),
+            name: "Nordlicht HD".into(),
+            source: "Astra 19.2".into(),
+            clock: "20:47".into(),
+            current: programme("20:15", "Die große Überfahrt", "32 / 58 min"),
+            next: programme("21:45", "Hüttengeschichten: Föhn über dem Tal", "45 min"),
+            progress: Some(355),
+            ..InfoData::default()
+        };
+        let mut bar = InfoBar::new(skin.clone(), SIZE, BarPlace::from_number(number), data);
+        save(&file(&format!("infobar-{number}")), &mut [&mut bar])?;
+    }
     Ok(())
 }

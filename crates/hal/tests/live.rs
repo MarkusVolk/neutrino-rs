@@ -1,6 +1,6 @@
 //! The whole way through libstb-hal: display, OSD, keys and live TV from a recorded stream.
 //! Needs the surroundings that tools/check sets up, and does nothing without them.
-use nn_hal::{AudioCodec, Error, Hal, Input, KeyEvent, KeyState, Live, Rect, VideoCodec};
+use nn_hal::{AudioCodec, Error, Hal, Input, KeyEvent, KeyState, Live, Player, Rect, VideoCodec};
 use std::io::Write;
 use std::time::{Duration, Instant};
 
@@ -95,6 +95,48 @@ fn plays_and_draws() {
             .filter(|s| near(colour(s, 5, 3), [0, 128, 0]) && near(colour(s, 5, 8), [0x20, 0x40, 0x80]))
     });
     assert!(shot.1 >= 640);
+
+    // a film, on a thread of its own as in the program
+    hal.live_stop(true);
+    wait_for("end of the picture", || hal.video_size().is_none().then_some(()));
+    let mut player = hal.player();
+    let film = std::env::var("HAL_TSDMX_FILE").unwrap();
+    let player = std::thread::spawn(move || {
+        let cancelled = player.cancel();
+        cancelled.cancel();
+        assert!(player.open(&film, Duration::ZERO, false, ("", ""), &cancelled).is_err());
+        let cancel = player.cancel();
+        assert!(player.open("/nowhere/film.ts", Duration::ZERO, false, ("", ""), &cancel).is_err());
+
+        let open = Instant::now();
+        player.open(&film, Duration::from_secs(60), false, ("", ""), &cancel).unwrap();
+        let near = |player: &Player, second: u64| {
+            player.position().filter(|(at, _)| at.as_secs().abs_diff(second) <= 2).map(|(at, _)| at)
+        };
+        let paused = wait_for("start in the middle", || near(&player, 60));
+        eprintln!("film open after {} ms", open.elapsed().as_millis());
+        assert!(player.position().unwrap().1.as_secs().abs_diff(120) <= 1);
+        let audio = player.audio();
+        assert_eq!(audio.len(), 1, "{audio:?}");
+        assert!(player.set_audio(audio[0].id) && player.set_audio(257));
+        assert!(player.subtitles().is_empty() && player.chapters().is_empty() && player.titles().len() < 2);
+
+        assert!(player.set_speed(1));
+        wait_for("playing", || player.position().filter(|(at, _)| *at > paused + Duration::from_millis(200)));
+        assert!(player.seek(Duration::from_secs(20)));
+        wait_for("jump", || near(&player, 20));
+        assert!(player.set_speed(16));
+        wait_for("fast forward", || player.position().filter(|(at, _)| at.as_secs() > 40));
+        assert!(player.set_speed(1) && player.seek(Duration::from_secs(118)));
+        wait_for("end", || player.position().is_none().then_some(()));
+        player.close();
+        player
+    })
+    .join()
+    .unwrap();
+    drop(player);
+    assert!(hal.live_start(&live));
+    assert_eq!(wait_for("live TV after the film", || hal.video_size()), (640, 360));
 
     drop(hal);
     assert!(matches!(Hal::open(), Err(Error::Used)));

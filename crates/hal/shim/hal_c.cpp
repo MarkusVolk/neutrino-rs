@@ -1,9 +1,13 @@
 #include <cstdlib>
+#include <cstring>
+#include <string>
+#include <vector>
 
 #include <audio_hal.h>
 #include <dmx_hal.h>
 #include <glfb.h>
 #include <init.h>
+#include <playback_hal.h>
 #include <video_hal.h>
 
 #include "hal_c.h"
@@ -125,6 +129,128 @@ void nn_set_volume(int percent)
 void nn_set_mute(bool on)
 {
 	on ? audioDecoder->mute() : audioDecoder->unmute();
+}
+
+struct nn_player
+{
+	cPlayback playback;
+};
+
+nn_player *nn_player_new(void)
+{
+	return new nn_player;
+}
+
+void nn_player_free(nn_player *p)
+{
+	delete p;
+}
+
+void nn_player_prepare(nn_player *p, bool growing)
+{
+	p->playback.Open(growing ? PLAYMODE_TS : PLAYMODE_FILE);
+}
+
+bool nn_player_open(nn_player *p, const char *address, const char *headers, const char *second, int start_ms)
+{
+	if (start_ms > 0)
+		p->playback.SetPosition(start_ms, true);
+	return p->playback.Start(std::string(address), headers, second);
+}
+
+void nn_player_abort(nn_player *p)
+{
+	p->playback.RequestAbort();
+}
+
+void nn_player_close(nn_player *p)
+{
+	p->playback.Close();
+}
+
+bool nn_player_set_speed(nn_player *p, int speed)
+{
+	return p->playback.SetSpeed(speed);
+}
+
+bool nn_player_seek(nn_player *p, int ms)
+{
+	return p->playback.SetPosition(ms, true);
+}
+
+bool nn_player_position(nn_player *p, int *ms, int *duration_ms)
+{
+	*ms = *duration_ms = 0;
+	return p->playback.GetPosition(*ms, *duration_ms);
+}
+
+bool nn_player_set_audio(nn_player *p, int id)
+{
+	return p->playback.SetAPid(id);
+}
+
+bool nn_player_set_subtitles(nn_player *p, int id, const char *charset)
+{
+	return p->playback.SelectSubtitles(id, charset);
+}
+
+void nn_player_set_title(nn_player *p, int id)
+{
+	p->playback.SetTitle(id);
+}
+
+static void add(std::string &list, const std::vector<std::string> &fields)
+{
+	for (const std::string &field : fields)
+		list += field + '\x1f';
+	list += '\x1e';
+}
+
+char *nn_player_list(nn_player *p, int what)
+{
+	/* the most libstb-hal fills in */
+	enum { MOST = 40 };
+	int ids[MOST];
+	unsigned int flags[MOST], count = 0;
+	std::string names[MOST], list;
+	std::vector<int> numbers;
+	std::vector<std::string> keys, values;
+	int current = -1;
+	cPlayback &playback = p->playback;
+	switch (what)
+	{
+		case 0:
+			playback.FindAllPids(ids, flags, &count, names);
+			for (unsigned int i = 0; i < count; i++)
+				add(list, { std::to_string(ids[i]), std::to_string(flags[i]),
+					    std::to_string(playback.GetAudioFlags(ids[i]) & PLAYBACK_AUDIO_DESCRIPTION ? 1 : 0), names[i] });
+			break;
+		case 1:
+			playback.FindAllSubs(ids, flags, &count, names);
+			for (unsigned int i = 0; i < count; i++)
+				add(list, { std::to_string(ids[i]), std::to_string(flags[i] ? 1 : 0), names[i] });
+			break;
+		case 2:
+			playback.GetChapters(numbers, values);
+			for (size_t i = 0; i < numbers.size(); i++)
+				add(list, { std::to_string(numbers[i]), values[i] });
+			break;
+		case 3:
+			playback.GetTitles(numbers, values, current);
+			for (size_t i = 0; i < numbers.size(); i++)
+				add(list, { std::to_string(numbers[i]), numbers[i] == current ? "1" : "0", values[i] });
+			break;
+		case 4:
+			playback.GetMetadata(keys, values);
+			for (size_t i = 0; i < keys.size(); i++)
+				add(list, { keys[i], values[i] });
+			break;
+		case 5:
+			if (playback.GetLastOpenError(current, list))
+				list += "\x1f\x1e";
+			break;
+	}
+	return strdup(list.c_str());
 }
 
 uint8_t *nn_screenshot(int *width, int *height)

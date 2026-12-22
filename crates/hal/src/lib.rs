@@ -1,14 +1,41 @@
 //! The hardware layer: a safe wrapper over the C interface of libstb-hal.
 
 mod input;
+mod player;
 
 pub use input::{Input, KeyEvent, KeyState};
+pub use player::{AudioTrack, Cancel, Chapter, Player, SubtitleTrack, Title};
 use std::marker::PhantomData;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 mod ffi {
-    use std::ffi::{c_int, c_void};
+    use std::ffi::{c_char, c_int, c_void};
+
+    #[repr(C)]
+    pub struct Player {
+        _opaque: [u8; 0],
+    }
+
     unsafe extern "C" {
+        pub fn nn_player_new() -> *mut Player;
+        pub fn nn_player_free(p: *mut Player);
+        pub fn nn_player_prepare(p: *mut Player, growing: bool);
+        pub fn nn_player_open(
+            p: *mut Player,
+            address: *const c_char,
+            headers: *const c_char,
+            second: *const c_char,
+            start_ms: c_int,
+        ) -> bool;
+        pub fn nn_player_abort(p: *mut Player);
+        pub fn nn_player_close(p: *mut Player);
+        pub fn nn_player_set_speed(p: *mut Player, speed: c_int) -> bool;
+        pub fn nn_player_seek(p: *mut Player, ms: c_int) -> bool;
+        pub fn nn_player_position(p: *mut Player, ms: *mut c_int, duration_ms: *mut c_int) -> bool;
+        pub fn nn_player_set_audio(p: *mut Player, id: c_int) -> bool;
+        pub fn nn_player_set_subtitles(p: *mut Player, id: c_int, charset: *const c_char) -> bool;
+        pub fn nn_player_set_title(p: *mut Player, id: c_int);
+        pub fn nn_player_list(p: *mut Player, what: c_int) -> *mut c_char;
         pub fn nn_hal_init() -> bool;
         pub fn nn_hal_exit();
         pub fn nn_osd_buffer(width: *mut c_int, height: *mut c_int, stride: *mut c_int) -> *mut u32;
@@ -117,6 +144,11 @@ impl Hal {
             let pixels = std::slice::from_raw_parts_mut(p, (stride * h) as usize);
             (pixels, w as usize, h as usize, stride as usize)
         }
+    }
+
+    /// For films. Live TV has to be stopped while one is open, and the player to be dropped before the Hal.
+    pub fn player(&mut self) -> Player {
+        Player::new()
     }
 
     pub fn blit(&mut self, r: Rect) {

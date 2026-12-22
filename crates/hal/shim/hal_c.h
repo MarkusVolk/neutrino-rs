@@ -28,6 +28,31 @@ void nn_video_window(int x, int y, int w, int h, int osd_w, int osd_h);
 void nn_set_volume(int percent);
 void nn_set_mute(bool on);
 
+/* Films. One thread at a time uses a player; only nn_player_abort may come from another one. */
+struct nn_player;
+struct nn_player *nn_player_new(void);
+void nn_player_free(struct nn_player *p);
+/* an abort counts from here on */
+void nn_player_prepare(struct nn_player *p, bool growing);
+/* Waits until the address is open, and leaves it paused. headers: "Name: value" lines; second: a file or address
+ * with the sound, or empty; start_ms: 0 for the beginning */
+bool nn_player_open(struct nn_player *p, const char *address, const char *headers, const char *second, int start_ms);
+void nn_player_abort(struct nn_player *p);
+void nn_player_close(struct nn_player *p);
+/* 0 pauses, 1 plays, others go forward or back at that speed */
+bool nn_player_set_speed(struct nn_player *p, int speed);
+bool nn_player_seek(struct nn_player *p, int ms);
+/* false at the end */
+bool nn_player_position(struct nn_player *p, int *ms, int *duration_ms);
+bool nn_player_set_audio(struct nn_player *p, int id);
+/* -1 for none */
+bool nn_player_set_subtitles(struct nn_player *p, int id, const char *charset);
+void nn_player_set_title(struct nn_player *p, int id);
+/* Records end with 0x1e and their fields with 0x1f; to be freed with nn_free.
+ * 0 audio: id, codec, description, language; 1 subtitles: id, supported, language; 2 chapters: ms, name;
+ * 3 titles: id, running, name; 4 what the file says about itself: key, value; 5 why it did not open: text */
+char *nn_player_list(struct nn_player *p, int what);
+
 /* video and OSD as ARGB, to be freed with nn_free */
 uint8_t *nn_screenshot(int *width, int *height);
 void nn_free(void *p);

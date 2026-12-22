@@ -22,7 +22,6 @@ error.
 
 | What | Answer |
 |---|---|
-| standby, restart, reboot, shutdown | 501; leaving standby is done, as there is none |
 | radio, web channels | not zapped to; the mode is always TV or playback |
 | series timers | an empty list, no new ones |
 | streaming to clients | 501; the playlists of `/control` name port 0 |

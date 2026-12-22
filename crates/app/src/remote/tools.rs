@@ -10,7 +10,7 @@ use nn_epg::{Entry, EventId, Field, Search};
 use nn_record::library;
 use nn_timer::{Action, NewTimer, Programme, Target};
 use nn_web::recordings::{self, Recording};
-use nn_web::tv::{Assistant, AssistantSettings, Recordings, Timers};
+use nn_web::tv::{Assistant, AssistantSettings, Live, Recordings, Timers};
 use serde_json::{Map, Value};
 use std::cmp::Reverse;
 use std::collections::HashMap;
@@ -223,7 +223,10 @@ impl Assistant for Remote {
                 self.answer(end, move |state| state.input(&text))?
             }
             "tv_key" => self.press_keys(input, end)?,
-            "tv_standby" => Err("this version has no standby yet".into()),
+            "tv_standby" => {
+                Live::standby(self, true, true);
+                Ok(self.fixed.texts.get("assistant.tool_standby").to_owned())
+            }
             "tv_series_timers" | "tv_series_timer_add" | "tv_series_timer_remove" => {
                 Err("this version has no series timers yet".into())
             }

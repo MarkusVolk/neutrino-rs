@@ -13,6 +13,7 @@ mod reading;
 mod recorder;
 mod remote;
 mod state;
+mod system;
 mod tuner;
 
 use films::Films;
@@ -23,7 +24,7 @@ use nn_dvb::memory::LastChannels;
 use nn_dvb::psi::Pmt;
 use nn_dvb::watch::PmtWatch;
 use nn_dvb::{ChannelId, Lists, zap};
-use nn_hal::{Hal, Input, KeyEvent, KeyState};
+use nn_hal::{Cec, CecRequest, Hal, Input, KeyEvent, KeyState};
 use nn_locale::Texts;
 use nn_script::{Plugin, Shell};
 use nn_text::teletext::Received;
@@ -36,14 +37,16 @@ use recorder::Recorder;
 use remote::picture::{Capture, shown};
 use signal_hook::consts::{SIGINT, SIGTERM, SIGUSR1};
 use state::teletext::Teletext;
-use state::{Effect, Look, Moment, Schedule, Sound, State, Viewing, Voices};
+use state::{Effect, Exit, Look, Moment, Schedule, Sound, State, Viewing, Voices};
 use std::collections::HashMap;
 use std::error::Error;
 use std::path::PathBuf;
+use std::process::ExitCode;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::mpsc::{self, RecvTimeoutError, Sender};
 use std::time::{Duration, Instant};
+use system::Scripts;
 use tuner::{Failure, Tuned, Tuner, Zap};
 
 const SCREENSHOT: &str = "/tmp/neutrino-rs.ppm";
@@ -67,6 +70,8 @@ enum Event {
     Plugin,
     /// The web server wants something.
     Ask(remote::Job),
+    /// The TV set wants something.
+    Cec(CecRequest),
     Screenshot,
     Quit,
 }
@@ -152,6 +157,19 @@ struct Program {
     pending: Option<(Zap, bool)>,
     /// What went wrong while something was done for the web server.
     broken: Option<Box<dyn Error>>,
+    scripts: Scripts,
+    /// CEC stays off until the box leaves standby, as the TV set is to stay off.
+    without_cec: bool,
+    exit: Option<Exit>,
+}
+
+fn cec(settings: &Settings) -> Cec {
+    Cec {
+        mode: settings.get(table::HDMI_CEC_MODE) as i32,
+        volume: settings.get(table::HDMI_CEC_VOLUME) as i32,
+        standby: settings.get(table::HDMI_CEC_STANDBY),
+        view: settings.get(table::HDMI_CEC_VIEW_ON),
+    }
 }
 
 /// Where recordings and other films are.
@@ -178,6 +196,7 @@ impl remote::Host for Program {
     fn settings_changed(&mut self) -> bool {
         self.film_dirs = film_dirs(&self.settings);
         self.state.set_recording_options(&self.settings);
+        self.state.set_power_options(&self.settings, self.hal.can_shutdown());
         self.settings.save().inspect_err(|e| eprintln!("[remote] {e}")).is_ok()
     }
 
@@ -258,16 +277,15 @@ impl Program {
                         eprintln!("[teletext] {e}");
                     }
                 }
+                Effect::Standby { on, cec } => self.standby(on, cec),
+                Effect::Script(name) => self.scripts.run(name),
+                Effect::Exit(exit) => self.exit = Some(exit),
+                Effect::Draw | Effect::Clear if self.state.is_in_standby() => {}
                 Effect::Draw => {
                     self.draw();
                     self.subtitles.overdrawn();
                 }
-                Effect::Clear => {
-                    self.subtitles.overdrawn();
-                    let (pixels, w, h, _) = self.hal.osd();
-                    pixels.fill(0);
-                    self.hal.blit(nn_hal::Rect { x0: 0, y0: 0, x1: w as i32, y1: h as i32 });
-                }
+                Effect::Clear => self.clear(),
                 Effect::Record(id, channel) => {
                     let serial = self.tuner.tune(Use::Recording, channel)?;
                     self.recorded.insert(id, serial);
@@ -288,6 +306,82 @@ impl Program {
             self.hal.video_window(window.map(hal_rect));
         }
         Ok(())
+    }
+
+    fn clear(&mut self) {
+        self.subtitles.overdrawn();
+        let (pixels, w, h, _) = self.hal.osd();
+        pixels.fill(0);
+        self.hal.blit(nn_hal::Rect { x0: 0, y0: 0, x1: w as i32, y1: h as i32 });
+    }
+
+    fn standby(&mut self, on: bool, with_cec: bool) {
+        println!("[power] standby {}", if on { "on" } else { "off" });
+        system::mark_standby(on);
+        let set = cec(&self.settings);
+        if on {
+            self.leave_live();
+            self.clear();
+        } else if std::mem::take(&mut self.without_cec) {
+            self.hal.set_cec(&set);
+        }
+        if with_cec {
+            self.hal.standby(on);
+        } else {
+            self.hal.cec_follow(false, false);
+            self.hal.standby(on);
+            self.hal.cec_follow(set.standby, set.view);
+        }
+        self.scripts.run(if on { "standby.on" } else { "standby.off" });
+        if on {
+            if let Err(e) = self.settings.save() {
+                eprintln!("[power] {e}");
+            }
+            if self.settings.get(table::EPG_SAVE_STANDBY) && !self.state.is_recording() {
+                self.guide.save_aside();
+            }
+        }
+    }
+
+    /// What the TV set wants, if the settings allow it.
+    fn cec_request(&mut self, request: CecRequest) -> Result<(), Box<dyn Error>> {
+        let setting = if request == CecRequest::Sleep { table::HDMI_CEC_SLEEP } else { table::HDMI_CEC_WAKEUP };
+        if cec(&self.settings).mode == 0 || !self.settings.get(setting) || !self.hal.cec_holds(request) {
+            return Ok(());
+        }
+        println!("[power] CEC: {request:?}");
+        let sleep = request == CecRequest::Sleep;
+        let effects = if sleep { self.state.go_to_standby(true) } else { self.state.wake(true) };
+        self.run(effects)
+    }
+
+    /// Saves all there is. The answer is the status to end with.
+    fn end(&mut self, exit: Exit) -> Result<ExitCode, Box<dyn Error>> {
+        println!("[power] {exit:?}");
+        self.plugins.finish(&mut self.state);
+        self.hal.cec_listen(None);
+        let moment = self.moment();
+        // what is due now is not to wait for the next start
+        self.state.tick(moment);
+        let next = self.state.next_start();
+        self.settings.set(table::SHUTDOWN_TIMER_RECORD_TYPE, next.is_some_and(|wake| wake.for_recording));
+        self.settings.save()?;
+        self.state.save_timers(&self.config)?;
+        self.last.save(&self.zapit)?;
+        self.state.voices().save(&self.zapit)?;
+        self.guide.leave();
+        self.guide.save();
+        if exit == Exit::PowerOff {
+            self.leave_live();
+            self.clear();
+            // the TV set goes off with the box, not when only the program ends
+            self.hal.standby(true);
+        }
+        if exit != Exit::Reboot {
+            system::set_next_start(next.map_or(0, |wake| wake.at), moment.now);
+        }
+        self.scripts.run("deepstandby.on");
+        Ok(ExitCode::from(system::tell_exit(exit)))
     }
 
     /// The player and the tuner are free.
@@ -495,8 +589,9 @@ fn paint(hal: &mut Hal, draw: impl FnOnce(&mut Canvas)) {
     }
 }
 
-fn main() -> Result<(), Box<dyn Error>> {
+fn main() -> Result<ExitCode, Box<dyn Error>> {
     let started = Instant::now();
+    system::forget_exit();
     let options = Options::parse()?;
     if nn_config::import(&options.import, &options.config)? {
         println!("[start] settings taken from {}", options.import.display());
@@ -562,6 +657,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         let _ = tuned.send(Event::Tuned(t));
     })?;
     state.set_schedule(Schedule::new(&settings, &options.config, tuner.reach())?);
+    state.set_power_options(&settings, hal.can_shutdown());
     let recording = sender.clone();
     let recorder = Recorder::new(settings.get(table::RECORDING_SLOW_WARNING), move |news| {
         let _ = recording.send(Event::Recording(news));
@@ -623,6 +719,9 @@ fn main() -> Result<(), Box<dyn Error>> {
         window: None,
         pending: None,
         broken: None,
+        scripts: Scripts::start()?,
+        without_cec: false,
+        exit: None,
     };
     let _servers = if options.web {
         let fixed = remote::Fixed {
@@ -653,7 +752,32 @@ fn main() -> Result<(), Box<dyn Error>> {
     println!("[start] ready after {} ms", started.elapsed().as_millis());
     let moment = program.moment();
     program.state.tick(moment);
-    let effects = program.state.start();
+    let by_clock = system::woken_by_clock();
+    let for_recording =
+        nn_timer::woken_for_recording(by_clock, program.settings.get(table::SHUTDOWN_TIMER_RECORD_TYPE));
+    program.settings.set(table::SHUTDOWN_TIMER_RECORD_TYPE, false);
+    if for_recording {
+        program.state.set_woken();
+    }
+    if !by_clock {
+        program.scripts.run("deepstandby.off");
+    }
+    let asked = program.sender.clone();
+    program.hal.cec_listen(Some(Box::new(move |request| {
+        let _ = asked.send(Event::Cec(request));
+    })));
+    program.without_cec = for_recording;
+    if !for_recording {
+        program.hal.set_cec(&cec(&program.settings));
+    }
+    let always = program.settings.get(table::POWER_STANDBY);
+    let effects = if nn_timer::start_in_standby(always, for_recording, system::standby_wanted()) {
+        let mut effects = vec![Effect::Volume(program.state.volume())];
+        effects.extend(program.state.go_to_standby(true));
+        effects
+    } else {
+        program.state.start()
+    };
     program.run(effects)?;
     if let Some(script) = &options.plugin {
         program.start_plugin(script)?;
@@ -665,6 +789,9 @@ fn main() -> Result<(), Box<dyn Error>> {
         let mut effects = program.state.tick(moment);
         effects.extend(program.state.timeout(Instant::now()));
         program.run(effects)?;
+        if let Some(exit) = program.exit {
+            return program.end(exit);
+        }
         program.guide.keep();
         let minute = Duration::from_secs(60 - moment.now.rem_euclid(60) as u64);
         // the clock may become right at any time
@@ -739,16 +866,8 @@ fn main() -> Result<(), Box<dyn Error>> {
                     eprintln!("[screenshot] {e}");
                 }
             }
-            Ok(Event::Quit) | Err(RecvTimeoutError::Disconnected) => {
-                program.plugins.finish(&mut program.state);
-                program.settings.save()?;
-                program.state.save_timers(&program.config)?;
-                program.last.save(&program.zapit)?;
-                program.state.voices().save(&program.zapit)?;
-                program.guide.leave();
-                program.guide.save();
-                return Ok(());
-            }
+            Ok(Event::Cec(request)) => program.cec_request(request)?,
+            Ok(Event::Quit) | Err(RecvTimeoutError::Disconnected) => return program.end(Exit::Quit),
             Err(RecvTimeoutError::Timeout) => {}
         }
         program.look_for_picture();

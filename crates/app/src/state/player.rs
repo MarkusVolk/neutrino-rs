@@ -137,7 +137,8 @@ impl Showing {
 impl State {
     /// Plays a recording from a place, or another film.
     pub(super) fn play_film(&mut self, path: PathBuf, info: MovieInfo, growing: bool, start: Duration) -> Vec<Effect> {
-        let mut effects = self.end_film();
+        let mut effects = self.wake(true);
+        effects.extend(self.end_film());
         self.films += 1;
         let title = if info.title.is_empty() {
             path.file_stem().unwrap_or_default().to_string_lossy().into_owned()

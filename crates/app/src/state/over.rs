@@ -10,14 +10,35 @@ use std::time::{Duration, Instant};
 /// More of them only bury the screen.
 const MOST_NOTES: usize = 5;
 
+/// What the box asks before it goes off by itself.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Asks {
+    SkipSleep,
+    SkipShutdown,
+    /// Any answer keeps the box on.
+    Idle,
+}
+
 pub(super) struct Over {
     pub(super) screen: DialogScreen,
     /// When it goes by itself.
     until: Option<Instant>,
     /// Thrown away it counts as answered with no.
     question: Option<Question>,
+    pub(super) asks: Option<Asks>,
     /// Without it the keys go to what lies below.
     pub(super) has_answer: bool,
+}
+
+impl Over {
+    fn is_note(&self) -> bool {
+        self.question.is_none() && self.asks.is_none()
+    }
+
+    /// In words, where it has an answer.
+    pub(super) fn answers(&self) -> &'static str {
+        if matches!(self.asks, Some(Asks::SkipSleep | Asks::SkipShutdown)) { "yes no" } else { "ok" }
+    }
 }
 
 impl State {
@@ -45,9 +66,23 @@ impl State {
         let answers = [Button::Yes, Button::No].map(|button| choice(&self.texts, button)).to_vec();
         let screen = self.dialog(self.text(title), &text, answers, 1);
         let until = Some(Instant::now() + Duration::from_secs(ASK_TIME as u64));
-        self.over.push(Over { screen, until, question: Some(question), has_answer: true });
+        self.over.push(Over { screen, until, question: Some(question), asks: None, has_answer: true });
         self.rearranged = true;
         (true, self.refresh())
+    }
+
+    /// Asks for a while whether the box is to stay on.
+    pub(super) fn ask_over(&mut self, text: &str, asks: Asks, time: Duration) -> Vec<Effect> {
+        let (buttons, selected): (&[Button], _) =
+            if asks == Asks::Idle { (&[Button::Cancel], 0) } else { (&[Button::Yes, Button::No], 1) };
+        let answers = buttons.iter().map(|button| choice(&self.texts, *button)).collect();
+        let screen = self.dialog(self.text("messagebox.info"), self.text(text), answers, selected);
+        self.over.retain(|over| over.asks != Some(asks));
+        let at = self.over.len() - usize::from(self.has_question());
+        let until = Some(Instant::now() + time);
+        self.over.insert(at, Over { screen, until, question: None, asks: Some(asks), has_answer: true });
+        self.rearranged = true;
+        self.refresh()
     }
 
     pub fn show_note(&mut self, message: &Message) -> Vec<Effect> {
@@ -56,12 +91,14 @@ impl State {
         let screen = self.dialog(self.text("messagebox.info"), &message.text, answers, 0);
         let given = Some(Duration::from_secs(message.timeout.into())).filter(|time| !time.is_zero());
         let until = given.or(self.viewing.message_time).map(|time| Instant::now() + time);
-        if self.over.iter().filter(|over| over.question.is_none()).count() >= MOST_NOTES {
-            self.over.remove(0);
+        if self.over.iter().filter(|over| over.is_note()).count() >= MOST_NOTES
+            && let Some(at) = self.over.iter().position(Over::is_note)
+        {
+            self.over.remove(at);
         }
         // never over a question
         let at = self.over.len() - usize::from(self.has_question());
-        self.over.insert(at, Over { screen, until, question: None, has_answer });
+        self.over.insert(at, Over { screen, until, question: None, asks: None, has_answer });
         self.rearranged = true;
         self.refresh()
     }
@@ -79,11 +116,14 @@ impl State {
             _ if !over.has_answer => false,
             _ => return Some(self.act_on_sound(action.clone())),
         };
-        if let Some(question) = self.over.pop().and_then(|over| over.question) {
+        let over = self.over.pop()?;
+        if let Some(question) = over.question {
             question.answer(yes);
         }
         self.rearranged = true;
-        Some(self.refresh())
+        let mut effects = self.refresh();
+        effects.extend(over.asks.map(|asks| self.power_answer(asks, Some(yes))).unwrap_or_default());
+        Some(effects)
     }
 
     pub(super) fn over_until(&self) -> Option<Instant> {
@@ -93,8 +133,13 @@ impl State {
     /// Takes away what is over; None if nothing is.
     pub(super) fn end_over(&mut self, now: Instant) -> Option<Vec<Effect>> {
         self.over_until().filter(|until| *until <= now)?;
-        self.over.retain(|over| over.until.is_none_or(|until| until > now));
+        let is_over = |over: &mut Over| over.until.is_some_and(|until| until <= now);
+        let asked: Vec<Asks> = self.over.extract_if(.., is_over).filter_map(|over| over.asks).collect();
         self.rearranged = true;
-        Some(self.refresh())
+        let mut effects = self.refresh();
+        for asks in asked {
+            effects.extend(self.power_answer(asks, None));
+        }
+        Some(effects)
     }
 }

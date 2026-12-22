@@ -184,9 +184,12 @@ fn answers_come_from_the_main_loop() {
     assert_eq!((b.remote.volume(), b.remote.is_muted()), (30, true));
     assert_eq!(b.remote.now_next(two).current.unwrap().title, "Morning");
     assert_eq!((b.remote.picture().width, b.remote.sound()), (1920, "MP2".into()));
+    assert!(b.remote.standby(true, false) && b.remote.mode() == Mode::Standby);
+    assert!(b.did("Standby { on: true, cec: false }"));
+    assert!(b.remote.standby(false, true) && b.remote.mode() == Mode::Tv);
+    assert!(b.remote.power(Power::Reboot) && b.did("Exit(Reboot)"));
     // what is not there is not pretended
-    assert!(!b.remote.standby(true, false) && b.remote.standby(false, false));
-    assert!(!b.remote.power(Power::Reboot) && !b.remote.save_bouquets() && !b.remote.set_mode(true));
+    assert!(!b.remote.save_bouquets() && !b.remote.set_mode(true));
     let png = b.remote.screenshot(Shot { osd: true, ..Shot::default() }).unwrap();
     assert!(png.starts_with(b"\x89PNG"));
     assert_eq!(b.remote.screenshot(Shot { video: true, ..Shot::default() }), Err(NoScreen::Impossible));
@@ -328,9 +331,14 @@ fn keys_and_choices() {
     let one = lock(&b.remote.pressing);
     assert_eq!(b.bad("tv_key", json!({"key": "ok"})), "another client presses keys");
     drop(one);
-    for tool in ["tv_standby", "tv_menu", "tv_hbbtv", "tv_media", "tv_series_timers", "tv_nothing"] {
+    for tool in ["tv_menu", "tv_hbbtv", "tv_media", "tv_series_timers", "tv_nothing"] {
         b.bad(tool, json!({}));
     }
+    b.good("tv_standby", json!({}));
+    assert_eq!(b.good("tv_screen", json!({})), "the box is in standby\n");
+    assert_eq!(b.bad("tv_select", json!({"choice": "1"})), "the box is in standby");
+    // a channel wakes it
+    assert!(b.remote.zap(b.remote.watchable[1]) && b.remote.mode() == Mode::Tv);
 }
 
 #[test]
@@ -422,7 +430,8 @@ fn over_the_network() {
     assert!(status.starts_with('2'), "{status} {answer}");
     assert_eq!(b.remote.current(), Some(two));
     let (status, answer) = ask("POST", "system/standby", "{\"on\": true}");
-    assert_eq!(status, "501", "{answer}");
+    assert_eq!(status, "202", "{answer}");
+    assert_eq!(b.remote.mode(), Mode::Standby);
     drop(servers);
     assert!(TcpStream::connect(("127.0.0.1", port)).is_err());
 }

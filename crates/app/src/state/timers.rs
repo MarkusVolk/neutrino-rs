@@ -118,6 +118,18 @@ impl Schedule {
         self.reach.fit(channels)
     }
 
+    pub(super) fn is_recording_ahead(&self, now: i64) -> bool {
+        self.timers.is_recording_ahead(now)
+    }
+
+    pub(super) fn sleep_minutes(&self, now: i64) -> Option<i64> {
+        self.timers.sleep_minutes(now)
+    }
+
+    pub(super) fn stay_on(&mut self) {
+        self.timers.stay_on();
+    }
+
     fn taken(&mut self, id: u32) -> Option<&mut Taken> {
         self.recordings.iter_mut().find(|taken| taken.id == id)
     }
@@ -142,6 +154,18 @@ impl State {
 
     pub fn save_timers(&mut self, config: &Path) -> std::io::Result<()> {
         self.schedule.as_mut().map_or(Ok(()), |schedule| schedule.timers.save(&config.join("timerd.conf")))
+    }
+
+    /// The box was woken for a recording and goes off again after it.
+    pub fn set_woken(&mut self) {
+        if let Some(schedule) = &mut self.schedule {
+            schedule.timers.set_woken();
+        }
+    }
+
+    /// When the box has to start again; to be asked at the very end.
+    pub fn next_start(&mut self) -> Option<nn_timer::Wake> {
+        self.schedule.as_mut()?.timers.wake()
     }
 
     /// When a timer is due, in seconds since 1970.
@@ -187,10 +211,10 @@ impl State {
                 let script = self.plugins.iter().find(named).filter(|_| self.depth == 0).map(|p| p.script.clone());
                 script.map(Effect::StartPlugin).into_iter().collect()
             }
-            Event::RecordingAnnounced { .. } | Event::ZapAnnounced { .. } => Vec::new(),
+            Event::RecordingAnnounced { .. } => Vec::new(),
+            Event::ZapAnnounced { .. } => self.wake(true),
             Event::ShutdownAnnounced | Event::Shutdown | Event::SleepAnnounced | Event::Sleep | Event::Standby(_) => {
-                println!("[timer] {event:?}: there is no standby yet");
-                Vec::new()
+                self.power_timer(&event)
             }
         }
     }

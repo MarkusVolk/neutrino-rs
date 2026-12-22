@@ -4,6 +4,7 @@ mod films;
 mod live;
 mod over;
 mod player;
+mod power;
 pub mod programmes;
 mod quick;
 pub mod remote;
@@ -11,6 +12,7 @@ pub mod teletext;
 mod timers;
 
 pub use live::{Moment, Programmes, Viewing, Voices};
+pub use power::Exit;
 pub use timers::{NoTimer, Schedule};
 
 use crate::films::Order as FilmOrder;
@@ -77,6 +79,14 @@ pub enum Effect {
     Answer(Answer),
     /// The plugin started last is to end at once; its screens are gone already.
     AbortPlugin,
+    /// Everything that plays ends or begins; without `cec` the TV set stays as it is.
+    Standby {
+        on: bool,
+        cec: bool,
+    },
+    /// One of the scripts of the box, if it is there.
+    Script(&'static str),
+    Exit(Exit),
 }
 
 /// A plugin the viewer can start.
@@ -193,6 +203,7 @@ pub struct State {
     playing: Option<live::Playing>,
     teletext: Teletext,
     schedule: Option<Schedule>,
+    rest: power::Rest,
     // --- films ---
     /// The one that is on.
     film: Option<player::Showing>,
@@ -363,6 +374,7 @@ impl State {
             playing: None,
             teletext,
             schedule: None,
+            rest: power::Rest::new(),
             film: None,
             films: 0,
             library: Vec::new(),
@@ -423,6 +435,9 @@ impl State {
     }
 
     fn react(&mut self, action: Action) -> Vec<Effect> {
+        if let Some(effects) = self.act_on_power(&action) {
+            return effects;
+        }
         if let Some(effects) = self.act_on_over(&action) {
             return effects;
         }
@@ -828,16 +843,25 @@ impl State {
     }
 
     fn zap_to(&mut self, index: usize) -> Vec<Effect> {
+        if self.rest.is_standby && index < self.channels.len() {
+            self.mark(index);
+            return self.wake(true);
+        }
         // from a film it is the way back
         if index == self.current && self.film.is_none() || index >= self.channels.len() {
             return Vec::new();
         }
+        self.mark(index);
+        self.zap(self.channels[index])
+    }
+
+    /// It is the one that is on.
+    fn mark(&mut self, index: usize) {
         let old = std::mem::replace(&mut self.current, index);
         for i in [old, index] {
             let row = self.row(i);
             self.list.set_row(i, row);
         }
-        self.zap(self.channels[index])
     }
 
     fn zap(&mut self, channel: ChannelId) -> Vec<Effect> {
@@ -862,3 +886,6 @@ impl State {
 
 #[cfg(test)]
 pub(crate) mod tests;
+
+#[cfg(test)]
+mod power_tests;

@@ -11,7 +11,7 @@ mod tools;
 mod tests;
 
 use crate::recorder;
-use crate::state::{Effect, Programmes, State, programmes, tv_channels};
+use crate::state::{Effect, Exit, Programmes, State, programmes, tv_channels};
 use nn_config::{Settings, table};
 use nn_dvb::ChannelId;
 use nn_dvb::lists::{BouquetKind, Lists};
@@ -287,13 +287,20 @@ impl Live for Remote {
         zapped.unwrap_or(false)
     }
 
-    /// There is no standby yet: only leaving it is done.
-    fn standby(&self, on: bool, _: bool) -> bool {
-        !on
+    fn standby(&self, on: bool, cec: bool) -> bool {
+        self.act(move |state| (true, if on { state.go_to_standby(cec) } else { state.wake(cec) })).unwrap_or(false)
     }
 
-    fn power(&self, _: Power) -> bool {
-        false
+    fn power(&self, what: Power) -> bool {
+        self.act(move |state| {
+            let effects = match what {
+                Power::Restart => state.exit(Exit::Restart, false),
+                Power::Reboot => state.exit(Exit::Reboot, false),
+                Power::Shutdown => state.shut_down(),
+            };
+            (true, effects)
+        })
+        .unwrap_or(false)
     }
 
     fn message(&self, message: Message) {

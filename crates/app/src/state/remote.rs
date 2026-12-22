@@ -17,6 +17,7 @@ use std::time::Duration;
 
 pub const VIEWER_ONLY: &str =
     "a question for the viewer at the TV is open; remote clients can neither read nor answer it";
+const STANDBY: &str = "the box is in standby";
 const BUSY: &str = "a plugin works; look with tv_screen until it asks something";
 
 /// How many lines of a list are described, around the selected one.
@@ -134,7 +135,13 @@ impl State {
     // --- what is on ---
 
     pub fn mode(&self) -> Mode {
-        if self.is_playing() { Mode::Playback } else { Mode::Tv }
+        if self.is_in_standby() {
+            Mode::Standby
+        } else if self.is_playing() {
+            Mode::Playback
+        } else {
+            Mode::Tv
+        }
     }
 
     /// A film or a plugin has the screen.
@@ -223,7 +230,11 @@ impl State {
         }
         line(
             "assistant.tool_mode",
-            self.film.as_ref().map_or("TV".into(), |film| format!("Playback: {}", film.about().0)),
+            if self.is_in_standby() {
+                self.text("mainmenu.standby").into()
+            } else {
+                self.film.as_ref().map_or("TV".into(), |film| format!("Playback: {}", film.about().0))
+            },
         );
         if let Some(channel) = self.current().and_then(|id| self.lists.channel(id)) {
             line("assistant.tool_channel", format!("{} {}", channel.number, channel.display_name()));
@@ -264,6 +275,9 @@ impl State {
 
     /// By its place in `plugin_names`.
     pub fn start_plugin(&mut self, at: usize) -> Done {
+        if self.is_in_standby() {
+            return Err(STANDBY.into());
+        }
         if self.is_for_viewer() {
             return Err(VIEWER_ONLY.into());
         }
@@ -369,6 +383,9 @@ impl State {
 
     /// The screen in words.
     pub fn screen_text(&self) -> String {
+        if self.is_in_standby() {
+            return format!("{STANDBY}\n");
+        }
         if self.is_for_viewer() {
             return format!("{VIEWER_ONLY}\n");
         }
@@ -402,7 +419,7 @@ impl State {
             return Some(format!("{VIEWER_ONLY}\n"));
         }
         if let Some(over) = self.over.last().filter(|over| over.has_answer) {
-            return Some(message(over.screen.title(), over.screen.text(), "ok"));
+            return Some(message(over.screen.title(), over.screen.text(), over.answers()));
         }
         let content = &self.layers.last()?.content;
         let about = |details: &nn_ui::Details| {
@@ -520,6 +537,9 @@ impl State {
     }
 
     fn may_answer(&self) -> Result<(), String> {
+        if self.is_in_standby() {
+            return Err(STANDBY.into());
+        }
         if self.is_for_viewer() {
             return Err(VIEWER_ONLY.into());
         }
@@ -534,8 +554,10 @@ impl State {
         self.may_answer()?;
         let what = what.trim();
         let word = what.to_lowercase();
-        if self.over.last().is_some_and(|over| over.has_answer) {
+        if let Some(over) = self.over.last().filter(|over| over.has_answer) {
             return match word.as_str() {
+                "yes" if over.answers() != "ok" => Ok(self.act(Action::Command("green".into()))),
+                "no" if over.answers() != "ok" => Ok(self.act(Action::Back)),
                 "ok" | "back" => Ok(self.act(Action::Back)),
                 _ => Err(format!("this box has no answer \"{what}\"; see its answers")),
             };

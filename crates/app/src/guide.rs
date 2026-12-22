@@ -46,6 +46,9 @@ impl Clock for BoxClock {
     }
 }
 
+/// It is not saved for standby again before this.
+const SAVE_AGAIN: Duration = Duration::from_secs(900);
+
 /// What the guide tells the main loop.
 #[derive(Clone, Copy, Debug)]
 pub enum News {
@@ -69,6 +72,9 @@ pub struct Guide {
     // --- threads ---
     watched: Vec<Task>,
     loading: Option<Task>,
+    saving: Option<Task>,
+    /// When that began.
+    saved: Option<Duration>,
 }
 
 impl Guide {
@@ -97,6 +103,8 @@ impl Guide {
             clock,
             watched: Vec::new(),
             loading: None,
+            saving: None,
+            saved: None,
         };
         if settings.get(table::EPG_READ) {
             guide.load(dir)?;
@@ -191,12 +199,30 @@ impl Guide {
         }
     }
 
-    pub fn save(&self) {
-        if let Some(dir) = &self.save
-            && let Err(e) = saved::save(dir, &self.store)
-        {
-            eprintln!("[guide] {}: {e}", dir.display());
+    /// Waits for it.
+    pub fn save(&mut self) {
+        self.saving = None;
+        if let Some(dir) = &self.save {
+            write(dir, &self.store);
         }
+    }
+
+    /// The same beside everything else, unless it was done a short while ago.
+    pub fn save_aside(&mut self) {
+        let now = self.clock.passed();
+        let Some(dir) = self.save.clone().filter(|_| self.saved.is_none_or(|at| now - at >= SAVE_AGAIN)) else {
+            return;
+        };
+        self.saved = Some(now);
+        let store = self.store.clone();
+        let task = Task::start("epg-save", move |_| write(&dir, &store));
+        self.saving = task.inspect_err(|e| eprintln!("[guide] {e}")).ok();
+    }
+}
+
+fn write(dir: &Path, store: &Shared) {
+    if let Err(e) = saved::save(dir, store) {
+        eprintln!("[guide] {}: {e}", dir.display());
     }
 }
 

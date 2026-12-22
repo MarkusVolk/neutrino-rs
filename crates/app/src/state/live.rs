@@ -210,6 +210,7 @@ impl State {
         let changed = minute(self.moment) != minute(moment);
         self.moment = moment;
         let mut effects = self.run_timers();
+        effects.extend(self.run_power());
         if changed {
             self.list.set_clock(self.clock());
             effects.extend(self.guide_shown());
@@ -333,6 +334,9 @@ impl State {
 
     /// Shows the infobar, or what is new in it.
     pub(super) fn show_info(&mut self) -> Vec<Effect> {
+        if self.is_in_standby() {
+            return Vec::new();
+        }
         self.close_at = self.pick_time().or(self.viewing.stays).map(|time| Instant::now() + time);
         let data = self.info();
         if let Some(Content::Info(bar)) = self.layers.last_mut().map(|l| &mut l.content) {
@@ -371,7 +375,10 @@ impl State {
 
     /// When to call `timeout`.
     pub fn deadline(&self) -> Option<Instant> {
-        [self.closing(), self.flash(), self.jump_at(), self.over_until()].into_iter().flatten().min()
+        [self.closing(), self.flash(), self.jump_at(), self.over_until(), self.power_deadline()]
+            .into_iter()
+            .flatten()
+            .min()
     }
 
     /// When letters on the screen change by themselves.

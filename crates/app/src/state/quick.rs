@@ -1,6 +1,6 @@
 //! The menus of the program itself, and choosing a channel in the infobar.
 
-use super::{Content, Effect, State};
+use super::{Content, Effect, Exit, State};
 use crate::films;
 use nn_dvb::ChannelId;
 use nn_dvb::psi::Subtitle;
@@ -55,6 +55,14 @@ pub(crate) enum Order {
     FilmTitle(i32),
     GoTo(Duration),
     AddMark,
+    // --- standby and off ---
+    Standby,
+    SleepTimer,
+    /// In so many minutes, None for never.
+    Sleep(Option<i64>),
+    ShutDown,
+    /// True: the viewer was asked.
+    Exit(Exit, bool),
 }
 
 /// A channel looked at in the infobar while another one is on.
@@ -246,6 +254,11 @@ impl State {
                 effects.extend(self.delete_timer(id, false));
                 effects
             }
+            Order::Standby => self.go_to_standby(true),
+            Order::SleepTimer => self.show_sleep(),
+            Order::Sleep(minutes) => self.set_sleep(minutes),
+            Order::ShutDown => self.shut_down(),
+            Order::Exit(exit, sure) => self.exit(exit, sure),
             _ => Vec::new(),
         }
     }

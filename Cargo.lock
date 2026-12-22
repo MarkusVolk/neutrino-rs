@@ -368,6 +368,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "nn-text"
+version = "0.0.1"
+dependencies = [
+ "nn-config",
+ "nn-dvb",
+]
+
+[[package]]
 name = "nn-timer"
 version = "0.0.1"
 dependencies = [

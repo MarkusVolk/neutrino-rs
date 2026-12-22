@@ -23,6 +23,10 @@ pub const DTV_STAT_SIGNAL_STRENGTH: u32 = 62;
 pub const DTV_STAT_CNR: u32 = 63;
 pub const DTV_SCRAMBLING_SEQUENCE_INDEX: u32 = 70;
 
+/// Packets of all PIDs of the filter, read from the demux itself.
+const DMX_OUT_TSDEMUX_TAP: u32 = 3;
+const DMX_PES_OTHER: u32 = 20;
+
 const DMX_CHECK_CRC: u32 = 1;
 const DMX_IMMEDIATE_START: u32 = 4;
 
@@ -81,9 +85,20 @@ struct SectionFilter {
     flags: u32,
 }
 
+/// struct dmx_pes_filter_params; its enums have 32 bits.
+#[repr(C)]
+struct PesFilter {
+    pid: u16,
+    input: u32,
+    output: u32,
+    kind: u32,
+    flags: u32,
+}
+
 #[cfg(target_pointer_width = "64")]
 const _: () = assert!(size_of::<Property>() == 76 && size_of::<Properties>() == 16);
 const _: () = assert!(size_of::<Info>() == 168 && size_of::<Event>() == 40 && size_of::<SectionFilter>() == 60);
+const _: () = assert!(size_of::<PesFilter>() == 20);
 
 fn property(cmd: u32, value: u32) -> Property {
     let mut data = [0; size_of::<PropertyData>()];
@@ -150,6 +165,35 @@ pub fn set_section_filter(fd: impl AsFd, pid: u16, filter: [u8; 16], mask: [u8; 
     unsafe { ioctl(fd, Setter::<{ opcode::write::<SectionFilter>(b'o', 43) }, _>::new(arg)) }
 }
 
+/// Prepares a filter for whole packets of the frontend; it starts with `start`.
+pub fn set_packet_filter(fd: impl AsFd, pid: u16) -> Result<()> {
+    let arg = PesFilter { pid, input: 0, output: DMX_OUT_TSDEMUX_TAP, kind: DMX_PES_OTHER, flags: 0 };
+    // SAFETY: DMX_SET_PES_FILTER reads a dmx_pes_filter_params, whose layout `PesFilter` has.
+    unsafe { ioctl(fd, Setter::<{ opcode::write::<PesFilter>(b'o', 44) }, _>::new(arg)) }
+}
+
+/// Another PID for a packet filter, running or not.
+pub fn add_pid(fd: impl AsFd, pid: u16) -> Result<()> {
+    // SAFETY: DMX_ADD_PID reads a u16.
+    unsafe { ioctl(fd, Setter::<{ opcode::write::<u16>(b'o', 51) }, _>::new(pid)) }
+}
+
+pub fn remove_pid(fd: impl AsFd, pid: u16) -> Result<()> {
+    // SAFETY: DMX_REMOVE_PID reads a u16.
+    unsafe { ioctl(fd, Setter::<{ opcode::write::<u16>(b'o', 52) }, _>::new(pid)) }
+}
+
+/// Only while the filter does not run.
+pub fn set_demux_buffer(fd: impl AsFd, bytes: usize) -> Result<()> {
+    // SAFETY: DMX_SET_BUFFER_SIZE takes the value itself, no pointer.
+    unsafe { ioctl(fd, IntegerSetter::<{ opcode::none(b'o', 45) }>::new_usize(bytes)) }
+}
+
+pub fn start_demux(fd: impl AsFd) -> Result<()> {
+    // SAFETY: DMX_START takes nothing.
+    unsafe { ioctl(fd, IntegerSetter::<{ opcode::none(b'o', 41) }>::new_usize(0)) }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -162,6 +206,11 @@ mod tests {
         assert_eq!(opcode::read::<Info>(b'o', 61) as u32, 0x80a8_6f3d);
         assert_eq!(opcode::read::<Event>(b'o', 78) as u32, 0x8028_6f4e);
         assert_eq!(opcode::write::<SectionFilter>(b'o', 43) as u32, 0x403c_6f2b);
+        assert_eq!(opcode::write::<PesFilter>(b'o', 44) as u32, 0x4014_6f2c);
+        assert_eq!(opcode::write::<u16>(b'o', 51) as u32, 0x4002_6f33);
+        assert_eq!(opcode::write::<u16>(b'o', 52) as u32, 0x4002_6f34);
+        assert_eq!((opcode::none(b'o', 41) as u32, opcode::none(b'o', 45) as u32), (0x6f29, 0x6f2d));
+        assert_eq!(std::mem::offset_of!(PesFilter, input), 4);
         assert_eq!(std::mem::offset_of!(SectionFilter, timeout), 0x34);
         assert_eq!(std::mem::offset_of!(Property, data), 0x10);
     }

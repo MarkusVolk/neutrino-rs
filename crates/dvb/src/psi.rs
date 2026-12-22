@@ -88,7 +88,8 @@ const CRC_TABLE: [u32; 256] = {
     table
 };
 
-fn crc32(data: &[u8]) -> u32 {
+/// The checksum of a section; 0 over a section that includes its own.
+pub fn crc32(data: &[u8]) -> u32 {
     data.iter().fold(u32::MAX, |crc, &byte| (crc << 8) ^ CRC_TABLE[usize::from((crc >> 24) as u8 ^ byte)])
 }
 
@@ -201,6 +202,29 @@ pub struct Audio {
     pub receiver_mix: bool,
 }
 
+/// A stream as the PMT has it, for a table that is made from it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Stream {
+    pub kind: u8,
+    pub pid: u16,
+    pub info: Vec<u8>,
+}
+
+impl Stream {
+    /// Tag and content; a cut one ends the list.
+    pub fn descriptors(&self) -> impl Iterator<Item = (u8, &[u8])> {
+        descriptors(&self.info)
+    }
+
+    pub fn is_teletext(&self) -> bool {
+        self.kind == PRIVATE && self.descriptors().any(|(tag, _)| tag == TELETEXT)
+    }
+
+    pub fn is_subtitle(&self) -> bool {
+        self.kind == PRIVATE && self.descriptors().any(|(tag, _)| tag == SUBTITLING)
+    }
+}
+
 /// The program map table of one service.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Pmt {
@@ -211,6 +235,8 @@ pub struct Pmt {
     pub video: Option<(u16, VideoCodec)>,
     pub audio: Vec<Audio>,
     pub scrambled: bool,
+    /// All of them, in the order of the table.
+    pub streams: Vec<Stream>,
 }
 
 impl Pmt {
@@ -232,10 +258,12 @@ impl Pmt {
             video: None,
             audio: Vec::new(),
             scrambled: descriptors(common).any(|(tag, _)| tag == CA),
+            streams: Vec::new(),
         };
         while let [kind, high, low, rest @ ..] = streams {
             let (info, next) = sized(rest).ok_or(BAD)?;
             pmt.stream(*kind, pid(*high, *low), info);
+            pmt.streams.push(Stream { kind: *kind, pid: pid(*high, *low), info: info.to_vec() });
             streams = next;
         }
         Ok(pmt)
@@ -262,7 +290,7 @@ impl Pmt {
             0x83 => AudioCodec::Lpcm,
             0x87 => AudioCodec::Eac3,
             // private data, which only its descriptors explain
-            0x06 => match descriptors(info).filter_map(described_codec).last() {
+            PRIVATE => match descriptors(info).filter_map(described_codec).last() {
                 Some(codec) => codec,
                 None => return,
             },
@@ -276,6 +304,11 @@ impl Pmt {
     }
 }
 
+/// Stream type for private data in PES packets.
+const PRIVATE: u8 = 0x06;
+
+const TELETEXT: u8 = 0x56;
+const SUBTITLING: u8 = 0x59;
 const REGISTRATION: u8 = 0x05;
 const CA: u8 = 0x09;
 const LANGUAGE: u8 = 0x0a;
@@ -448,6 +481,11 @@ mod tests {
         assert_eq!(video(0x02), Some(VideoCodec::Mpeg2));
         assert_eq!(video(0x24), Some(VideoCodec::Hevc));
         assert_eq!(video(0x05), None);
+        let text = |kind, tag| {
+            let pmt = Pmt::parse(&pmt(&[], &[stream(kind, 0x100, &[0x52, 1, 1, tag, 0])])).unwrap();
+            (pmt.streams[0].is_teletext(), pmt.streams[0].is_subtitle())
+        };
+        assert_eq!((text(6, 0x56), text(6, 0x59), text(5, 0x56)), ((true, false), (false, true), (false, false)));
         let ca = [CA, 4, 0x18, 0x30, 0xe5, 0x00];
         assert!(Pmt::parse(&pmt(&ca, &[])).unwrap().scrambled);
         assert!(Pmt::parse(&pmt(&[], &[stream(2, 0x100, &ca)])).unwrap().scrambled);

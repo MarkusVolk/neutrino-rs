@@ -9,6 +9,7 @@ mod server;
 mod tests;
 
 pub use files::Files;
+pub(crate) use files::plain;
 pub use message::{Body, Headers, Request, Response, reason};
 pub use params::{Params, Url, form_fields};
 pub use server::{Handler, Limits, Server, listen};

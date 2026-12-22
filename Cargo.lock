@@ -581,6 +581,8 @@ dependencies = [
  "p256",
  "rustix",
  "rustls",
+ "serde",
+ "serde_json",
  "sha2",
 ]
 

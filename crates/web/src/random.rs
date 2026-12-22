@@ -17,3 +17,7 @@ pub fn bytes<const N: usize>() -> Result<[u8; N]> {
     let mut buf = [0; N];
     fill(&mut buf).map(|()| buf)
 }
+
+pub fn hex<const N: usize>() -> Result<String> {
+    bytes::<N>().map(|bytes| crate::text::hex(&bytes))
+}

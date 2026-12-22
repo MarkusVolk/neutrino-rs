@@ -1,0 +1,92 @@
+use crate::{KeyValues, Setting, Typed, migrate, table};
+use std::collections::HashMap;
+use std::io::Result;
+use std::path::{Path, PathBuf};
+
+/// The settings of the program, in a file the scripts and plugins read, too.
+#[derive(Debug)]
+pub struct Settings {
+    path: PathBuf,
+    file: KeyValues,
+    /// Defaults that depend on the box.
+    defaults: HashMap<&'static str, String>,
+    changed: bool,
+    first_start: bool,
+}
+
+impl Settings {
+    pub fn load(path: impl Into<PathBuf>) -> Result<Self> {
+        let path = path.into();
+        let found = KeyValues::load(&path)?;
+        let first_start = found.is_none();
+        let mut file = found.unwrap_or_default();
+        let before = file.clone();
+        migrate::migrate(&mut file);
+        let changed = first_start || file != before;
+        Ok(Self { path, file, defaults: HashMap::new(), changed, first_start })
+    }
+
+    /// There was no file: the start wizard is due.
+    pub fn is_first_start(&self) -> bool {
+        self.first_start
+    }
+
+    pub fn set_default<T: Typed>(&mut self, setting: T, value: T::Value) {
+        self.defaults.insert(setting.setting().key, setting.write(value));
+    }
+
+    pub fn get<T: Typed>(&self, setting: T) -> T::Value {
+        setting.read(self.text(setting.setting()))
+    }
+
+    pub fn set<T: Typed>(&mut self, setting: T, value: T::Value) {
+        self.changed |= self.file.set(setting.setting().key, &setting.write(value));
+    }
+
+    pub fn reset<T: Typed>(&mut self, setting: T) {
+        self.changed |= self.file.remove(setting.setting().key);
+    }
+
+    /// Keys that are not in the table: lists with numbers, themes, what plugins add.
+    pub fn file(&self) -> &KeyValues {
+        &self.file
+    }
+
+    pub fn set_raw(&mut self, key: &str, value: &str) {
+        self.changed |= self.file.set(key, value);
+    }
+
+    pub fn remove_raw(&mut self, key: &str) {
+        self.changed |= self.file.remove(key);
+    }
+
+    /// Writes the file if anything changed.
+    pub fn save(&mut self) -> Result<()> {
+        if self.changed {
+            self.complete().save(&self.path)?;
+            self.changed = false;
+        }
+        Ok(())
+    }
+
+    /// A copy elsewhere, always written.
+    pub fn export(&self, path: &Path) -> Result<()> {
+        self.complete().save(path)
+    }
+
+    /// With the defaults: scripts look for the keys in the file and know none.
+    fn complete(&self) -> KeyValues {
+        let mut file = self.file.clone();
+        for setting in table::ALL {
+            if !file.contains(setting.key) {
+                let default = self.defaults.get(setting.key).cloned().unwrap_or_else(|| setting.default_text());
+                file.set(setting.key, &default);
+            }
+        }
+        file
+    }
+
+    fn text(&self, setting: &Setting) -> Option<&str> {
+        self.file.get(setting.key).or_else(|| self.defaults.get(setting.key).map(String::as_str))
+    }
+}

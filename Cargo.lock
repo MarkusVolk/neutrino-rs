@@ -196,6 +196,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "nn-config"
+version = "0.0.1"
+dependencies = [
+ "rustix",
+]
+
+[[package]]
 name = "nn-dvb"
 version = "0.0.1"
 dependencies = [

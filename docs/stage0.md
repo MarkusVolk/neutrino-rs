@@ -26,3 +26,26 @@ action, from a text file); `trait Screen { fn on_action(&mut self, Action) -> Re
 progress, language ...), so that `app` decides how it looks and tests can fake it.
 
 `nn_hal`: safe wrapper: init/exit, OSD buffer + blit(rect), key events, live start/stop with PIDs, volume, screenshot.
+
+## Result (2026-12-22, SF8008)
+Both programs, two rounds each over the same nine free HD channels, from the request until the player reports
+"playing". The old one was asked by `/control/zapto`, the new one by a key.
+
+| | old | new |
+|---|---|---|
+| zap, median of 18 | 2337 ms | 1968 ms |
+| zap, mean of 18 | 2127 ms | 2056 ms |
+| RSS after the round | 199-206 MB | 113-118 MB |
+| anonymous memory | 136-143 MB | 71-75 MB |
+| threads | 54-56 | 25 |
+| binary, stripped | 8.1 MB | 1.5 MB |
+| build | 136 s (do_compile) | 5.5 s |
+
+- The zap times are the same within the scatter: single channels differ by up to 1.1 s between two rounds. Both use
+  the player of libstb-hal, and most of the time is spent there; tuning, lock, PAT and PMT take 0.2 to 1.1 s.
+- Memory, size and build time are no fair comparison: the new program has no EPG, timers, web server or HbbTV yet.
+- moonlight.lua runs with its menu, hints and keys. cloud.lua stops at `neutrino()`, which is not there yet; five of
+  the seven plugins of meta-neutrino use it, besides cwindow, ctext, cpicture, cprogresswindow, video and curl.
+
+Known limits: a PMT that changes after the zap is not noticed; the audio track is the first one, the old program
+prefers AC3 as set by the user.

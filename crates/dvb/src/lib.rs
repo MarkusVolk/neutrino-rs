@@ -12,6 +12,8 @@ pub mod lists;
 pub mod memory;
 pub mod options;
 pub mod psi;
+pub mod si;
+pub mod sources;
 mod sys;
 pub mod text;
 pub mod time;

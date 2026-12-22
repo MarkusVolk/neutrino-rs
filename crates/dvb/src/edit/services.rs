@@ -11,7 +11,7 @@ const WEB_NUMBERS: &str = "webchannels.xml";
 /// The stored channels, to change some of them. New ones come from a scan.
 #[derive(Clone, Debug)]
 pub struct Services {
-    root: Element,
+    pub(super) root: Element,
 }
 
 impl Services {
@@ -57,7 +57,7 @@ impl Services {
         self.each_in(of_satellite, |id, _| Some(id) == live);
     }
 
-    fn each(&mut self, keep: impl FnMut(ChannelId, &mut Element) -> bool) {
+    pub(super) fn each(&mut self, keep: impl FnMut(ChannelId, &mut Element) -> bool) {
         self.each_in(|_| true, keep);
     }
 

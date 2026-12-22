@@ -31,6 +31,12 @@ pub struct Options {
     pub one_channel_per_tuner: bool,
     /// 1 writes channel names into ubouquets.xml, 2 into bouquets.xml.
     pub write_names: u32,
+    /// A scan reads the PIDs of each channel as well.
+    pub scan_pids: bool,
+    /// Whether changes in the services of the running transponder are looked for.
+    pub follow_services: bool,
+    /// Then, and in a scan, services count that only the PAT has.
+    pub unlisted_services: bool,
     pub site: Site,
 }
 
@@ -67,6 +73,9 @@ impl Options {
             rezap: Duration::from_secs(value("rezapTimeout", 0..=3600, 1).into()),
             one_channel_per_tuner: value("noSameFE", 0..=1, 0) == 1,
             write_names: value("writeChannelsNames", 0..=3, 3),
+            scan_pids: file.get("scanPids").is_some_and(|text| text == "true" || integer(text) == 1),
+            follow_services: value("scanSDT", 0..=2, 0) != 0,
+            unlisted_services: value("scanSDT", 0..=2, 0) == 2,
             site: Site {
                 latitude: if north { latitude } else { -latitude },
                 longitude: if east { longitude } else { -longitude },
@@ -91,6 +100,11 @@ mod tests {
         // no time at all would never tune, so it is taken for a mistake
         assert_eq!((options.lock_timeout, options.retries), (Duration::from_secs(4), 3));
         assert_eq!((options.write_names, options.one_channel_per_tuner), (3, true));
+        assert_eq!((options.scan_pids, options.follow_services, options.unlisted_services), (false, false, false));
+        let options_of = |text: &str| Options::read(&KeyValues::parse(text.as_bytes()));
+        let (one, two) = (options_of("scanSDT=1\nscanPids=true"), options_of("scanSDT=2\nscanPids=1"));
+        assert_eq!((one.scan_pids, one.follow_services, one.unlisted_services), (true, true, false));
+        assert_eq!((two.scan_pids, two.follow_services, two.unlisted_services), (true, true, true));
         assert_eq!(options.site, Site { latitude: -33.5, longitude: 0.0, repeats: 2 });
     }
 }

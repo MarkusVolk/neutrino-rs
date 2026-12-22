@@ -95,6 +95,11 @@ impl Frontend {
         self.turning.map(|end| end.saturating_duration_since(Instant::now())).filter(|left| !left.is_zero())
     }
 
+    /// How long the motor would need to another satellite; None if it need not move.
+    pub fn time_to_turn(&self, position: i16) -> Option<Duration> {
+        diseqc::turn(&self.config, self.rotor_position, position).map(|(_, time)| time)
+    }
+
     /// Tunes and waits for the lock.
     pub fn tune(&mut self, transponder: &Transponder, timeout: Duration, cancel: &Cancel) -> Result<()> {
         self.start(transponder, cancel)?;
@@ -102,7 +107,7 @@ impl Frontend {
     }
 
     /// Other tuners speak on the same cable, so a command may be lost.
-    pub(crate) fn shares_cable(&self) -> bool {
+    pub fn shares_cable(&self) -> bool {
         self.config.diseqc.is_unicable()
     }
 
@@ -361,6 +366,7 @@ mod tests {
             frequency: 11_494_000,
             symbol_rate: 22_000_000,
             vertical: false,
+            circular: false,
             modulation: 0,
             fec: 3,
             inversion: 2,

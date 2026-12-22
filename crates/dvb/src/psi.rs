@@ -468,7 +468,7 @@ fn describe(pid: u16, codec: AudioCodec, info: &[u8]) -> Audio {
 }
 
 /// Splits off a part whose length stands before it in 12 bits.
-fn sized(data: &[u8]) -> Option<(&[u8], &[u8])> {
+pub(crate) fn sized(data: &[u8]) -> Option<(&[u8], &[u8])> {
     let (length, rest) = data.split_at_checked(2)?;
     rest.split_at_checked(usize::from(u16::from_be_bytes([length[0], length[1]]) & 0xfff))
 }

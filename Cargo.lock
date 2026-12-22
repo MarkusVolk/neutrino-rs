@@ -364,6 +364,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "nn-scan"
+version = "0.0.1"
+dependencies = [
+ "nn-config",
+ "nn-dvb",
+ "roxmltree",
+]
+
+[[package]]
 name = "nn-script"
 version = "0.0.1"
 dependencies = [

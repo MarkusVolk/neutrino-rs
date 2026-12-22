@@ -3,6 +3,7 @@
 #![deny(unsafe_code)]
 
 mod engine;
+pub mod episodes;
 pub mod info;
 pub mod library;
 pub mod marks;

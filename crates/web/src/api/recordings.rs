@@ -2,7 +2,8 @@
 
 use super::{Answer, Call, Problem, found_file, items, json, problem};
 use crate::http::{Body, Response};
-use crate::recordings::{Recording, clean, describe, files, find, genre_group, is_documentary, now};
+use crate::recordings::{Recording, clean, describe, files, find, now};
+use nn_record::episodes::{genre_group, is_documentary};
 use nn_record::library;
 use serde_json::{Value, json};
 use std::io::ErrorKind;

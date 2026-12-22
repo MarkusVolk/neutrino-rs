@@ -261,6 +261,9 @@ impl State {
             return effects;
         }
         effects.extend(self.show_films());
+        if let Some(group) = self.last_group.take() {
+            effects.extend(self.show_film_wall(Some(group)));
+        }
         effects
     }
 

@@ -41,6 +41,8 @@ settings! {
     CHANNEL_MODE: Choice = "channel_mode", None, Kind::Choice { default: 0, values: &[(0, "favourites"), (1, "providers"), (2, "web"), (3, "satellites"), (4, "all")] };
     CHANNEL_MODE_RADIO: Choice = "channel_mode_radio", None, Kind::Choice { default: 0, values: &[(0, "favourites"), (1, "providers"), (2, "web"), (3, "satellites"), (4, "all")] };
     POWER_OFF_SELECTED: Choice = "power_off_selected", None, Kind::Choice { default: 0, values: &[(0, "standby"), (1, "shutdown"), (2, "reboot")] };
+    /// Films on a wall of covers, not in a list.
+    MOVIEBROWSER_WALL: Bool = "moviebrowser_wall", None, Kind::Bool { default: false };
     KEYBOARD_LAYOUT: Text = "keyboard_layout", None, Kind::Text { default: "" };
     LAST_WEBTV_DIR: Text = "last_webtv_dir", None, Kind::Text { default: "/etc/neutrino/webtv" };
     LAST_WEBRADIO_DIR: Text = "last_webradio_dir", None, Kind::Text { default: "/etc/neutrino/plugins/webradio" };

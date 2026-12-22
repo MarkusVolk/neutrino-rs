@@ -5,6 +5,7 @@ use super::player::clock;
 use super::quick::Order;
 use super::{Content, Effect, State};
 use crate::films::Found;
+use nn_config::table;
 use nn_record::MovieInfo;
 use nn_record::library::Entry;
 use nn_ui::{Around, Colour, Command, Details, DetailsScreen, EventRow, EventsScreen, MenuItem};
@@ -33,20 +34,25 @@ impl FilmList {
 }
 
 /// Seconds since 1970.
-fn changed(entry: &Entry) -> i64 {
+pub(super) fn changed(entry: &Entry) -> i64 {
     entry.modified.duration_since(SystemTime::UNIX_EPOCH).map_or(0, |time| time.as_secs() as i64)
 }
 
 impl State {
     pub(super) fn show_films(&mut self) -> Vec<Effect> {
+        self.searching = true;
+        let mut effects =
+            if self.settings.get(table::MOVIEBROWSER_WALL) { self.show_film_wall(None) } else { self.show_film_list() };
+        effects.push(Effect::FindFilms(self.library.clone()));
+        effects
+    }
+
+    pub(super) fn show_film_list(&mut self) -> Vec<Effect> {
         let mut screen = EventsScreen::new(self.skin.clone(), self.profile.clone(), self.size, true);
         screen.set_clock(self.clock());
         let mut list = FilmList { screen, by_title: false, paths: Vec::new(), moved: false };
-        self.searching = true;
         self.fill_films(&mut list);
-        let mut effects = self.push(Content::Films(Box::new(list)));
-        effects.push(Effect::FindFilms(self.library.clone()));
-        effects
+        self.push(Content::Films(Box::new(list)))
     }
 
     /// Something was found; or all, and what is gone is taken out.
@@ -73,15 +79,28 @@ impl State {
     }
 
     fn films_changed(&mut self) -> Vec<Effect> {
-        let Some(at) = self.layers.iter().position(|l| matches!(l.content, Content::Films(_))) else {
-            return Vec::new();
-        };
-        let mut layer = self.layers.remove(at);
-        if let Content::Films(list) = &mut layer.content {
-            self.fill_films(list);
+        let layers = std::mem::take(&mut self.layers);
+        let (count, mut shown) = (layers.len(), false);
+        for mut layer in layers {
+            let stays = match &mut layer.content {
+                Content::Films(list) => {
+                    self.fill_films(list);
+                    true
+                }
+                Content::FilmWall(wall) => self.fill_film_wall(wall),
+                _ => {
+                    shown = false;
+                    self.layers.push(layer);
+                    continue;
+                }
+            };
+            shown = true;
+            if stays {
+                self.layers.push(layer);
+            }
         }
-        self.layers.insert(at, layer);
-        if at + 1 == self.layers.len() { vec![Effect::Draw] } else { Vec::new() }
+        self.rearranged |= self.layers.len() < count;
+        if shown { vec![Effect::Draw] } else { Vec::new() }
     }
 
     fn fill_films(&mut self, list: &mut FilmList) {
@@ -108,6 +127,9 @@ impl State {
         if !list.paths.is_empty() {
             commands.push(command("delete", "timerlist.delete", Colour::Red));
             commands.push(command("sort", "moviebrowser.foot_sort", Colour::Blue));
+        }
+        commands.push(command("view", "moviebrowser.foot_wall", Colour::Yellow));
+        if !list.paths.is_empty() {
             commands.push(Command::new("about", self.text("moviebrowser.info_head")));
         }
         let confirm = if list.paths.is_empty() { "" } else { self.text("moviebrowser.foot_play") };
@@ -166,9 +188,11 @@ impl State {
         self.films_changed()
     }
 
-    fn selected_film(&self) -> Option<&Entry> {
-        let Some(Content::Films(list)) = self.layers.last().map(|l| &l.content) else { return None };
-        let path = list.selected()?;
+    pub(super) fn selected_film(&self) -> Option<&Entry> {
+        let path = match &self.layers.last()?.content {
+            Content::Films(list) => list.selected()?,
+            _ => self.film_on_wall()?,
+        };
         self.library.iter().find(|entry| entry.path == *path)
     }
 
@@ -193,7 +217,7 @@ impl State {
         let Some(entry) = self.library.iter().find(|entry| entry.path == path) else { return Vec::new() };
         let growing = entry.is_busy(SystemTime::now());
         let info = entry.info.clone().unwrap_or_default();
-        self.last_film = Some(path.to_owned());
+        (self.last_film, self.last_group) = (Some(path.to_owned()), self.open_group());
         self.play_film(path.to_owned(), info, growing, at)
     }
 

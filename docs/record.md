@@ -16,3 +16,13 @@
 - `library::Scan` searches in the background. Give it the entries of the last search, then it reads only what is new.
 - `marks::Timeline` makes marks of the running status in the guide, for `finish`.
 - Not here: choosing a tuner, waiting for one, timers, scripts, covers, finding breaks by the logo, cutting files.
+
+# Films on the screen
+
+- `state/films.rs` in the app has the list, `state/film_wall.rs` the wall of covers; yellow changes from one to the other,
+  which `moviebrowser_wall` remembers.
+- `nn_record::episodes` has the rules that tell episodes from films. The web interface goes by the same ones.
+- A group (a series, or films with the same title) opens as a wall of its own above that with all. After an episode the
+  viewer is there again.
+- Still missing: sorting by more than date and title, the filter, marking several films, search by letters, editing what is
+  known of a film, copying and cutting, covers from TMDB, the menu of the folders.

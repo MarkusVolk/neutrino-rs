@@ -238,6 +238,7 @@ impl State {
                 state.fill_events(events, true);
             }
             Content::Films(list) => list.screen.set_clock(clock),
+            Content::FilmWall(wall) => wall.screen.set_clock(clock),
             Content::FilmAbout(screen) => screen.set_clock(clock),
             Content::Games(wall) => wall.screen.set_clock(clock),
             Content::About(about) => {

@@ -1,6 +1,7 @@
 //! What the program does, without doing it: events go in, effects come out. The main loop carries them out.
 
 mod away;
+mod film_wall;
 mod films;
 mod games;
 pub mod hbbtv;
@@ -28,6 +29,7 @@ use crate::films::Order as FilmOrder;
 use crate::plugins::Found;
 use crate::programs;
 use away::Later;
+use film_wall::FilmWall;
 use films::FilmList;
 use games::GameWall;
 use live::Sides;
@@ -151,6 +153,7 @@ pub(crate) enum Content {
     /// The bar of the film that is on, as the infobar always the topmost.
     Player(Box<PlayerBar>),
     Films(Box<FilmList>),
+    FilmWall(Box<FilmWall>),
     FilmAbout(Box<DetailsScreen>),
     Games(Box<GameWall>),
     Teletext(Box<Reader>),
@@ -283,6 +286,8 @@ pub struct State {
     searching: bool,
     /// The one chosen last.
     last_film: Option<PathBuf>,
+    /// The group on the wall it was chosen from.
+    last_group: Option<film_wall::Item>,
     hbbtv: hbbtv::Hbbtv,
     wall: games::Games,
 }
@@ -323,6 +328,7 @@ impl Content {
             Self::Player(bar) => &mut **bar,
             Self::Films(list) => &mut list.screen,
             Self::FilmAbout(screen) => &mut **screen,
+            Self::FilmWall(wall) => &mut wall.screen,
             Self::Games(wall) => &mut wall.screen,
             Self::Input(screen) | Self::Search(screen) | Self::Line(screen) | Self::Value { screen, .. } => screen,
             Self::Teletext(reader) => &mut **reader,
@@ -437,6 +443,7 @@ impl State {
             found_films: HashSet::new(),
             searching: false,
             last_film: None,
+            last_group: None,
             hbbtv: hbbtv::Hbbtv::default(),
             wall: games::Games::default(),
         };
@@ -526,7 +533,7 @@ impl State {
         }
         let Some(layer) = self.layers.last_mut() else { return self.act_live(action) };
         // choosing one plays it here, so the key does not do the same
-        if matches!(layer.content, Content::Films(_)) && action == Action::Info {
+        if matches!(layer.content, Content::Films(_) | Content::FilmWall(_)) && action == Action::Info {
             return self.command("about");
         }
         let reply = match layer.content {
@@ -545,6 +552,7 @@ impl State {
                     Content::Channels => self.fill_rows(),
                     Content::Events(_) => self.events_moved(),
                     Content::Films(_) => self.films_moved(),
+                    Content::FilmWall(_) => self.film_wall_moved(),
                     _ => {}
                 }
                 vec![Effect::Draw]
@@ -684,6 +692,7 @@ impl State {
             }
             Content::Events(_) => self.show_selected(index),
             Content::Films(_) => self.choose_film(),
+            Content::FilmWall(_) => self.choose_on_film_wall(),
             Content::Games(_) => self.start_tile(index),
             // it stays until the plugin closes it, as its action may take some time
             Content::Menu { .. } => self.answer(Answer::Item(index), true),
@@ -932,6 +941,8 @@ mod hbbtv_tests;
 #[cfg(test)]
 mod away_tests;
 
+#[cfg(test)]
+mod film_wall_tests;
 #[cfg(test)]
 mod game_tests;
 

@@ -249,7 +249,12 @@ impl State {
                 vec![Effect::Draw]
             }
             Some(
-                Content::Events(_) | Content::About(_) | Content::Films(_) | Content::FilmAbout(_) | Content::Games(_),
+                Content::Events(_)
+                | Content::About(_)
+                | Content::Films(_)
+                | Content::FilmWall(_)
+                | Content::FilmAbout(_)
+                | Content::Games(_),
             ) => {
                 self.refresh_guide_screens();
                 vec![Effect::Draw]
@@ -371,7 +376,7 @@ impl State {
             Content::Channels => self.viewing.list_time,
             Content::Events(_) | Content::About(_) => self.viewing.guide_time,
             Content::Choice { .. } | Content::Page { .. } => self.viewing.menu_time,
-            Content::Games(_) => self.viewing.wall_time,
+            Content::Films(_) | Content::FilmWall(_) | Content::Games(_) => self.viewing.wall_time,
             Content::Message { time, .. } => *time,
             Content::Terminal(screen) => self.time_of_terminal(screen),
             _ => None,

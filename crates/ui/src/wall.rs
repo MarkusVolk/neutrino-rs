@@ -74,6 +74,8 @@ pub struct WallScreen {
     rows: Vec<Row>,
     shelf: usize,
     first: usize,
+    /// All rows are one shelf.
+    grid: bool,
     empty: String,
     // --- as drawn ---
     all_stale: bool,
@@ -106,6 +108,7 @@ impl WallScreen {
             rows: Vec::new(),
             shelf: 0,
             first: 0,
+            grid: false,
             empty: String::new(),
             all_stale: true,
             looks: Vec::new(),
@@ -141,6 +144,19 @@ impl WallScreen {
     /// Those with a tile, one after the other, and the selection on the first tile that is the `same`, by its number
     /// among all; it is looked for first on the shelf where the selection was before.
     pub fn set_shelves(&mut self, shelves: Vec<Shelf>, same: impl Fn(usize) -> bool) {
+        self.grid = false;
+        self.set_rows(shelves, same);
+    }
+
+    /// One shelf in as many rows as it takes.
+    pub fn set_grid(&mut self, title: &str, tiles: &[Tile], same: impl Fn(usize) -> bool) {
+        self.grid = true;
+        let rows = tiles.chunks(self.per_row).enumerate();
+        let title = |row| if row == 0 { title.to_owned() } else { String::new() };
+        self.set_rows(rows.map(|(row, tiles)| Shelf { title: title(row), tiles: tiles.to_vec() }).collect(), same);
+    }
+
+    fn set_rows(&mut self, shelves: Vec<Shelf>, same: impl Fn(usize) -> bool) {
         let before = self.rows.get(self.shelf).map(|row| row.shelf.title.clone());
         let filled = shelves.into_iter().filter(|shelf| !shelf.tiles.is_empty());
         self.rows = filled.map(|shelf| Row { shelf, first: 0, selected: 0 }).collect();
@@ -199,6 +215,9 @@ impl WallScreen {
 
     fn follow(&mut self, action: &Action) -> bool {
         let last_row = self.rows.len().saturating_sub(1);
+        if self.grid && self.follow_grid(action) {
+            return true;
+        }
         let Some(row) = self.rows.get_mut(self.shelf) else { return false };
         let last = row.shelf.tiles.len() - 1;
         match action {
@@ -211,6 +230,26 @@ impl WallScreen {
             _ => return false,
         }
         self.keep_visible();
+        true
+    }
+
+    /// Down and up stay in the column, left and right go on in the next row.
+    fn follow_grid(&mut self, action: &Action) -> bool {
+        let Some(at) = self.selected() else { return false };
+        let last = self.rows.iter().map(|row| row.shelf.tiles.len()).sum::<usize>() - 1;
+        let page = ROWS * self.per_row;
+        let to = match action {
+            Action::Left => at.saturating_sub(1),
+            Action::Right => at + 1,
+            Action::Up => at.checked_sub(self.per_row).unwrap_or(at),
+            // the last row may be shorter
+            Action::Down if self.shelf + 1 < self.rows.len() => at + self.per_row,
+            Action::Down => at,
+            Action::PageUp | Action::ChannelUp => at.saturating_sub(page),
+            Action::PageDown | Action::ChannelDown => at + page,
+            _ => return false,
+        };
+        self.select(to.min(last));
         true
     }
 
@@ -424,6 +463,24 @@ mod tests {
         w.select(24);
         assert_eq!((w.shelf, w.rows[2].selected), (2, 1));
         assert_eq!(w.on_action(Action::Back), Reply::Close);
+    }
+
+    #[test]
+    fn one_shelf_in_rows() {
+        let Some(skin) = skins().next() else { return };
+        let mut w = wall(skin);
+        let n = w.per_row;
+        let tiles = vec![Tile::default(); 2 * n + 2];
+        w.set_grid("All", &tiles, |tile| tile == n - 1);
+        assert_eq!(w.rows.iter().map(|row| row.shelf.title.as_str()).collect::<Vec<_>>(), ["All", "", ""]);
+        let mut to = |action| {
+            w.on_action(action);
+            w.selected().unwrap()
+        };
+        assert_eq!([to(Action::Right), to(Action::Left)], [n, n - 1]);
+        // the last row has two
+        assert_eq!([to(Action::Down), to(Action::Down), to(Action::Down)], [2 * n - 1, 2 * n + 1, 2 * n + 1]);
+        assert_eq!([to(Action::Right), to(Action::Up), to(Action::PageUp), to(Action::Up)], [2 * n + 1, n + 1, 0, 0]);
     }
 
     #[test]

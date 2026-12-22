@@ -476,7 +476,7 @@ impl State {
             Content::Choice { screen, .. } | Content::Menu { screen, .. } | Content::Page { screen, .. } => {
                 menu_text(screen.title(), screen.items(), screen.selected())
             }
-            Content::Channels | Content::Events(_) | Content::Films(_) | Content::Games(_) => {
+            Content::Channels | Content::Events(_) | Content::Films(_) | Content::FilmWall(_) | Content::Games(_) => {
                 self.list_text(content)?
             }
             Content::About(about_one) => {
@@ -537,6 +537,11 @@ impl State {
                 let rows = screen.rows().iter().map(line).collect();
                 Entries { title, lines: lines(rows), selected: Some(screen.selected()) }
             }
+            Content::FilmWall(wall) => Entries {
+                title: wall.name().unwrap_or(self.text("moviebrowser.head")).to_owned(),
+                lines: lines(wall.screen.tiles().map(|(_, t)| format!("{}  {}", t.caption, t.line)).collect()),
+                selected: wall.screen.selected(),
+            },
             Content::Games(wall) => Entries {
                 title: self.text("mainmenu.games").to_owned(),
                 lines: lines(wall.screen.tiles().map(|(_, tile)| tile.caption.clone()).collect()),
@@ -561,6 +566,9 @@ impl State {
             text.push_str(&format!("  ... {first} before\n"));
         }
         let shelves: Vec<_> = match content {
+            // that of a group has one shelf in several rows
+            Content::FilmWall(wall) if wall.name().is_some() => Vec::new(),
+            Content::FilmWall(wall) => wall.screen.tiles().map(|(shelf, _)| shelf).collect(),
             Content::Games(wall) => wall.screen.tiles().map(|(shelf, _)| shelf).collect(),
             _ => Vec::new(),
         };
@@ -578,6 +586,7 @@ impl State {
             Content::Channels => ("switches to the channel", self.list.commands()),
             Content::Events(events) => ("shows all about the programme", events.screen.commands()),
             Content::Films(list) => ("plays it", list.screen.commands()),
+            Content::FilmWall(wall) => ("plays it or shows what is in it", wall.screen.commands()),
             Content::Games(wall) => ("starts the game", wall.screen.commands()),
             _ => return None,
         };
@@ -677,6 +686,11 @@ impl State {
             }
             Some(Content::Games(wall)) => {
                 wall.screen.select(at);
+                true
+            }
+            Some(Content::FilmWall(wall)) => {
+                wall.screen.select(at);
+                self.film_wall_moved();
                 true
             }
             Some(Content::Films(list)) => {

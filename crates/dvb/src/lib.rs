@@ -1,6 +1,7 @@
 //! Channel lists, tuning and PSI tables: all that lies between a channel's name and its PIDs.
 #![deny(unsafe_code)]
 
+pub mod ait;
 pub mod allocate;
 mod cancel;
 mod diseqc;

@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use common::{Do, Pretend, Viewer, finish, start};
-use nn_script::{Button, Commands, Hint, Host, Input, Menu, MessageBox, Outcome, Plugin, Reply, Shell};
+use nn_script::{Button, Commands, Hint, Host, Input, Menu, MessageBox, Outcome, Page, Plugin, Reply, Shell};
 
 fn script(name: &str, text: &str) -> PathBuf {
     let path = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{name}.lua"));
@@ -87,6 +87,19 @@ fn cancelled_dialogs() {
     assert_eq!(viewer.hints_open, 0);
 }
 
+#[test]
+fn pages_in_the_browser() {
+    let text = "
+        assert(browser and browser.available())
+        assert(browser.open{name = 'no address'} == false)
+        assert(browser.open{url = 'http://tv.example/', name = 'TV', resolver = 'find', hbbtv = true})";
+    let (outcome, viewer) = run("page", text, []);
+    assert_eq!(outcome, Outcome::Finished);
+    let (url, name, resolver) = ("http://tv.example/".into(), "TV".into(), "find".into());
+    let page = Page { url, name, resolver, is_app: true, ..Page::default() };
+    assert_eq!(viewer.seen, [format!("page {page:?}")]);
+}
+
 /// Keeps the replies, as an app does while a menu is open.
 #[derive(Default)]
 struct Waiting(Vec<Reply<usize>>);
@@ -104,6 +117,10 @@ impl Host for Waiting {
     fn hint(&mut self, _: Hint) {}
     fn hint_closed(&mut self, _: u32) {}
     fn start_plugin(&mut self, _: String, _: Reply<()>) {}
+    fn has_browser(&mut self) -> bool {
+        false
+    }
+    fn page(&mut self, _: Page, _: Reply<bool>) {}
 }
 
 fn aborts(name: &str, text: &str, commands: impl Commands + 'static) {

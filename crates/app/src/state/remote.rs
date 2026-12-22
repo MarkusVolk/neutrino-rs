@@ -378,7 +378,7 @@ impl State {
 
     /// Nothing is under way: the plugin, if there is one, waits for an answer.
     pub fn is_settled(&self) -> bool {
-        self.depth == 0 || self.asked
+        self.depth == 0 || self.asked || self.has_page()
     }
 
     /// What tells one screen from another while keys are pressed: which window it is, not what is in it.
@@ -664,6 +664,9 @@ impl State {
     /// Ends a plugin and what it shows, for a zap that is to be seen.
     pub fn end_plugins(&mut self) -> Vec<Effect> {
         let mut effects = Vec::new();
+        if self.depth > 0 {
+            effects.extend(self.close_page("the plugin was ended"));
+        }
         while self.depth > 0 {
             effects.extend(self.abort());
         }

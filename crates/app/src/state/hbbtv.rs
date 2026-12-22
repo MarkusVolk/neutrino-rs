@@ -3,11 +3,15 @@
 
 use super::player::clock;
 use super::quick::Order;
-use super::{Effect, State};
+use super::skips::Skips;
+use super::{Answer, Effect, State};
 use crate::films::{self, Film, News};
+use crate::resolver::{Found, quoted};
 use nn_config::table;
 use nn_dvb::ait::App;
+use nn_dvb::lists::Channel;
 use nn_hal::Drm;
+use nn_script::Page;
 use nn_ui::{MenuItem, Rect};
 use std::time::{Duration, Instant};
 
@@ -15,6 +19,8 @@ use std::time::{Duration, Instant};
 pub const SIZE: (i32, i32) = (1280, 720);
 /// The red key for the application that starts with it: on a TV set it runs already and gets this key.
 const RED: u16 = 403;
+/// How often a page that waits for its video hears that it is coming, or it would give up.
+const PATIENCE: Duration = Duration::from_millis(500);
 /// How long a client learns why there is no application any more.
 const REMEMBERED: Duration = Duration::from_secs(60);
 const HOME: u16 = 102;
@@ -30,6 +36,18 @@ pub struct Launch {
     /// All applications of the channel, as one may start another by its number.
     pub others: String,
     pub start_key: Option<u16>,
+    /// For the page of a plugin.
+    pub own: Option<OwnPage>,
+}
+
+/// What a plugin wants for its page.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OwnPage {
+    pub script: String,
+    /// Where its logins are, if not with those of the applications.
+    pub data: String,
+    /// It takes the keys as the applications of the channels do.
+    pub is_app: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -38,6 +56,9 @@ pub enum BrowserOrder {
     Open(u64, Launch),
     Say(String),
     Close,
+    /// Runs a command that finds the streams of a video; the number comes back with what it says.
+    Resolve(u64, String),
+    StopResolving,
 }
 
 struct Video {
@@ -72,6 +93,37 @@ struct Open {
     drm: Option<Drm>,
     without_widevine: bool,
     ends: Option<&'static str>,
+    /// For the page of a plugin, which has the player to itself.
+    resolver: Option<String>,
+    /// The number of the command that looks for the video, and when the page hears of it again.
+    resolving: Option<(u64, Instant)>,
+    skips: Skips,
+}
+
+impl Open {
+    fn new(id: u64, app: App, resolver: Option<String>) -> Self {
+        Self {
+            id,
+            app,
+            video: None,
+            window: None,
+            loading: true,
+            failed: None,
+            screen: Said::default(),
+            answer: Said::default(),
+            next_title: None,
+            drm: None,
+            without_widevine: false,
+            ends: None,
+            resolver,
+            resolving: None,
+            skips: Skips::default(),
+        }
+    }
+
+    fn is_own(&self) -> bool {
+        self.resolver.is_some()
+    }
 }
 
 #[derive(Default)]
@@ -82,12 +134,20 @@ pub(super) struct Hbbtv {
     open: Option<Box<Open>>,
     /// How many there were.
     count: u64,
+    /// How many videos were looked for.
+    resolved: u64,
     ended: Option<(&'static str, Instant)>,
 }
 
 fn is_web(url: &str) -> bool {
     let starts = |scheme: &str| url.get(..scheme.len()).is_some_and(|start| start.eq_ignore_ascii_case(scheme));
     starts("http://") || starts("https://")
+}
+
+/// The channel, as the browser wants to know it.
+fn context(channel: &Channel) -> String {
+    let id = channel.id;
+    format!("{}.{}.{}:{}", id.network_id(), id.stream_id(), id.service_id(), channel.name)
 }
 
 fn name(app: &App) -> &str {
@@ -162,8 +222,17 @@ impl State {
         self.hbbtv.is_there = is_there;
     }
 
+    pub fn has_browser(&self) -> bool {
+        self.hbbtv.is_there
+    }
+
     pub fn has_page(&self) -> bool {
         self.hbbtv.open.is_some()
+    }
+
+    /// The page of a plugin is open, in place of live TV.
+    pub(super) fn has_own_page(&self) -> bool {
+        self.hbbtv.open.as_ref().is_some_and(|open| open.is_own())
     }
 
     /// The part of the screen the page leaves to the video.
@@ -240,34 +309,48 @@ impl State {
     pub(super) fn open_app(&mut self, app: App) -> Vec<Effect> {
         let channel = self.current().and_then(|id| self.lists.channel(id));
         let Some(channel) = channel.filter(|_| !self.has_page() && is_web(&app.url)) else { return Vec::new() };
-        let (network, stream, service) = (channel.id.network_id(), channel.id.stream_id(), channel.id.service_id());
         let one = |app: &App| format!("{}.{}={}", app.organisation, app.application, app.url);
         let launch = Launch {
             url: app.url.clone(),
-            channel: format!("{network}.{stream}.{service}:{}", channel.name),
+            channel: context(channel),
             others: self.startable().iter().map(one).collect::<Vec<_>>().join(" "),
             start_key: app.autostart.then_some(RED),
+            own: None,
         };
+        self.layers.clear();
+        self.rearranged = true;
+        vec![self.launch(app, launch, None)]
+    }
+
+    fn launch(&mut self, app: App, launch: Launch, resolver: Option<String>) -> Effect {
         self.hbbtv.count += 1;
         let id = self.hbbtv.count;
         self.hbbtv.ended = None;
-        self.layers.clear();
-        self.rearranged = true;
-        self.hbbtv.open = Some(Box::new(Open {
-            id,
-            app,
-            video: None,
-            window: None,
-            loading: true,
-            failed: None,
-            screen: Said::default(),
-            answer: Said::default(),
-            next_title: None,
-            drm: None,
-            without_widevine: false,
-            ends: None,
-        }));
-        vec![Effect::Browser(BrowserOrder::Open(id, launch))]
+        self.hbbtv.open = Some(Box::new(Open::new(id, app, resolver)));
+        Effect::Browser(BrowserOrder::Open(id, launch))
+    }
+
+    /// The page of a plugin, in place of live TV. The plugin gets its answer when the page has gone. None if it cannot
+    /// be opened.
+    pub fn open_page(&mut self, page: Page) -> Option<Vec<Effect>> {
+        if !self.hbbtv.is_there || self.has_page() || self.is_in_standby() {
+            return None;
+        }
+        let channel = self.current().and_then(|id| self.lists.channel(id));
+        let launch = Launch {
+            url: page.url.clone(),
+            channel: channel.map(context).unwrap_or_default(),
+            others: String::new(),
+            start_key: None,
+            own: Some(OwnPage { script: page.script, data: page.data, is_app: page.is_app }),
+        };
+        let app = App { organisation: 0, application: 0, autostart: false, name: page.name, url: page.url };
+        let mut effects = self.end_film();
+        self.forget_playing();
+        effects.extend(self.forget_teletext());
+        effects.push(Effect::LeaveLive);
+        effects.push(self.launch(app, launch, Some(page.resolver)));
+        Some(effects)
     }
 
     /// The page goes, and what it plays; what comes next is up to the caller.
@@ -277,16 +360,18 @@ impl State {
         // messages may have come meanwhile
         self.rearranged = true;
         let mut effects = vec![Effect::Browser(BrowserOrder::Close)];
+        let is_own = open.is_own();
         effects.extend(open.video.map(|_| Effect::Film(films::Order::Close)));
+        effects.extend(is_own.then_some(Effect::Answer(Answer::Ended)));
         effects
     }
 
     /// Live TV again.
     pub fn close_page(&mut self, why: &'static str) -> Vec<Effect> {
         let Some(open) = &self.hbbtv.open else { return Vec::new() };
-        let (plays, without_widevine) = (open.video.is_some(), open.without_widevine);
+        let (is_off, without_widevine) = (open.video.is_some() || open.is_own(), open.without_widevine);
         let mut effects = self.drop_page(why);
-        if plays {
+        if is_off {
             effects.extend(self.live_again());
         }
         effects.extend(if without_widevine { self.tell_of("widevine.off") } else { self.refresh() });
@@ -344,8 +429,10 @@ impl State {
                 open.drm = is_fine.then(|| Drm { license: license.into(), certificate: certificate.into() });
             }
             "window" => open.window = window(args),
-            "play" if !args.is_empty() => return self.play_for_page(args),
+            "play" if !args.is_empty() => return self.play_for_page(args, "", Skips::default()),
             "stop" => return self.stop_for_page(),
+            "resolve" if !args.is_empty() => return self.resolve("resolve", args),
+            "prepare" => return self.resolve("prepare", ""),
             "pause" | "resume" => {
                 let paused = what == "pause";
                 let Some(video) = &mut open.video else { return Vec::new() };
@@ -356,6 +443,7 @@ impl State {
             }
             "seek" => {
                 let to = milliseconds(args);
+                open.skips.jumped(to);
                 let Some(video) = &mut open.video else { return Vec::new() };
                 if video.is_open {
                     return vec![Effect::Film(films::Order::Seek(to))];
@@ -377,7 +465,51 @@ impl State {
         Vec::new()
     }
 
-    fn play_for_page(&mut self, url: &str) -> Vec<Effect> {
+    /// Runs the command of the plugin. Only one runs at a time.
+    fn resolve(&mut self, what: &str, which: &str) -> Vec<Effect> {
+        let Some(open) = self.hbbtv.open.as_deref_mut() else { return Vec::new() };
+        let Some(resolver) = open.resolver.as_ref().filter(|resolver| !resolver.is_empty()) else { return Vec::new() };
+        let command = format!("{resolver} {what} {}", quoted(which));
+        self.hbbtv.resolved += 1;
+        let id = self.hbbtv.resolved;
+        open.resolving = (what == "resolve").then(|| (id, Instant::now()));
+        vec![Effect::Browser(BrowserOrder::Resolve(id, command))]
+    }
+
+    /// When a page that waits for its video hears of it.
+    pub(super) fn page_until(&self) -> Option<Instant> {
+        let open = self.hbbtv.open.as_ref().filter(|open| open.video.is_none())?;
+        open.resolving.map(|(_, at)| at)
+    }
+
+    pub(super) fn keep_page(&mut self, now: Instant) -> Vec<Effect> {
+        if let Some((_, at)) = self.hbbtv.open.as_deref_mut().and_then(|open| open.resolving.as_mut()) {
+            *at = now + PATIENCE;
+        }
+        vec![say("position 0 0 playing")]
+    }
+
+    /// What the command with this number has said.
+    pub fn resolved(&mut self, id: u64, text: &str) -> Vec<Effect> {
+        let Some(open) = self.hbbtv.open.as_deref_mut() else { return Vec::new() };
+        if open.resolving.take_if(|(asked, _)| *asked == id).is_none() {
+            return Vec::new();
+        }
+        let found = Found::parse(text);
+        let mut effects: Vec<_> = found.heights.iter().map(|height| say(format!("height {height}"))).collect();
+        let mut addresses = found.addresses.into_iter();
+        let Some(address) = addresses.next() else {
+            println!("[hbbtv] no stream");
+            effects.push(say("error"));
+            effects.extend(self.stop_for_page());
+            return effects;
+        };
+        open.next_title = found.title.or(open.next_title.take());
+        effects.extend(self.play_for_page(&address, &addresses.next().unwrap_or_default(), Skips::new(found.skips)));
+        effects
+    }
+
+    fn play_for_page(&mut self, url: &str, sound: &str, skips: Skips) -> Vec<Effect> {
         let has_widevine = self.settings.get(table::WIDEVINE);
         let film = self.films + 1;
         let Some(open) = self.hbbtv.open.as_deref_mut() else { return Vec::new() };
@@ -394,6 +526,8 @@ impl State {
             return effects;
         }
         let title = open.title();
+        open.skips = skips;
+        let stopped = open.resolving.take().map(|_| Effect::Browser(BrowserOrder::StopResolving));
         let (at, length) = (Duration::ZERO, Duration::ZERO);
         let before =
             open.video.replace(Video { id: film, title, at, length, is_open: false, paused: false, seek: None });
@@ -403,18 +537,25 @@ impl State {
             self.forget_playing();
             effects.extend(self.forget_teletext());
         }
-        effects.push(Effect::Film(films::Order::Open(film, Film { address: url.into(), drm, ..Film::default() })));
+        effects.extend(stopped);
+        let film_to_open = Film { address: url.into(), sound: sound.into(), drm, ..Film::default() };
+        effects.push(Effect::Film(films::Order::Open(film, film_to_open)));
         effects
     }
 
     fn stop_for_page(&mut self) -> Vec<Effect> {
         let Some(open) = self.hbbtv.open.as_deref_mut() else { return Vec::new() };
         open.window = None;
-        if open.video.take().is_none() {
-            return Vec::new();
+        let is_own = open.is_own();
+        let stopped = open.resolving.take().map(|_| Effect::Browser(BrowserOrder::StopResolving));
+        let mut effects: Vec<_> = stopped.into_iter().collect();
+        if open.video.take().is_some() {
+            effects.push(Effect::Film(films::Order::Close));
+            // the page of a plugin keeps the player
+            if !is_own {
+                effects.extend(self.live_again());
+            }
         }
-        let mut effects = vec![Effect::Film(films::Order::Close)];
-        effects.extend(self.live_again());
         effects
     }
 
@@ -430,8 +571,10 @@ impl State {
                 pause.into_iter().chain(seek).collect()
             }
             News::At(_, at, length) => {
-                (video.at, video.length) = (*at, *length);
-                open.position().into_iter().collect()
+                let skip = open.skips.at(*at).filter(|_| video.is_open);
+                (video.at, video.length) = (skip.unwrap_or(*at), *length);
+                let skip = skip.map(|to| Effect::Film(films::Order::Seek(to)));
+                skip.into_iter().chain(open.position()).collect()
             }
             News::Failed(..) | News::Ended(_) => {
                 let mut effects = vec![say(if matches!(news, News::Ended(_)) { "ended" } else { "error" })];

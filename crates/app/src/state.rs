@@ -11,6 +11,7 @@ mod power;
 pub mod programmes;
 mod quick;
 pub mod remote;
+mod skips;
 pub mod teletext;
 mod timers;
 pub mod walk;
@@ -47,6 +48,8 @@ pub enum Answer {
     Item(usize),
     Text(String),
     Button(Button),
+    /// The page in the browser has gone.
+    Ended,
     /// Left without an answer, or a message of the program itself was read.
     Cancel,
 }
@@ -56,6 +59,8 @@ pub enum Effect {
     /// Stop what is running and look for this channel.
     Zap(ChannelId),
     Play(nn_hal::Live),
+    /// The player is for something else now.
+    LeaveLive,
     Volume(u8),
     Mute(bool),
     /// The viewer wants large letters, or no longer.
@@ -898,7 +903,7 @@ impl State {
             return self.wake(true);
         }
         // from a film it is the way back
-        if index == self.current && self.film.is_none() || index >= self.channels.len() {
+        if index == self.current && self.film.is_none() && !self.has_own_page() || index >= self.channels.len() {
             return Vec::new();
         }
         self.mark(index);

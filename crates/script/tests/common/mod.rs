@@ -8,7 +8,7 @@ use std::sync::mpsc::{Receiver, channel};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use nn_script::{Abort, Button, Commands, Hint, Host, Input, Menu, MessageBox, Outcome, Output, Plugin, Reply};
+use nn_script::{Abort, Button, Commands, Hint, Host, Input, Menu, MessageBox, Outcome, Output, Page, Plugin, Reply};
 
 /// What the viewer does with the menu or dialog that comes next.
 #[derive(Clone, Copy, Debug)]
@@ -98,6 +98,15 @@ impl Host for Viewer {
     fn start_plugin(&mut self, name: String, reply: Reply<()>) {
         self.seen.push(format!("start {name}"));
         reply.send(());
+    }
+
+    fn has_browser(&mut self) -> bool {
+        true
+    }
+
+    fn page(&mut self, page: Page, reply: Reply<bool>) {
+        self.seen.push(format!("page {page:?}"));
+        reply.send(true);
     }
 }
 

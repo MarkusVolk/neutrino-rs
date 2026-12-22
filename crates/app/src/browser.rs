@@ -54,13 +54,20 @@ impl Setup {
                 command.env(name, value);
             }
         };
-        set("XDG_DATA_HOME", self.data.as_os_str());
+        let own = launch.own.as_ref();
+        let data = own.map(|own| &own.data).filter(|data| !data.is_empty());
+        set("XDG_DATA_HOME", data.map_or(self.data.as_os_str(), OsStr::new));
+        set("NEUTRINO_HBBTV_PAGE_KEYS", if own.is_some_and(|own| own.is_app) { "hbbtv" } else { "" }.as_ref());
         set("NEUTRINO_HBBTV_APPS", launch.others.as_ref());
         set("NEUTRINO_HBBTV_RENDER_NODE", self.render_node.as_ref());
         set("NEUTRINO_HBBTV_KEYS", if self.is_windowed { "forward" } else { "" }.as_ref());
         set("NEUTRINO_HBBTV_START_KEY", launch.start_key.map(|key| key.to_string()).unwrap_or_default().as_ref());
         let languages = if language == "en" { "en".to_owned() } else { format!("{language},en") };
         set("NEUTRINO_HBBTV_LANGUAGES", languages.as_ref());
+        // also without a script it tells a page from an application of the channel
+        if let Some(own) = own {
+            command.env("NEUTRINO_HBBTV_PAGE", &own.script);
+        }
         command
     }
 }
@@ -154,6 +161,7 @@ mod tests {
             channel: "1.2.3:One".into(),
             others: String::new(),
             start_key: Some(403),
+            own: None,
         };
         let (sender, news) = mpsc::channel();
         let browser = Browser::start(&setup, &launch, "de", None, move |n| sender.send(n).unwrap()).unwrap();

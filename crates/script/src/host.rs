@@ -94,6 +94,21 @@ pub struct Hint {
     pub text: String,
 }
 
+/// A page of the web in the browser, which takes the place of live TV.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Page {
+    pub url: String,
+    pub name: String,
+    /// A script that runs in the page.
+    pub script: String,
+    /// A shell command that finds the streams of what the page wants to play.
+    pub resolver: String,
+    /// Where its logins are, if not with those of the applications of the channels.
+    pub data: String,
+    /// It takes the keys as applications of the channels do.
+    pub is_app: bool,
+}
+
 /// The way back to the waiting plugin. Dropping it cancels the dialog, so the plugin never hangs.
 pub struct Reply<T>(pub(crate) Sender<Option<T>>);
 
@@ -129,4 +144,8 @@ pub trait Host {
 
     /// Starts the plugin with this name in its `.cfg`; the answer comes when it has ended.
     fn start_plugin(&mut self, name: String, reply: Reply<()>);
+
+    fn has_browser(&mut self) -> bool;
+    /// The answer comes when the page has ended, at once if it cannot be opened.
+    fn page(&mut self, page: Page, reply: Reply<bool>);
 }

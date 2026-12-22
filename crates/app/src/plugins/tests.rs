@@ -291,6 +291,32 @@ fn a_plugin_starts_another() {
     b.threads_end();
 }
 
+/// GUI-HBBTV-10
+#[test]
+fn a_page_holds_up_its_plugin() {
+    let Some(mut b) = Bench::new("page", || Shell) else { return };
+    let script = b.write("Main", "assert(browser.open{url = 'http://tv.example/'}) messagebox.exec{text = 'Bye'}");
+    b.start(&script);
+    // there is no browser
+    let deadline = Instant::now() + PATIENCE;
+    while !b.top().starts_with("notice") {
+        assert!(b.rings.recv_timeout(deadline.saturating_duration_since(Instant::now())).is_ok());
+        b.plugins.pump(&mut b.state);
+    }
+    b.act(Action::Confirm);
+    b.state.set_browser(true);
+    b.start(&script);
+    let deadline = Instant::now() + PATIENCE;
+    while !b.state.has_page() {
+        assert!(b.rings.recv_timeout(deadline.saturating_duration_since(Instant::now())).is_ok());
+        let effects = b.plugins.pump(&mut b.state);
+        b.run(effects);
+    }
+    let effects = b.state.browser_gone(1);
+    b.run(effects);
+    b.wait("message Bye");
+}
+
 #[test]
 fn a_missing_script_is_told() {
     let Some(mut b) = Bench::new("missing", || Shell) else { return };

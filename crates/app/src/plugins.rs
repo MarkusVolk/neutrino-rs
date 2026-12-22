@@ -1,7 +1,7 @@
 //! The running plugins: hands what they ask for to the state and the answers of the viewer back.
 
 use crate::state::{Answer, Effect, PluginEntry, State};
-use nn_script::{Button, Description, Hint, Host, Input, Kind, Menu, MessageBox, Outcome, Plugin, Reply};
+use nn_script::{Button, Description, Hint, Host, Input, Kind, Menu, MessageBox, Outcome, Page, Plugin, Reply};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -42,6 +42,8 @@ enum Waiting {
     Menu(Reply<usize>),
     Input(Reply<String>),
     Message(Reply<Button>),
+    /// For the end of the page.
+    Page(Reply<bool>),
     /// For the end of the plugin it started.
     Plugin(Reply<()>),
 }
@@ -93,9 +95,9 @@ impl Plugins {
     /// Does what the plugins have asked for since the last time, without waiting.
     pub fn pump(&mut self, state: &mut State) -> Vec<Effect> {
         let Some(last) = self.running.last_mut() else { return Vec::new() };
-        let mut desk = Desk { state: &mut *state, waiting: &mut last.waiting, start: None };
+        let mut desk = Desk { state: &mut *state, waiting: &mut last.waiting, start: None, page: None };
         let outcome = last.plugin.pump(&mut desk);
-        let start = desk.start;
+        let (start, page) = (desk.start, desk.page);
         if let Some(outcome) = outcome {
             let ended = self.running.pop();
             state.plugin_ended();
@@ -115,6 +117,11 @@ impl Plugins {
                     state.show_notice(&name, &text);
                 }
             }
+        } else if let Some(page) = page {
+            match state.open_page(page) {
+                Some(effects) => return effects,
+                None => self.answer(Answer::Cancel),
+            }
         }
         state.refresh()
     }
@@ -125,6 +132,7 @@ impl Plugins {
             (Some(Waiting::Menu(reply)), Answer::Item(index)) => reply.send(index),
             (Some(Waiting::Input(reply)), Answer::Text(text)) => reply.send(text),
             (Some(Waiting::Message(reply)), Answer::Button(button)) => reply.send(button),
+            (Some(Waiting::Page(reply)), Answer::Ended) => reply.send(true),
             (Some(Waiting::Plugin(reply)), _) => reply.send(()),
             // dropping the reply cancels
             _ => {}
@@ -144,7 +152,7 @@ impl Plugins {
             running.plugin.abort();
         }
         for mut running in self.running.drain(..).rev() {
-            let mut desk = Desk { state: &mut *state, waiting: &mut None, start: None };
+            let mut desk = Desk { state: &mut *state, waiting: &mut None, start: None, page: None };
             while running.plugin.pump(&mut desk).is_none() && Instant::now() < deadline {
                 std::thread::sleep(Duration::from_millis(2));
             }
@@ -157,6 +165,7 @@ struct Desk<'a> {
     state: &'a mut State,
     waiting: &'a mut Option<Waiting>,
     start: Option<String>,
+    page: Option<Page>,
 }
 
 impl Host for Desk<'_> {
@@ -194,6 +203,15 @@ impl Host for Desk<'_> {
     fn start_plugin(&mut self, name: String, reply: Reply<()>) {
         *self.waiting = Some(Waiting::Plugin(reply));
         self.start = Some(name);
+    }
+
+    fn has_browser(&mut self) -> bool {
+        self.state.has_browser()
+    }
+
+    fn page(&mut self, page: Page, reply: Reply<bool>) {
+        *self.waiting = Some(Waiting::Page(reply));
+        self.page = Some(page);
     }
 }
 

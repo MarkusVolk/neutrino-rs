@@ -11,7 +11,7 @@ use std::sync::Arc;
 use mlua::{Error, HookTriggers, Lua, LuaString, MultiValue, Result, Table, UserData, UserDataMethods, Value, VmState};
 
 use crate::plugin::{Link, Request};
-use crate::{Abort, Button, Hint, Input, Item, ItemKind, Key, Menu, MessageBox, Outcome};
+use crate::{Abort, Button, Hint, Input, Item, ItemKind, Key, Menu, MessageBox, Outcome, Page};
 
 const NONE: i64 = 0;
 const REPAINT: i64 = 1;
@@ -100,6 +100,13 @@ fn register(lua: &Lua, link: &Rc<Link>) -> Result<()> {
     let l = link.clone();
     messagebox.set("exec", lua.create_function(move |_, t: Table| message(&l, &t))?)?;
     globals.set("messagebox", strict(lua, "messagebox", messagebox)?)?;
+
+    let browser = lua.create_table()?;
+    let l = link.clone();
+    browser.set("available", lua.create_function(move |_, ()| l.ask(Request::HasBrowser).ok_or_else(aborted))?)?;
+    let l = link.clone();
+    browser.set("open", lua.create_function(move |_, t: Table| open_page(&l, &t))?)?;
+    globals.set("browser", strict(lua, "browser", browser)?)?;
 
     // programs run through the link, so that an abort can end them
     let l = link.clone();
@@ -215,6 +222,24 @@ fn show(link: &Link, message: MessageBox) -> Result<&'static str> {
         return Err(aborted());
     }
     Ok(answer.unwrap_or(Button::Cancel).name())
+}
+
+fn open_page(link: &Link, t: &Table) -> Result<bool> {
+    check_keys("browser", t, &["url", "name", "script", "resolver", "data", "hbbtv"])?;
+    let get = |name| Ok::<_, Error>(text(t, name)?.unwrap_or_default());
+    let page = Page {
+        url: get("url")?,
+        name: get("name")?,
+        script: get("script")?,
+        resolver: get("resolver")?,
+        data: get("data")?,
+        is_app: t.get::<Option<bool>>("hbbtv")?.unwrap_or(false),
+    };
+    if page.url.is_empty() {
+        return Ok(false);
+    }
+    let opened = link.ask(|reply| Request::Page(page, reply));
+    if link.abort.is_set() { Err(aborted()) } else { Ok(opened.unwrap_or(false)) }
 }
 
 struct Misc(Rc<Link>);

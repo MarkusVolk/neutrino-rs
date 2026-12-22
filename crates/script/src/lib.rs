@@ -14,5 +14,5 @@ mod plugin;
 pub use abort::Abort;
 pub use command::{Commands, Output, Shell};
 pub use description::{Description, Kind};
-pub use host::{Button, Hint, Host, Input, Item, ItemKind, Key, Menu, MessageBox, Reply};
+pub use host::{Button, Hint, Host, Input, Item, ItemKind, Key, Menu, MessageBox, Page, Reply};
 pub use plugin::{Outcome, Plugin};

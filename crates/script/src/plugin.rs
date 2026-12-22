@@ -4,7 +4,7 @@ use std::sync::Arc;
 use std::sync::mpsc::{Receiver, Sender, TryRecvError, channel};
 use std::thread;
 
-use crate::{Abort, Button, Commands, Hint, Host, Input, Menu, MessageBox, Reply, api};
+use crate::{Abort, Button, Commands, Hint, Host, Input, Menu, MessageBox, Page, Reply, api};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Outcome {
@@ -23,6 +23,8 @@ pub(crate) enum Request {
     Hint(Hint),
     HintClosed(u32),
     StartPlugin(String, Reply<()>),
+    HasBrowser(Reply<bool>),
+    Page(Page, Reply<bool>),
     Ended(Outcome),
 }
 
@@ -86,6 +88,8 @@ impl Plugin {
                 Ok(Request::Hint(hint)) => host.hint(hint),
                 Ok(Request::HintClosed(id)) => host.hint_closed(id),
                 Ok(Request::StartPlugin(name, reply)) => host.start_plugin(name, reply),
+                Ok(Request::HasBrowser(reply)) => reply.send(host.has_browser()),
+                Ok(Request::Page(page, reply)) => host.page(page, reply),
                 Ok(Request::Ended(outcome)) => return Some(outcome),
                 Err(TryRecvError::Empty) => return None,
                 Err(TryRecvError::Disconnected) => {

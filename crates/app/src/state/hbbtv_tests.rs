@@ -57,6 +57,7 @@ fn red_starts_the_application_that_wants_it() {
         channel: "1.1.1:One".into(),
         others: "19.1=http://tv.example/1 19.2=http://tv.example/2".into(),
         start_key: Some(403),
+        own: None,
     };
     assert_eq!(red(&mut s), [Effect::Browser(BrowserOrder::Open(1, launch))]);
     assert!(!s.is_bare());
@@ -219,4 +220,87 @@ fn a_page_on_one_line() {
     assert!(text.contains("\nPage: A\\nb\nText:\nHello\n"), "{text}");
     s.browser_said(1, "load failed http://tv.example/3");
     assert!(s.screen_text().contains("Loading http://tv.example/3 failed.\n"));
+}
+
+/// The page of a plugin in a state with a browser.
+fn with_own_page(name: &str) -> Option<(State, Vec<Effect>)> {
+    let mut s = with_apps(name)?;
+    s.plugin_started();
+    let page = nn_script::Page {
+        url: "https://www.tv.example/".into(),
+        name: "Films".into(),
+        script: "/usr/share/films.js".into(),
+        resolver: "find-film".into(),
+        ..Default::default()
+    };
+    let effects = s.open_page(page.clone()).unwrap();
+    assert_eq!(s.open_page(page), None);
+    Some((s, effects))
+}
+
+/// GUI-HBBTV-10
+#[test]
+fn a_plugin_opens_a_page() {
+    let Some((mut s, effects)) = with_own_page("own") else { return };
+    let channel = s.current().unwrap();
+    let launch = Launch {
+        url: "https://www.tv.example/".into(),
+        channel: "1.1.1:One".into(),
+        others: String::new(),
+        start_key: None,
+        own: Some(OwnPage { script: "/usr/share/films.js".into(), data: String::new(), is_app: false }),
+    };
+    assert!(effects.contains(&Effect::LeaveLive));
+    assert_eq!(effects.last(), Some(&Effect::Browser(BrowserOrder::Open(1, launch))));
+    assert!(s.screen_text().starts_with("Window: HbbTV Films\n"));
+    assert_eq!(s.select("ok"), Ok(vec![say("key 352")]));
+    // live TV comes back with the end of the page only
+    s.browser_said(1, "play https://tv.example/a.mpd");
+    assert_eq!(s.browser_said(1, "stop"), [Effect::Film(FilmOrder::Close)]);
+    let effects = s.browser_gone(1);
+    assert_eq!(effects[..3], [close(), Effect::Answer(Answer::Ended), Effect::Zap(channel)]);
+    s.plugin_ended();
+
+    s.set_browser(false);
+    assert_eq!(s.open_page(nn_script::Page::default()), None);
+}
+
+#[test]
+fn the_channel_that_was_on_ends_the_page() {
+    let Some((mut s, _)) = with_own_page("own-zap") else { return };
+    let channel = s.current().unwrap();
+    let effects = s.zap_from_outside(channel).unwrap().1;
+    assert_eq!(effects[..3], [close(), Effect::Answer(Answer::Ended), Effect::Zap(channel)]);
+}
+
+#[test]
+fn the_plugin_finds_the_streams() {
+    let Some((mut s, _)) = with_own_page("resolve") else { return };
+    let resolve = |id, command: &str| Effect::Browser(BrowserOrder::Resolve(id, command.into()));
+    assert_eq!(s.browser_said(1, "prepare"), [resolve(1, "find-film prepare ''")]);
+    assert_eq!(s.browser_said(1, "resolve it's"), [resolve(2, r"find-film resolve 'it'\''s'")]);
+    // the page does not give up meanwhile
+    let now = Instant::now();
+    assert!(s.deadline().unwrap() <= now);
+    assert_eq!(s.timeout(now), [say("position 0 0 playing")]);
+    assert!(s.deadline().unwrap() > now);
+    assert_eq!(s.resolved(1, "http://tv.example/old\n"), []);
+
+    let effects = s.resolved(2, "http://tv.example/v\nhttp://tv.example/a\ntitle A film\n1080\n10 20\n");
+    let (address, sound) = ("http://tv.example/v".into(), "http://tv.example/a".into());
+    assert_eq!(effects.first(), Some(&say("height 1080")));
+    let film = Film { address, sound, ..Film::default() };
+    assert_eq!(effects.last(), Some(&Effect::Film(FilmOrder::Open(1, film))));
+    s.film_news(News::Opened(1, Box::default()));
+    assert!(s.screen_text().contains("Plays: A film, "));
+    let at = |s| News::At(1, Duration::from_secs(s), Duration::from_secs(60));
+    assert_eq!(s.film_news(at(9)), [say("position 9000 60000 playing")]);
+    let skip = Effect::Film(FilmOrder::Seek(Duration::from_secs(20)));
+    assert_eq!(s.film_news(at(10)), [skip, say("position 20000 60000 playing")]);
+
+    s.browser_said(1, "resolve other");
+    assert_eq!(s.resolved(3, "no such film"), [say("error"), Effect::Film(FilmOrder::Close)]);
+    s.browser_said(1, "resolve other");
+    assert_eq!(s.browser_said(1, "stop"), [Effect::Browser(BrowserOrder::StopResolving)]);
+    assert_eq!(s.resolved(4, "http://tv.example/late"), []);
 }

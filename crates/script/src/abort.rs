@@ -25,7 +25,7 @@ impl Abort {
         Some(Waiting(self))
     }
 
-    pub(crate) fn fire(&self) {
+    pub fn fire(&self) {
         // under the lock, so that `during` either sees the flag or has its wake called
         let mut slot = self.lock();
         self.set.store(true, Ordering::Release);

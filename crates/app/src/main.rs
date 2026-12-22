@@ -13,6 +13,7 @@ mod plugins;
 mod reading;
 mod recorder;
 mod remote;
+mod resolver;
 mod state;
 mod system;
 mod tuner;
@@ -38,6 +39,7 @@ use plugins::Plugins;
 use reading::{Caption, Reading, Subtitles};
 use recorder::Recorder;
 use remote::picture::{Capture, shown};
+use resolver::Resolver;
 use signal_hook::consts::{SIGINT, SIGTERM, SIGUSR1};
 use state::hbbtv::{self, BrowserOrder};
 use state::teletext::Teletext;
@@ -64,6 +66,8 @@ enum Event {
     Apps(u64, Vec<App>),
     /// From the application with this number.
     Browser(u64, browser::News),
+    /// What the command with this number has found out for a page.
+    Resolved(u64, String),
     News(News),
     Recording(recorder::News),
     Film(films::News),
@@ -163,6 +167,7 @@ struct Program {
     /// None without a browser.
     browser_setup: Option<browser::Setup>,
     browser: Option<Browser>,
+    resolver: Resolver,
     /// The size of the OSD, from which an application may differ.
     osd_size: (usize, usize),
     /// The languages of the world, for the code of ours.
@@ -271,6 +276,14 @@ impl Program {
                     }
                 }
                 Effect::Browser(BrowserOrder::Close) => self.close_browser(),
+                Effect::Browser(BrowserOrder::Resolve(id, command)) => {
+                    let sender = self.sender.clone();
+                    self.resolver.run(command, move |text| {
+                        let _ = sender.send(Event::Resolved(id, text));
+                    })?;
+                }
+                Effect::Browser(BrowserOrder::StopResolving) => self.resolver.stop(),
+                Effect::LeaveLive => self.leave_live(),
                 Effect::Zap(channel) => {
                     self.on = None;
                     self.apps = None;
@@ -378,6 +391,7 @@ impl Program {
     }
 
     fn close_browser(&mut self) {
+        self.resolver.stop();
         self.browser = None;
         self.hal.end_source();
         self.hal.resize_osd(self.osd_size.0, self.osd_size.1);
@@ -825,6 +839,7 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
         apps: None,
         browser_setup,
         browser: None,
+        resolver: Resolver::default(),
         osd_size: (size.0 as usize, size.1 as usize),
         iso_codes: options.data.join("iso-codes/iso-639.tab"),
         window: None,
@@ -953,6 +968,10 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
                     browser::News::Said(line) => program.state.browser_said(id, &line),
                     browser::News::Gone => program.state.browser_gone(id),
                 };
+                program.run(effects)?;
+            }
+            Ok(Event::Resolved(id, text)) => {
+                let effects = program.state.resolved(id, &text);
                 program.run(effects)?;
             }
             Ok(Event::Recording(news)) => program.recording_news(news)?,

@@ -147,7 +147,7 @@ impl State {
             info.title.clone()
         };
         let audio = info.audio.iter().find(|track| track.selected).map(|track| track.pid);
-        let film = Film { address: path.to_string_lossy().into_owned(), start, growing, audio, drm: None };
+        let film = Film { address: path.to_string_lossy().into_owned(), start, growing, audio, ..Film::default() };
         self.film = Some(Showing {
             id: self.films,
             title,

@@ -375,7 +375,7 @@ impl State {
 
     /// When to call `timeout`.
     pub fn deadline(&self) -> Option<Instant> {
-        [self.closing(), self.flash(), self.jump_at(), self.over_until(), self.power_deadline()]
+        [self.closing(), self.flash(), self.jump_at(), self.over_until(), self.power_deadline(), self.page_until()]
             .into_iter()
             .flatten()
             .min()
@@ -396,6 +396,9 @@ impl State {
     pub fn timeout(&mut self, now: Instant) -> Vec<Effect> {
         if let Some(effects) = self.end_over(now) {
             return effects;
+        }
+        if self.page_until().is_some_and(|at| at <= now) {
+            return self.keep_page(now);
         }
         if self.flash().is_some_and(|at| at <= now) {
             return vec![Effect::Draw];

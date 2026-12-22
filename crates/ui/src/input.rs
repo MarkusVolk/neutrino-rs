@@ -158,6 +158,16 @@ impl InputScreen {
         self.text.iter().collect()
     }
 
+    pub fn title(&self) -> &str {
+        self.window.title()
+    }
+
+    pub fn set_text(&mut self, text: &str) {
+        self.text = text.chars().collect();
+        self.cursor = self.text.len();
+        self.stale.all = true;
+    }
+
     /// Leaving would lose something.
     pub fn changed(&self) -> bool {
         self.text() != self.before

@@ -49,6 +49,11 @@ impl Texts {
     pub fn get<'a>(&'a self, key: &'a str) -> &'a str {
         self.texts.get(key).map_or(key, String::as_str)
     }
+
+    /// The texts whose key begins so, with the rest of the key.
+    pub fn starting<'a>(&'a self, start: &'a str) -> impl Iterator<Item = (&'a str, &'a str)> {
+        self.texts.iter().filter_map(move |(key, text)| Some((key.strip_prefix(start)?, text.as_str())))
+    }
 }
 
 /// The languages there are, sorted.

@@ -152,6 +152,19 @@ impl MenuScreen {
         self.selected
     }
 
+    pub fn title(&self) -> &str {
+        self.window.title()
+    }
+
+    /// As if the viewer had gone to an item and pressed OK. False if it cannot be chosen.
+    pub fn choose(&mut self, item: usize) -> bool {
+        let is_there = self.items.get(item).is_some_and(MenuItem::selectable);
+        if is_there {
+            self.select(item);
+        }
+        is_there
+    }
+
     /// The page an item is on.
     fn page_of(&self, item: usize) -> usize {
         self.pages.partition_point(|first| *first <= item).saturating_sub(1).min(self.pages.len() - 2)

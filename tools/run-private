@@ -1,0 +1,6 @@
+#!/bin/sh
+# runs a program of this tree on the PC with its own /tmp and without a window, beside a running Neutrino
+# NN_OUT is a directory it may write to
+exec bwrap --bind / / --dev-bind /dev /dev --proc /proc --tmpfs /tmp --bind "$NN_OUT" "$NN_OUT" \
+	--unshare-pid --die-with-parent --setenv SDL_VIDEO_DRIVER offscreen --setenv SDL_AUDIO_DRIVER dummy \
+	--unsetenv WAYLAND_DISPLAY --unsetenv DISPLAY "$@"

@@ -1,0 +1,4 @@
+#!/bin/sh
+# rustc tells the kind of linker from the name: it has to end in gcc
+# cargo takes no arguments with a linker, and build scripts of the PC target need the sysroot, too
+exec "$NN_CC" --sysroot="$NN_SYSROOT" "$@"

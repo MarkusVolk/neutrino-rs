@@ -10,10 +10,9 @@ W=${W%/}; S=$W/recipe-sysroot; N=$W/recipe-sysroot-native
 export PATH=$HOME/.cache/neutrino-next/rust/bin:$N/usr/bin/$X:$PATH
 export CARGO_BUILD_TARGET=$T NN_SYSROOT=$S
 u=$(echo $T | tr a-z- A-Z_); l=$(echo $T | tr - _)
-export CARGO_TARGET_${u}_LINKER=$X-gcc
-export CARGO_TARGET_${u}_RUSTFLAGS="-Clink-arg=--sysroot=$S"
+export CARGO_TARGET_${u}_LINKER=$HOME/git/neutrino-next/tools/link-gcc NN_CC=$X-gcc
 export CC_$l="$X-gcc" CXX_$l="$X-g++" AR_$l="$X-ar"
 export CFLAGS_$l="$F --sysroot=$S" CXXFLAGS_$l="$F --sysroot=$S"
 export PKG_CONFIG_ALLOW_CROSS=1 PKG_CONFIG_SYSROOT_DIR=$S PKG_CONFIG_PATH= PKG_CONFIG_LIBDIR=$S/usr/lib/pkgconfig:$S/usr/share/pkgconfig
-# host tools of cargo (build scripts) use the compiler of the PC
-export CARGO_TARGET_APPLIES_TO_HOST=false HOST_CC=/usr/bin/gcc HOST_CXX=/usr/bin/g++ CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS:-8}
+# cargo's build scripts, when the target is another machine
+export HOST_CC=/usr/bin/gcc HOST_CXX=/usr/bin/g++ CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS:-8}

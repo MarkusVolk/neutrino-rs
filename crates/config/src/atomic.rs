@@ -1,4 +1,5 @@
 use rustix::fs::{Mode, fchmod};
+use rustix::io::Errno;
 use std::fs::{self, File, OpenOptions};
 use std::io::{Error, ErrorKind, Result, Write};
 use std::os::unix::fs::OpenOptionsExt;
@@ -20,7 +21,11 @@ pub fn write(path: &Path, data: &[u8], mode: u32) -> Result<()> {
         return result;
     }
     let dir = target.parent().filter(|dir| !dir.as_os_str().is_empty()).unwrap_or(Path::new("."));
-    File::open(dir)?.sync_all()
+    match File::open(dir)?.sync_all() {
+        // some network and user space file systems cannot do that for a directory
+        Err(e) if matches!(Errno::from_io_error(&e), Some(Errno::INVAL | Errno::NOTSUP | Errno::NOSYS)) => Ok(()),
+        done => done,
+    }
 }
 
 fn fill(side: &Path, data: &[u8], mode: u32) -> Result<()> {
@@ -31,7 +36,11 @@ fn fill(side: &Path, data: &[u8], mode: u32) -> Result<()> {
     }
     let mut file = OpenOptions::new().write(true).create_new(true).mode(0o600).open(side)?;
     file.write_all(data)?;
-    fchmod(&file, Mode::from_raw_mode(mode))?;
+    match fchmod(&file, Mode::from_raw_mode(mode)) {
+        // FAT and exFAT have no rights; what they show comes from the mount
+        Ok(()) | Err(Errno::PERM | Errno::NOTSUP | Errno::NOSYS) => {}
+        Err(e) => return Err(e.into()),
+    }
     file.sync_all()
 }
 

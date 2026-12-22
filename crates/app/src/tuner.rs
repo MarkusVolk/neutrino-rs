@@ -1,9 +1,10 @@
-//! The thread that owns the tuners. A newer zap ends the one before it.
+//! The thread that owns the tuners. A newer zap ends the one before it; recordings wait for their turn.
 
-use nn_dvb::allocate::{Demand, Refusal, Use};
+use nn_dvb::allocate::{Demand, Refusal, Task, Use};
 use nn_dvb::frontend::{self, Frontend};
 use nn_dvb::psi::Demux;
 use nn_dvb::{Cancel, ChannelId, Lists, Options, TunerId, Tuners, zap};
+use std::collections::{BTreeMap, VecDeque};
 use std::fmt;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -11,10 +12,15 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread::JoinHandle;
 use std::time::Instant;
 
-struct Request {
-    serial: u64,
-    channel: ChannelId,
-    cancel: Cancel,
+enum Request {
+    Tune {
+        serial: u64,
+        kind: Use,
+        channel: ChannelId,
+        cancel: Cancel,
+    },
+    /// Who asked with this number needs the tuner no longer.
+    Release(u64),
 }
 
 /// Why a channel does not come.
@@ -45,16 +51,46 @@ impl From<nn_dvb::Error> for Failure {
 
 pub struct Tuned {
     pub serial: u64,
+    pub kind: Use,
     pub channel: ChannelId,
     pub result: Result<(TunerId, zap::Tuned), Failure>,
+    /// Those that had to give up their tuner for it.
+    pub ended: Vec<Task>,
 }
 
 pub struct Tuner {
     /// Gone when the thread is to end.
     requests: Option<Sender<Request>>,
     thread: Option<JoinHandle<()>>,
-    current: Option<Cancel>,
+    live: Option<Cancel>,
+    others: BTreeMap<u64, Cancel>,
     serial: u64,
+    reach: Reach,
+}
+
+/// What the tuners could receive, whatever they do now.
+#[derive(Clone)]
+pub struct Reach {
+    setup: Tuners,
+    lists: Arc<Lists>,
+}
+
+impl Reach {
+    /// Whether they could receive all of these at once.
+    pub fn fit(&self, channels: &[ChannelId]) -> bool {
+        let demands: Vec<Demand> = channels.iter().filter_map(|id| Demand::of(&self.lists, *id)).collect();
+        self.setup.fit(&demands)
+    }
+
+    /// Tuners switched on.
+    pub fn count(&self) -> usize {
+        self.setup.enabled()
+    }
+
+    #[cfg(test)]
+    pub fn new(setup: Tuners, lists: Arc<Lists>) -> Self {
+        Self { setup, lists }
+    }
 }
 
 /// What the thread has.
@@ -65,8 +101,10 @@ struct Worker {
     tuners: Tuners,
     /// Held by another program at the start.
     busy: Vec<TunerId>,
-    /// The tuner in use. It feeds the antenna as long as it is open.
-    open: Option<(TunerId, Frontend)>,
+    /// The tuners in use. They feed the antenna as long as they are open.
+    open: BTreeMap<TunerId, Frontend>,
+    /// What they are used for, with the number of the request.
+    tasks: Vec<(u64, Task)>,
 }
 
 impl Worker {
@@ -76,25 +114,57 @@ impl Worker {
         let mut tuners = Tuners::load(zapit, &found)?;
         tuners.one_channel_each = options.one_channel_per_tuner;
         println!("[tuner] {} tuners, {} in use, {} busy", found.len(), tuners.enabled(), busy.len());
-        Ok(Self { lists, zapit: zapit.to_owned(), options, tuners, busy, open: None })
+        let (open, tasks) = (BTreeMap::new(), Vec::new());
+        Ok(Self { lists, zapit: zapit.to_owned(), options, tuners, busy, open, tasks })
     }
 
-    fn zap(&mut self, channel: ChannelId, cancel: &Cancel) -> Result<(TunerId, zap::Tuned), Failure> {
-        let demand = Demand::of(&self.lists, channel).ok_or(Failure::Unknown)?;
-        let grant = self.tuners.choose(&demand, Use::Live, &[]).map_err(Failure::Refused)?;
-        let id = grant.tuner;
-        if self.open.as_ref().is_none_or(|(open, _)| *open != id) {
-            self.open = None;
-            let config = self.tuners.get(id).ok_or(Failure::Unknown)?.config.clone();
-            self.open = Some((id, Frontend::open(id.adapter, id.number, config)?));
+    fn tune(&mut self, serial: u64, kind: Use, channel: ChannelId, cancel: &Cancel) -> Tuned {
+        let mut ended = Vec::new();
+        let result = self.try_tune(serial, kind, channel, cancel, &mut ended);
+        // a zap that fails may be tried again by the viewer; nobody else keeps a tuner for nothing
+        if result.is_err() && kind != Use::Live {
+            self.release(serial);
         }
-        let Some((_, frontend)) = &mut self.open else { return Err(Failure::Unknown) };
+        Tuned { serial, kind, channel, result, ended }
+    }
+
+    fn try_tune(
+        &mut self,
+        serial: u64,
+        kind: Use,
+        channel: ChannelId,
+        cancel: &Cancel,
+        ended: &mut Vec<Task>,
+    ) -> Result<(TunerId, zap::Tuned), Failure> {
+        let demand = Demand::of(&self.lists, channel).ok_or(Failure::Unknown)?;
+        let now: Vec<Task> = self.tasks.iter().map(|(_, task)| *task).collect();
+        let grant = self.tuners.choose(&demand, kind, &now).map_err(Failure::Refused)?;
+        let id = grant.tuner;
+        self.tasks.retain(|(_, task)| !grant.ends.contains(task) && !(kind == Use::Live && task.kind == kind));
+        ended.extend(grant.ends);
+        self.tasks.push((serial, Task { kind, tuner: id, demand }));
+        self.close_unused();
+        if !self.open.contains_key(&id) {
+            let config = self.tuners.get(id).ok_or(Failure::Unknown)?.config.clone();
+            self.open.insert(id, Frontend::open(id.adapter, id.number, config)?);
+        }
+        let Some(frontend) = self.open.get_mut(&id) else { return Err(Failure::Unknown) };
         let (demux, options) = (demux(id), &self.options);
         let request = zap::Request { lists: &self.lists, channel, demux, options, alone: grant.alone };
         let tuned = zap::tune(&request, frontend, zap::random_pause, cancel);
         let position = frontend.rotor_position();
         self.remember_position(id, position);
         Ok((id, tuned?))
+    }
+
+    fn release(&mut self, serial: u64) {
+        self.tasks.retain(|(number, _)| *number != serial);
+        self.close_unused();
+    }
+
+    fn close_unused(&mut self) {
+        let tasks = &self.tasks;
+        self.open.retain(|id, _| tasks.iter().any(|(_, task)| task.tuner == *id));
     }
 
     /// The motor cannot be asked where it is.
@@ -107,6 +177,17 @@ impl Worker {
     }
 }
 
+/// Leaves out what a newer request has overtaken: only the last zap counts.
+fn drop_overtaken(waiting: &mut VecDeque<Request>) {
+    let is_zap = |r: &Request| matches!(r, Request::Tune { kind: Use::Live, .. });
+    let last = waiting.iter().rposition(is_zap);
+    let mut at = 0;
+    waiting.retain(|r| {
+        at += 1;
+        !is_zap(r) || Some(at - 1) == last
+    });
+}
+
 /// The demultiplexer that belongs to a tuner.
 pub fn demux(id: TunerId) -> Demux {
     Demux { adapter: id.adapter, number: id.demux() }
@@ -115,42 +196,77 @@ pub fn demux(id: TunerId) -> Demux {
 impl Tuner {
     /// `done` runs on the thread of the tuners; it hands the result to the main loop.
     pub fn start(lists: Arc<Lists>, zapit: &Path, done: impl Fn(Tuned) + Send + 'static) -> nn_dvb::Result<Self> {
-        let mut worker = Worker::new(lists, zapit)?;
+        let mut worker = Worker::new(lists.clone(), zapit)?;
+        let reach = Reach { setup: worker.tuners.clone(), lists };
         let (requests, inbox): (_, Receiver<Request>) = mpsc::channel();
         let thread = std::thread::spawn(move || {
-            while let Ok(mut request) = inbox.recv() {
-                // only the latest counts
-                while let Ok(newer) = inbox.try_recv() {
-                    request = newer;
+            let mut waiting = VecDeque::new();
+            loop {
+                if waiting.is_empty() {
+                    let Ok(request) = inbox.recv() else { return };
+                    waiting.push_back(request);
                 }
-                let result = worker.zap(request.channel, &request.cancel);
-                done(Tuned { serial: request.serial, channel: request.channel, result });
+                waiting.extend(inbox.try_iter());
+                drop_overtaken(&mut waiting);
+                match waiting.pop_front() {
+                    Some(Request::Tune { serial, kind, channel, cancel }) => {
+                        done(worker.tune(serial, kind, channel, &cancel));
+                    }
+                    Some(Request::Release(serial)) => worker.release(serial),
+                    None => {}
+                }
             }
         });
-        Ok(Self { requests: Some(requests), thread: Some(thread), current: None, serial: 0 })
+        let (requests, thread) = (Some(requests), Some(thread));
+        Ok(Self { requests, thread, live: None, others: BTreeMap::new(), serial: 0, reach })
     }
 
     pub fn zap(&mut self, channel: ChannelId) -> std::io::Result<Zap> {
-        if let Some(old) = self.current.take() {
+        if let Some(old) = self.live.take() {
             old.cancel();
         }
         let cancel = Cancel::new()?;
-        self.serial += 1;
-        self.current = Some(cancel.clone());
-        let request = Request { serial: self.serial, channel, cancel };
-        let sent = self.requests.as_ref().is_some_and(|r| r.send(request).is_ok());
-        if !sent {
-            return Err(std::io::Error::other("the tuner thread is gone"));
+        self.live = Some(cancel.clone());
+        let serial = self.ask(Use::Live, channel, cancel)?;
+        Ok(Zap { serial, begun: Instant::now() })
+    }
+
+    /// Looks for a tuner beside live TV. The number is for `release`, which has to follow once it is not needed.
+    pub fn tune(&mut self, kind: Use, channel: ChannelId) -> std::io::Result<u64> {
+        let cancel = Cancel::new()?;
+        let serial = self.ask(kind, channel, cancel.clone())?;
+        self.others.insert(serial, cancel);
+        Ok(serial)
+    }
+
+    pub fn release(&mut self, serial: u64) {
+        if let Some(cancel) = self.others.remove(&serial) {
+            cancel.cancel();
         }
-        Ok(Zap { serial: self.serial, begun: Instant::now() })
+        let _ = self.send(Request::Release(serial));
+    }
+
+    fn ask(&mut self, kind: Use, channel: ChannelId, cancel: Cancel) -> std::io::Result<u64> {
+        self.serial += 1;
+        self.send(Request::Tune { serial: self.serial, kind, channel, cancel })?;
+        Ok(self.serial)
+    }
+
+    fn send(&self, request: Request) -> std::io::Result<()> {
+        let sent = self.requests.as_ref().is_some_and(|r| r.send(request).is_ok());
+        if sent { Ok(()) } else { Err(std::io::Error::other("the tuner thread is gone")) }
+    }
+
+    pub fn reach(&self) -> Reach {
+        self.reach.clone()
     }
 }
 
-/// Waits for the thread, whose frontend switches the LNB off.
+/// Waits for the thread, whose frontends switch the LNB off.
 impl Drop for Tuner {
     fn drop(&mut self) {
-        if let Some(zap) = self.current.take() {
-            zap.cancel();
+        for cancel in self.live.take().iter().chain(self.others.values()) {
+            cancel.cancel();
         }
         self.requests = None;
         if let Some(thread) = self.thread.take() {
@@ -164,4 +280,26 @@ impl Drop for Tuner {
 pub struct Zap {
     pub serial: u64,
     pub begun: Instant,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_the_last_zap_counts() {
+        let tune = |serial, kind| Request::Tune { serial, kind, channel: ChannelId(1), cancel: Cancel::new().unwrap() };
+        let mut waiting = VecDeque::from([
+            tune(1, Use::Live),
+            tune(2, Use::Recording),
+            Request::Release(9),
+            tune(3, Use::Live),
+            tune(4, Use::Recording),
+        ]);
+        drop_overtaken(&mut waiting);
+        let number = |r: &Request| match r {
+            Request::Tune { serial, .. } | Request::Release(serial) => *serial,
+        };
+        assert_eq!(waiting.iter().map(number).collect::<Vec<_>>(), [2, 9, 3, 4]);
+    }
 }

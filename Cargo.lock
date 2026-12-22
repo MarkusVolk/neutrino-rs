@@ -307,8 +307,10 @@ dependencies = [
  "nn-epg",
  "nn-hal",
  "nn-locale",
+ "nn-record",
  "nn-script",
  "nn-text",
+ "nn-timer",
  "nn-ui",
  "signal-hook",
 ]

@@ -5,6 +5,7 @@ use nn_dvb::ChannelId;
 use nn_dvb::psi::Subtitle;
 use nn_epg::{Entry, NowNext};
 use nn_text::teletext;
+use nn_timer::NewTimer;
 use nn_ui::{Action, Colour, Command, MenuItem, Shortcut};
 use std::path::PathBuf;
 use std::time::Duration;
@@ -29,6 +30,19 @@ pub(crate) enum Order {
     Plugin(PathBuf),
     /// A command of the screen below.
     Command(String),
+    /// The channel that is on; true even if it is recorded already.
+    Record(bool),
+    StopRecording(u32),
+    /// True without a question.
+    StopAll(bool),
+    Timers,
+    Timer(u32),
+    AddTimer(Box<NewTimer>),
+    /// True: the viewer was asked.
+    DeleteTimer(u32),
+    /// As the viewer wants it in the list of the timers.
+    RemoveTimer(u32),
+    Programme(ChannelId, Box<Entry>),
 }
 
 /// A channel looked at in the infobar while another one is on.
@@ -80,6 +94,8 @@ impl State {
             entry("AUDIOSelectMenue.head", Order::Sounds),
             entry("subtitles.head", Order::Subtitles),
             text,
+            entry("recordingmenu.multimenu.rec_akt", Order::Record(false)),
+            entry("timerlist.name", Order::Timers),
             entry("channellist.history", Order::History),
             entry("plugins.title", Order::Plugins),
         ];
@@ -164,6 +180,9 @@ impl State {
             Order::History => return self.show_history(),
             Order::Plugins => return self.show_plugins(),
             Order::Subtitles => return self.show_subtitles(),
+            Order::Timers => return self.show_timers(),
+            Order::Timer(id) => return self.show_timer(id),
+            Order::Programme(channel, entry) => return self.show_about(channel, *entry),
             Order::Command(name) => {
                 let mut effects = self.pop();
                 effects.extend(self.command(&name));
@@ -176,7 +195,13 @@ impl State {
         }
         self.rearranged = true;
         let mut effects = self.refresh();
-        effects.extend(match order {
+        effects.extend(self.follow(order, index));
+        effects
+    }
+
+    /// Does it, with the menus gone. `index` is the place of the entry.
+    pub(super) fn follow(&mut self, order: Order, index: usize) -> Vec<Effect> {
+        match order {
             Order::Sound(pid) => self.choose_sound(pid),
             Order::Zap(id) => {
                 let at = self.channels.iter().position(|c| *c == id);
@@ -188,9 +213,18 @@ impl State {
             Order::Page(action) => self.act_on_page(action, index.saturating_sub(2)),
             Order::Search => self.ask_search(),
             Order::Plugin(script) => vec![Effect::StartPlugin(script)],
+            Order::Record(again) => self.record_channel(again),
+            Order::StopRecording(id) => self.end_recording(id),
+            Order::StopAll(sure) => self.end_all_recordings(sure),
+            Order::AddTimer(new) => self.add_timer(*new),
+            Order::DeleteTimer(id) => self.delete_timer(id, true),
+            Order::RemoveTimer(id) => {
+                let mut effects = self.show_timers();
+                effects.extend(self.delete_timer(id, false));
+                effects
+            }
             _ => Vec::new(),
-        });
-        effects
+        }
     }
 
     /// Runs a command of the topmost screen, or of live TV.
@@ -199,11 +233,16 @@ impl State {
             (None, "epg") => self.show_events(self.current),
             (None, "teletext") => self.show_teletext(),
             (None, "subtitles") => self.show_subtitles(),
+            (None, "record") => self.record_channel(false),
+            (None, "timers") => self.show_timers(),
             (None, _) if colour(name) == Some(Colour::Green) => self.show_sounds(),
             (None, _) if colour(name) == Some(Colour::Blue) => self.show_plugins(),
             (Some(Content::Channels), "epg") => self.show_events(self.list.selected()),
             (Some(Content::Channels), "about") => self.show_running(self.list.selected()),
             (Some(Content::Events(_)), "sort") => self.sort_events(),
+            (Some(Content::Events(_)), "timers") => self.show_timers(),
+            (Some(Content::Events(_) | Content::About(_)), "timer" | "record") => self.timer_for_shown(true),
+            (Some(Content::Events(_) | Content::About(_)), "zap-timer") => self.timer_for_shown(false),
             (Some(Content::About(_)), "large") => self.change_size(),
             _ => Vec::new(),
         }

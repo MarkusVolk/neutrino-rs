@@ -1,0 +1,509 @@
+//! Timers, and the recordings they and the viewer start.
+
+use super::live::{Programmes, time_of_day};
+use super::quick::Order;
+use super::{Content, Effect, State};
+use crate::recorder::News;
+use crate::tuner::{Failure, Reach};
+use nn_config::{Settings, table};
+use nn_dvb::ChannelId;
+use nn_dvb::allocate::Refusal;
+use nn_dvb::psi::Pmt;
+use nn_epg::Entry;
+use nn_record::{Job, Kind, MAX_RECORDINGS, Options, Warning};
+use nn_timer::{Action, Event, NewTimer, Programme, Target, Timer, Timers};
+use nn_ui::{Answer as Choice, Colour, MenuItem, Shortcut};
+use std::path::Path;
+
+/// What the timers ask about.
+struct World<'a> {
+    programmes: &'a Programmes,
+    reach: &'a Reach,
+}
+
+impl nn_timer::World for World<'_> {
+    fn offset(&self, at: i64) -> i64 {
+        nn_hal::zone_offset(at)
+    }
+
+    fn programmes(&self, channel: ChannelId) -> Vec<Programme> {
+        self.programmes.list(channel).iter().map(programme).collect()
+    }
+
+    fn fit(&self, channels: &[ChannelId]) -> bool {
+        self.reach.fit(channels)
+    }
+
+    fn tuners(&self) -> usize {
+        self.reach.count()
+    }
+}
+
+fn programme(entry: &Entry) -> Programme {
+    let (title, info1) = (entry.title.clone(), entry.text.clone());
+    Programme { id: entry.id.0, start: entry.start, stop: entry.end(), title, info1, info2: String::new() }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Stage {
+    /// No tuner was free; it goes on when another recording ends.
+    Waiting,
+    Tuning,
+    Running,
+}
+
+struct Taken {
+    /// Of the timer; each recording has one.
+    id: u32,
+    target: Target,
+    stage: Stage,
+}
+
+pub struct Schedule {
+    timers: Timers,
+    reach: Reach,
+    options: Options,
+    /// The setting record_hours.
+    hours: i64,
+    /// A recording started by hand ends with its programme.
+    with_programme: bool,
+    /// How many seconds before the programme a zap timer zaps.
+    zap_before: i64,
+    recordings: Vec<Taken>,
+    /// When the timers have to be looked at again.
+    next: Option<i64>,
+    /// They have changed since the last look.
+    stale: bool,
+}
+
+impl Schedule {
+    pub fn new(settings: &Settings, config: &Path, reach: Reach) -> std::io::Result<Self> {
+        let mut timers = Timers::load(&config.join("timerd.conf"))?;
+        timers.adjust_to_guide = config.join(".adjust").exists();
+        Ok(Self {
+            timers,
+            reach,
+            options: Options::from_settings(settings),
+            hours: settings.get(table::RECORD_HOURS),
+            with_programme: settings.get(table::RECORDING_EPG_FOR_END) != 0,
+            zap_before: settings.get(table::ZAPTO_PRE_TIME) * 60,
+            recordings: Vec::new(),
+            next: None,
+            stale: true,
+        })
+    }
+
+    fn taken(&mut self, id: u32) -> Option<&mut Taken> {
+        self.recordings.iter_mut().find(|taken| taken.id == id)
+    }
+}
+
+impl State {
+    pub fn set_schedule(&mut self, schedule: Schedule) {
+        self.schedule = Some(schedule);
+    }
+
+    pub fn save_timers(&mut self, config: &Path) -> std::io::Result<()> {
+        self.schedule.as_mut().map_or(Ok(()), |schedule| schedule.timers.save(&config.join("timerd.conf")))
+    }
+
+    /// When a timer is due, in seconds since 1970.
+    pub fn next_timer(&self) -> Option<i64> {
+        let schedule = self.schedule.as_ref().filter(|_| self.moment.right)?;
+        if schedule.stale { Some(self.moment.now) } else { schedule.next }
+    }
+
+    /// Changes the timers, which are looked at right after.
+    fn with_timers<R>(&mut self, change: impl FnOnce(&mut Timers, &World) -> R) -> Option<R> {
+        let schedule = self.schedule.as_mut()?;
+        schedule.stale = true;
+        let world = World { programmes: &self.programmes, reach: &schedule.reach };
+        Some(change(&mut schedule.timers, &world))
+    }
+
+    /// Does what is due.
+    pub(super) fn run_timers(&mut self) -> Vec<Effect> {
+        let now = self.moment.now;
+        if self.next_timer().is_none_or(|at| at > now) {
+            return Vec::new();
+        }
+        let Some(answer) = self.with_timers(|timers, world| timers.tick(Some(now), world)) else { return Vec::new() };
+        let mut effects = Vec::new();
+        if let Some(schedule) = &mut self.schedule {
+            (schedule.next, schedule.stale) = (answer.next, false);
+            effects.extend(schedule.timers.changed().then_some(Effect::SaveTimers));
+        }
+        for event in answer.events {
+            effects.extend(self.timer_event(event));
+        }
+        effects
+    }
+
+    fn timer_event(&mut self, event: Event) -> Vec<Effect> {
+        match event {
+            Event::RecordingStart { id, target, .. } => self.start_recording(id, target),
+            Event::RecordingStop { id, .. } => self.stop_recording(id),
+            Event::Zap { target, .. } => self.zap_to_channel(target.channel),
+            Event::Remind(text) => self.tell(&text.replace('/', "\n")),
+            Event::Plugin(name) => {
+                let named = |p: &&super::PluginEntry| p.script.file_stem().is_some_and(|stem| *stem == *name);
+                let script = self.plugins.iter().find(named).filter(|_| self.depth == 0).map(|p| p.script.clone());
+                script.map(Effect::StartPlugin).into_iter().collect()
+            }
+            Event::RecordingAnnounced { .. } | Event::ZapAnnounced { .. } => Vec::new(),
+            Event::ShutdownAnnounced | Event::Shutdown | Event::SleepAnnounced | Event::Sleep | Event::Standby(_) => {
+                println!("[timer] {event:?}: there is no standby yet");
+                Vec::new()
+            }
+        }
+    }
+
+    /// Zaps to a channel that something else than the viewer has chosen.
+    pub fn zap_to_channel(&mut self, channel: ChannelId) -> Vec<Effect> {
+        self.channels.iter().position(|id| *id == channel).map(|at| self.zap_to(at)).unwrap_or_default()
+    }
+
+    // --- recordings ---
+
+    fn start_recording(&mut self, id: u32, target: Target) -> Vec<Effect> {
+        let Some(schedule) = self.schedule.as_mut().filter(|s| s.recordings.iter().all(|taken| taken.id != id)) else {
+            return Vec::new();
+        };
+        let busy = schedule.recordings.iter().filter(|taken| taken.stage != Stage::Waiting).count();
+        let stage = if busy < MAX_RECORDINGS { Stage::Tuning } else { Stage::Waiting };
+        let channel = target.channel;
+        schedule.recordings.push(Taken { id, target, stage });
+        if stage == Stage::Tuning { vec![Effect::Record(id, channel)] } else { Vec::new() }
+    }
+
+    /// The end comes as news, once all is on the drive.
+    fn stop_recording(&mut self, id: u32) -> Vec<Effect> {
+        let Some(schedule) = &mut self.schedule else { return Vec::new() };
+        match schedule.taken(id).map(|taken| taken.stage) {
+            Some(Stage::Waiting) => schedule.recordings.retain(|taken| taken.id != id),
+            Some(_) => return vec![Effect::StopRecording(id)],
+            None => {}
+        }
+        Vec::new()
+    }
+
+    /// The channel of a recording is there. None if nobody wants it any more.
+    pub fn recording_job(&self, id: u32, pmt: Pmt) -> Option<(Job, Options)> {
+        let schedule = self.schedule.as_ref()?;
+        let target = &schedule.recordings.iter().find(|taken| taken.id == id)?.target;
+        let channel = self.lists.channel(target.channel)?;
+        let list = self.programmes.list(target.channel);
+        let entry = list.iter().find(|e| e.start == target.epg_start && target.epg_start != 0);
+        let event = entry.and_then(|entry| Some((entry, self.programmes.event(entry)?)));
+        let mut programme = nn_record::Programme { title: target.title.clone(), ..Default::default() };
+        if let Some((entry, event)) = event {
+            let (subtitle, description) = self.programmes.texts(&event);
+            programme = nn_record::Programme {
+                event: entry.id.0,
+                title: if target.title_given { programme.title } else { entry.title.clone() },
+                subtitle,
+                description,
+                genre: event.content.into(),
+                age: event.age().into(),
+                minutes: event.duration / 60,
+                year: 0,
+            };
+        }
+        let live = self.playing.as_ref().filter(|playing| playing.channel == target.channel);
+        let mut options = schedule.options.clone();
+        options.selection = options.selection.with_audio(target.tracks.0);
+        let job = Job {
+            kind: Kind::Recording,
+            channel: target.channel,
+            channel_name: channel.display_name().to_owned(),
+            programme,
+            selection: options.selection,
+            live_track: live.and_then(|playing| playing.audio),
+            track_names: pmt.audio.iter().map(|track| (track.pid, self.track_name(track))).collect(),
+            pmt: Some(pmt),
+            directory: (!target.dir.is_empty()).then(|| target.dir.clone().into()),
+        };
+        Some((job, options))
+    }
+
+    /// No tuner for a recording. It waits if one may become free.
+    pub fn recording_refused(&mut self, id: u32, why: &Failure) -> Vec<Effect> {
+        let waits = matches!(why, Failure::Refused(Refusal::Busy));
+        match self.schedule.as_mut().and_then(|s| s.taken(id)).filter(|_| waits) {
+            Some(taken) => {
+                taken.stage = Stage::Waiting;
+                Vec::new()
+            }
+            None => self.recording_news(News::Failed(id, why.to_string())),
+        }
+    }
+
+    pub fn recording_news(&mut self, news: News) -> Vec<Effect> {
+        match news {
+            News::Started(id) => {
+                if let Some(taken) = self.schedule.as_mut().and_then(|s| s.taken(id)) {
+                    taken.stage = Stage::Running;
+                }
+                if self.layers.is_empty() || self.info_shown() { self.show_info() } else { Vec::new() }
+            }
+            News::Ended(id) => self.recording_over(id),
+            News::Failed(id, why) => {
+                println!("[record] {id}: {why}");
+                let text = format!("{}\n{why}", self.text("recording.failed"));
+                let mut effects = self.recording_over(id);
+                effects.extend(self.tell(&text));
+                effects
+            }
+            News::Scrambled(id) => {
+                let taken = self.schedule.as_mut().and_then(|s| s.taken(id));
+                let title = taken.map_or(String::new(), |taken| taken.target.title.clone());
+                self.tell(&format!("{}\n{title}", self.text("recording.scrambled")))
+            }
+            News::Warning(warning) => {
+                let text = match warning {
+                    Warning::Overflow => "streaming.overflow",
+                    Warning::Slow => "streaming.slow",
+                };
+                self.tell_of(text)
+            }
+        }
+    }
+
+    fn recording_over(&mut self, id: u32) -> Vec<Effect> {
+        // if it ended by itself, its timer is not to go on
+        self.with_timers(|timers, _| timers.stop(id));
+        let Some(schedule) = &mut self.schedule else { return Vec::new() };
+        schedule.recordings.retain(|taken| taken.id != id);
+        let mut effects = Vec::new();
+        for taken in schedule.recordings.iter_mut().filter(|taken| taken.stage == Stage::Waiting) {
+            taken.stage = Stage::Tuning;
+            effects.push(Effect::Record(taken.id, taken.target.channel));
+        }
+        if self.info_shown() {
+            effects.extend(self.show_info());
+        }
+        effects
+    }
+
+    pub(super) fn is_recording(&self) -> bool {
+        self.schedule.iter().flat_map(|s| &s.recordings).any(|taken| taken.stage == Stage::Running)
+    }
+
+    fn recorded(&self, channel: ChannelId) -> bool {
+        self.schedule.iter().flat_map(|s| &s.recordings).any(|taken| taken.target.channel == channel)
+    }
+
+    /// The channel that is on, unless it is recorded and the viewer has not said to do so again.
+    pub(super) fn record_channel(&mut self, again: bool) -> Vec<Effect> {
+        let Some(channel) = self.current() else { return Vec::new() };
+        if !self.moment.right {
+            return self.tell_of("infoviewer.waittime");
+        }
+        if self.recorded(channel) && !again {
+            let text = self.text("recording.is_running").to_owned();
+            return self.ask(&text, true, Order::Record(true));
+        }
+        let now = self.moment.now;
+        let current = self.programmes.now_next(channel, now).current;
+        let Some(schedule) = &self.schedule else { return Vec::new() };
+        let lag = schedule.timers.margins().1;
+        let end = current.as_ref().map(|entry| entry.end() + lag).filter(|_| schedule.with_programme);
+        let stop = end.filter(|end| *end > now).unwrap_or(now + schedule.hours * 3600);
+        let mut target = Target { channel, margins: false, adjust: false, ..Target::default() };
+        if let Some(entry) = current {
+            (target.epg_id, target.epg_start, target.title) = (entry.id.0, entry.start, entry.title);
+        }
+        let new = target.clone();
+        let id = self.with_timers(|timers, world| timers.add_running(new, now, stop, world));
+        id.map(|id| self.start_recording(id, target)).unwrap_or_default()
+    }
+
+    /// What is recorded now, to be stopped.
+    pub(super) fn show_recordings(&mut self) -> Vec<Effect> {
+        let recordings: Vec<&Taken> = self.schedule.iter().flat_map(|s| &s.recordings).collect();
+        if recordings.is_empty() {
+            return self.tell_of("recordingmenu.record_is_not_running");
+        }
+        let record = MenuItem {
+            key: Some(Shortcut::Colour(Colour::Red)),
+            ..MenuItem::entry(self.text("recordingmenu.multimenu.rec_akt"))
+        };
+        let mut entries = vec![(record, Some(Order::Record(false)))];
+        for (at, taken) in recordings.iter().enumerate() {
+            let name = self.lists.channel(taken.target.channel).map_or("", |c| c.display_name());
+            let key = (at < 9).then(|| Shortcut::Digit(at as u8 + 1));
+            let name = format!("{} {name}", self.text("mainmenu.recording_stop"));
+            let item = MenuItem { value: taken.target.title.clone(), key, ..MenuItem::entry(name) };
+            entries.push((item, Some(Order::StopRecording(taken.id))));
+        }
+        let count = recordings.len();
+        if count > 1 {
+            entries.push((MenuItem::entry(self.text("recordingmenu.multimenu.stop_all")), Some(Order::StopAll(false))));
+        }
+        let title = self.text("mainmenu.recording").to_owned();
+        let selected = if count > 1 { count + 1 } else { 1 };
+        self.show_choice(&title, entries, selected)
+    }
+
+    /// Ends a recording and its timer; a repeating one comes again.
+    pub(super) fn end_recording(&mut self, id: u32) -> Vec<Effect> {
+        self.with_timers(|timers, _| timers.stop(id));
+        // the timer says so, too, but it may have been over before
+        self.stop_recording(id)
+    }
+
+    pub(super) fn end_all_recordings(&mut self, sure: bool) -> Vec<Effect> {
+        let ids: Vec<u32> = self.schedule.iter().flat_map(|s| &s.recordings).map(|taken| taken.id).collect();
+        if !sure {
+            let text = self.text("recordingmenu.multimenu.ask_stop_all").replace("%d", &ids.len().to_string());
+            return self.ask(&text, false, Order::StopAll(true));
+        }
+        ids.into_iter().flat_map(|id| self.end_recording(id)).collect()
+    }
+
+    // --- timers ---
+
+    /// The timers for a programme.
+    fn timers_for(&self, channel: ChannelId, entry: &Entry) -> impl Iterator<Item = &Timer> {
+        let (id, start) = (entry.id.0, entry.start);
+        let same = move |target: &Target| {
+            target.channel == channel && target.epg_start == start && (target.epg_id == id || target.epg_id == 0)
+        };
+        let timers = self.schedule.iter().flat_map(|s| s.timers.list());
+        timers.filter(move |timer| timer.target().is_some_and(same))
+    }
+
+    /// The icons of its timers.
+    pub(super) fn timer_symbols(&self, channel: ChannelId, entry: &Entry) -> Vec<&'static str> {
+        let icon = |timer: &Timer| if timer.recording().is_some() { "marker_record" } else { "marker_zap" };
+        let mut icons: Vec<_> = self.timers_for(channel, entry).map(icon).collect();
+        icons.dedup();
+        icons
+    }
+
+    /// Sets a timer for a programme, or takes back the one it has.
+    pub(super) fn toggle_timer(&mut self, channel: ChannelId, entry: &Entry, record: bool) -> Vec<Effect> {
+        let now = self.moment.now;
+        let old = self.timers_for(channel, entry).find(|t| t.recording().is_some() == record).map(|t| t.id);
+        if let Some(id) = old {
+            return self.delete_timer(id, false);
+        }
+        let over = if record { entry.end() } else { entry.start };
+        if over <= now || !self.moment.right {
+            return Vec::new();
+        }
+        let wanted = programme(entry);
+        if !record {
+            let before = self.schedule.as_ref().map_or(0, |s| s.zap_before);
+            return self.add_timer(NewTimer::zap(channel, &wanted, before));
+        }
+        let new = NewTimer::recording(channel, &wanted, now);
+        let conflicts = self.with_timers(|timers, world| {
+            let conflicts = timers.conflicts(wanted.start, wanted.stop, Some(channel), world);
+            conflicts.into_iter().cloned().collect::<Vec<_>>()
+        });
+        let conflicts = conflicts.unwrap_or_default();
+        if conflicts.is_empty() {
+            return self.add_timer(new);
+        }
+        let mut text = self.text("timerlist.overlapping_timer").to_owned();
+        for timer in &conflicts {
+            let (when, what) = self.timer_texts(timer);
+            text.push_str(&format!("\n{when} {what}"));
+        }
+        self.ask(&text, false, Order::AddTimer(Box::new(new)))
+    }
+
+    pub(super) fn add_timer(&mut self, new: NewTimer) -> Vec<Effect> {
+        let _ = self.with_timers(|timers, world| timers.add(new, true, world));
+        self.refresh_guide_screens();
+        vec![Effect::Draw]
+    }
+
+    /// One that records now is not deleted without a question.
+    pub(super) fn delete_timer(&mut self, id: u32, sure: bool) -> Vec<Effect> {
+        if !sure && self.schedule.as_mut().is_some_and(|s| s.taken(id).is_some()) {
+            let text = self.text("timerlist.ask_to_delete").replace("%s", "");
+            return self.ask(&text, false, Order::DeleteTimer(id));
+        }
+        let mut effects = self.stop_recording(id);
+        self.with_timers(|timers, _| timers.remove(id));
+        self.refresh_guide_screens();
+        effects.push(Effect::Draw);
+        effects
+    }
+
+    /// When it is, and what it does.
+    fn timer_texts(&self, timer: &Timer) -> (String, String) {
+        let mut when = format!("{} {} {}", self.day(timer.alarm), self.date(timer.alarm), time_of_day(timer.alarm));
+        if timer.stop > 0 {
+            when.push_str(&format!("-{}", time_of_day(timer.stop)));
+        }
+        let kind = self.text(match &timer.action {
+            Action::Shutdown => "timerlist.type.shutdown",
+            Action::Sleep => "timerlist.type.sleeptimer",
+            Action::Standby(true) => "timerlist.standby.on",
+            Action::Standby(false) => "timerlist.standby.off",
+            Action::Zap(_) => "timerlist.type.zapto",
+            Action::Record(_) => "timerlist.type.record",
+            Action::Remind(_) => "timerlist.type.remind",
+            Action::Plugin(_) => "timerlist.type.execplugin",
+        });
+        let what = match &timer.action {
+            Action::Zap(target) | Action::Record(target) => {
+                let name = self.lists.channel(target.channel).map_or("", |c| c.display_name());
+                let title =
+                    if target.title.is_empty() { self.text("timerlist.program.unknown") } else { &target.title };
+                format!("{kind}: {name}, {title}")
+            }
+            Action::Remind(text) | Action::Plugin(text) => format!("{kind}: {text}"),
+            _ => kind.to_owned(),
+        };
+        (when, what)
+    }
+
+    pub(super) fn show_timers(&mut self) -> Vec<Effect> {
+        self.with_timers(|timers, world| timers.look_up(world));
+        let mut timers: Vec<&Timer> = self.schedule.iter().flat_map(|s| s.timers.list()).collect();
+        timers.sort_by_key(|timer| timer.alarm);
+        let entry = |timer: &&Timer| {
+            let (when, what) = self.timer_texts(timer);
+            (MenuItem { value: what, ..MenuItem::entry(when) }, Some(Order::Timer(timer.id)))
+        };
+        let entries = timers.iter().map(entry).collect();
+        self.show_list("timerlist.name", entries, "timers.none", 0)
+    }
+
+    pub(super) fn show_timer(&mut self, id: u32) -> Vec<Effect> {
+        let Some(timer) = self.schedule.as_ref().and_then(|s| s.timers.get(id)) else { return Vec::new() };
+        let title = self.timer_texts(timer).1;
+        let about = timer.target().and_then(|target| {
+            let list = self.programmes.list(target.channel);
+            list.into_iter().find(|e| e.start == target.epg_start).map(|e| (target.channel, e))
+        });
+        let about = about.map(|(channel, entry)| Order::Programme(channel, Box::new(entry)));
+        let entries = vec![
+            (MenuItem::entry(self.text("EPGMenu.eventinfo")), about),
+            (MenuItem::entry(self.text("timerlist.delete")), Some(Order::RemoveTimer(id))),
+        ];
+        self.show_choice(&title, entries, 1)
+    }
+
+    // --- questions ---
+
+    /// Tells the viewer the text with this name.
+    fn tell_of(&mut self, key: &str) -> Vec<Effect> {
+        let text = self.text(key).to_owned();
+        self.tell(&text)
+    }
+
+    /// Asks before something is done.
+    pub(super) fn ask(&mut self, text: &str, yes: bool, order: Order) -> Vec<Effect> {
+        let choices = vec![
+            Choice::new(self.text("messagebox.yes")).on(Colour::Green),
+            Choice::new(self.text("messagebox.no")).on(Colour::Red).leaving(),
+        ];
+        let screen = self.dialog(self.text("messagebox.info"), text, choices, usize::from(!yes));
+        self.push(Content::Ask { screen, order })
+    }
+}

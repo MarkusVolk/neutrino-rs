@@ -62,12 +62,12 @@ fn texts(short: String, long: String) -> (String, String) {
 }
 
 impl State {
-    fn day(&self, at: i64) -> String {
+    pub(super) fn day(&self, at: i64) -> String {
         let weekday = nn_hal::local_time(at).weekday;
         self.text(&format!("date.{}", WEEKDAYS[usize::from(weekday)])).to_owned()
     }
 
-    fn date(&self, at: i64) -> String {
+    pub(super) fn date(&self, at: i64) -> String {
         let time = nn_hal::local_time(at);
         let month = format!("date.{}", MONTHS[usize::from(time.month) - 1]);
         format!("{:02}. {}", time.day, self.text(&month).trim())
@@ -110,7 +110,7 @@ impl State {
         let kept = kept.and_then(|kept| entries.iter().position(|e| (e.id, e.start) == kept));
         let selected = kept.or(running).or_else(next).unwrap_or(0);
         let mut rows: Vec<_> =
-            entries.iter().enumerate().map(|(i, entry)| self.event_row(entry, Some(i) == running)).collect();
+            entries.iter().enumerate().map(|(i, entry)| self.event_row(id, entry, Some(i) == running)).collect();
         if rows.is_empty() {
             rows.push(EventRow { title: self.text("epglist.noevents").to_owned(), ..EventRow::default() });
         }
@@ -120,7 +120,9 @@ impl State {
         events.screen.select(selected);
         let sort = Command::new("sort", self.text("eventlistbar.eventsort")).on(Colour::Blue);
         let confirm = if entries.is_empty() { "" } else { self.text("EPGMenu.eventinfo") };
-        events.screen.set_commands(confirm, self.text("action.options"), vec![sort]);
+        let mut commands = if entries.is_empty() { Vec::new() } else { self.timer_commands() };
+        commands.push(sort);
+        events.screen.set_commands(confirm, self.text("action.options"), commands);
         self.fill_selected(events);
     }
 
@@ -149,7 +151,7 @@ impl State {
         (entry.start <= now && now < entry.end()).then(|| progress(entry, now))
     }
 
-    fn event_row(&self, entry: &Entry, marked: bool) -> EventRow {
+    fn event_row(&self, channel: ChannelId, entry: &Entry, marked: bool) -> EventRow {
         let minutes = (entry.start - self.moment.now) / 60;
         let unit = self.text("unit.short.minute");
         let soon = (1..100).contains(&minutes).then(|| format!("{} {minutes} {unit}", self.text("word.in")));
@@ -159,8 +161,28 @@ impl State {
             length: format!("[{} {unit}]", entry.duration / 60),
             title: entry.title.clone(),
             marked,
-            symbols: Vec::new(),
+            symbols: self.timer_symbols(channel, entry),
         }
+    }
+
+    fn timer_commands(&self) -> Vec<Command> {
+        vec![
+            Command::new("timer", self.text("timerlist.type.record")).on(Colour::Red),
+            Command::new("zap-timer", self.text("timerlist.type.zapto")).on(Colour::Yellow),
+        ]
+    }
+
+    /// Sets a timer for the programme the viewer looks at, or takes it back.
+    pub(super) fn timer_for_shown(&mut self, record: bool) -> Vec<Effect> {
+        let shown = match self.layers.last().map(|l| &l.content) {
+            Some(Content::Events(events)) => {
+                let entry = events.entries.get(events.screen.selected()).cloned();
+                entry.map(|entry| (self.channels[events.channel], entry))
+            }
+            Some(Content::About(about)) => Some((about.channel, about.entry.clone())),
+            _ => None,
+        };
+        shown.map(|(channel, entry)| self.toggle_timer(channel, &entry, record)).unwrap_or_default()
     }
 
     pub(super) fn events_moved(&mut self) {
@@ -238,7 +260,7 @@ impl State {
         }
     }
 
-    fn show_about(&mut self, channel: ChannelId, entry: Entry) -> Vec<Effect> {
+    pub(super) fn show_about(&mut self, channel: ChannelId, entry: Entry) -> Vec<Effect> {
         let about = self.about(channel, entry);
         self.push(Content::About(Box::new(about)))
     }
@@ -247,8 +269,9 @@ impl State {
         let (skin, profile) = (self.skin.clone(), self.profile.clone());
         let mut screen = DetailsScreen::new(skin, profile, self.size, self.large);
         screen.set_clock(self.clock());
-        let large = Command::new("large", self.text("action.large_text"));
-        screen.set_commands(self.text("messagebox.back"), self.text("action.options"), vec![large]);
+        let mut commands = self.timer_commands();
+        commands.push(Command::new("large", self.text("action.large_text")));
+        screen.set_commands(self.text("messagebox.back"), self.text("action.options"), commands);
         let mut about = About { screen, channel, entry: entry.clone(), live: false };
         self.fill_about(&mut about, entry);
         about

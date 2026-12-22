@@ -202,11 +202,12 @@ impl State {
         let minute = |m: Moment| (m.now.div_euclid(60), m.right);
         let changed = minute(self.moment) != minute(moment);
         self.moment = moment;
-        if !changed {
-            return Vec::new();
+        let mut effects = self.run_timers();
+        if changed {
+            self.list.set_clock(self.clock());
+            effects.extend(self.guide_shown());
         }
-        self.list.set_clock(self.clock());
-        self.guide_shown()
+        effects
     }
 
     /// Empty while it is not known.
@@ -266,6 +267,7 @@ impl State {
             let number = self.picked_number().unwrap_or_default();
             return InfoData { number, other, clock: self.clock(), ..InfoData::default() };
         };
+        let symbols = if self.is_recording() { vec!["marker_record"] } else { Vec::new() };
         let source = self.lists.sources.get(&channel.position).filter(|_| self.viewing.source);
         let mut data = InfoData {
             number: self.picked_number().unwrap_or_else(|| channel.number.to_string()),
@@ -273,6 +275,7 @@ impl State {
             name: channel.display_name().to_owned(),
             source: source.cloned().unwrap_or_default(),
             clock: self.clock(),
+            symbols,
             ..InfoData::default()
         };
         if let Some(trouble) = self.trouble.as_ref().filter(|_| !other) {
@@ -423,18 +426,24 @@ impl State {
         vec![Effect::Play(live)]
     }
 
+    /// Its language, without the codec.
+    pub(super) fn track_name(&self, track: &Audio) -> String {
+        let mut name = self.voices.languages.name(&track.language).to_owned();
+        if name.is_empty() {
+            name = format!("PID {}", track.pid);
+        }
+        if track.description {
+            name = format!("{name} ({})", self.text("audiomenu.ad"));
+        }
+        name
+    }
+
     /// The tracks that can be heard, with their names.
     pub(super) fn sounds(&self) -> Vec<(u16, String)> {
         let tracks = self.playing.iter().flat_map(|playing| &playing.pmt.audio);
         let named = |track: &Audio| {
             codec(track.codec)?;
-            let mut name = self.voices.languages.name(&track.language).to_owned();
-            if name.is_empty() {
-                name = format!("PID {}", track.pid);
-            }
-            if track.description {
-                name = format!("{name} ({})", self.text("audiomenu.ad"));
-            }
+            let name = self.track_name(track);
             let kind = match track.codec {
                 AudioCodec::Mpeg => "",
                 AudioCodec::Aac => " (AAC)",

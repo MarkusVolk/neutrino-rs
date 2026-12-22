@@ -437,6 +437,8 @@ fn programmes_by_title() {
     s.show_events(1);
     // by the options, as on a remote without colours
     s.act(Action::Context);
+    s.act(Action::Down);
+    s.act(Action::Down);
     assert_eq!(s.act(Action::Confirm), [Effect::Draw, Effect::Draw]);
     let titles: Vec<_> = events(&s).rows().iter().map(|r| r.title.as_str()).collect();
     assert_eq!((titles, events(&s).selected()), (vec!["Later", "Now"], 1));
@@ -455,6 +457,8 @@ fn info_twice_is_for_more() {
     assert_eq!(about(&s).title, "Now");
     let effects = s.act(Action::Context);
     assert_eq!(effects, [Effect::Draw]);
+    s.act(Action::Down);
+    s.act(Action::Down);
     assert_eq!(s.act(Action::Confirm).last(), Some(&Effect::LargeText(true)));
     assert_eq!(s.act(Action::Confirm), [Effect::Clear]);
 }
@@ -721,4 +725,132 @@ fn teletext_opens_and_closes() {
     assert!(s.layers.is_empty() && effects.contains(&Effect::Clear));
     s.act(Action::Command("teletext".into()));
     assert!(matches!(s.top(), Some(Content::Told(_))));
+}
+
+/// With timers, one tuner for the satellite of the channels, and the clock at 1000000.
+fn with_timers(name: &str) -> Option<State> {
+    let mut s = state(name)?;
+    let dir = std::env::temp_dir().join(format!("nn-timers-{}-{name}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let schedule = Schedule::new(&Settings::load(dir.join("none")).unwrap(), &dir, reach(&s)).unwrap();
+    std::fs::remove_dir_all(&dir).unwrap();
+    s.set_schedule(schedule);
+    s.tick(Moment { now: 1_000_000, right: true });
+    s.start();
+    Some(s)
+}
+
+fn reach(s: &State) -> crate::tuner::Reach {
+    crate::tuner::Reach::new(nn_dvb::Tuners::default(), s.lists.clone())
+}
+
+fn asks_for_recording(effects: &[Effect]) -> Option<(u32, ChannelId)> {
+    effects.iter().find_map(|e| if let Effect::Record(id, channel) = e { Some((*id, *channel)) } else { None })
+}
+
+#[test]
+fn a_recording_from_key_to_end() {
+    use crate::recorder::News;
+    let Some(mut s) = with_timers("record") else { return };
+    let channel = s.current().unwrap();
+    let record = Action::Command("record".into());
+    let (id, recorded) = asks_for_recording(&s.act(record.clone())).unwrap();
+    assert_eq!(recorded, channel);
+    let (job, _) = s.recording_job(id, pmt(&[(0x101, AudioCodec::Mpeg, false)])).unwrap();
+    assert_eq!((job.channel, job.channel_name.as_str(), job.track_names.len()), (channel, "One", 1));
+    assert!(!s.is_recording());
+    s.recording_news(News::Started(id));
+    assert!(s.is_recording() && s.info_shown());
+    // the timer is kept, so that others see it
+    assert!(s.tick(Moment { now: 1_000_001, right: true }).contains(&Effect::SaveTimers));
+
+    // again only after a question
+    assert_eq!(asks_for_recording(&s.act(record)), None);
+    assert!(matches!(s.top(), Some(Content::Ask { .. })));
+    s.act(Action::Back);
+
+    s.act(Action::Stop);
+    assert_eq!(s.act(Action::Confirm).last(), Some(&Effect::StopRecording(id)));
+    s.recording_news(News::Ended(id));
+    assert!(!s.is_recording());
+    s.act(Action::Stop);
+    assert!(matches!(s.top(), Some(Content::Told(_))));
+}
+
+#[test]
+fn a_recording_ends_with_its_time() {
+    let Some(mut s) = with_timers("record-end") else { return };
+    let (id, _) = asks_for_recording(&s.act(Action::Command("record".into()))).unwrap();
+    s.tick(Moment { now: 1_000_001, right: true });
+    // record_hours
+    let end = 1_000_000 + 4 * 3600;
+    assert!(!s.tick(Moment { now: end - 1, right: true }).contains(&Effect::StopRecording(id)));
+    assert!(s.tick(Moment { now: end, right: true }).contains(&Effect::StopRecording(id)));
+}
+
+#[test]
+fn a_recording_without_tuner_waits() {
+    use crate::recorder::News;
+    use crate::tuner::Failure;
+    use nn_dvb::allocate::Refusal;
+    let Some(mut s) = with_timers("record-wait") else { return };
+    let (first, _) = asks_for_recording(&s.act(Action::Command("record".into()))).unwrap();
+    s.recording_news(News::Started(first));
+    s.act(Action::Up);
+    let (second, channel) = asks_for_recording(&s.act(Action::Command("record".into()))).unwrap();
+    assert!(s.recording_refused(second, &Failure::Refused(Refusal::Busy)).is_empty());
+    assert_eq!(asks_for_recording(&s.recording_news(News::Ended(first))), Some((second, channel)));
+    // what cannot be received at all is told
+    s.recording_refused(second, &Failure::Refused(Refusal::NotReceivable));
+    assert!(matches!(s.top(), Some(Content::Told(_))));
+    assert_eq!(s.recording_job(second, Pmt::default()).map(|_| ()), None);
+}
+
+#[test]
+fn no_recording_before_the_clock_is_right() {
+    let Some(mut s) = with_timers("record-clock") else { return };
+    s.tick(Moment { now: 5, right: false });
+    assert_eq!(asks_for_recording(&s.act(Action::Command("record".into()))), None);
+    assert!(matches!(s.top(), Some(Content::Told(_))));
+    assert_eq!(s.next_timer(), None);
+}
+
+#[test]
+fn timers_for_a_programme() {
+    let Some(mut s) = with_bar("programme-timer") else { return };
+    let dir = std::env::temp_dir().join(format!("nn-timers-{}-programme", std::process::id()));
+    s.set_schedule(Schedule::new(&Settings::load(dir.join("none")).unwrap(), &dir, reach(&s)).unwrap());
+    s.show_events(1);
+    s.act(Action::Down);
+    let symbols = |s: &State| events(s).rows()[1].symbols.clone();
+    // no tuner can receive it, so it asks
+    s.act(Action::Command("red".into()));
+    if matches!(s.top(), Some(Content::Ask { .. })) {
+        s.act(Action::Left);
+        s.act(Action::Confirm);
+    }
+    assert_eq!(symbols(&s), ["marker_record"]);
+    s.act(Action::Command("yellow".into()));
+    assert_eq!(symbols(&s), ["marker_record", "marker_zap"]);
+    s.act(Action::Command("red".into()));
+    assert_eq!(symbols(&s), ["marker_zap"]);
+
+    // it zaps when its time has come
+    s.act(Action::Back);
+    let effects = s.tick(Moment { now: NOW.now + 1770, right: true });
+    assert_eq!(zapped(&effects), Some(s.channels[1]));
+    assert!(!s.tick(Moment { now: NOW.now + 1771, right: true }).iter().any(|e| matches!(e, Effect::Zap(_))));
+}
+
+#[test]
+fn a_timer_is_deleted_in_the_list() {
+    let Some(mut s) = with_timers("timer-list") else { return };
+    let (id, _) = asks_for_recording(&s.act(Action::Command("record".into()))).unwrap();
+    s.act(Action::Command("timers".into()));
+    s.act(Action::Confirm);
+    // the entry for deleting is marked; it records, so there is a question with No marked
+    s.act(Action::Confirm);
+    assert!(matches!(s.top(), Some(Content::Ask { .. })));
+    s.act(Action::Left);
+    assert!(s.act(Action::Confirm).contains(&Effect::StopRecording(id)));
 }

@@ -8,11 +8,13 @@ mod guide;
 mod keys;
 mod plugins;
 mod reading;
+mod recorder;
 mod state;
 mod tuner;
 
 use guide::{Guide, News};
 use nn_config::{Settings, table};
+use nn_dvb::allocate::Use;
 use nn_dvb::memory::LastChannels;
 use nn_dvb::psi::Pmt;
 use nn_dvb::watch::PmtWatch;
@@ -25,9 +27,11 @@ use nn_text::{Cue, Pts};
 use nn_ui::{Canvas, CellFont, Fonts, Icons, Profile, Skin, Theme};
 use plugins::Plugins;
 use reading::{Caption, Reading, Subtitles};
+use recorder::Recorder;
 use signal_hook::consts::{SIGINT, SIGTERM, SIGUSR1};
 use state::teletext::Teletext;
-use state::{Effect, Look, Moment, Sound, State, Viewing, Voices};
+use state::{Effect, Look, Moment, Schedule, Sound, State, Viewing, Voices};
+use std::collections::HashMap;
 use std::error::Error;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -44,6 +48,7 @@ enum Event {
     /// The zap with this number has other tracks now.
     Tables(u64, Pmt),
     News(News),
+    Recording(recorder::News),
     /// Subtitles, with the number of their track.
     Caption(u64, Cue<Caption>),
     /// What is new in the teletext of this PID.
@@ -97,6 +102,11 @@ impl Options {
 }
 
 struct Program {
+    /// Goes first, as the tuners have to stay until all is written.
+    recorder: Recorder,
+    /// The numbers of the recordings, and of what they asked of the tuners.
+    recorded: HashMap<u32, u64>,
+    config: PathBuf,
     hal: Hal,
     settings: Settings,
     state: State,
@@ -159,6 +169,16 @@ impl Program {
                     let (pixels, w, h, _) = self.hal.osd();
                     pixels.fill(0);
                     self.hal.blit(nn_hal::Rect { x0: 0, y0: 0, x1: w as i32, y1: h as i32 });
+                }
+                Effect::Record(id, channel) => {
+                    let serial = self.tuner.tune(Use::Recording, channel)?;
+                    self.recorded.insert(id, serial);
+                }
+                Effect::StopRecording(id) => self.recorder.stop(id),
+                Effect::SaveTimers => {
+                    if let Err(e) = self.state.save_timers(&self.config) {
+                        eprintln!("[timer] {e}");
+                    }
                 }
                 Effect::StartPlugin(script) => self.start_plugin(&script)?,
                 Effect::Answer(answer) => self.plugins.answer(answer),
@@ -228,7 +248,45 @@ impl Program {
         std::fs::rename(part, path)
     }
 
+    /// A tuner for a recording is there, or not.
+    fn recording_tuned(&mut self, tuned: Tuned) -> Result<(), Box<dyn Error>> {
+        // stopped meanwhile
+        let Some(id) = self.recorded.iter().find(|(_, serial)| **serial == tuned.serial).map(|(id, _)| *id) else {
+            return Ok(());
+        };
+        let effects = match tuned.result {
+            Ok((tuner, zap::Tuned { pmt, pmt_pid, timings })) => {
+                println!("[record] {id}: tuner {}, {timings}", tuner.number);
+                if let Some((job, options)) = self.state.recording_job(id, pmt) {
+                    self.recorder.start(id, job, recorder::Input { demux: tuner::demux(tuner), pmt_pid }, options);
+                }
+                // live TV had this tuner, so it goes where the recording is
+                let taken = tuned.ended.iter().any(|task| task.kind == Use::Live);
+                if taken { self.state.zap_to_channel(tuned.channel) } else { Vec::new() }
+            }
+            Err(e) => {
+                println!("[record] {id}: {e}");
+                self.recorded.remove(&id);
+                self.state.recording_refused(id, &e)
+            }
+        };
+        self.run(effects)
+    }
+
+    fn recording_news(&mut self, news: recorder::News) -> Result<(), Box<dyn Error>> {
+        if let recorder::News::Ended(id) | recorder::News::Failed(id, _) = &news
+            && let Some(serial) = self.recorded.remove(id)
+        {
+            self.tuner.release(serial);
+        }
+        let effects = self.state.recording_news(news);
+        self.run(effects)
+    }
+
     fn tuned(&mut self, tuned: Tuned) -> Result<(), Box<dyn Error>> {
+        if tuned.kind == Use::Recording {
+            return self.recording_tuned(tuned);
+        }
         // a zap that was overtaken
         if self.pending.is_none_or(|(zap, _)| zap.serial != tuned.serial) {
             return Ok(());
@@ -358,6 +416,11 @@ fn main() -> Result<(), Box<dyn Error>> {
     let tuner = Tuner::start(lists.clone(), &zapit, move |t| {
         let _ = tuned.send(Event::Tuned(t));
     })?;
+    state.set_schedule(Schedule::new(&settings, &options.config, tuner.reach())?);
+    let recording = sender.clone();
+    let recorder = Recorder::new(settings.get(table::RECORDING_SLOW_WARNING), move |news| {
+        let _ = recording.send(Event::Recording(news));
+    })?;
     let news = sender.clone();
     let guide = Guide::start(&settings, &options.config, move |n| {
         let _ = news.send(Event::News(n));
@@ -386,6 +449,9 @@ fn main() -> Result<(), Box<dyn Error>> {
     });
 
     let mut program = Program {
+        recorder,
+        recorded: HashMap::new(),
+        config: options.config,
         hal,
         settings,
         state,
@@ -424,6 +490,9 @@ fn main() -> Result<(), Box<dyn Error>> {
         if let Some(end) = program.state.deadline() {
             wait = wait.min(end.saturating_duration_since(Instant::now()));
         }
+        if let Some(at) = program.state.next_timer() {
+            wait = wait.min(Duration::from_secs(at.saturating_sub(moment.now).max(0) as u64));
+        }
         if program.pending.is_some() {
             wait = wait.min(Duration::from_millis(10));
         }
@@ -444,6 +513,7 @@ fn main() -> Result<(), Box<dyn Error>> {
                     program.run(effects)?;
                 }
             }
+            Ok(Event::Recording(news)) => program.recording_news(news)?,
             Ok(Event::News(news)) => {
                 let notice = if let News::Guide(notice) = news { Some(notice) } else { None };
                 let effects = program.state.guide_changed(notice);
@@ -471,6 +541,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             Ok(Event::Quit) | Err(RecvTimeoutError::Disconnected) => {
                 program.plugins.finish(&mut program.state);
                 program.settings.save()?;
+                program.state.save_timers(&program.config)?;
                 program.last.save(&program.zapit)?;
                 program.state.voices().save(&program.zapit)?;
                 program.guide.leave();

@@ -4,8 +4,10 @@ mod live;
 mod programmes;
 mod quick;
 pub mod teletext;
+mod timers;
 
 pub use live::{Moment, Programmes, Viewing, Voices};
+pub use timers::Schedule;
 
 use live::Sides;
 use nn_config::{Settings, table};
@@ -55,6 +57,10 @@ pub enum Effect {
     Draw,
     /// Nothing covers the video any more.
     Clear,
+    /// Look for a tuner and record this channel, for the timer with this number.
+    Record(u32, ChannelId),
+    StopRecording(u32),
+    SaveTimers,
     StartPlugin(PathBuf),
     /// For the plugin started last.
     Answer(Answer),
@@ -88,6 +94,11 @@ pub(crate) enum Content {
     Search(InputScreen),
     /// A short word to the viewer.
     Told(DialogScreen),
+    /// The order is for yes.
+    Ask {
+        screen: DialogScreen,
+        order: Order,
+    },
     /// `id` as the plugin counts; `face` tells it from other menus to the viewer.
     Menu {
         id: u32,
@@ -158,6 +169,7 @@ pub struct State {
     voices: Voices,
     playing: Option<live::Playing>,
     teletext: Teletext,
+    schedule: Option<Schedule>,
 }
 
 /// What all screens are made with.
@@ -196,6 +208,7 @@ impl Content {
             Self::Input(screen) | Self::Search(screen) => screen,
             Self::Teletext(reader) => &mut **reader,
             Self::Message { screen, .. }
+            | Self::Ask { screen, .. }
             | Self::Discard(screen)
             | Self::Hint { screen, .. }
             | Self::Notice(screen)
@@ -308,6 +321,7 @@ impl State {
             voices,
             playing: None,
             teletext,
+            schedule: None,
         };
         state.list.set_rows((0..state.channels.len()).map(|i| state.row(i)).collect());
         state.list.select(current);
@@ -444,6 +458,7 @@ impl State {
                 self.push(Content::Channels)
             }
             Action::Context | Action::MainMenu if self.depth == 0 => self.show_quick(),
+            Action::Stop if self.depth == 0 => self.show_recordings(),
             Action::Command(name) if self.depth == 0 => self.command(&name),
             _ => self.act_on_sound(action),
         }
@@ -530,6 +545,14 @@ impl State {
                 effects
             }
             Content::Told(_) => self.pop(),
+            Content::Ask { order, .. } => {
+                let order = order.clone();
+                let mut effects = self.pop();
+                if index == 0 {
+                    effects.extend(self.follow(order, index));
+                }
+                effects
+            }
             Content::Hint { .. } | Content::Info(_) | Content::About(_) | Content::Teletext(_) => Vec::new(),
             Content::Notice(_) => self.answer(Answer::Cancel, false),
         }

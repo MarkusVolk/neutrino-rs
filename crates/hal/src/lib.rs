@@ -185,6 +185,7 @@ impl Drop for Hal {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LocalTime {
+    pub year: u16,
     /// From 1 for January.
     pub month: u8,
     pub day: u8,
@@ -204,12 +205,23 @@ pub fn local_time(at: i64) -> LocalTime {
         tm
     };
     LocalTime {
+        year: (tm.tm_year + 1900) as u16,
         month: tm.tm_mon as u8 + 1,
         day: tm.tm_mday as u8,
         weekday: tm.tm_wday as u8,
         hour: tm.tm_hour as u8,
         minute: tm.tm_min as u8,
         second: tm.tm_sec as u8,
+    }
+}
+
+/// How far the time zone of the box is ahead of UTC at a moment, in seconds.
+pub fn zone_offset(at: i64) -> i64 {
+    // SAFETY: a zeroed tm is valid, and both pointers live through the call
+    unsafe {
+        let mut tm = std::mem::zeroed::<libc::tm>();
+        libc::localtime_r(&at, &mut tm);
+        tm.tm_gmtoff
     }
 }
 

@@ -13,7 +13,9 @@ nn-dvb = { path = "../dvb" }
 nn-epg = { path = "../epg" }
 nn-hal = { path = "../hal" }
 nn-locale = { path = "../locale" }
+nn-record = { path = "../record" }
 nn-script = { path = "../script" }
 nn-text = { path = "../text" }
+nn-timer = { path = "../timer" }
 nn-ui = { path = "../ui" }
 signal-hook = { version = "0.3", features = ["iterator"], default-features = false }

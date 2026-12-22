@@ -28,6 +28,8 @@ pub struct MenuItem {
     pub name: String,
     /// Shown on the right.
     pub value: String,
+    /// The longest value it may get, so that the menu is wide enough for it.
+    pub longest: String,
     /// Shown below the menu while the item is selected.
     pub hint: String,
     pub key: Option<Shortcut>,
@@ -110,8 +112,8 @@ impl MenuScreen {
 
         let icon_width = m.icon + m.gap;
         let text = |i: &MenuItem| {
-            let value = if i.value.is_empty() { 0 } else { faces.item.width(&i.value) + m.gap };
-            faces.item.width(&i.name) + value
+            let value = faces.item.width(&i.value).max(faces.item.width(&i.longest));
+            faces.item.width(&i.name) + if value == 0 { 0 } else { value + m.gap }
         };
         let widest = items.iter().map(text).max().unwrap_or(0) + 2 * m.gap;
         let widest = widest.max(width * 3 / 10) + icon_width + scrollbar;
@@ -141,6 +143,16 @@ impl MenuScreen {
             items,
             selected,
             stale: Stale::All,
+        }
+    }
+
+    /// The same items with other values.
+    pub fn update(&mut self, mut items: Vec<MenuItem>) {
+        debug_assert_eq!(items.len(), self.items.len());
+        number(&mut items, &self.profile);
+        self.items = items;
+        if !matches!(self.stale, Stale::All) {
+            self.stale = Stale::Page;
         }
     }
 
@@ -472,6 +484,21 @@ mod tests {
                 stage.assert_fresh(&mut m);
             }
         }
+    }
+
+    #[test]
+    fn new_values_are_drawn_where_the_old_ones_were() {
+        let Some(skin) = skins().next() else { return };
+        let mut m = menu(&skin, Profile::INFRARED, items(4), 2);
+        let mut stage = Stage::new();
+        stage.draw(&mut m);
+        let mut changed = items(4);
+        changed[2].value = "x".into();
+        changed[3].disabled = true;
+        m.update(changed);
+        stage.draw(&mut m);
+        stage.assert_fresh(&mut m);
+        assert_eq!(m.selected(), Some(2));
     }
 
     #[test]

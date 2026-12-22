@@ -1242,3 +1242,19 @@ fn the_list_of_films_goes_to_the_last_one() {
     s.films_found(Found::Some(vec![first]));
     assert_eq!(chosen(&s), there);
 }
+
+#[test]
+fn a_jump_counts_from_where_the_last_one_led() {
+    let info = nn_record::MovieInfo { title: "A film".into(), minutes: 90, ..Default::default() };
+    let Some((mut s, ..)) = with_film("jumps", info) else { return };
+    s.film_news(opened());
+    s.film_news(at(600));
+    s.go_to(Duration::from_secs(3000));
+    // the player had not got there yet
+    s.film_news(at(601));
+    assert_eq!(bar(&s).at, "0:50:00");
+    s.film_news(at(2998));
+    assert_eq!(bar(&s).at, "0:49:58");
+    s.film_news(at(3020));
+    assert_eq!(bar(&s).at, "0:50:20");
+}

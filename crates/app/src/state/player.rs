@@ -18,6 +18,9 @@ const BEFORE_END: Duration = Duration::from_secs(10);
 /// How long before a mark the viewer learns of it, and how long marks are off when they are not wanted.
 const NOTICE: Duration = Duration::from_secs(5);
 const MARKS_OFF: Duration = Duration::from_secs(10);
+/// How long the player may take to get to another place, and how near to the old one counts as still there.
+const SEEK_TIME: Duration = Duration::from_secs(2);
+const NEAR: Duration = Duration::from_secs(5);
 const FASTEST: i32 = 64;
 
 /// The viewer is choosing where to go.
@@ -48,6 +51,8 @@ pub(super) struct Showing {
     subtitles: Option<i32>,
     /// Marks do nothing before this place.
     marks_off: Duration,
+    /// The place before a jump, and until when the player may still tell of it.
+    seeking: Option<(Duration, Instant)>,
 }
 
 /// Something in the film that happens by itself.
@@ -156,6 +161,7 @@ impl State {
             subtitles: None,
             // where it begins there may be one, which would end it at once
             marks_off: start + Duration::from_secs(1),
+            seeking: None,
         });
         self.forget_playing();
         effects.extend(self.forget_teletext());
@@ -228,6 +234,10 @@ impl State {
 
     fn film_goes_on(&mut self, at: Duration, length: Duration) -> Vec<Effect> {
         let Some(film) = &mut self.film else { return Vec::new() };
+        if film.seeking.is_some_and(|(old, until)| Instant::now() < until && at.abs_diff(old) < NEAR) {
+            return Vec::new();
+        }
+        film.seeking = None;
         let before = std::mem::replace(&mut film.at, at);
         if !length.is_zero() {
             film.length = length;
@@ -363,7 +373,8 @@ impl State {
     pub(super) fn go_to(&mut self, to: Duration) -> Vec<Effect> {
         let Some(film) = self.film.as_mut().filter(|film| film.open) else { return Vec::new() };
         film.jump = None;
-        film.at = to;
+        let old = std::mem::replace(&mut film.at, to);
+        film.seeking = (old.abs_diff(to) > NEAR).then(|| (old, Instant::now() + SEEK_TIME));
         let mut effects = vec![Effect::Film(films::Order::Seek(to))];
         if film.speed != 1 {
             film.speed = 1;

@@ -59,17 +59,14 @@ struct Worker {
     slow_wanted: bool,
 }
 
+/// On the clock of the box.
+pub fn local(at: i64) -> LocalTime {
+    let nn_hal::LocalTime { year, month, day, hour, minute, second, .. } = nn_hal::local_time(at);
+    LocalTime { year, month, day, hour, minute, second }
+}
+
 fn now() -> Now {
-    let time = nn_hal::local_time(nn_hal::now());
-    let local = LocalTime {
-        year: time.year,
-        month: time.month,
-        day: time.day,
-        hour: time.hour,
-        minute: time.minute,
-        second: time.second,
-    };
-    Now { local, at: Instant::now() }
+    Now { local: local(nn_hal::now()), at: Instant::now() }
 }
 
 impl Worker {

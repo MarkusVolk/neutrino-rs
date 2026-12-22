@@ -87,6 +87,15 @@ fn jump_length(steps: u32) -> Duration {
 }
 
 impl Showing {
+    pub(super) fn path(&self) -> Option<&PathBuf> {
+        self.path.as_ref()
+    }
+
+    /// Title, place, length, and whether it stands.
+    pub(super) fn about(&self) -> (&str, Duration, Duration, bool) {
+        (&self.title, self.at, self.length, self.speed == 0)
+    }
+
     /// The last place that can be jumped to.
     fn last(&self) -> Duration {
         self.length.saturating_sub(BEFORE_END)

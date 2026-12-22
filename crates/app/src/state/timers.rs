@@ -16,7 +16,7 @@ use nn_ui::{Answer as Choice, Colour, MenuItem, Shortcut};
 use std::path::Path;
 
 /// What the timers ask about.
-struct World<'a> {
+pub(super) struct World<'a> {
     programmes: &'a Programmes,
     reach: &'a Reach,
 }
@@ -42,6 +42,13 @@ impl nn_timer::World for World<'_> {
 fn programme(entry: &Entry) -> Programme {
     let (title, info1) = (entry.title.clone(), entry.text.clone());
     Programme { id: entry.id.0, start: entry.start, stop: entry.end(), title, info1, info2: String::new() }
+}
+
+/// Why a timer was not taken.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NoTimer {
+    NoClock,
+    Conflict,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -93,6 +100,24 @@ impl Schedule {
         })
     }
 
+    pub(super) fn timer(&self, id: u32) -> Option<&Timer> {
+        self.timers.get(id)
+    }
+
+    /// The channels that have a tuner for a recording, or wait for it.
+    pub(super) fn recorded_now(&self) -> Vec<ChannelId> {
+        let busy = self.recordings.iter().filter(|taken| taken.stage != Stage::Waiting);
+        busy.map(|taken| taken.target.channel).collect()
+    }
+
+    pub(super) fn recordings_of(&self, channel: ChannelId) -> Vec<u32> {
+        self.recordings.iter().filter(|taken| taken.target.channel == channel).map(|taken| taken.id).collect()
+    }
+
+    pub(super) fn fit(&self, channels: &[ChannelId]) -> bool {
+        self.reach.fit(channels)
+    }
+
     fn taken(&mut self, id: u32) -> Option<&mut Taken> {
         self.recordings.iter_mut().find(|taken| taken.id == id)
     }
@@ -101,6 +126,18 @@ impl Schedule {
 impl State {
     pub fn set_schedule(&mut self, schedule: Schedule) {
         self.schedule = Some(schedule);
+    }
+
+    /// Seconds before and after a recording.
+    pub fn margins(&self) -> (i64, i64) {
+        self.schedule.as_ref().map_or((0, 0), |schedule| schedule.timers.margins())
+    }
+
+    /// For recordings from now on.
+    pub fn set_recording_options(&mut self, settings: &Settings) {
+        if let Some(schedule) = &mut self.schedule {
+            schedule.options = Options::from_settings(settings);
+        }
     }
 
     pub fn save_timers(&mut self, config: &Path) -> std::io::Result<()> {
@@ -114,7 +151,7 @@ impl State {
     }
 
     /// Changes the timers, which are looked at right after.
-    fn with_timers<R>(&mut self, change: impl FnOnce(&mut Timers, &World) -> R) -> Option<R> {
+    pub(super) fn with_timers<R>(&mut self, change: impl FnOnce(&mut Timers, &World) -> R) -> Option<R> {
         let schedule = self.schedule.as_mut()?;
         schedule.stale = true;
         let world = World { programmes: &self.programmes, reach: &schedule.reach };
@@ -165,7 +202,7 @@ impl State {
 
     // --- recordings ---
 
-    fn start_recording(&mut self, id: u32, target: Target) -> Vec<Effect> {
+    pub(super) fn start_recording(&mut self, id: u32, target: Target) -> Vec<Effect> {
         let Some(schedule) = self.schedule.as_mut().filter(|s| s.recordings.iter().all(|taken| taken.id != id)) else {
             return Vec::new();
         };
@@ -285,11 +322,11 @@ impl State {
         effects
     }
 
-    pub(super) fn is_recording(&self) -> bool {
+    pub fn is_recording(&self) -> bool {
         self.schedule.iter().flat_map(|s| &s.recordings).any(|taken| taken.stage == Stage::Running)
     }
 
-    fn recorded(&self, channel: ChannelId) -> bool {
+    pub(super) fn recorded(&self, channel: ChannelId) -> bool {
         self.schedule.iter().flat_map(|s| &s.recordings).any(|taken| taken.target.channel == channel)
     }
 

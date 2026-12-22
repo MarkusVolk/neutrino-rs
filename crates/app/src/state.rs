@@ -2,14 +2,16 @@
 
 mod films;
 mod live;
+mod over;
 mod player;
-mod programmes;
+pub mod programmes;
 mod quick;
+pub mod remote;
 pub mod teletext;
 mod timers;
 
 pub use live::{Moment, Programmes, Viewing, Voices};
-pub use timers::Schedule;
+pub use timers::{NoTimer, Schedule};
 
 use crate::films::Order as FilmOrder;
 use films::FilmList;
@@ -149,10 +151,12 @@ pub struct State {
     skin: Rc<Skin>,
     profile: Rc<Profile>,
     size: (i32, i32),
-    pub(crate) texts: Rc<Texts>,
+    pub(crate) texts: Arc<Texts>,
     plugins: Vec<PluginEntry>,
     /// From the bottom up.
     layers: Vec<Layer>,
+    /// Above the layers; keys go to the last of them.
+    over: Vec<over::Over>,
     /// The layers are others than those last drawn.
     rearranged: bool,
     /// How many plugins run, each started by the one before.
@@ -164,7 +168,13 @@ pub struct State {
     volume: u8,
     step: u8,
     muted: bool,
+    /// The keys clients in the network press.
+    classic: Profile,
+    /// How often the viewer has pressed a key.
+    pressed: u64,
     // --- the running channel ---
+    /// How many times a channel was looked for.
+    zaps: u64,
     history: History,
     programmes: Programmes,
     moment: Moment,
@@ -202,7 +212,7 @@ pub struct Look {
     pub profile: Rc<Profile>,
     /// Of the picture.
     pub size: (i32, i32),
-    pub texts: Rc<Texts>,
+    pub texts: Arc<Texts>,
 }
 
 /// What the viewer has set about the volume.
@@ -289,6 +299,15 @@ fn choice(texts: &Texts, button: Button) -> Choice {
     }
 }
 
+/// What can be watched, in the order of the channel list.
+pub fn tv_channels(lists: &Lists) -> Vec<ChannelId> {
+    // a favourite is in its provider's bouquet, too
+    let mut seen = HashSet::new();
+    let all = lists.tv.iter().flat_map(|bouquet| lists.channels_of(bouquet));
+    let good = all.filter(|channel| channel.present && channel.url.is_none() && seen.insert(channel.id));
+    good.map(|channel| channel.id).collect()
+}
+
 impl State {
     pub fn new(
         lists: Arc<Lists>,
@@ -300,16 +319,7 @@ impl State {
         teletext: Teletext,
     ) -> Self {
         let Look { skin, profile, size, texts } = look;
-        // a favourite is in its provider's bouquet, too
-        let mut seen = HashSet::new();
-        let mut channels = Vec::new();
-        for bouquet in &lists.tv {
-            for channel in lists.channels_of(bouquet) {
-                if channel.present && channel.url.is_none() && seen.insert(channel.id) {
-                    channels.push(channel.id);
-                }
-            }
-        }
+        let channels = tv_channels(&lists);
         let current = first.and_then(|id| channels.iter().position(|c| *c == id)).unwrap_or(0);
         let mut list = ListScreen::new(skin.clone(), profile.clone(), size.0, size.1);
         list.set_title(texts.get("channellist.head"));
@@ -329,6 +339,7 @@ impl State {
             texts,
             plugins: Vec::new(),
             layers: Vec::new(),
+            over: Vec::new(),
             rearranged: false,
             depth: 0,
             asked: false,
@@ -336,6 +347,9 @@ impl State {
             volume: sound.volume,
             step: sound.step,
             muted: false,
+            pressed: 0,
+            classic: Profile::parse(Profile::INFRARED).expect("it is built in"),
+            zaps: 0,
             history: History::default(),
             programmes: Programmes::default(),
             moment: Moment::default(),
@@ -409,6 +423,9 @@ impl State {
     }
 
     fn react(&mut self, action: Action) -> Vec<Effect> {
+        if let Some(effects) = self.act_on_over(&action) {
+            return effects;
+        }
         if self.info_shown() {
             return self.act_on_info(action);
         }
@@ -631,7 +648,7 @@ impl State {
 
     /// Nothing covers the picture.
     pub fn is_bare(&self) -> bool {
-        self.layers.is_empty()
+        self.layers.is_empty() && self.over.is_empty()
     }
 
     fn push(&mut self, content: Content) -> Vec<Effect> {
@@ -665,7 +682,7 @@ impl State {
 
     /// What it takes to show the layers as they are now.
     pub fn refresh(&mut self) -> Vec<Effect> {
-        match (self.rearranged, self.layers.is_empty()) {
+        match (self.rearranged, self.is_bare()) {
             (false, _) => Vec::new(),
             (true, false) => vec![Effect::Draw],
             (true, true) => {
@@ -677,7 +694,8 @@ impl State {
 
     /// Draws what changed since the last time.
     pub fn draw(&mut self, canvas: &mut Canvas) {
-        if !std::mem::take(&mut self.rearranged) {
+        // what lies over a screen that draws itself again would be spoilt
+        if !std::mem::take(&mut self.rearranged) && self.over.is_empty() {
             if let Some(layer) = self.layers.last_mut() {
                 layer.content.screen(&mut self.list).draw(canvas);
             }
@@ -694,6 +712,10 @@ impl State {
             let screen = layer.content.screen(list);
             screen.invalidate();
             screen.draw(canvas);
+        }
+        if let Some(over) = self.over.last_mut() {
+            over.screen.invalidate();
+            over.screen.draw(canvas);
         }
     }
 
@@ -826,6 +848,7 @@ impl State {
 
     /// Live TV, with nothing else that plays.
     fn tune_in(&mut self, channel: ChannelId) -> Vec<Effect> {
+        self.zaps += 1;
         self.forget_playing();
         let closed = self.forget_teletext();
         self.pick = None;

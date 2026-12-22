@@ -39,7 +39,8 @@ const GENRES: [(&str, u8); 10] = [
     ("TRAVEL_HOBBIES", 8),
 ];
 
-fn genre(content: u8) -> String {
+/// The key of its text.
+pub fn genre(content: u8) -> String {
     let (kind, part) = (content >> 4, content & 0xf);
     let known = usize::from(kind).checked_sub(1).and_then(|at| GENRES.get(at));
     known.map_or("GENRE.UNKNOWN".to_owned(), |(name, parts)| {
@@ -59,6 +60,13 @@ fn texts(short: String, long: String) -> (String, String) {
         return (String::new(), format!("{episode}.\n{long}"));
     }
     if long.starts_with(&short) { (String::new(), long) } else { (short, long) }
+}
+
+impl Events {
+    pub(super) fn name(&self, state: &State) -> String {
+        let channel = state.lists.channel(state.channels[self.channel]);
+        channel.map_or(String::new(), |channel| channel.display_name().to_owned())
+    }
 }
 
 impl State {

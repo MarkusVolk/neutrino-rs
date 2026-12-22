@@ -1,7 +1,8 @@
 //! Neutrino: live TV with guide and infobar, the channel list and Lua plugins.
 //! neutrino-rs [--config DIR] [--import DIR] [--data DIR] [--theme NAME] [--profile infrared|dpad|keyboard|FILE] [--channel NAME]
-//!               [--plugins DIR] [--plugin FILE]
+//!               [--plugins DIR] [--plugin FILE] [--no-web]
 //! --config is its own directory; what the old program has in --import is copied there at the first start.
+//! --no-web leaves the web server off, which otherwise is on as its nhttpd.conf says.
 //! SIGUSR1 writes what the TV shows to /tmp/neutrino-rs.ppm.
 
 mod films;
@@ -10,6 +11,7 @@ mod keys;
 mod plugins;
 mod reading;
 mod recorder;
+mod remote;
 mod state;
 mod tuner;
 
@@ -21,15 +23,17 @@ use nn_dvb::memory::LastChannels;
 use nn_dvb::psi::Pmt;
 use nn_dvb::watch::PmtWatch;
 use nn_dvb::{ChannelId, Lists, zap};
-use nn_hal::{Hal, Input, KeyEvent};
+use nn_hal::{Hal, Input, KeyEvent, KeyState};
 use nn_locale::Texts;
 use nn_script::{Plugin, Shell};
 use nn_text::teletext::Received;
 use nn_text::{Cue, Pts};
 use nn_ui::{Canvas, CellFont, Fonts, Icons, Profile, Skin, Theme};
+use nn_web::tv::Shot;
 use plugins::Plugins;
 use reading::{Caption, Reading, Subtitles};
 use recorder::Recorder;
+use remote::picture::{Capture, shown};
 use signal_hook::consts::{SIGINT, SIGTERM, SIGUSR1};
 use state::teletext::Teletext;
 use state::{Effect, Look, Moment, Schedule, Sound, State, Viewing, Voices};
@@ -61,6 +65,8 @@ enum Event {
     Pages(u16, Vec<Received>),
     /// A plugin wants something.
     Plugin,
+    /// The web server wants something.
+    Ask(remote::Job),
     Screenshot,
     Quit,
 }
@@ -74,6 +80,7 @@ struct Options {
     channel: Option<String>,
     plugins: Option<PathBuf>,
     plugin: Option<PathBuf>,
+    web: bool,
 }
 
 impl Options {
@@ -87,6 +94,7 @@ impl Options {
             channel: None,
             plugins: None,
             plugin: None,
+            web: true,
         };
         let mut args = std::env::args().skip(1);
         while let Some(name) = args.next() {
@@ -100,6 +108,7 @@ impl Options {
                 "--channel" => o.channel = Some(value()?),
                 "--plugins" => o.plugins = Some(value()?.into()),
                 "--plugin" => o.plugin = Some(value()?.into()),
+                "--no-web" => o.web = false,
                 _ => return Err(format!("unknown option {name}")),
             }
         }
@@ -141,6 +150,60 @@ struct Program {
     window: Option<nn_ui::Rect>,
     /// The zap whose picture is not there yet, and whether the old picture has gone.
     pending: Option<(Zap, bool)>,
+    /// What went wrong while something was done for the web server.
+    broken: Option<Box<dyn Error>>,
+}
+
+/// Where recordings and other films are.
+fn film_dirs(settings: &Settings) -> Vec<PathBuf> {
+    let dirs = [table::NETWORK_NFS_RECORDINGDIR, table::NETWORK_NFS_MOVIEDIR].map(|dir| settings.get(dir));
+    dirs.into_iter().filter(|dir| !dir.is_empty()).map(PathBuf::from).collect()
+}
+
+impl remote::Host for Program {
+    fn state(&mut self) -> &mut State {
+        &mut self.state
+    }
+
+    fn run(&mut self, effects: Vec<Effect>) {
+        if let Err(e) = Program::run(self, effects) {
+            self.broken = Some(e);
+        }
+    }
+
+    fn settings(&mut self) -> &mut Settings {
+        &mut self.settings
+    }
+
+    fn settings_changed(&mut self) -> bool {
+        self.film_dirs = film_dirs(&self.settings);
+        self.state.set_recording_options(&self.settings);
+        self.settings.save().inspect_err(|e| eprintln!("[remote] {e}")).is_ok()
+    }
+
+    fn capture(&mut self, shot: Shot) -> Option<Capture> {
+        let (pixels, w, h, stride) = self.hal.osd();
+        let osd = (&*pixels, w, h, stride);
+        let part = if shot.crop { shown(osd) } else { None };
+        let (capture, part) = match (shot.osd, shot.video) {
+            (true, false) => (Capture::osd(osd), part),
+            (true, true) => {
+                let (bgra, width, height) = self.hal.screenshot()?;
+                let part = part.map(|part| part.scaled((w, h), (width, height)));
+                (Capture { bgra, width, is_clear: false }, part)
+            }
+            // the box only gives them in one
+            _ => return None,
+        };
+        Some(match part {
+            Some(part) => capture.cut(part),
+            None => capture,
+        })
+    }
+
+    fn video_size(&self) -> Option<(i32, i32)> {
+        self.hal.video_size()
+    }
 }
 
 impl Program {
@@ -314,6 +377,9 @@ impl Program {
     }
 
     fn screenshot(&mut self, path: &std::path::Path) -> std::io::Result<()> {
+        if self.state.is_for_viewer() {
+            return Err(std::io::Error::other("the screen is for the viewer only"));
+        }
         let Some((bgra, w, h)) = self.hal.screenshot() else { return Err(std::io::Error::other("no picture")) };
         let mut file = format!("P6\n{w} {h}\n255\n").into_bytes();
         file.extend(bgra.as_chunks::<4>().0.iter().flat_map(|&[b, g, r, _]| [r, g, b]));
@@ -435,9 +501,12 @@ fn main() -> Result<(), Box<dyn Error>> {
     if nn_config::import(&options.import, &options.config)? {
         println!("[start] settings taken from {}", options.import.display());
     }
-    let settings = Settings::load(options.config.join("neutrino.conf"))?;
+    let mut settings = Settings::load(options.config.join("neutrino.conf"))?;
+    let mut secrets = remote::secrets(&options.config);
+    secrets.adopt(&mut settings);
+    settings.save()?;
     let locales = ["/var/tuxbox/locale".into(), options.data.join("neutrino/locale")];
-    let texts = Rc::new(Texts::load(&locales, &settings.get(table::LANGUAGE))?);
+    let texts = Arc::new(Texts::load(&locales, &settings.get(table::LANGUAGE))?);
     let zapit = options.config.join("zapit");
     let lists = Arc::new(nn_dvb::lists::load(&zapit)?);
     for problem in &lists.problems {
@@ -470,7 +539,8 @@ fn main() -> Result<(), Box<dyn Error>> {
     let font = Rc::new(CellFont::load(&[&fonts[..], &[options.data.join("fonts/neutrino.ttf")]].concat())?);
     let teletext = Teletext::load(Some(options.config.join("tuxtxt")), font.clone(), settings.get(table::CACHE_TXT));
     let subtitles = Subtitles::new(font, teletext.settings().clone());
-    let look = Look { skin, profile: profile.clone(), size, texts };
+    let theme = remote::theme(&skin);
+    let look = Look { skin, profile: profile.clone(), size, texts: texts.clone() };
     let mut state = State::new(lists.clone(), first, look, sound, viewing, voices, teletext);
     state.set_large(settings.get(table::BIG_FONTS));
 
@@ -505,7 +575,6 @@ fn main() -> Result<(), Box<dyn Error>> {
     let films = Films::new(hal.player(), settings.get(table::SUBS_CHARSET), move |n| {
         let _ = news.send(Event::Film(n));
     })?;
-    let film_dirs = [table::NETWORK_NFS_RECORDINGDIR, table::NETWORK_NFS_MOVIEDIR].map(|dir| settings.get(dir));
     let mut input = Input::open()?;
     let pressed = sender.clone();
     std::thread::spawn(move || {
@@ -531,11 +600,11 @@ fn main() -> Result<(), Box<dyn Error>> {
     let mut program = Program {
         recorder,
         recorded: HashMap::new(),
-        config: options.config,
+        config: options.config.clone(),
         films,
         film: None,
         after_film: None,
-        film_dirs: film_dirs.into_iter().filter(|dir| !dir.is_empty()).map(PathBuf::from).collect(),
+        film_dirs: film_dirs(&settings),
         finding: false,
         hal,
         settings,
@@ -553,6 +622,33 @@ fn main() -> Result<(), Box<dyn Error>> {
         teletext: None,
         window: None,
         pending: None,
+        broken: None,
+    };
+    let _servers = if options.web {
+        let fixed = remote::Fixed {
+            lists: program.lists.clone(),
+            texts,
+            programmes: program.guide.programmes(&options.config),
+            theme,
+            logo_dirs: vec![
+                program.settings.get(table::LOGO_HDD_DIR).into(),
+                "/var/tuxbox/icons/logo".into(),
+                options.data.join("neutrino/icons/logo"),
+            ],
+            channel_dir: program.zapit.clone(),
+            languages: options.data.join("iso-codes/iso-639.tab"),
+        };
+        let asked = program.sender.clone();
+        let send = move |job| asked.send(Event::Ask(job)).is_ok();
+        let remote = remote::Remote::new(fixed, &program.settings, secrets, send);
+        let places = remote::Places { config: &options.config, data: &options.data, run: "/run/neutrino".as_ref() };
+        // the TV works without it
+        remote::config(&places)
+            .and_then(|config| remote::start(remote, &config, &places))
+            .inspect_err(|e| eprintln!("[web] {e}"))
+            .ok()
+    } else {
+        None
     };
     println!("[start] ready after {} ms", started.elapsed().as_millis());
     let moment = program.moment();
@@ -587,6 +683,9 @@ fn main() -> Result<(), Box<dyn Error>> {
         }
         match events.recv_timeout(wait) {
             Ok(Event::Key(key)) => {
+                if key.state == KeyState::Down {
+                    program.state.viewer_pressed();
+                }
                 if let Some(action) = keys.action(key, Instant::now(), &profile) {
                     let effects = program.state.act(action);
                     program.run(effects)?;
@@ -628,6 +727,12 @@ fn main() -> Result<(), Box<dyn Error>> {
             Ok(Event::Plugin) => {
                 let effects = program.plugins.pump(&mut program.state);
                 program.run(effects)?;
+            }
+            Ok(Event::Ask(job)) => {
+                job(&mut program);
+                if let Some(e) = program.broken.take() {
+                    return Err(e);
+                }
             }
             Ok(Event::Screenshot) => {
                 if let Err(e) = program.screenshot(SCREENSHOT.as_ref()) {

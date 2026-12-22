@@ -1,3 +1,4 @@
+use super::remote::Zapped;
 use super::*;
 use nn_dvb::TunerId;
 use nn_dvb::psi::{Audio, AudioCodec, Pmt, Subtitle, VideoCodec};
@@ -21,7 +22,7 @@ const SERVICES: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
 const SOUND: Sound = Sound { volume: 60, step: 5 };
 
 /// Only the texts the old program does not have.
-pub(crate) fn texts(language: &str) -> Rc<Texts> {
+pub(crate) fn texts(language: &str) -> Arc<Texts> {
     let dir = std::env::temp_dir().join(format!("nn-texts-{}-{:?}", std::process::id(), std::thread::current().id()));
     std::fs::create_dir_all(&dir).unwrap();
     for name in ["english", language] {
@@ -29,7 +30,7 @@ pub(crate) fn texts(language: &str) -> Rc<Texts> {
     }
     let texts = Texts::load(std::slice::from_ref(&dir), language).unwrap();
     std::fs::remove_dir_all(dir).unwrap();
-    Rc::new(texts)
+    Arc::new(texts)
 }
 
 /// None where the font of the old program is not at hand.
@@ -111,14 +112,14 @@ fn volume_stays_in_range_and_ends_mute() {
     assert_eq!(s.act(Action::VolumeUp), [Effect::Volume(100)]);
 }
 
-fn pmt(audio: &[(u16, AudioCodec, bool)]) -> Pmt {
+pub(crate) fn pmt(audio: &[(u16, AudioCodec, bool)]) -> Pmt {
     let track =
         |&(pid, codec, description)| Audio { pid, codec, language: "deu".into(), description, receiver_mix: false };
     let audio = audio.iter().map(track).collect();
     Pmt { pcr: 0x1fff, video: Some((0x100, VideoCodec::Hevc)), audio, ..Pmt::default() }
 }
 
-const TUNER: TunerId = TunerId { adapter: 0, number: 1 };
+pub(crate) const TUNER: TunerId = TunerId { adapter: 0, number: 1 };
 
 fn live(pid: u16, codec: nn_hal::AudioCodec) -> Effect {
     let video = Some((0x100, nn_hal::VideoCodec::Hevc));
@@ -740,7 +741,11 @@ fn with_timers(name: &str) -> Option<State> {
     Some(s)
 }
 
-fn reach(s: &State) -> crate::tuner::Reach {
+pub(crate) fn lists(s: &State) -> Arc<Lists> {
+    s.lists.clone()
+}
+
+pub(crate) fn reach(s: &State) -> crate::tuner::Reach {
     crate::tuner::Reach::new(nn_dvb::Tuners::default(), s.lists.clone())
 }
 
@@ -1039,4 +1044,177 @@ fn films_are_deleted_after_a_question() {
     s.act(Action::Left);
     assert!(s.act(Action::Confirm).contains(&Effect::DeleteFilm(entry.path)));
     assert!(s.library.is_empty() && matches!(s.top(), Some(Content::Films(_))));
+}
+
+// --- what comes from outside ---
+
+fn note(text: &str, popup: bool) -> nn_web::tv::Message {
+    nn_web::tv::Message { text: text.into(), popup, timeout: 5, ..Default::default() }
+}
+
+/// And what it was answered with.
+pub(crate) fn question() -> (nn_web::pairing::Question, Arc<std::sync::Mutex<Vec<bool>>>) {
+    use nn_web::pairing::{About, Question};
+    let answers = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let about = About::Pairing { name: "Phone".into(), client: "192.0.2.5".parse().unwrap(), digits: "1234".into() };
+    let told = answers.clone();
+    (Question::new(about, move |yes| told.lock().unwrap().push(yes)), answers)
+}
+
+#[test]
+fn a_question_is_for_the_viewer() {
+    let Some(mut s) = state("question") else { return };
+    s.act(Action::Confirm);
+    let (asked, answers) = question();
+    assert!(s.ask_viewer(asked).0);
+    // no second one at a time
+    let (second, refused) = question();
+    assert!(!s.ask_viewer(second).0);
+    assert_eq!(*refused.lock().unwrap(), [false]);
+
+    assert!(s.is_for_viewer());
+    let text = s.screen_text();
+    assert!(text.contains(remote::VIEWER_ONLY) && !text.contains("1234") && !text.contains("Phone"));
+    assert_eq!(s.press(352), None);
+    assert_eq!(s.select("yes"), Err(remote::VIEWER_ONLY.into()));
+    assert_eq!(s.input("yes"), Err(remote::VIEWER_ONLY.into()));
+    assert!(answers.lock().unwrap().is_empty());
+
+    // no is what a hasty OK says, and the list below is still there
+    s.act(Action::Confirm);
+    assert_eq!(*answers.lock().unwrap(), [false]);
+    assert!(!s.is_for_viewer() && s.screen_text().starts_with("List: "));
+
+    let (asked, answers) = question();
+    s.ask_viewer(asked);
+    s.act(Action::Left);
+    s.act(Action::Confirm);
+    assert_eq!(*answers.lock().unwrap(), [true]);
+}
+
+#[test]
+fn a_question_goes_by_itself() {
+    let Some(mut s) = state("question-time") else { return };
+    let (asked, answers) = question();
+    s.ask_viewer(asked);
+    let end = s.deadline().unwrap();
+    s.timeout(end - Duration::from_secs(1));
+    assert!(answers.lock().unwrap().is_empty());
+    assert_eq!(s.timeout(end), [Effect::Clear]);
+    assert_eq!(*answers.lock().unwrap(), [false]);
+    assert!(s.is_bare());
+}
+
+#[test]
+fn notes_lie_below_a_question_and_let_keys_pass() {
+    let Some(mut s) = state("notes") else { return };
+    let first = s.current();
+    s.show_note(&note("Hello", false));
+    assert!(s.screen_text().contains("Hello"));
+    // it has no answer, so the key is for the TV
+    s.act(Action::Down);
+    assert_ne!(s.current(), first);
+    let (asked, _answers) = question();
+    s.ask_viewer(asked);
+    s.show_note(&note("Later", true));
+    assert!(s.is_for_viewer());
+    s.act(Action::Back);
+    assert_eq!(s.screen_text().lines().nth(1), Some("Later"));
+    assert!(s.select("yes").is_err());
+    s.select("ok").unwrap();
+    s.act(Action::Back);
+    assert!(s.is_bare());
+    for n in 0..20 {
+        s.show_note(&note(&n.to_string(), false));
+    }
+    assert!(s.over.len() < 10);
+}
+
+#[test]
+fn deleting_a_film_is_for_the_viewer() {
+    let Some(mut s) = state("delete-question") else { return };
+    let screen = s.dialog("Delete?", "Film", [Button::Yes, Button::No].map(|b| choice(&s.texts, b)).to_vec(), 1);
+    s.layers.push(Layer { content: Content::Ask { screen, order: quick::Order::DeleteFilm("/x".into()) }, depth: 0 });
+    assert!(s.is_for_viewer() && !s.screen_text().contains("Film"));
+    assert!(s.select("yes").is_err());
+}
+
+#[test]
+fn the_list_in_words() {
+    let Some(mut s) = state("words") else { return };
+    assert!(s.screen_text().starts_with("No menu is open; live TV.\nThe OSD is empty.\n"));
+    assert_eq!(s.select("1"), Err("no menu or message box is open".into()));
+    assert_eq!(s.input("a"), Err("no text input is open".into()));
+    s.act(Action::Confirm);
+    let text = s.screen_text();
+    assert!(text.starts_with("List: ") && text.contains("\n> 1. ") && text.contains(" Two"), "{text}");
+    assert_eq!(s.input("a"), Err("this dialog takes no text".into()));
+    assert!(s.select("9").unwrap_err().contains("3 entries"));
+    assert!(s.select("nothing").unwrap_err().starts_with("no entry"));
+    assert!(s.select("t").unwrap_err().starts_with("more than one"));
+    assert_eq!(zapped(&s.select("two").unwrap()), Some(s.channels[2]));
+    assert!(s.is_bare());
+}
+
+#[test]
+fn a_menu_and_an_input_in_words() {
+    let Some(mut s) = state("menu-words") else { return };
+    s.plugin_started();
+    let item = |name: &str, kind, value: &str, enabled| Item {
+        name: name.into(),
+        kind,
+        value: value.into(),
+        hint: String::new(),
+        key: None,
+        enabled,
+    };
+    let items = vec![
+        item("Part", nn_script::ItemKind::Separator, "", true),
+        item("First", nn_script::ItemKind::Forwarder, "a", true),
+        item("Second", nn_script::ItemKind::Forwarder, "", false),
+    ];
+    let menu = Menu { id: 1, title: "Things".into(), icon: String::new(), items, selected: Some(1) };
+    s.show_menu(menu);
+    assert_eq!(s.screen_text(), "Menu: Things\n--- Part ---\n> 2. First = a\n  3. Second (not selectable)\n");
+    assert!(s.select("second").unwrap_err().contains("cannot be chosen"));
+    assert!(s.select("1").unwrap_err().contains("cannot be chosen"));
+    let effects = s.select("first").unwrap();
+    assert!(effects.iter().any(|effect| matches!(effect, Effect::Answer(_))), "{effects:?}");
+    // the plugin works now
+    assert!(!s.is_settled());
+    assert!(s.select("first").unwrap_err().starts_with("a plugin works"));
+}
+
+#[test]
+fn zaps_from_outside() {
+    let Some(mut s) = state("outside") else { return };
+    let (two, three) = (s.channels[1], s.channels[2]);
+    let (number, effects) = s.zap_from_outside(two).unwrap();
+    assert_eq!((zapped(&effects), s.zapped(number)), (Some(two), Zapped::Waiting));
+    s.found(two, TUNER, pmt(&[(0x101, AudioCodec::Mpeg, false)]));
+    assert_eq!(s.zapped(number), Zapped::Here);
+    let streams = s.streams();
+    assert_eq!((streams.video, streams.audio[0].codec, streams.audio[0].selected), ("hevc", "mp2", true));
+    let (later, _) = s.zap_from_outside(three).unwrap();
+    assert_eq!(s.zapped(number), Zapped::Overtaken);
+    s.not_found();
+    assert_eq!(s.zapped(later), Zapped::Failed);
+    assert!(s.zap_from_outside(ChannelId(1)).is_none());
+}
+
+#[test]
+fn timers_from_outside() {
+    let Some(mut s) = with_timers("outside-timers") else { return };
+    let programme = |start| nn_timer::Programme { start, stop: start + 3600, title: "A".into(), ..Default::default() };
+    let new = |s: &State, start| nn_timer::NewTimer::recording(s.channels[0], &programme(start), 1_000_000);
+    let timer = new(&s, 1_010_000);
+    let (id, _) = s.put_timer(timer.clone(), true).unwrap();
+    assert_eq!(s.timers().len(), 1);
+    let change =
+        nn_timer::Change { announce: 0, alarm: 1_010_000, stop: 1_020_000, repeat: timer.repeat, count: 0, dir: None };
+    assert!(s.change_timer(id, change, None));
+    assert_eq!(s.timers()[0].stop, 1_020_000);
+    assert!(s.take_timer(id).is_some() && s.take_timer(id).is_none());
+    s.tick(Moment { now: 1_000_000, right: false });
+    assert_eq!(s.put_timer(timer, true).unwrap_err(), NoTimer::NoClock);
 }

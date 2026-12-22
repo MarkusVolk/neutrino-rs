@@ -1,0 +1,752 @@
+//! The tools of the assistants (docs/contracts/mcp.md). What they answer is for a client to read.
+
+use super::{Remote, lock};
+use crate::state::remote::{VIEWER_ONLY, Zapped, day_and_time, find};
+use crate::state::{Effect, NoTimer, State};
+use nn_config::table;
+use nn_dvb::ChannelId;
+use nn_dvb::lists::Channel;
+use nn_epg::{Entry, EventId, Field, Search};
+use nn_record::library;
+use nn_timer::{Action, NewTimer, Programme, Target};
+use nn_web::recordings::{self, Recording};
+use nn_web::tv::{Assistant, AssistantSettings, Recordings, Timers};
+use serde_json::{Map, Value};
+use std::cmp::Reverse;
+use std::collections::HashMap;
+use std::sync::TryLockError;
+use std::thread::sleep;
+use std::time::{Duration, Instant};
+
+const TOKEN: &str = "assistant_box_server_token";
+const MOST_CHANNELS: usize = 100;
+const MOST_EVENTS: i64 = 40;
+const LONG_TEXT: usize = 600;
+/// How often the main loop is asked whether something has come.
+const LOOK: Duration = Duration::from_millis(100);
+/// How long a plugin may take to show something.
+const PLUGIN_TIME: Duration = Duration::from_secs(5);
+
+const KEYS: &[(&str, u16)] = &[
+    ("ok", 352),
+    ("exit", 174),
+    ("back", 174),
+    ("menu", 139),
+    ("up", 103),
+    ("down", 108),
+    ("left", 105),
+    ("right", 106),
+    ("red", 398),
+    ("green", 399),
+    ("yellow", 400),
+    ("blue", 401),
+    ("info", 358),
+    ("epg", 365),
+    ("0", 11),
+    ("1", 2),
+    ("2", 3),
+    ("3", 4),
+    ("4", 5),
+    ("5", 6),
+    ("6", 7),
+    ("7", 8),
+    ("8", 9),
+    ("9", 10),
+    ("play", 207),
+    ("pause", 119),
+    ("stop", 128),
+    ("forward", 208),
+    ("rewind", 168),
+    ("record", 167),
+    ("volume_up", 115),
+    ("volume_down", 114),
+    ("mute", 113),
+    ("page_up", 402),
+    ("page_down", 403),
+    ("tv", 377),
+    ("radio", 385),
+    ("www", 150),
+    ("text", 388),
+    ("audio", 392),
+    ("help", 138),
+    ("favorites", 364),
+];
+
+/// Ok is what was done, Err why it was not.
+type Told = Result<String, String>;
+
+fn text<'a>(input: &'a Map<String, Value>, name: &str) -> &'a str {
+    input.get(name).and_then(Value::as_str).unwrap_or_default().trim()
+}
+
+fn number(input: &Map<String, Value>, name: &str) -> Option<i64> {
+    input.get(name).and_then(Value::as_i64)
+}
+
+fn flag(input: &Map<String, Value>, name: &str) -> Option<bool> {
+    input.get(name).and_then(Value::as_bool)
+}
+
+/// How many are wanted.
+fn limit(input: &Map<String, Value>, usual: i64) -> usize {
+    number(input, "limit").unwrap_or(usual).clamp(1, MOST_EVENTS) as usize
+}
+
+fn time_of_day(at: i64) -> String {
+    let time = nn_hal::local_time(at);
+    format!("{:02}:{:02}", time.hour, time.minute)
+}
+
+/// Days since 1970 of a day in our calendar.
+fn days(year: i64, month: i64, day: i64) -> i64 {
+    // the year begins in March, so that the leap day is its last one
+    let year = if month <= 2 { year - 1 } else { year };
+    let of_year = (153 * ((month + 9) % 12) + 2) / 5 + day - 1;
+    365 * year + year.div_euclid(4) - year.div_euclid(100) + year.div_euclid(400) + of_year - 719_468
+}
+
+/// `YYYY-MM-DD HH:MM`, or with a T, on the clock of the box.
+fn moment(text: &str) -> Option<i64> {
+    let (date, time) = text.split_once(['T', ' '])?;
+    let numbers = |text: &str, mark| text.trim().split(mark).map(|n| n.parse().ok()).collect::<Option<Vec<i64>>>();
+    let (date, time) = (numbers(date, '-')?, numbers(time, ':')?);
+    let ([year, month, day], [hour, minute] | [hour, minute, _]) = (&date[..], &time[..]) else { return None };
+    let is_good = (1970..=9999).contains(year)
+        && (1..=12).contains(month)
+        && (1..=31).contains(day)
+        && (0..24).contains(hour)
+        && (0..60).contains(minute);
+    if !is_good {
+        return None;
+    }
+    let local = days(*year, *month, *day) * 86400 + hour * 3600 + minute * 60;
+    // the offset is that of the moment itself, which may lie behind a change of the clock
+    let near = local - nn_hal::zone_offset(local);
+    let at = local - nn_hal::zone_offset(near);
+    (day_and_time(at).get(8..10) == Some(&format!("{day:02}"))).then_some(at)
+}
+
+/// The time a client gave, if it gave one.
+fn time(input: &Map<String, Value>, name: &str) -> Result<Option<i64>, String> {
+    let text = text(input, name);
+    if text.is_empty() {
+        return Ok(None);
+    }
+    moment(text).map(Some).ok_or_else(|| format!("{name}: expected YYYY-MM-DD HH:MM"))
+}
+
+fn line(entry: &Entry) -> String {
+    format!("{} - {}  {}", day_and_time(entry.start), time_of_day(entry.end()), entry.title)
+}
+
+/// Whether a programme has just that title, perhaps with that of an episode or a word like LIVE.
+fn is_title(have: &str, wanted: &str) -> bool {
+    have == wanted
+        || have.strip_prefix(wanted).is_some_and(|rest| rest.starts_with(':'))
+        || have.strip_suffix(wanted).is_some_and(|rest| rest.ends_with(": "))
+}
+
+fn describe(recording: &Recording) -> String {
+    let mut parts = vec![recording.title.clone()];
+    parts.extend(Some(recording.channel.clone()).filter(|channel| !channel.is_empty()));
+    parts.push(day_and_time(recording.time));
+    if recording.minutes > 0 {
+        parts.push(format!("{} min", recording.minutes));
+    }
+    parts.push(format!("{:.1} GB", recording.size as f64 / 1e9));
+    parts.join(" - ") + if recording.is_busy { " (being recorded)" } else { "" }
+}
+
+impl Assistant for Remote {
+    fn assistant(&self) -> AssistantSettings {
+        let (enabled, public_url) = {
+            let kept = self.kept();
+            (kept.enabled, kept.public_url.clone())
+        };
+        AssistantSettings { enabled, token: lock(&self.secrets).get(TOKEN).unwrap_or_default(), public_url }
+    }
+
+    fn set_assistant(&self, settings: AssistantSettings) -> bool {
+        if let Err(e) = lock(&self.secrets).set(TOKEN, &settings.token) {
+            eprintln!("[remote] {e}");
+            return false;
+        }
+        let kept = self.kept.clone();
+        let saved = self.ask(move |host| {
+            host.settings().set(table::ASSISTANT_BOX_SERVER, settings.enabled);
+            host.settings().set(table::ASSISTANT_BOX_SERVER_URL, settings.public_url.clone());
+            let saved = host.settings_changed();
+            // what is refused is so at once, also if the file could not be written
+            let mut kept = lock(&kept);
+            (kept.enabled, kept.public_url) = (settings.enabled, settings.public_url);
+            saved
+        });
+        saved.unwrap_or(false)
+    }
+
+    fn run_tool(&self, name: &str, input: &Map<String, Value>, time: Duration) -> Result<(bool, String), String> {
+        if name == "tv_screen"
+            && let Some(seconds) = number(input, "wait")
+        {
+            self.wait_for_screen(Duration::from_secs(seconds.clamp(1, 15) as u64));
+        }
+        let end = Instant::now() + time;
+        let told = match name {
+            "tv_status" => self.know(|state| state.status())?,
+            "tv_screen" => self.know(|state| state.screen_text())?,
+            "tv_channels" => Ok(self.list_channels(input)),
+            "tv_zap" => self.zap_and_wait(text(input, "channel"), end)?,
+            "tv_epg" => self.epg(input),
+            "tv_epg_search" => self.search_epg(input),
+            "tv_timers" => Ok(self.list_timers()),
+            "tv_timer_add" => self.timer_add(input),
+            "tv_timer_remove" => self.timer_remove(input),
+            "tv_volume" => self.change_volume(input),
+            "tv_plugins" => self.list_plugins(),
+            "tv_plugin_start" => {
+                let begun = self.begin_plugin(text(input, "name"));
+                begun.map(|said| self.with_screen(&said, end))
+            }
+            "tv_recordings" => self.list_recordings(input),
+            "tv_recording_play" => self.play_recording(input),
+            "tv_recording_rename" => self.rename_recording(input),
+            "tv_select" => {
+                let choice = match input.get("choice") {
+                    Some(Value::Number(number)) => number.to_string(),
+                    _ => text(input, "choice").to_owned(),
+                };
+                self.answer(end, move |state| state.select(&choice))?
+            }
+            "tv_input" => {
+                // blanks may be meant
+                let text = input.get("text").and_then(Value::as_str).unwrap_or_default().to_owned();
+                self.answer(end, move |state| state.input(&text))?
+            }
+            "tv_key" => self.press_keys(input, end)?,
+            "tv_standby" => Err("this version has no standby yet".into()),
+            "tv_series_timers" | "tv_series_timer_add" | "tv_series_timer_remove" => {
+                Err("this version has no series timers yet".into())
+            }
+            "tv_media" | "tv_media_play" => {
+                Err("this version cannot list media folders yet; tv_recordings has the recordings".into())
+            }
+            "tv_hbbtv" => Err("this box has no HbbTV".into()),
+            "tv_menu" => Err("this version cannot walk through menus yet; use tv_key, tv_screen and tv_select".into()),
+            _ => Err("unknown tool".into()),
+        };
+        Ok(match told {
+            Ok(text) => (true, text),
+            Err(text) => (false, text),
+        })
+    }
+}
+
+/// When the main loop does not get to it.
+fn late() -> String {
+    "the box did not get to the tool in time".into()
+}
+
+impl Remote {
+    fn say(&self, key: &'static str) -> &str {
+        self.fixed.texts.get(key)
+    }
+
+    /// Asks the state something. The outer error is for no answer.
+    fn know(&self, question: impl FnOnce(&mut State) -> String + Send + 'static) -> Result<Told, String> {
+        self.ask(move |host| question(host.state())).map(Ok).ok_or_else(late)
+    }
+
+    // --- channels ---
+
+    fn name(&self, channel: ChannelId) -> String {
+        self.channels.get(channel).map_or_else(|| channel.to_string(), |channel| channel.display_name().to_owned())
+    }
+
+    fn here(&self) -> impl Iterator<Item = &Channel> {
+        self.watchable.iter().filter_map(|id| self.channels.get(*id))
+    }
+
+    /// By number, id or name; without all of these the one that is on.
+    fn channel(&self, what: &str) -> Result<&Channel, String> {
+        if what.is_empty() {
+            let current = self.ask(|host| host.state().current()).flatten();
+            let current = current.and_then(|id| self.channels.get(id));
+            return current.ok_or_else(|| self.say("assistant.tool_no_channel_on").to_owned());
+        }
+        if what.len() <= 5
+            && what.bytes().all(|b| b.is_ascii_digit())
+            && let Some(channel) = self.here().find(|channel| Some(channel.number) == what.parse().ok())
+        {
+            return Ok(channel);
+        }
+        if what.len() >= 8
+            && let Ok(id) = u64::from_str_radix(what, 16)
+            && let Some(channel) = self.channels.get(ChannelId(id))
+        {
+            return Ok(channel);
+        }
+        let wanted = what.to_lowercase();
+        let all = self.channels.all_of(false).into_iter().chain(self.channels.all_of(true));
+        let found = named(self.here(), &wanted).or_else(|| named(all, &wanted));
+        found.ok_or_else(|| format!("{} \"{what}\"", self.say("assistant.tool_no_channel")))
+    }
+
+    fn list_channels(&self, input: &Map<String, Value>) -> String {
+        let query = text(input, "query").to_lowercase();
+        let mut all: Vec<_> =
+            if flag(input, "radio") == Some(true) { self.channels.all_of(true) } else { self.here().collect() };
+        all.sort_by_key(|channel| channel.number);
+        all.retain(|channel| channel.display_name().to_lowercase().contains(&query));
+        if all.is_empty() {
+            return self.say("assistant.tool_no_channels").into();
+        }
+        let lines = all.iter().take(MOST_CHANNELS).map(|c| format!("{}  {}\n", c.number, c.display_name()));
+        let mut out: String = lines.collect();
+        if all.len() > MOST_CHANNELS {
+            out.push_str(&format!("... {} {}\n", all.len() - MOST_CHANNELS, self.say("assistant.tool_more")));
+        }
+        out
+    }
+
+    fn zap_and_wait(&self, what: &str, end: Instant) -> Result<Told, String> {
+        if what.is_empty() {
+            return Ok(Err("channel is needed".into()));
+        }
+        let channel = match self.channel(what) {
+            Ok(channel) => channel,
+            Err(why) => return Ok(Err(why)),
+        };
+        let (id, name) = (channel.id, channel.display_name().to_owned());
+        if channel.is_radio() {
+            return Ok(Err(format!("{name} {}", self.say("assistant.tool_is_radio"))));
+        }
+        if !self.watchable.contains(&id) {
+            return Ok(Err(format!("{name} comes from the internet, which this version cannot play yet")));
+        }
+        let begun = self.act(move |state| {
+            if !state.can_zap(id) {
+                return (Err(()), Vec::new());
+            }
+            match state.zap_from_outside(id) {
+                Some((number, effects)) => (Ok(number), effects),
+                None => (Err(()), Vec::new()),
+            }
+        });
+        let Ok(number) = begun.ok_or_else(late)? else {
+            return Ok(Err(format!("{name} {}", self.say("assistant.tool_no_tuner"))));
+        };
+        let mut said = Ok(format!("{} {name}", self.say("assistant.tool_switched")));
+        loop {
+            match self.ask(move |host| host.state().zapped(number)).ok_or_else(late)? {
+                Zapped::Here => break,
+                Zapped::Overtaken => return Ok(Err("another zap followed".into())),
+                Zapped::Failed => {
+                    said = Err("the channel did not come".to_owned());
+                    break;
+                }
+                Zapped::Waiting if Instant::now() >= end => {
+                    return Err("the box did not answer in time; look with tv_screen".into());
+                }
+                Zapped::Waiting => sleep(LOOK),
+            }
+        }
+        let status = self.ask(|host| host.state().status()).ok_or_else(late)?;
+        let with_status = |said| format!("{said}\n\n{status}");
+        Ok(said.map(with_status).map_err(with_status))
+    }
+
+    // --- the guide ---
+
+    fn epg(&self, input: &Map<String, Value>) -> Told {
+        let channel = self.channel(text(input, "channel"))?;
+        let from = time(input, "from")?.unwrap_or_else(nn_hal::now);
+        let details = flag(input, "details") == Some(true);
+        let guide = &self.fixed.programmes;
+        let mut out = format!("{}\n", channel.display_name());
+        let list = guide.store.read().list(self.channels.guide(channel.id), &guide.languages);
+        let coming: Vec<_> = list.iter().filter(|e| e.end() > from).take(limit(input, 15)).collect();
+        for entry in &coming {
+            out.push_str(&line(entry));
+            out.push('\n');
+            let event = if details { guide.store.read().event(entry.id) } else { None };
+            let Some(event) = event else { continue };
+            let mut long = event.extended(&guide.languages).replace('\n', " ");
+            long.truncate(long.floor_char_boundary(LONG_TEXT));
+            for text in [event.text(&guide.languages), long].iter().filter(|text| !text.is_empty()) {
+                out.push_str(&format!("    {text}\n"));
+            }
+        }
+        if coming.is_empty() {
+            out.push_str(self.say("assistant.tool_no_epg"));
+        }
+        Ok(out)
+    }
+
+    /// The channels that can be watched, by the id their guide is under.
+    fn by_guide(&self) -> HashMap<ChannelId, ChannelId> {
+        // the first in the list counts
+        self.watchable.iter().rev().map(|id| (EventId::new(self.channels.guide(*id), 0).channel(), *id)).collect()
+    }
+
+    /// What is not over yet, with the channel to watch it on, the next first.
+    fn coming(&self, words: &str, field: Field) -> Vec<(ChannelId, Entry)> {
+        let guide = &self.fixed.programmes;
+        let known = self.by_guide();
+        let found = guide.store.read().search(&Search::new(words, field), None, &guide.languages);
+        let now = nn_hal::now();
+        let place = |entry: Entry| {
+            let channel = known.get(&entry.id.channel()).copied()?;
+            (entry.end() > now).then_some((channel, entry))
+        };
+        found.into_iter().filter_map(place).collect()
+    }
+
+    fn search_epg(&self, input: &Map<String, Value>) -> Told {
+        let query = text(input, "query");
+        if query.is_empty() {
+            return Err("query is empty".into());
+        }
+        let found = self.coming(query, Field::All);
+        if found.is_empty() {
+            return Ok(self.say("assistant.tool_nothing_found").into());
+        }
+        let lines = found.iter().take(limit(input, 20));
+        Ok(lines.map(|(channel, entry)| format!("{}: {}\n", self.name(*channel), line(entry))).collect())
+    }
+
+    // --- timers ---
+
+    fn list_timers(&self) -> String {
+        let mut timers = self.timers();
+        timers.sort_by_key(|timer| timer.alarm);
+        if timers.is_empty() {
+            return self.say("assistant.tool_no_timers").into();
+        }
+        let line = |timer: &nn_timer::Timer| {
+            let mut line = format!("Timer {}:  {}  {}", timer.id, self.kind(&timer.action), day_and_time(timer.alarm));
+            if timer.stop > 0 {
+                line.push_str(&format!(" - {}", time_of_day(timer.stop)));
+            }
+            if let Some(Target { channel, title, .. }) = timer.target() {
+                line.push_str(&format!("  {}", self.name(*channel)));
+                if !title.is_empty() {
+                    line.push_str(&format!("  {title}"));
+                }
+            }
+            line + "\n"
+        };
+        timers.iter().map(line).collect()
+    }
+
+    fn kind(&self, action: &Action) -> &str {
+        self.say(match action {
+            Action::Record(_) => "timerlist.type.record",
+            Action::Zap(_) => "timerlist.type.zapto",
+            Action::Shutdown => "timerlist.type.shutdown",
+            Action::Standby(_) => "timerlist.type.standby",
+            Action::Sleep => "timerlist.type.sleeptimer",
+            Action::Remind(_) => "timerlist.type.remind",
+            Action::Plugin(_) => "timerlist.type.execplugin",
+        })
+    }
+
+    /// The programme a timer is meant for, and its channel.
+    fn wanted(&self, input: &Map<String, Value>, record: bool) -> Result<(ChannelId, Programme), String> {
+        let start = time(input, "start")?;
+        let of = |entry: &Entry| Programme {
+            id: entry.id.0,
+            start: entry.start,
+            stop: entry.end(),
+            title: entry.title.clone(),
+            ..Programme::default()
+        };
+        let title = text(input, "title");
+        if start.is_none() && !title.is_empty() {
+            let now = nn_hal::now();
+            let mut found = self.coming(title, Field::Title);
+            // a recording may begin late, a switch may not
+            found.retain(|(_, entry)| record || entry.start > now);
+            let wanted = title.to_lowercase();
+            let exact = found.iter().find(|(_, entry)| is_title(&entry.title.to_lowercase(), &wanted));
+            let (channel, entry) = exact.or(found.first()).ok_or(self.say("assistant.tool_nothing_found"))?;
+            return Ok((*channel, of(entry)));
+        }
+        let channel = self.channel(text(input, "channel"))?.id;
+        let guide = &self.fixed.programmes;
+        let (store, under) = (guide.store.read(), self.channels.guide(channel));
+        let Some(start) = start else {
+            let current = store.now_next(under, nn_hal::now(), &guide.languages).current;
+            return current.map(|e| (channel, of(&e))).ok_or_else(|| self.say("assistant.tool_no_epg").into());
+        };
+        let list = store.list(under, &guide.languages);
+        let entry = list.iter().find(|entry| entry.start / 60 == start / 60);
+        Ok((channel, entry.map_or(Programme { start, ..Programme::default() }, of)))
+    }
+
+    fn timer_add(&self, input: &Map<String, Value>) -> Told {
+        let record = match text(input, "kind") {
+            "record" => true,
+            "zap" => false,
+            _ => return Err("kind: record or zap".into()),
+        };
+        let stop = time(input, "stop")?;
+        let (channel, mut programme) = self.wanted(input, record)?;
+        programme.stop = stop.unwrap_or(programme.stop);
+        let now = nn_hal::now();
+        let new = if record {
+            if programme.stop <= programme.start.max(now) {
+                return Err(self.say("assistant.tool_record_times").into());
+            }
+            NewTimer::recording(channel, &programme, now)
+        } else {
+            if programme.start <= now {
+                return Err(self.say("assistant.tool_started").into());
+            }
+            NewTimer::zap(channel, &programme, 0)
+        };
+        let mut line = format!("{}  {}  {}", self.kind(&new.action), self.name(channel), day_and_time(programme.start));
+        let added = self.act(move |state| match state.put_timer(new, false) {
+            Ok((id, effects)) => (Ok(id), effects),
+            Err(why) => (Err(why), Vec::new()),
+        });
+        let id = added.ok_or_else(late)?.map_err(|why| match why {
+            NoTimer::Conflict => self.say("assistant.tool_conflict").to_owned(),
+            NoTimer::NoClock => "the clock of the box is not set yet".into(),
+        })?;
+        if programme.stop > 0 {
+            line.push_str(&format!(" - {}", time_of_day(programme.stop)));
+        }
+        if !programme.title.is_empty() {
+            line.push_str(&format!("  {}", programme.title));
+        }
+        Ok(format!("Timer {id}:  {line}"))
+    }
+
+    fn timer_remove(&self, input: &Map<String, Value>) -> Told {
+        let id = number(input, "id").and_then(|id| u32::try_from(id).ok()).ok_or("id is needed")?;
+        match self.remove_timer(id) {
+            true => Ok(format!("Timer {id} {}", self.say("assistant.tool_removed"))),
+            false => Err(format!("{} {id}", self.say("assistant.tool_no_timer"))),
+        }
+    }
+
+    // --- sound ---
+
+    fn change_volume(&self, input: &Map<String, Value>) -> Told {
+        let percent = number(input, "percent").map(|percent| percent.clamp(0, 100) as u8);
+        let mute = flag(input, "mute");
+        if percent.is_none() && mute.is_none() {
+            return Err("percent or mute is needed".into());
+        }
+        let changed = self.act(move |state| {
+            let mut effects = percent.map(|percent| state.set_volume(percent)).unwrap_or_default();
+            effects.extend(mute.into_iter().flat_map(|on| state.set_muted(on)));
+            ((), effects)
+        });
+        changed.ok_or_else(late)?;
+        let mut said = Vec::new();
+        said.extend(percent.map(|percent| format!("{} {percent}%", self.say("assistant.tool_volume"))));
+        let sound = |on| if on { "assistant.tool_muted" } else { "assistant.tool_not_muted" };
+        said.extend(mute.map(|on| self.say(sound(on)).to_owned()));
+        Ok(said.join(", "))
+    }
+
+    // --- plugins ---
+
+    fn list_plugins(&self) -> Told {
+        let plugins = self.ask(|host| host.state().plugin_names()).ok_or_else(late)?;
+        if plugins.is_empty() {
+            return Ok(self.say("assistant.tool_no_plugins").into());
+        }
+        let line = |(name, _, about): &(String, String, String)| {
+            if about.is_empty() { format!("{name} (lua)\n") } else { format!("{name} (lua): {about}\n") }
+        };
+        Ok(plugins.iter().map(line).collect())
+    }
+
+    /// By its name or that of its file, or the shortest name with the text in it.
+    pub(super) fn begin_plugin(&self, name: &str) -> Told {
+        let plugins = self.ask(|host| host.state().plugin_names()).ok_or_else(late)?;
+        let wanted = name.to_lowercase();
+        let exact = plugins.iter().position(|(n, file, _)| n.to_lowercase() == wanted || *file == name);
+        let part = || {
+            let parts = plugins.iter().enumerate().filter(|(_, p)| p.0.to_lowercase().contains(&wanted));
+            parts.min_by_key(|(_, p)| p.0.len()).map(|(at, _)| at)
+        };
+        let at = exact.or_else(part).filter(|_| !wanted.is_empty());
+        let at = at.ok_or_else(|| format!("{} \"{name}\"", self.say("assistant.tool_no_plugin")))?;
+        let begun = self.act(move |state| match state.start_plugin(at) {
+            Ok(effects) => (Ok(()), effects),
+            Err(why) => (Err(why), Vec::new()),
+        });
+        begun.ok_or_else(late)??;
+        Ok(format!("{} {}", self.say("assistant.tool_plugin_started"), plugins[at].0))
+    }
+
+    // --- recordings ---
+
+    fn recordings(&self) -> Vec<Recording> {
+        let (base, now) = (self.record_dir(), nn_hal::now());
+        let files = recordings::files(&base);
+        let mut list: Vec<_> = files.iter().map(|file| recordings::describe(&base, file, now)).collect();
+        list.sort_by_key(|recording| Reverse(recording.time));
+        list
+    }
+
+    fn recording(&self, what: &str) -> Result<Recording, String> {
+        let mut list = self.recordings();
+        let at = match list.iter().position(|recording| recording.id == what) {
+            // an id of digits only is no number in the list
+            Some(at) if what.len() > 5 => at,
+            _ => find(list.iter().map(|recording| Some(recording.title.as_str())), what, "recording")?,
+        };
+        Ok(list.swap_remove(at))
+    }
+
+    fn list_recordings(&self, input: &Map<String, Value>) -> Told {
+        let what = text(input, "recording");
+        if !what.is_empty() {
+            let one = self.recording(what)?;
+            let info = if one.info.is_empty() { String::new() } else { format!("{}\n", one.info) };
+            let cover = if one.cover.is_some() { "yes" } else { "no" };
+            return Ok(format!("{}\n{info}file: {}\ncover: {cover}\nid: {}\n", describe(&one), one.file, one.id));
+        }
+        let list = self.recordings();
+        if list.is_empty() {
+            return Ok(format!("There are no recordings in {}.\n", self.record_dir().display()));
+        }
+        Ok(list.iter().enumerate().map(|(at, one)| format!("{}. {}\n", at + 1, describe(one))).collect())
+    }
+
+    fn play_recording(&self, input: &Map<String, Value>) -> Told {
+        let one = self.recording(text(input, "recording"))?;
+        if self.is_playing() {
+            return Err("the box plays something already".into());
+        }
+        match self.play(&self.record_dir().join(&one.file), &one.title) {
+            true => Ok(format!("plays {}", one.title)),
+            false => Err("the box did not take the playback".into()),
+        }
+    }
+
+    fn rename_recording(&self, input: &Map<String, Value>) -> Told {
+        let one = self.recording(text(input, "recording"))?;
+        let title = text(input, "title");
+        if title.is_empty() {
+            return Err("the title is empty".into());
+        }
+        let base = self.record_dir();
+        let path = base.join(&one.file);
+        if one.is_busy {
+            return Err("the recording is still being written".into());
+        }
+        let playing = self.ask(|host| host.state().film_path()).ok_or_else(late)?;
+        if playing.is_some_and(|playing| playing == path) {
+            return Err("the recording is on".into());
+        }
+        let local = |at: std::time::SystemTime| {
+            let since = at.duration_since(std::time::UNIX_EPOCH).unwrap_or_default();
+            crate::recorder::local(since.as_secs() as i64)
+        };
+        let new = library::rename(&path, title, local).map_err(|e| e.to_string())?;
+        let file = new.strip_prefix(&base).unwrap_or(&new).to_string_lossy();
+        Ok(format!("renamed: {}", describe(&recordings::describe(&base, &file, nn_hal::now()))))
+    }
+
+    // --- the screen ---
+
+    /// Waits until the screen is another one.
+    fn wait_for_screen(&self, time: Duration) {
+        let key = || self.ask(|host| host.state().screen_key());
+        let end = Instant::now() + time;
+        let first = key();
+        while first.is_some() && Instant::now() < end {
+            sleep(2 * LOOK);
+            if key() != first {
+                return;
+            }
+        }
+    }
+
+    /// What was done, and the screen it left. A plugin gets a moment to go on.
+    fn with_screen(&self, said: &str, end: Instant) -> String {
+        let end = end.min(Instant::now() + PLUGIN_TIME);
+        loop {
+            // what was done is through before the next question is
+            let seen = self.ask(|host| (host.state().is_settled(), host.state().screen_text()));
+            match seen {
+                Some((false, _)) if Instant::now() < end => sleep(LOOK / 2),
+                Some((_, text)) => return format!("{said}\n\n{text}"),
+                None => return format!("{said}; look with tv_screen"),
+            }
+        }
+    }
+
+    fn answer(
+        &self,
+        end: Instant,
+        answer: impl FnOnce(&mut State) -> Result<Vec<Effect>, String> + Send + 'static,
+    ) -> Result<Told, String> {
+        let done = self.act(|state| match answer(state) {
+            Ok(effects) => (Ok(()), effects),
+            Err(why) => (Err(why), Vec::new()),
+        });
+        Ok(done.ok_or_else(late)?.map(|()| self.with_screen("done", end)))
+    }
+
+    fn press_keys(&self, input: &Map<String, Value>, end: Instant) -> Result<Told, String> {
+        let name = text(input, "key").to_lowercase();
+        let Some(&(_, code)) = KEYS.iter().find(|(known, _)| *known == name) else {
+            return Ok(Err(format!("no key \"{name}\"")));
+        };
+        let _one = match self.pressing.try_lock() {
+            Err(TryLockError::WouldBlock) => return Ok(Err("another client presses keys".into())),
+            one => one,
+        };
+        let on = text(input, "on").to_lowercase();
+        let times = number(input, "times").filter(|times| (1..=20).contains(times)).unwrap_or(1);
+        // the screen is looked at and the key pressed in one go
+        let first = self.act(move |state| {
+            if state.is_for_viewer() {
+                return (Err(VIEWER_ONLY.to_owned()), Vec::new());
+            }
+            if !state.knows_key(code) {
+                return (Err("this version does nothing with that key yet".into()), Vec::new());
+            }
+            let text = state.screen_text();
+            if !text.lines().next().unwrap_or_default().to_lowercase().contains(&on) {
+                return (Err(format!("not pressed, the screen is another one\n\n{text}")), Vec::new());
+            }
+            let before = (state.window_key(), state.viewer_presses());
+            (Ok(before), state.press(code).unwrap_or_default())
+        });
+        let (window, presses) = match first.ok_or_else(late)? {
+            Ok(before) => before,
+            Err(why) => return Ok(Err(why)),
+        };
+        for pressed in 1..times {
+            let window = window.clone();
+            let next = self.act(move |state| {
+                let why = if state.is_for_viewer() || state.window_key() != window {
+                    "the screen changed"
+                } else if state.viewer_presses() != presses {
+                    "the viewer pressed a key"
+                } else {
+                    return (None, state.press(code).unwrap_or_default());
+                };
+                (Some(why), Vec::new())
+            });
+            if let Some(why) = next.unwrap_or(Some("the box took no more")) {
+                return Ok(Ok(self.with_screen(&format!("pressed {pressed} of {times} times, then {why}"), end)));
+            }
+        }
+        Ok(Ok(self.with_screen("pressed", end)))
+    }
+}
+
+/// The one with this name, else the shortest name with it as a part.
+fn named<'a>(channels: impl Iterator<Item = &'a Channel>, wanted: &str) -> Option<&'a Channel> {
+    let named = channels.map(|channel| (channel.display_name().to_lowercase(), channel));
+    let fitting = named.filter(|(name, _)| name.contains(wanted));
+    fitting.min_by_key(|(name, _)| (name != wanted, name.len())).map(|(_, channel)| channel)
+}

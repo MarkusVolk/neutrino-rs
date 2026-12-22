@@ -15,11 +15,12 @@ use std::path::Path;
 use std::time::{Duration, Instant};
 
 /// The guide as the screens ask it.
+#[derive(Clone)]
 pub struct Programmes {
-    store: Shared,
-    languages: nn_epg::Languages,
+    pub(crate) store: Shared,
+    pub(crate) languages: nn_epg::Languages,
     /// Channels that show the guide of another one.
-    maps: HashMap<ChannelId, ChannelId>,
+    pub(crate) maps: HashMap<ChannelId, ChannelId>,
 }
 
 impl Programmes {
@@ -80,6 +81,8 @@ pub struct Viewing {
     pub list_time: Option<Duration>,
     pub guide_time: Option<Duration>,
     pub menu_time: Option<Duration>,
+    /// How long a note from outside stays.
+    pub message_time: Option<Duration>,
     /// How long to wait for another digit.
     pub number_time: Duration,
     /// A text beside the list of programmes.
@@ -98,6 +101,7 @@ impl Viewing {
             list_time: time(settings.get(table::TIMING_CHANLIST)),
             guide_time: time(settings.get(table::TIMING_EPG)),
             menu_time: time(settings.get(table::TIMING_MENU)),
+            message_time: time(settings.get(table::TIMING_STATIC_MESSAGES)),
             number_time: time(settings.get(table::TIMING_NUMERICZAP)).unwrap_or_default(),
             about: settings.get(table::EVENTLIST_ADDITIONAL),
             sides: match settings.get(table::MODE_LEFT_RIGHT_KEY_TV) {
@@ -367,7 +371,7 @@ impl State {
 
     /// When to call `timeout`.
     pub fn deadline(&self) -> Option<Instant> {
-        [self.closing(), self.flash(), self.jump_at()].into_iter().flatten().min()
+        [self.closing(), self.flash(), self.jump_at(), self.over_until()].into_iter().flatten().min()
     }
 
     /// When letters on the screen change by themselves.
@@ -383,6 +387,9 @@ impl State {
     }
 
     pub fn timeout(&mut self, now: Instant) -> Vec<Effect> {
+        if let Some(effects) = self.end_over(now) {
+            return effects;
+        }
         if self.flash().is_some_and(|at| at <= now) {
             return vec![Effect::Draw];
         }

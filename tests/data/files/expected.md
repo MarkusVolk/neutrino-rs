@@ -170,7 +170,7 @@ bookmark pos 5, length 10 (values by position, not by name, quirk).
 lang dropped), 2000000000 + 3600, content 0x15 user 0 (the second only with full classification), component 5/3/1 `HD`, DEU 9, linkage b0 `Option` to 03f0/0001/283e. Event 0x00a2 without texts. The service with
 network 0000 is skipped (:315).
 
-`xmltv.xml`, `xmltv.xml.gz` (same content; :455-642), for a channel with guide id `one.example`: 2033-05-18 01:33:20 UTC, 1 h, `Titel`, `Unter`, `Eins⏎Zwei`; 2033-05-18 03:33:20 UTC (= 2000000000, no offset is UTC) `UTC`.
+`xmltv.xml`, `xmltv.xml.gz` (same content; :455-642), for a channel with guide id `one.example`: 2033-05-18 01:33:20 UTC, 1 h, `Titel`, `Unter`, `Eins⏎Zwei`; 2033-05-18 03:33:20 UTC (= 2000000000, no offset is UTC) `UTC`. `xmltv-two-streams.xz`: one programme `A & B`, 2033-05-18 03:33:20 UTC, 1 h, packed in two xz streams in a row.
 Not: `Past`; `No end`; `No seconds`. `Prefix` (channel `one`) is given to `one.example` (quirk, :619; fixed since: no channel).
 
 `epgfilter.xml` (:207-241): whitelist, now/next exempt; 0001/03f0/283d; blacklist 0085/0/0 (0 = any). `dvbtimefilter.xml` (:243-272): 0001/03f0/0, `0x` accepted.

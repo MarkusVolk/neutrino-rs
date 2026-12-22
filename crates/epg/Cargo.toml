@@ -1,0 +1,16 @@
+[package]
+name = "nn-epg"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+flate2 = "1.1.11"
+nn-config = { path = "../config" }
+nn-dvb = { path = "../dvb" }
+quick-xml = "0.43.0"
+rustix = { version = "1.1.7", default-features = false, features = ["std", "fs"] }
+xz4rust = { version = "0.2.3", default-features = false, features = ["std", "bcj", "crc64", "delta", "no_unsafe"] }

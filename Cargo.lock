@@ -328,6 +328,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "nn-epg"
+version = "0.0.1"
+dependencies = [
+ "flate2",
+ "nn-config",
+ "nn-dvb",
+ "quick-xml",
+ "rustix",
+ "xz4rust",
+]
+
+[[package]]
 name = "nn-hal"
 version = "0.0.1"
 dependencies = [
@@ -461,6 +473,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9"
 dependencies = [
  "unicode-ident",
+]
+
+[[package]]
+name = "quick-xml"
+version = "0.43.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d2163a4eb88ec81db00536d33b0a98bc395555c95c6df9da1e5e12b9733b40d7"
+dependencies = [
+ "memchr",
 ]
 
 [[package]]
@@ -675,6 +696,12 @@ checksum = "eed2df9f5f458664c87437f6758f0d93085b06433bf66b2b84c23c19f3d2012c"
 dependencies = [
  "windows-link 0.101.0",
 ]
+
+[[package]]
+name = "xz4rust"
+version = "0.2.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "606930b71bad6379f366994e4e6252a3462fa28bfc3695c33b07bef8f967d6d6"
 
 [[package]]
 name = "zlib-rs"

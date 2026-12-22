@@ -156,11 +156,11 @@ pub fn set_voltage(fd: impl AsFd, voltage: Voltage) -> Result<()> {
     unsafe { ioctl(fd, IntegerSetter::<{ opcode::none(b'o', 67) }>::new_usize(voltage as usize)) }
 }
 
-/// Starts a section filter. Byte 0 of filter and mask is the table id, byte 1 is byte 3 of the section:
-/// the length between them cannot be filtered.
-pub fn set_section_filter(fd: impl AsFd, pid: u16, filter: [u8; 16], mask: [u8; 16]) -> Result<()> {
+/// Starts a section filter from value, mask and the bits that have to differ. Byte 0 of each is the table id,
+/// byte 1 is byte 3 of the section: the length between them cannot be filtered.
+pub fn set_section_filter(fd: impl AsFd, pid: u16, [filter, mask, mode]: [[u8; 16]; 3]) -> Result<()> {
     let flags = DMX_CHECK_CRC | DMX_IMMEDIATE_START;
-    let arg = SectionFilter { pid, filter, mask, mode: [0; 16], timeout: 0, flags };
+    let arg = SectionFilter { pid, filter, mask, mode, timeout: 0, flags };
     // SAFETY: DMX_SET_FILTER reads a dmx_sct_filter_params, whose layout `SectionFilter` has.
     unsafe { ioctl(fd, Setter::<{ opcode::write::<SectionFilter>(b'o', 43) }, _>::new(arg)) }
 }

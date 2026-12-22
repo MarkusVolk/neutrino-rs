@@ -21,6 +21,39 @@ pub struct Demux {
     pub number: u32,
 }
 
+/// Which sections of a PID to read.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Filter {
+    pub pid: u16,
+    pub table: u8,
+    /// The bits of the table id that count.
+    pub mask: u8,
+    /// The number after the table id and length: the service in a PMT, the stream in a PAT.
+    pub extension: Option<u16>,
+    /// Only tables of another version, which means waiting for a change without reading the repetitions.
+    pub not_version: Option<u8>,
+}
+
+impl Filter {
+    pub fn table(pid: u16, table: u8) -> Self {
+        Self { pid, table, mask: 0xff, extension: None, not_version: None }
+    }
+
+    /// Value, mask and which bits have to differ. The demux skips the length: byte 1 is byte 3 of the section.
+    fn bytes(&self) -> [[u8; 16]; 3] {
+        let [mut value, mut mask, mut differ] = [[0; 16]; 3];
+        (value[0], mask[0]) = (self.table, self.mask);
+        if let Some(extension) = self.extension {
+            value[1..3].copy_from_slice(&extension.to_be_bytes());
+            mask[1..3].fill(0xff);
+        }
+        if let Some(version) = self.not_version {
+            (value[3], mask[3], differ[3]) = (version << 1 | 1, 0x3f, 0x3e);
+        }
+        [value, mask, differ]
+    }
+}
+
 /// Reads the sections of one table from one PID.
 #[derive(Debug)]
 pub struct SectionReader {
@@ -30,17 +63,19 @@ pub struct SectionReader {
 }
 
 impl SectionReader {
-    /// `extension` is the number after the table id and length: the service in a PMT, the stream in a PAT.
+    /// `extension` as in `Filter`.
     pub fn open(demux: Demux, pid: u16, table: u8, extension: Option<u16>) -> Result<Self> {
+        Self::with_filter(demux, &Filter { extension, ..Filter::table(pid, table) }, None)
+    }
+
+    /// `buffer` in bytes: the few KB the kernel gives are too small for a table that is sent fast.
+    pub fn with_filter(demux: Demux, filter: &Filter, buffer: Option<usize>) -> Result<Self> {
         let path = PathBuf::from(format!("/dev/dvb/adapter{}/demux{}", demux.adapter, demux.number));
         let device = open_device(&path)?;
-        let (mut filter, mut mask) = ([0; 16], [0; 16]);
-        (filter[0], mask[0]) = (table, 0xff);
-        if let Some(extension) = extension {
-            filter[1..3].copy_from_slice(&extension.to_be_bytes());
-            mask[1..3].fill(0xff);
+        if let Some(size) = buffer {
+            sys::set_demux_buffer(&device, size).map_err(|e| Error::io(&path, e))?;
         }
-        sys::set_section_filter(&device, pid, filter, mask).map_err(|e| Error::io(&path, e))?;
+        sys::set_section_filter(&device, filter.pid, filter.bytes()).map_err(|e| Error::io(&path, e))?;
         Ok(Self { device, path, buffer: vec![0; 4096] })
     }
 
@@ -50,7 +85,7 @@ impl SectionReader {
             cancel.wait(&self.device, deadline, what)?;
             match self.device.read(&mut self.buffer) {
                 Ok(len) => {
-                    if let Some(len) = check(&self.buffer[..len]).map(<[u8]>::len) {
+                    if let Some(len) = section(&self.buffer[..len]).map(<[u8]>::len) {
                         return Ok(&self.buffer[..len]);
                     }
                 }
@@ -63,10 +98,16 @@ impl SectionReader {
     }
 }
 
-/// Cuts a long section to its length; None if it is damaged or not yet in force.
-fn check(data: &[u8]) -> Option<&[u8]> {
+/// Cuts a section to its length; None if it is damaged or not yet in force.
+pub fn section(data: &[u8]) -> Option<&[u8]> {
     let length = usize::from(u16::from_be_bytes([*data.get(1)?, *data.get(2)?]) & 0xfff);
     let section = data.get(..length + 3)?;
+    // the two clock tables have no version, and the shorter one no checksum
+    match section[0] {
+        0x70 => return (length == 5).then_some(section),
+        0x73 => return (length >= 11 && crc32(section) == 0).then_some(section),
+        _ => {}
+    }
     let whole = section.len() >= 12 && section[1] & 0x80 != 0 && section[5] & 1 != 0;
     // the checksum at the end makes the sum over all of it 0
     (whole && crc32(section) == 0).then_some(section)
@@ -110,7 +151,7 @@ pub struct Pat {
 
 impl Pat {
     pub fn parse(data: &[u8]) -> Result<Self> {
-        let section = check(data).filter(|s| s[0] == PAT_TABLE).ok_or(Error::Malformed("PAT"))?;
+        let section = section(data).filter(|s| s[0] == PAT_TABLE).ok_or(Error::Malformed("PAT"))?;
         let (entries, _) = section[8..section.len() - 4].as_chunks::<4>();
         let programs = entries
             .iter()
@@ -248,7 +289,7 @@ impl Pmt {
 
     pub fn parse(data: &[u8]) -> Result<Self> {
         const BAD: Error = Error::Malformed("PMT");
-        let section = check(data).filter(|s| s[0] == PMT_TABLE && s.len() >= 16).ok_or(BAD)?;
+        let section = section(data).filter(|s| s[0] == PMT_TABLE && s.len() >= 16).ok_or(BAD)?;
         let body = &section[8..section.len() - 4];
         let (common, mut streams) = sized(&body[2..]).ok_or(BAD)?;
         let mut pmt = Self {
@@ -359,7 +400,7 @@ fn sized(data: &[u8]) -> Option<(&[u8], &[u8])> {
 }
 
 /// Tag and content of each descriptor; a cut one ends the list.
-fn descriptors(mut data: &[u8]) -> impl Iterator<Item = (u8, &[u8])> {
+pub fn descriptors(mut data: &[u8]) -> impl Iterator<Item = (u8, &[u8])> {
     std::iter::from_fn(move || {
         let [tag, length, rest @ ..] = data else { return None };
         let (content, next) = rest.split_at_checked(usize::from(*length))?;
@@ -368,8 +409,16 @@ fn descriptors(mut data: &[u8]) -> impl Iterator<Item = (u8, &[u8])> {
     })
 }
 
+/// Puts the checksum at the end of a section, for tests.
+#[doc(hidden)]
+pub fn seal(mut section: Vec<u8>) -> Vec<u8> {
+    section.extend(crc32(&section).to_be_bytes());
+    section
+}
+
 #[cfg(test)]
 mod tests {
+    use super::section as check;
     use super::*;
 
     /// A section with the right length and checksum; `head` is the 5 bytes after the length.
@@ -379,8 +428,7 @@ mod tests {
         data.extend(length.to_be_bytes());
         data.extend(head);
         data.extend(body);
-        data.extend(crc32(&data).to_be_bytes());
-        data
+        seal(data)
     }
 
     fn stream(kind: u8, pid: u16, info: &[u8]) -> Vec<u8> {
@@ -416,6 +464,16 @@ mod tests {
         flipped[9] ^= 1;
         assert_eq!(check(&flipped), None);
         assert_eq!(check(&section(0, [0, 1, 0xc0, 0, 0], &[0, 1, 0xe1, 0])), None);
+    }
+
+    #[test]
+    fn filter_bytes() {
+        let filter = Filter { extension: Some(0x1234), not_version: Some(5), ..Filter::table(0x12, 0x4e) };
+        let [value, mask, differ] = filter.bytes();
+        assert_eq!(value[..5], [0x4e, 0x12, 0x34, 0x0b, 0]);
+        assert_eq!(mask[..5], [0xff, 0xff, 0xff, 0x3f, 0]);
+        assert_eq!(differ[..5], [0, 0, 0, 0x3e, 0]);
+        assert_eq!(Filter { mask: 0xf0, ..Filter::table(0x12, 0x50) }.bytes()[1][..2], [0xf0, 0]);
     }
 
     #[test]

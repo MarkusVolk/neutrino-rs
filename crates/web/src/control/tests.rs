@@ -599,6 +599,25 @@ fn times_of_timers() {
 }
 
 #[test]
+fn times_beyond_all_limits() {
+    let test = Test::new();
+    for time in ["-99999999999999999999", "99999999999999999999", "9223372036854775807", "x"] {
+        for call in [
+            format!("alarm={time}&stop={time}&announce={time}&start={time}&rep={time}&repcount={time}&type=5"),
+            format!("alDate={time}.{time}.{time}&alTime={time}.{time}&stTime={time}&stDate=1.2.{time}"),
+            format!("ad={time}&amo={time}&ay={time}&ah={time}&ami={time}&sy={time}&id={time}&update=1&rs=1"),
+        ] {
+            assert_eq!(get(&test, &format!("timer?action=new&channel_id=3f300012b66&{call}")), "ok");
+        }
+        data(&test, "timer");
+        get(&test, &format!("epg?id=b35803f300012b66&stoptime={time}&max={time}"));
+        get(&test, &format!("epg?eventid={time}&bouquetnr={time}"));
+        get(&test, &format!("getbouquet?bouquet={time}&epg=1"));
+        get(&test, &format!("message?popup=a&timeout={time}"));
+    }
+}
+
+#[test]
 fn changing_timers() {
     let test = Test::new();
     let new = format!("alarm={}&stop={}&channel_id=3f300012b66", NOW + 600, NOW + 1200);

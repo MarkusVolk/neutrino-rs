@@ -51,15 +51,15 @@ pub struct Menu {
 /// In the order the old message box shows them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Button {
-    Yes,
+    Ok,
     No,
+    Yes,
     Cancel,
     Back,
-    Ok,
 }
 
 impl Button {
-    pub(crate) const ALL: [Self; 5] = [Self::Yes, Self::No, Self::Cancel, Self::Back, Self::Ok];
+    pub(crate) const ALL: [Self; 5] = [Self::Ok, Self::No, Self::Yes, Self::Cancel, Self::Back];
 
     pub(crate) fn name(self) -> &'static str {
         match self {

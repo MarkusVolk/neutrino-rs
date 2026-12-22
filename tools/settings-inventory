@@ -1,0 +1,699 @@
+#!/usr/bin/env python3
+"""Inventory of the settings the old Neutrino keeps in neutrino.conf.
+
+Reads the C++ source of the old program and writes docs/settings.tsv, one row
+per key; indexed keys are one row with %d.
+
+  tools/settings-inventory [--neutrino DIR] [--hal DIR] [--out FILE]
+  tools/settings-inventory --check     compare the file with the source, write nothing
+
+Cells that are filled in stay as they are: only empty cells and the column
+"readers" are written, so what was completed by hand survives a new run. Empty
+a cell to have it generated again. A key that is gone from the source keeps its
+row and is reported. --check returns 1 if keys are missing or gone, and lists
+the defaults that differ from what the source says now.
+"""
+
+import argparse
+import bisect
+import csv
+import functools
+import os
+import re
+import sys
+
+COLUMNS = ["key", "type", "default", "menu", "label", "condition", "readers", "verdict", "reason"]
+
+GET = re.compile(r'\b(?:t?config(?:file)?(?:\.|->))get(Bool|Int32|Int64|String)\s*\(')
+SET = re.compile(r'\b(?:t?config(?:file)?(?:\.|->))set(Bool|Int32|Int64|String)\s*\(')
+SECRET = re.compile(r'\b(load|save)Secret\s*\(')
+
+
+def find_close(text, start):
+    """Index of the bracket closing the one at start; strings are skipped."""
+    depth = 0
+    i = start
+    while i < len(text):
+        c = text[i]
+        if c in '"\'':
+            i += 1
+            while i < len(text) and text[i] != c:
+                i += 2 if text[i] == '\\' else 1
+        elif c in '([{':
+            depth += 1
+        elif c in ')]}':
+            depth -= 1
+            if depth == 0:
+                return i
+        i += 1
+    return len(text) - 1
+
+
+def split_args(text):
+    """Split at the commas outside of brackets and strings."""
+    args, depth, cur, i = [], 0, '', 0
+    while i < len(text):
+        c = text[i]
+        if c in '"\'':
+            j = i + 1
+            while j < len(text) and text[j] != c:
+                j += 2 if text[j] == '\\' else 1
+            cur += text[i:j + 1]
+            i = j + 1
+            continue
+        if c in '([{':
+            depth += 1
+        elif c in ')]}':
+            depth -= 1
+        if c == ',' and depth == 0:
+            args.append(cur.strip())
+            cur = ''
+        else:
+            cur += c
+        i += 1
+    if cur.strip():
+        args.append(cur.strip())
+    return args
+
+
+def strip_comments(text):
+    """Blank out comments; the line numbers and offsets stay."""
+    def blank(m):
+        s = m.group(0)
+        return s if s[0] in '"\'' else re.sub(r'[^\n]', ' ', s)
+    return re.sub(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])+\'', blank, text, flags=re.S)
+
+
+class Source:
+    """One file without comments, with the #if around each line."""
+
+    def __init__(self, root, path):
+        self.path = path
+        with open(os.path.join(root, path), encoding='utf-8', errors='replace') as f:
+            self.text = strip_comments(f.read())
+        self.starts = [0] + [m.end() for m in re.finditer('\n', self.text)]
+        self.functions = None
+        self.guards = []
+        stack = []
+        for line in self.text.split('\n'):
+            m = re.match(r'\s*#\s*(if|ifdef|ifndef|elif|else|endif)\b\s*(.*)', line)
+            if m:
+                word, cond = m.group(1), m.group(2).strip()
+                if word in ('if', 'ifdef'):
+                    stack.append(cond)
+                elif word == 'ifndef':
+                    stack.append('!' + cond)
+                elif word == 'elif' and stack:
+                    stack[-1] = cond
+                elif word == 'else' and stack:
+                    stack[-1] = stack[-1][1:] if stack[-1].startswith('!') else '!' + stack[-1]
+                elif word == 'endif' and stack:
+                    stack.pop()
+            self.guards.append(list(stack))
+
+    def line(self, pos):
+        return bisect.bisect_right(self.starts, pos)
+
+    def guard(self, pos):
+        return [g for g in self.guards[self.line(pos) - 1] if not g.startswith('__')]
+
+    def dead(self, pos):
+        return '0' in self.guard(pos)
+
+    def function(self, pos):
+        """Start and name of the function pos is in."""
+        if self.functions is None:
+            # a definition starts in the first column and has its brace there or at the end
+            self.functions = []
+            for m in re.finditer(r'^[A-Za-z_][^\n;={}]*\(', self.text, re.M):
+                close = find_close(self.text, m.end() - 1)
+                name = re.search(r'((?:\w+::)*~?\w+)\s*\($', m.group(0))
+                if name and name.group(1) not in ('if', 'for', 'while', 'switch', 'return') and re.match(r'[^;{}()]*(?:\([^;{}]*\)[^;{}]*)?\{', self.text[close + 1:close + 600]):
+                    self.functions.append((m.start(), name.group(1)))
+        i = bisect.bisect_right(self.functions, (pos, '~')) - 1
+        return self.functions[i] if i >= 0 else (0, '')
+
+    def body(self, name):
+        """All bodies of a function, as (start, end)."""
+        for m in re.finditer(r'\b' + re.escape(name) + r'\s*\([^;{}]*\)[^;{}()]*\{', self.text):
+            brace = m.end() - 1
+            yield brace, find_close(self.text, brace)
+
+
+class Constants:
+    """Values of enums and simple defines, by their name without the class."""
+
+    def __init__(self, texts):
+        self.expr = {}
+        self.bad = set()
+        for text in texts:
+            for m in re.finditer(r'^[ \t]*#[ \t]*define[ \t]+(\w+)[ \t]+([^\n\\]+)$', text, re.M):
+                self.add(m.group(1), m.group(2).strip())
+            for m in re.finditer(r'\benum\b[^;{(]*\{', text):
+                body = text[m.end():find_close(text, m.end() - 1)]
+                body = re.sub(r'^[ \t]*#[^\n]*$', '', body, flags=re.M)
+                last = None
+                for item in split_args(body):
+                    name, _, value = item.partition('=')
+                    name = name.strip()
+                    if not re.match(r'^\w+$', name):
+                        continue
+                    self.add(name, value.strip() or ('0' if last is None else '(%s)+1' % last))
+                    last = name
+
+    def add(self, name, expr):
+        old = self.expr.get(name)
+        if old is not None and old != expr:
+            self.bad.add(name)
+        self.expr.setdefault(name, expr)
+
+    def value(self, expr, depth=0):
+        """The number expr stands for, or None."""
+        if depth > 400:
+            return None
+        expr = re.sub(r'\(\s*(?:int|unsigned|uint32_t|neutrino_msg_t)\s*\)', '', expr.strip())
+        expr = re.sub(r'\b\w+::', '', expr)
+        if expr in ('true', 'false'):
+            return int(expr == 'true')
+        if re.match(r'^-?(0[xX][0-9a-fA-F]+|\d+)[uUlL]*$', expr):
+            return int(expr.rstrip('uUlL'), 0)
+        failed = False
+
+        def one(m):
+            nonlocal failed
+            if m.group(0)[0].isdigit():
+                return m.group(0).rstrip('uUlL')
+            if m.group(0) not in self.expr:
+                failed = True
+                return '0'
+            v = self.value(self.expr[m.group(0)], depth + 1)
+            if v is None:
+                failed = True
+                return '0'
+            return '(%d)' % v
+        if not re.match(r'^[\w\s()+\-*|&<>~]+$', expr):
+            return None
+        text = re.sub(r'\b\w+\b', one, expr)
+        if failed:
+            return None
+        try:
+            return int(eval(text, {'__builtins__': {}}))  # numbers and operators only, see above
+        except (SyntaxError, TypeError, ValueError):
+            return None
+
+
+class Setting:
+    def __init__(self, key, kind):
+        self.key = key
+        self.kind = kind
+        self.field = None
+        self.default = None
+        self.guard = []
+        self.loaded = False
+        self.saved = False
+
+
+class Inventory:
+    def __init__(self, root, hal):
+        self.root = root
+        self.sources = {}
+        self.words = {}
+        for top in ('src', 'lib'):
+            for path, dirs, names in os.walk(os.path.join(root, top)):
+                dirs.sort()
+                for name in sorted(names):
+                    if name.endswith(('.cpp', '.h', '.c')):
+                        rel = os.path.relpath(os.path.join(path, name), root)
+                        self.sources[rel] = Source(root, rel)
+        texts = [s.text for s in self.sources.values()]
+        # the generic library first: its values count
+        for sub in ('include', 'libgeneric-pc', 'common'):
+            folder = os.path.join(hal, sub)
+            for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+                if name.endswith('.h'):
+                    texts.append(Source(folder, name).text)
+        if os.path.exists('/usr/include/linux/dvb/frontend.h'):
+            texts.append(Source('/usr/include/linux/dvb', 'frontend.h').text)
+        if os.path.exists('/usr/include/linux/input-event-codes.h'):
+            texts.append(Source('/usr/include/linux', 'input-event-codes.h').text)
+        self.constants = Constants(texts)
+        self.locale = {}
+        with open(os.path.join(root, 'data/locale/english.locale'), encoding='utf-8') as f:
+            for line in f:
+                key = line.split(' ', 1)[0].strip()
+                self.locale['LOCALE_' + re.sub(r'[^A-Za-z0-9]', '_', key).upper()] = key
+        self.settings = {}
+        self.main = self.sources['src/neutrino.cpp']
+        self.collect()
+        self.controls = self.find_controls()
+
+    # ---- keys ----
+
+    def add(self, key, kind, load):
+        s = self.settings.get(key)
+        if s is None:
+            s = self.settings[key] = Setting(key, kind)
+        if load:
+            s.loaded = True
+        else:
+            s.saved = True
+        return s
+
+    @functools.lru_cache(maxsize=None)
+    def table(self, path, name):
+        """The rows of a table of structs, each a list of its entries."""
+        text = self.sources[path].text
+        m = re.search(r'\b' + name + r'\s*\[[^\]]*\]\s*=\s*\{', text)
+        if not m:
+            sys.exit('no table %s in %s' % (name, path))
+        body = text[m.end():find_close(text, m.end() - 1)]
+        body = re.sub(r'^[ \t]*#[^\n]*$', '', body, flags=re.M)
+        body = re.sub(r'\}\s*\n\s*,', '},\n', body)
+        return [split_args(row.strip()[1:-1]) for row in split_args(body) if row.strip().startswith('{')]
+
+    def key_name(self, expr, src, pos):
+        """The key an argument stands for; %d for an index."""
+        expr = expr.strip()
+        m = re.match(r'^"([^"]*)"$', expr)
+        if m:
+            return m.group(1)
+        m = re.match(r'^"([^"]*)"\s*\+\s*\w+(?:\([^)]*\))?$', expr)
+        if m:
+            return m.group(1) + '%d'
+        if re.match(r'^\w+$', expr):
+            # the last value the variable got before
+            before = src.text[max(0, pos - 6000):pos]
+            found = list(re.finditer(r'\bsnprintf\(\s*' + expr + r'\s*,[^,]*,\s*"([^"]*)"'
+                                     r'|\b' + expr + r'\s*=\s*"([^"]*)"\s*\+\s*to_string', before))
+            if found:
+                return found[-1].group(1) or found[-1].group(2) + '%d'
+        return None
+
+    def scan(self, src, start, end, unresolved):
+        """The calls that read or write a key between start and end."""
+        text = src.text
+        for regex, load in ((GET, True), (SET, False)):
+            for m in regex.finditer(text, start, end):
+                if src.dead(m.start()):
+                    continue
+                args = split_args(text[m.end():find_close(text, m.end() - 1)])
+                key = self.key_name(args[0], src, m.start())
+                if key is None:
+                    unresolved.append((src, m.start(), args[0]))
+                    continue
+                s = self.add(key, m.group(1), load)
+                s.guard = src.guard(m.start())
+                if load:
+                    if len(args) > 1 and s.default is None:
+                        s.default = args[1]
+                    head = text[max(text.rfind(';', 0, m.start()), text.rfind('{', 0, m.start())) + 1:m.start()]
+                    f = re.search(r'\b(?:g_settings|t)\.([\w.\[\]:]+)\s*[=,]', head)
+                    if f and s.field is None:
+                        s.field = re.sub(r'\[[^\]]*\]', '[]', f.group(1))
+                elif s.field is None and len(args) > 1:
+                    f = re.match(r'(?:settingsText\()?(?:g_settings|t)\.([\w.\[\]]+)', args[1])
+                    if f:
+                        s.field = re.sub(r'\[[^\]]*\]', '[]', f.group(1))
+        for m in SECRET.finditer(text, start, end):
+            args = split_args(text[m.end():find_close(text, m.end() - 1)])
+            key = self.key_name(args[1], src, m.start())
+            if key is None:
+                unresolved.append((src, m.start(), args[1]))
+                continue
+            s = self.add(key, 'Secret', m.group(1) == 'load')
+            s.kind = 'Secret'
+            s.default = '""'
+            s.guard = src.guard(m.start())
+            s.field = re.sub(r'\[[^\]]*\]', '[]', args[2].replace('g_settings.', ''))
+
+    def collect(self):
+        unresolved = []
+        for name in ('loadSetup', 'saveSetup', 'loadKeys', 'saveKeys'):
+            for start, end in self.main.body('CNeutrinoApp::' + name):
+                self.scan(self.main, start, end, unresolved)
+        for path, cls in (('src/gui/themes.cpp', 'CThemes'), ('src/gui/glcdthemes.cpp', 'CGLCDThemes')):
+            for name in ('getTheme', 'setTheme'):
+                for start, end in self.sources[path].body(cls + '::' + name):
+                    before = set(self.settings)
+                    self.scan(self.sources[path], start, end, unresolved)
+                    for key in set(self.settings) - before:
+                        s = self.settings[key]
+                        if s.field:
+                            s.field = ('theme.' if cls == 'CThemes' else 'glcd_theme.') + s.field
+                        if cls == 'CGLCDThemes':
+                            s.guard = ['ENABLE_GRAPHLCD']
+
+        # keys whose names stand in tables
+        def fixed(key, kind, field, default, guard=()):
+            s = self.settings[key] = Setting(key, kind)
+            s.loaded = s.saved = True
+            s.field, s.default, s.guard = field, default, list(guard)
+            return s
+        for name, default in ((r[0].strip('"'), r[1]) for r in self.table('src/neutrino.cpp', 'lcd_setting')):
+            fixed(name, 'Int32', 'lcd_setting[]', default)
+        for r in self.table('src/system/settings.cpp', 'personalize_settings'):
+            fixed(r[0].strip('"'), 'Int32', 'personalize[]', r[1],
+                  ['ENABLE_PIP'] if 'pip' in r[0] else [])
+        for name, field in (('timing_setting', 'timing[]'), ('handling_infobar_setting', 'handling_infobar[]')):
+            for r in self.table('src/system/settings.h', name):
+                fixed(self.locale[r[1]], 'Int32', field, r[0]).label = self.locale[r[1]]
+        for r in self.table('src/gui/osd_setup.cpp', 'neutrino_font'):
+            fixed(self.locale[r[0]], 'Int32', None, r[1]).label = self.locale[r[0]]
+        # the user menus put their keys together at run time
+        fixed('usermenu_key_%s', 'Int32', 'usermenu[]', 'usermenu_default[]')
+        fixed('usermenu_tv_%s', 'String', 'usermenu[]', 'usermenu_default[]')
+        fixed('usermenu_tv_%s_text', 'String', 'usermenu[]', '""')
+        # lists: count, entries and the older single key belong to one field
+        for key, s in self.settings.items():
+            m = re.match(r'(timer_remotebox|webtv_xml|webradio_xml|xmltv_xml|epg_search_history)(?:_(?!auto|max)\w*(?:%d)?)?$', key)
+            if m:
+                s.field = {'timer_remotebox': 'timer_remotebox_ip'}.get(m.group(1), m.group(1))
+        for key in [k for k in self.settings if re.match(r'usermenu_key_(red|green|yellow|blue)$', k)]:
+            del self.settings[key]
+        known = ('lcd_setting[i].name', 'personalize_settings[i].personalize_settings_name',
+                 'locale_real_names[timing_setting[i].name]', 'locale_real_names[handling_infobar_setting[i].name]',
+                 'usermenu_key', 'txt1', 'k', 'qp', '"epg_search_history_" + to_string(i)')
+        self.unresolved = [(s.path, s.line(p), e) for s, p, e in unresolved if e not in known]
+
+    # ---- menu ----
+
+    @functools.lru_cache(maxsize=None)
+    def options(self, name):
+        """The entries of a list of options, as value=locale key."""
+        name = name.strip().split('+')[0].strip()
+        if not re.match(r'^\w+$', name):
+            return []
+        for src in self.sources.values():
+            if name not in src.text:
+                continue
+            m = re.search(r'\bkeyval(?:_ext)?\s+' + name + r'\s*\[[^\]]*\]\s*=\s*\{', src.text)
+            if not m:
+                continue
+            body = src.text[m.end():find_close(src.text, m.end() - 1)]
+            body = re.sub(r'^[ \t]*#[^\n]*$', '', body, flags=re.M)
+            out = []
+            for row in split_args(body):
+                if not row.startswith('{'):
+                    continue
+                entry = split_args(row[1:-1])
+                value = self.constants.value(entry[0])
+                label = self.locale.get(entry[1]) if len(entry) > 1 else None
+                if label is None and len(entry) > 2:
+                    label = entry[2].strip('"')
+                out.append('%s=%s' % (entry[0].split('::')[-1] if value is None else value, label or entry[-1]))
+            return out
+        return []
+
+    def find_controls(self):
+        """The menu items and inputs that change a field."""
+        found = {}
+        regex = re.compile(r'\b(C(?:Menu|Keyboard|String|IP|MAC|Text|PIN|Color|Locked)\w*)(?:\s+\w+)?\s*\(')
+        for path, src in self.sources.items():
+            if not path.endswith('.cpp') or not (path.startswith('src/gui') or path == 'src/neutrino_menue.cpp'):
+                continue
+            for m in regex.finditer(src.text):
+                if src.dead(m.start()) or 'g_settings.' not in src.text[m.end():m.end() + 400]:
+                    continue
+                args = split_args(src.text[m.end():find_close(src.text, m.end() - 1)])
+                for i, arg in enumerate(args[:4]):
+                    f = re.match(r'^(?:\(\s*\w+\s*\*?\s*\)\s*)?(&?)\s*g_settings\.([\w.]+(?:\[[^\]]*\])?[\w.]*)$', arg)
+                    if not f or i == 0 or (not f.group(1) and not (m.group(1).endswith('Forwarder') and i == 2)):
+                        continue
+                    self.note(found, f.group(2), src, m, args, i, bool(f.group(1)))
+        # the keys are in one table
+        src = self.sources['src/gui/keybind_setup.cpp']
+        for m in re.finditer(r'\{\s*(LOCALE_\w+)\s*,\s*&g_settings\.(\w+)', src.text):
+            found.setdefault(m.group(2), []).append(
+                {'label': self.locale.get(m.group(1)), 'page': 'keybindings', 'cond': '', 'kind': 'key',
+                 'type': 'key code', 'where': '%s:%d' % (src.path, src.line(m.start())), 'rank': 3})
+        return found
+
+    def note(self, found, field, src, m, args, i, pointer):
+        kind = m.group(1)
+        label = self.locale.get(args[0])
+        start, func = src.function(m.start())
+        page = None
+        for w in re.finditer(r'new\s+CMenuWidget\(\s*(\w+)', src.text[start:m.start()]):
+            page = self.locale.get(w.group(1), page)
+        type_, cond = None, ''
+        if kind == 'CMenuOptionChooser' and pointer:
+            opts = self.options(args[2]) if len(args) > 2 else []
+            if [o.split('=')[0] for o in opts] in (['0', '1'], ['1', '0']) and \
+                    re.match(r'(OPTIONS_OFF0_ON1|MESSAGEBOX_NO_YES)', args[2]):
+                type_ = 'bool'
+            elif opts:
+                type_ = 'enum ' + ', '.join(opts)
+            cond = args[4] if len(args) > 4 else ''
+        elif kind == 'CMenuOptionNumberChooser' and pointer:
+            if len(args) > 4:
+                low, high = self.constants.value(args[3]), self.constants.value(args[4])
+                type_ = 'int %s..%s' % (args[3] if low is None else low, args[4] if high is None else high)
+            cond = args[2] if len(args) > 2 else ''
+        elif kind.endswith('Forwarder'):
+            cond = args[1]
+        guard = [g for g in src.guard(m.start())]
+        cond = ' '.join(cond.split())
+        if cond in ('true', 'this', 'NULL'):  # 'this': the options without a count shift the arguments
+            cond = ''
+        cond = ' && '.join(filter(None, ['#if ' + g for g in guard] + [cond]))
+        found.setdefault(field, []).append(
+            {'label': label, 'page': page or func, 'func': func, 'cond': cond, 'kind': kind, 'type': type_,
+             'where': '%s:%d' % (src.path, src.line(m.start())), 'rank': 2 if type_ else 1})
+
+    def control(self, s):
+        if s.field is None:
+            return None
+        field = s.field
+        items = []
+        for name, list_ in self.controls.items():
+            plain = re.sub(r'\[[^\]]*\]', '[]', name)
+            if '[]' in field:
+                if plain != field:
+                    continue
+                # a table of settings: the index tells which one
+                if field in ('lcd_setting[]', 'personalize[]', 'timing[]', 'handling_infobar[]'):
+                    idx = re.search(r'\[(?:\w+::)*(\w+)\]', name)
+                    if not idx or not self.same_index(field, idx.group(1), s.key):
+                        continue
+                items += list_
+            elif plain == field:
+                items += list_
+        items.sort(key=lambda c: -c['rank'])
+        return items[0] if items else None
+
+    def same_index(self, field, name, key):
+        table = {'lcd_setting[]': ('src/neutrino.cpp', 'lcd_setting'),
+                 'personalize[]': ('src/system/settings.cpp', 'personalize_settings')}.get(field)
+        n = self.constants.value(name)
+        if table is None or n is None:
+            return False
+        rows = self.table(*table)
+        if field == 'personalize[]':
+            # the enum has the entries of an #if as the table does
+            names = [r[0].strip('"') for r in rows]
+            return n < len(names) and names[n] == key
+        return n < len(rows) and rows[n][0].strip('"') == key
+
+    # ---- cells ----
+
+    def readers(self, s):
+        """The files using the setting besides the ones loading, saving and declaring it."""
+        skip = ('src/system/settings.h', 'src/system/settings.cpp', 'src/system/locals.h', 'src/system/locals_intern.h')
+        out = []
+        if s.field is None:
+            if s.key.startswith('fontsize.'):
+                name = next(k for k, v in self.locale.items() if v == s.key)
+                m = re.search(r'\b%s\b' % name, self.sources['src/gui/osd_setup.cpp'].text)
+                font = [i for i, r in enumerate(self.table('src/gui/osd_setup.cpp', 'neutrino_font')) if r[0] == name]
+                names = self.enum_names('src/system/settings.h', 'FONT_TYPE_MENU')
+                if m and font and font[0] < len(names):
+                    word = re.compile(r'\b' + names[font[0]] + r'\b')
+                    out = [p for p, src in self.sources.items() if p not in skip and word.search(src.text)]
+            return out
+        field = s.field
+        if '[]' in field:
+            base, _, rest = field.partition('[]')
+            if base in ('personalize', 'timing', 'handling_infobar', 'lcd_setting'):
+                names = self.index_names(base)
+                position = self.position(base, s.key)
+                if position is not None and position < len(names):
+                    word = re.compile(r'\b' + names[position] + r'\b')
+                    return [p for p, src in self.sources.items()
+                            if p not in skip and self.uses(p, src, word)]
+            pattern = re.escape(base) + r'\b' + (r'(?=[^;]*' + re.escape(rest) + r'\b)' if rest else '')
+        elif 'theme.' in field:
+            name = field.split('theme.')[1]
+            colour = re.match(r'(\w+)_(alpha|red|green|blue)$', name)
+            pattern = r'(?:theme\.|\bt\.)' + (colour.group(1) + r'_(?:alpha|red|green|blue)' if colour else name) + r'\b'
+        else:
+            pattern = r'g_settings\.' + re.escape(field) + r'\b'
+        word = re.compile(pattern)
+        for path, src in self.sources.items():
+            if path in skip:
+                continue
+            if self.uses(path, src, word) or (path != 'src/neutrino.cpp' and path not in
+                                              ('src/gui/themes.cpp', 'src/gui/glcdthemes.cpp')
+                                              and '"' + s.key + '"' in src.text):
+                out.append(path)
+        return out
+
+    @functools.lru_cache(maxsize=None)
+    def candidates(self, pattern):
+        """The files with all the words of a pattern in them."""
+        if not self.words:
+            for path, src in self.sources.items():
+                for w in set(re.findall(r'[A-Za-z_]\w+', src.text)):
+                    self.words.setdefault(w, set()).add(path)
+        needed = re.findall(r'[A-Za-z_]\w+', re.sub(r'\\.|\(.*?\)', ' ', pattern))
+        needed = [w for w in needed if not w.endswith('_')]
+        return set.intersection(*[self.words.get(w, set()) for w in needed]) if needed else set(self.sources)
+
+    def uses(self, path, src, word):
+        """Whether a file uses a field outside of the code that loads and saves it."""
+        if path not in self.candidates(word.pattern):
+            return False
+        if path == 'src/neutrino.cpp':
+            if not hasattr(self, 'main_rest'):
+                text = self.main.text
+                for name in ('loadSetup', 'saveSetup', 'loadKeys', 'saveKeys', 'upgradeSetup'):
+                    for start, end in list(Source.body(self.main, 'CNeutrinoApp::' + name)):
+                        text = text[:start] + re.sub(r'[^\n]', ' ', text[start:end]) + text[end:]
+                self.main_rest = text
+            return bool(word.search(self.main_rest))
+        if path in ('src/gui/themes.cpp', 'src/gui/glcdthemes.cpp'):
+            text = '\n'.join(l for l in src.text.split('\n') if 'configfile.' not in l)
+            return bool(word.search(text))
+        return bool(word.search(src.text))
+
+    @functools.lru_cache(maxsize=None)
+    def enum_names(self, path, first):
+        text = self.sources[path].text
+        for m in re.finditer(r'\benum\b[^;{(]*\{', text):
+            body = re.sub(r'^[ \t]*#[^\n]*$', '', text[m.end():find_close(text, m.end() - 1)], flags=re.M)
+            names = [n.split('=')[0].strip() for n in split_args(body)]
+            if first in names:
+                return names
+        return []
+
+    def index_names(self, base):
+        first = {'personalize': 'P_MAIN_PINSTATUS', 'timing': 'TIMING_MENU',
+                 'handling_infobar': 'HANDLING_INFOBAR', 'lcd_setting': 'LCD_BRIGHTNESS'}[base]
+        return self.enum_names('src/system/settings.h', first)
+
+    def position(self, base, key):
+        table = {'personalize': ('src/system/settings.cpp', 'personalize_settings', 0),
+                 'lcd_setting': ('src/neutrino.cpp', 'lcd_setting', 0),
+                 'timing': ('src/system/settings.h', 'timing_setting', 1),
+                 'handling_infobar': ('src/system/settings.h', 'handling_infobar_setting', 1)}[base]
+        for i, r in enumerate(self.table(table[0], table[1])):
+            name = r[table[2]]
+            if name.strip('"') == key or self.locale.get(name) == key:
+                return i
+        return None
+
+    def default(self, s):
+        text = ' '.join((s.default or '').split())
+        m = re.match(r'^"([^"]*)"$', text)
+        if m:
+            return m.group(1) if m.group(1) else '(empty)'
+        if 'RC_' in text and '?' not in text:
+            value = self.constants.value(text)
+            name = text.split('::')[-1]
+            if value is not None and value > 0x7fffffff:
+                value -= 0x100000000  # it is stored as int32
+            return name if value is None else '%s (%d)' % (name, value)
+        value = self.constants.value(text)
+        if value is not None:
+            if s.kind == 'Bool':
+                return 'true' if value else 'false'
+            return str(value)
+        return text
+
+    def row(self, s):
+        c = self.control(s)
+        type_ = c['type'] if c else None
+        if s.kind == 'Secret' or re.search(r'pincode|_api_key$|password|_pass_|_dev_id$', s.key) and 'save_' not in s.key:
+            type_ = 'secret'
+        elif s.key.endswith('_active'):
+            type_ = 'bool'
+        elif s.key != 'remote_control_hardware' and 'RC_' in (s.default or '') or s.key == 'usermenu_key_%s':
+            type_ = 'key code'
+        elif re.search(r'_(alpha|red|green|blue)$', s.key) and s.field and 'theme' in s.field:
+            type_ = 'colour ' + ('0..100 (transparency)' if s.key.endswith('alpha') else '0..100')
+        elif re.search(r'(dir|Dir|Path|_file|_file_monospace)$|_dir$|logodir$', s.key) and s.kind == 'String':
+            type_ = 'path'
+        if type_ is None or type_ == 'key code' and 'RC_' not in (s.default or '') and s.kind != 'Int32':
+            type_ = {'Bool': 'bool', 'String': 'string', 'Int32': 'int', 'Int64': 'int64'}[s.kind]
+        cond = ' && '.join('#if ' + g for g in s.guard)
+        if c and c['cond'] and c['cond'] not in cond:
+            cond = ' && '.join(filter(None, [cond, c['cond']]))
+        files = self.readers(s)
+        short = [re.sub(r'^src/', '', f) for f in files]
+        readers = str(len(files))
+        if files:
+            readers += ': ' + ', '.join(short[:4]) + (' ...' if len(short) > 4 else '')
+        return {'key': s.key, 'type': type_, 'default': self.default(s),
+                'menu': '%s (%s)' % (c['page'], c['where']) if c else '',
+                'label': getattr(s, 'label', None) or (c['label'] if c else '') or '',
+                'condition': cond, 'readers': readers, 'verdict': '', 'reason': ''}
+
+
+def read_table(path):
+    if not os.path.exists(path):
+        return []
+    with open(path, encoding='utf-8', newline='') as f:
+        rows = list(csv.DictReader(f, delimiter='\t', quoting=csv.QUOTE_NONE))
+    if rows and [c for c in COLUMNS if c not in rows[0]]:
+        sys.exit('%s has other columns than %s' % (path, ', '.join(COLUMNS)))
+    return rows
+
+
+def main():
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('--neutrino', default=os.path.join(os.path.dirname(here), 'neutrino'))
+    parser.add_argument('--hal', default=os.path.join(os.path.dirname(here), 'libstb-hal'))
+    parser.add_argument('--out', default=os.path.join(here, 'docs', 'settings.tsv'))
+    parser.add_argument('--check', action='store_true')
+    args = parser.parse_args()
+
+    inventory = Inventory(args.neutrino, args.hal)
+    for path, line, expr in inventory.unresolved:
+        print('key not resolved: %s:%d %s' % (path, line, expr), file=sys.stderr)
+    rows = [inventory.row(s) for s in inventory.settings.values()]
+    old = {r['key']: r for r in read_table(args.out)}
+    new = {r['key']: r for r in rows}
+    missing = [k for k in new if k not in old]
+    gone = [k for k in old if k not in new]
+    for key in gone:
+        print('no longer in the source: ' + key, file=sys.stderr)
+    print('%d keys in the source, %d rows in the file' % (len(new), len(old)))
+
+    if args.check:
+        for key in missing:
+            print('not in the file: ' + key)
+        for key, r in new.items():
+            if key in old and old[key]['default'] != r['default']:
+                print('default of %s: file "%s", source "%s"' % (key, old[key]['default'], r['default']))
+        s = inventory.settings.values()
+        print('only read: ' + ', '.join(x.key for x in s if x.loaded and not x.saved))
+        print('only written: ' + ', '.join(x.key for x in s if x.saved and not x.loaded))
+        return 1 if missing or gone else 0
+
+    for key, r in new.items():
+        if key in old:
+            for column in COLUMNS:
+                if column != 'readers' and old[key][column]:
+                    r[column] = old[key][column]
+    rows += [old[key] for key in gone]
+    with open(args.out + '.tmp', 'w', encoding='utf-8', newline='') as f:
+        f.write('\t'.join(COLUMNS) + '\n')
+        for r in rows:
+            f.write('\t'.join(' '.join(r[c].split()) for c in COLUMNS) + '\n')
+    os.replace(args.out + '.tmp', args.out)
+    print('%d rows written, %d of them new' % (len(rows), len(missing)))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

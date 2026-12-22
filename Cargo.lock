@@ -190,6 +190,7 @@ version = "0.0.1"
 dependencies = [
  "nn-dvb",
  "nn-hal",
+ "nn-script",
  "nn-ui",
  "signal-hook",
 ]

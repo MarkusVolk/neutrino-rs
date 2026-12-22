@@ -1,5 +1,6 @@
 use super::*;
 use nn_dvb::psi::Audio;
+use nn_script::Item;
 use nn_ui::{Fonts, Icons, Theme};
 use std::path::Path;
 
@@ -15,7 +16,7 @@ const SERVICES: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
 </zapit>"#;
 
 /// None where the font of the old program is not at hand.
-fn state(name: &str) -> Option<State> {
+pub(crate) fn state(name: &str) -> Option<State> {
     let font = Path::new(&std::env::var_os("HOME")?).join("git/neutrino/data/fonts/neutrino.ttf");
     let fonts = Fonts::load(font, &[]).ok()?;
     let dir = std::env::temp_dir().join(format!("nn-state-{}-{name}", std::process::id()));
@@ -57,7 +58,7 @@ fn list_opens_and_zaps() {
     assert_eq!(s.current, 0);
     let effects = s.act(Action::Confirm);
     assert_eq!(effects, [Effect::Clear, Effect::Zap(s.channels[1])]);
-    assert!(s.list().rows()[1].marked && !s.list().rows()[0].marked);
+    assert!(s.list.rows()[1].marked && !s.list.rows()[0].marked);
 }
 
 #[test]
@@ -75,7 +76,7 @@ fn back_closes_without_zapping() {
     assert_eq!(s.act(Action::Back), [Effect::Clear]);
     // it opens at the running channel again
     s.act(Action::Confirm);
-    assert_eq!(s.list().selected(), 0);
+    assert_eq!(s.list.selected(), 0);
 }
 
 #[test]
@@ -108,4 +109,204 @@ fn plays_the_main_sound_with_the_clock_of_the_video() {
         audio: Some((0x102, nn_hal::AudioCodec::Ac3)),
     };
     assert_eq!(s.found(0, &pids), [Effect::Play(live)]);
+}
+
+const SIZE: (usize, usize) = (1280, 720);
+
+fn draw(s: &mut State, px: &mut [u32]) {
+    s.draw(&mut Canvas::new(px, SIZE.0, SIZE.1, SIZE.0));
+}
+
+/// What was drawn bit by bit is what drawing everything gives.
+fn assert_fresh(s: &mut State, px: &mut [u32]) {
+    draw(s, px);
+    let mut fresh = vec![0; px.len()];
+    s.rearranged = true;
+    draw(s, &mut fresh);
+    assert!(px == fresh, "differs from a full drawing");
+}
+
+fn item(kind: ItemKind, name: &str) -> Item {
+    Item { kind, name: name.into(), value: String::new(), hint: String::new(), key: None, enabled: true }
+}
+
+fn menu(id: u32, title: &str) -> Menu {
+    let items = vec![item(ItemKind::Back, ""), item(ItemKind::Forwarder, "One"), item(ItemKind::Keyboard, "Two")];
+    Menu { id, title: title.into(), icon: String::new(), items, selected: None }
+}
+
+fn message(text: &str) -> MessageBox {
+    let buttons = vec![Button::No, Button::Yes];
+    MessageBox { title: "Title".into(), text: text.into(), buttons, default: Some(Button::Yes) }
+}
+
+/// With a plugin that has nothing on the screen yet.
+fn with_plugin(name: &str) -> Option<State> {
+    let mut s = state(name)?;
+    s.plugin_started();
+    Some(s)
+}
+
+fn answer(a: Answer) -> Effect {
+    Effect::Answer(a)
+}
+
+#[test]
+fn context_lists_the_plugins() {
+    let Some(mut s) = state("context") else { return };
+    let entry =
+        |n: &str| PluginEntry { name: n.into(), description: "What".into(), script: format!("/{n}.lua").into() };
+    s.set_plugins(vec![entry("a"), entry("b")]);
+    assert_eq!(s.act(Action::Context), [Effect::Draw]);
+    assert_eq!(s.act(Action::Down), [Effect::Draw]);
+    assert_eq!(s.act(Action::Confirm), [Effect::Clear, Effect::StartPlugin("/b.lua".into())]);
+    // the way back is an entry, too
+    s.act(Action::Context);
+    s.act(Action::Up);
+    assert_eq!(s.act(Action::Confirm), [Effect::Clear]);
+    s.act(Action::Context);
+    assert_eq!(s.act(Action::Back), [Effect::Clear]);
+    s.set_plugins(Vec::new());
+    s.act(Action::Context);
+    assert_eq!(s.act(Action::Confirm), [Effect::Clear]);
+}
+
+#[test]
+fn answers_of_a_menu() {
+    let Some(mut s) = with_plugin("menu") else { return };
+    s.show_menu(menu(1, "Main"));
+    assert_eq!(s.refresh(), [Effect::Draw]);
+    s.act(Action::Down);
+    assert_eq!(s.act(Action::Confirm), [Effect::Draw, answer(Answer::Item(1))]);
+    // the action of the item runs: the menu stays, but nobody asks
+    assert_eq!(s.act(Action::Confirm), []);
+    assert_eq!(s.act(Action::VolumeUp), [Effect::Volume(65)]);
+    s.show_menu(menu(1, "Main"));
+    assert_eq!(s.layers.len(), 1);
+    assert_eq!(s.act(Action::Back), [Effect::Draw, answer(Answer::Cancel)]);
+    s.close_menu(1);
+    assert_eq!(s.refresh(), [Effect::Clear]);
+    assert_eq!(s.refresh(), []);
+}
+
+#[test]
+fn answers_of_the_dialogs() {
+    let Some(mut s) = with_plugin("dialogs") else { return };
+    s.show_menu(menu(1, "Main"));
+    s.show_message(message("Sure?"));
+    assert_eq!(s.act(Action::Confirm), [Effect::Draw, answer(Answer::Button(Button::Yes))]);
+    s.show_message(message("Sure?"));
+    assert_eq!(s.act(Action::Back), [Effect::Draw, answer(Answer::Button(Button::No))]);
+
+    let input = || Input { title: "Two".into(), text: "ab".into() };
+    s.show_input(input());
+    assert_eq!(s.act(Action::Back), [Effect::Draw, answer(Answer::Cancel)]);
+    s.show_input(input());
+    s.act(Action::Text('c'));
+    assert_eq!(s.act(Action::Confirm), [Effect::Draw, answer(Answer::Text("abc".into()))]);
+
+    // a changed text is not lost by accident
+    s.show_input(input());
+    s.act(Action::Text('c'));
+    assert_eq!(s.act(Action::Back), [Effect::Draw]);
+    assert_eq!(s.act(Action::Back), [Effect::Draw]);
+    s.act(Action::Text('d'));
+    s.act(Action::Back);
+    assert_eq!(s.act(Action::Confirm), [Effect::Draw, answer(Answer::Cancel)]);
+    assert_eq!(s.layers.len(), 1);
+}
+
+#[test]
+fn back_ends_a_plugin_that_works() {
+    let Some(mut s) = with_plugin("busy") else { return };
+    // nothing to see: live TV goes on, but nothing opens in the way of the plugin
+    assert!(zapped(&s.act(Action::ChannelUp)).is_some());
+    assert_eq!(s.act(Action::Confirm), []);
+    assert_eq!(s.act(Action::Context), []);
+    s.show_hint(Hint { id: 1, title: String::new(), text: "Looking ...".into() });
+    assert_eq!(s.refresh(), [Effect::Draw]);
+    assert_eq!(s.act(Action::Mute), [Effect::Mute(true)]);
+    assert_eq!(s.act(Action::Back), [Effect::Clear, Effect::AbortPlugin]);
+    assert_eq!(s.act(Action::Confirm), [Effect::Draw]);
+}
+
+/// The menu comes back however often it is left.
+#[test]
+fn back_ends_a_plugin_that_does_not_let_go() {
+    let Some(mut s) = with_plugin("stubborn") else { return };
+    s.show_menu(menu(1, "Main"));
+    assert_eq!(s.act(Action::Back), [Effect::Draw, answer(Answer::Cancel)]);
+    s.close_menu(1);
+    s.show_menu(menu(2, "Main"));
+    assert_eq!(s.act(Action::Back), [Effect::Clear, Effect::AbortPlugin]);
+
+    // but one that goes from menu to menu is left in its own way
+    s.plugin_started();
+    for title in ["Find", "Main"] {
+        s.show_menu(menu(1, title));
+        assert_eq!(s.act(Action::Back).last(), Some(&answer(Answer::Cancel)));
+    }
+    // so is one whose menus lie on top of each other
+    s.show_menu(menu(1, "Main"));
+    s.act(Action::Confirm);
+    for id in [2, 3] {
+        s.show_menu(menu(id, "Sub"));
+        assert_eq!(s.act(Action::Back).last(), Some(&answer(Answer::Cancel)));
+        s.close_menu(id);
+    }
+}
+
+#[test]
+fn a_plugin_takes_only_its_own_screens_along() {
+    let Some(mut s) = with_plugin("nested") else { return };
+    s.show_menu(menu(1, "Outer"));
+    s.act(Action::Confirm);
+    s.plugin_started();
+    s.show_menu(menu(1, "Inner"));
+    assert_eq!(s.layers.len(), 2);
+    s.plugin_ended();
+    assert_eq!(s.refresh(), [Effect::Draw]);
+    assert_eq!((s.layers.len(), s.depth), (1, 1));
+    s.show_notice("Plugin", "It failed.");
+    assert_eq!(s.act(Action::Back), [Effect::Draw, answer(Answer::Cancel)]);
+    s.plugin_ended();
+    assert_eq!(s.refresh(), [Effect::Clear]);
+}
+
+#[test]
+fn layers_drawn_bit_by_bit() {
+    let Some(mut s) = with_plugin("layers") else { return };
+    let mut px = vec![0; SIZE.0 * SIZE.1];
+    s.show_menu(menu(1, "Main"));
+    assert_fresh(&mut s, &mut px);
+    s.act(Action::Down);
+    assert_fresh(&mut s, &mut px);
+    s.act(Action::Confirm);
+    s.show_message(message("Sure?"));
+    assert_fresh(&mut s, &mut px);
+    s.act(Action::Left);
+    assert_fresh(&mut s, &mut px);
+    s.act(Action::Confirm);
+    assert_fresh(&mut s, &mut px);
+    s.show_input(Input { title: "Two".into(), text: "ab".into() });
+    s.act(Action::Down);
+    assert_fresh(&mut s, &mut px);
+    s.act(Action::Confirm);
+    s.act(Action::Back);
+    assert_fresh(&mut s, &mut px);
+    s.act(Action::Confirm);
+    s.show_hint(Hint { id: 1, title: "Hint".into(), text: "Text".into() });
+    assert_fresh(&mut s, &mut px);
+    s.show_menu(menu(2, "Another"));
+    assert_fresh(&mut s, &mut px);
+    s.close_menu(2);
+    assert_fresh(&mut s, &mut px);
+}
+
+#[test]
+fn the_clock_draws_only_the_list() {
+    let Some(mut s) = state("clock") else { return };
+    assert_eq!(s.set_clock("20:15".into()), []);
+    s.act(Action::Confirm);
+    assert_eq!(s.set_clock("20:16".into()), [Effect::Draw]);
 }

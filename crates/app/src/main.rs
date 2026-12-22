@@ -1,14 +1,18 @@
-//! The trial: live TV and the channel list.
+//! The trial: live TV, the channel list and Lua plugins.
 //! neutrino-next [--config DIR] [--data DIR] [--theme NAME] [--profile infrared|dpad|keyboard|FILE] [--channel NAME]
+//!               [--plugins DIR] [--plugin FILE]
 
 mod keys;
+mod plugins;
 mod state;
 mod tuner;
 
 use nn_dvb::psi::Demux;
 use nn_dvb::{ChannelId, Lists};
 use nn_hal::{Hal, Input, KeyEvent};
-use nn_ui::{Canvas, Fonts, Icons, Profile, Screen, Skin, Theme};
+use nn_script::{Plugin, Shell};
+use nn_ui::{Canvas, Fonts, Icons, Profile, Skin, Theme};
+use plugins::Plugins;
 use state::{Effect, State};
 use std::error::Error;
 use std::path::PathBuf;
@@ -21,6 +25,8 @@ use tuner::{Tuned, Tuner, Zap};
 enum Event {
     Key(KeyEvent),
     Tuned(Tuned),
+    /// A plugin wants something.
+    Plugin,
     Quit,
 }
 
@@ -30,6 +36,8 @@ struct Options {
     theme: String,
     profile: String,
     channel: Option<String>,
+    plugins: Option<PathBuf>,
+    plugin: Option<PathBuf>,
 }
 
 impl Options {
@@ -40,6 +48,8 @@ impl Options {
             theme: "Tuxbox".into(),
             profile: "infrared".into(),
             channel: None,
+            plugins: None,
+            plugin: None,
         };
         let mut args = std::env::args().skip(1);
         while let Some(name) = args.next() {
@@ -50,6 +60,8 @@ impl Options {
                 "--theme" => o.theme = value()?,
                 "--profile" => o.profile = value()?,
                 "--channel" => o.channel = Some(value()?),
+                "--plugins" => o.plugins = Some(value()?.into()),
+                "--plugin" => o.plugin = Some(value()?.into()),
                 _ => return Err(format!("unknown option {name}")),
             }
         }
@@ -65,9 +77,18 @@ fn last_channel(zapit: &std::path::Path) -> Option<ChannelId> {
     value.trim().parse::<i64>().ok().map(|id| ChannelId(id as u64))
 }
 
+/// The language of the old program.
+fn language(config: &std::path::Path) -> Option<String> {
+    let file = std::fs::read(config.join("neutrino.conf")).ok()?;
+    let file = String::from_utf8_lossy(&file);
+    let value = file.lines().find_map(|l| l.strip_prefix("language="))?.trim();
+    (!value.is_empty()).then(|| value.to_owned())
+}
+
 struct Program {
     hal: Hal,
     state: State,
+    plugins: Plugins,
     tuner: Tuner,
     lists: Arc<Lists>,
     /// The zap whose picture is not there yet, and whether the old picture has gone.
@@ -94,15 +115,23 @@ impl Program {
                     pixels.fill(0);
                     self.hal.blit(nn_hal::Rect { x0: 0, y0: 0, x1: w as i32, y1: h as i32 });
                 }
+                Effect::StartPlugin(script) => self.start_plugin(&script)?,
+                Effect::Answer(answer) => self.plugins.answer(answer),
+                Effect::AbortPlugin => self.plugins.abort(),
             }
         }
         Ok(())
     }
 
+    fn start_plugin(&mut self, script: &std::path::Path) -> Result<(), Box<dyn Error>> {
+        let effects = self.plugins.start(script, &mut self.state);
+        self.run(effects)
+    }
+
     fn draw(&mut self) {
         let (pixels, w, h, stride) = self.hal.osd();
         let mut canvas = Canvas::new(pixels, w, h, stride);
-        self.state.list().draw(&mut canvas);
+        self.state.draw(&mut canvas);
         if let Some(r) = canvas.take_damage() {
             self.hal.blit(nn_hal::Rect { x0: r.x, y0: r.y, x1: r.x + r.w, y1: r.y + r.h });
         }
@@ -166,9 +195,24 @@ fn main() -> Result<(), Box<dyn Error>> {
 
     let mut hal = Hal::open()?;
     let (_, w, h, _) = hal.osd();
-    let state = State::new(lists.clone(), first, skin, profile.clone(), (w as i32, h as i32));
+    let mut state = State::new(lists.clone(), first, skin, profile.clone(), (w as i32, h as i32));
+    if let Some(language) = language(&options.config) {
+        state.set_language(language);
+    }
 
     let (sender, events) = mpsc::channel();
+    let found = match &options.plugins {
+        Some(dir) => plugins::find(dir, state.language()).map_err(|e| format!("{}: {e}", dir.display()))?,
+        None => Vec::new(),
+    };
+    let asked = sender.clone();
+    let plugins = Plugins::new(found, move |script| {
+        let asked = asked.clone();
+        Plugin::start(script, Shell, move || {
+            let _ = asked.send(Event::Plugin);
+        })
+    });
+    state.set_plugins(plugins.entries());
     let tuned = sender.clone();
     let tuner = Tuner::start(lists.clone(), &zapit, Demux { adapter: 0, number: 0 }, move |t| {
         let _ = tuned.send(Event::Tuned(t));
@@ -191,9 +235,12 @@ fn main() -> Result<(), Box<dyn Error>> {
         }
     });
 
-    let mut program = Program { hal, state, tuner, lists, pending: None };
+    let mut program = Program { hal, state, plugins, tuner, lists, pending: None };
     println!("[start] ready after {} ms", started.elapsed().as_millis());
     program.run(program.state.start())?;
+    if let Some(script) = &options.plugin {
+        program.start_plugin(script)?;
+    }
 
     let mut keys = keys::Keys::default();
     let mut clock = String::new();
@@ -217,7 +264,14 @@ fn main() -> Result<(), Box<dyn Error>> {
                 }
             }
             Ok(Event::Tuned(tuned)) => program.tuned(tuned)?,
-            Ok(Event::Quit) | Err(RecvTimeoutError::Disconnected) => return Ok(()),
+            Ok(Event::Plugin) => {
+                let effects = program.plugins.pump(&mut program.state);
+                program.run(effects)?;
+            }
+            Ok(Event::Quit) | Err(RecvTimeoutError::Disconnected) => {
+                program.plugins.finish(&mut program.state);
+                return Ok(());
+            }
             Err(RecvTimeoutError::Timeout) => {}
         }
         program.look_for_picture();

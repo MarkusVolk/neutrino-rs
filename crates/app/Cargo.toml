@@ -10,5 +10,6 @@ workspace = true
 [dependencies]
 nn-dvb = { path = "../dvb" }
 nn-hal = { path = "../hal" }
+nn-script = { path = "../script" }
 nn-ui = { path = "../ui" }
 signal-hook = { version = "0.3", features = ["iterator"], default-features = false }

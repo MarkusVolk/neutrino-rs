@@ -6,6 +6,7 @@
 #include <audio_hal.h>
 #include <dmx_hal.h>
 #include <glfb.h>
+#include <hardware_caps.h>
 #include <init.h>
 #include <playback_hal.h>
 #include <video_hal.h>
@@ -129,6 +130,38 @@ void nn_set_volume(int percent)
 void nn_set_mute(bool on)
 {
 	on ? audioDecoder->mute() : audioDecoder->unmute();
+}
+
+bool nn_can_shutdown(void)
+{
+	return get_hwcaps()->can_shutdown;
+}
+
+void nn_standby(bool on)
+{
+	videoDecoder->Standby(on);
+}
+
+void nn_cec_set(int mode, int volume)
+{
+	videoDecoder->SetAudioDestination(volume);
+	videoDecoder->SetCECMode(static_cast<VIDEO_HDMI_CEC_MODE>(mode));
+}
+
+void nn_cec_follow(bool standby, bool view)
+{
+	videoDecoder->SetCECAutoStandby(standby);
+	videoDecoder->SetCECAutoView(view);
+}
+
+void nn_cec_listen(void (*told)(int event))
+{
+	videoDecoder->SetCECEventCallback(told);
+}
+
+bool nn_cec_is_current(int event)
+{
+	return videoDecoder->IsCECEventCurrent(event);
 }
 
 struct nn_player

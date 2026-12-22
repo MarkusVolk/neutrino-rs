@@ -28,6 +28,18 @@ void nn_video_window(int x, int y, int w, int h, int osd_w, int osd_h);
 void nn_set_volume(int percent);
 void nn_set_mute(bool on);
 
+bool nn_can_shutdown(void);
+/* The TV set goes along if CEC is set so; the lamps of the box change, too. */
+void nn_standby(bool on);
+/* mode and volume: the values of VIDEO_HDMI_CEC_MODE and VIDEO_HDMI_CEC_VOL */
+void nn_cec_set(int mode, int volume);
+/* whether the TV set goes to standby with the box, and comes on with it */
+void nn_cec_follow(bool standby, bool view);
+/* told gets a VIDEO_HDMI_CEC_EVENT, on a thread of libstb-hal; NULL ends it */
+void nn_cec_listen(void (*told)(int event));
+/* whether the TV set still wants that */
+bool nn_cec_is_current(int event);
+
 /* Films. One thread at a time uses a player; only nn_player_abort may come from another one. */
 struct nn_player;
 struct nn_player *nn_player_new(void);

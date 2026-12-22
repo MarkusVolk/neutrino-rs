@@ -1,8 +1,10 @@
 //! The hardware layer: a safe wrapper over the C interface of libstb-hal.
 
+mod cec;
 mod input;
 mod player;
 
+pub use cec::{Cec, CecRequest};
 pub use input::{Input, KeyEvent, KeyState};
 pub use player::{AudioTrack, Cancel, Chapter, Player, SubtitleTrack, Title};
 use std::marker::PhantomData;
@@ -54,6 +56,12 @@ mod ffi {
         pub fn nn_video_window(x: c_int, y: c_int, w: c_int, h: c_int, osd_w: c_int, osd_h: c_int);
         pub fn nn_set_volume(percent: c_int);
         pub fn nn_set_mute(on: bool);
+        pub fn nn_can_shutdown() -> bool;
+        pub fn nn_standby(on: bool);
+        pub fn nn_cec_set(mode: c_int, volume: c_int);
+        pub fn nn_cec_follow(standby: bool, view: bool);
+        pub fn nn_cec_listen(told: Option<extern "C" fn(c_int)>);
+        pub fn nn_cec_is_current(event: c_int) -> bool;
         pub fn nn_screenshot(width: *mut c_int, height: *mut c_int) -> *mut u8;
         pub fn nn_free(p: *mut c_void);
     }
@@ -192,6 +200,16 @@ impl Hal {
         unsafe { ffi::nn_set_mute(on) }
     }
 
+    /// The box can switch itself off.
+    pub fn can_shutdown(&self) -> bool {
+        unsafe { ffi::nn_can_shutdown() }
+    }
+
+    /// The lamps of the box and, if CEC is set so, the TV set.
+    pub fn standby(&mut self, on: bool) {
+        unsafe { ffi::nn_standby(on) }
+    }
+
     /// Video and OSD in one picture, as the TV shows it.
     pub fn screenshot(&mut self) -> Option<(Vec<u8>, usize, usize)> {
         let (mut w, mut h) = (0, 0);
@@ -210,6 +228,7 @@ impl Hal {
 
 impl Drop for Hal {
     fn drop(&mut self) {
+        self.cec_listen(None);
         // SAFETY: made by open(), dropped once
         unsafe { ffi::nn_hal_exit() };
     }
@@ -246,6 +265,9 @@ pub fn local_time(at: i64) -> LocalTime {
         second: tm.tm_sec as u8,
     }
 }
+
+/// For opening files: fails where the name is a link.
+pub const NO_LINK: i32 = libc::O_NOFOLLOW;
 
 /// How far the time zone of the box is ahead of UTC at a moment, in seconds.
 pub fn zone_offset(at: i64) -> i64 {

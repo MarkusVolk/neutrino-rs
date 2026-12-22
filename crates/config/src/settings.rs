@@ -1,4 +1,4 @@
-use crate::{KeyValues, Setting, Typed, migrate, table};
+use crate::{Bool, Choice, Int, KeyValues, Kind, Setting, Typed, migrate, table};
 use std::collections::HashMap;
 use std::io::Result;
 use std::path::{Path, PathBuf};
@@ -41,6 +41,31 @@ impl Settings {
 
     pub fn set<T: Typed>(&mut self, setting: T, value: T::Value) {
         self.changed |= self.file.set(setting.setting().key, &setting.write(value));
+    }
+
+    /// As the file has it, or the default.
+    pub fn text_of(&self, setting: &Setting) -> String {
+        self.text(setting).map_or_else(|| setting.default_text(), str::to_owned)
+    }
+
+    /// A switch, a number or a choice as its number; None for texts and for what is no number.
+    pub fn number_of(&self, setting: &'static Setting) -> Option<i64> {
+        Some(match setting.kind {
+            Kind::Bool { .. } => self.get(Bool(setting)).into(),
+            Kind::Int { .. } => self.get(Int(setting)),
+            Kind::Choice { .. } => self.get(Choice(setting)),
+            Kind::Text { .. } => return None,
+        })
+    }
+
+    /// Texts stay as they are; numbers are brought into range.
+    pub fn set_number(&mut self, setting: &'static Setting, value: i64) {
+        match setting.kind {
+            Kind::Bool { .. } => self.set(Bool(setting), value != 0),
+            Kind::Int { .. } => self.set(Int(setting), value),
+            Kind::Choice { .. } => self.set(Choice(setting), value),
+            Kind::Text { .. } => {}
+        }
     }
 
     pub fn reset<T: Typed>(&mut self, setting: T) {

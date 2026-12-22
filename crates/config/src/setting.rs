@@ -1,5 +1,5 @@
 /// What is known about a setting; menu, web interface and MCP are made from it.
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, Eq)]
 pub struct Setting {
     pub key: &'static str,
     /// Key of its text in the locale files. None: remembered or only for the file, on no page.
@@ -7,7 +7,7 @@ pub struct Setting {
     pub kind: Kind,
 }
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, Eq)]
 pub enum Kind {
     Bool {
         default: bool,
@@ -51,6 +51,12 @@ macro_rules! typed {
         $(#[$doc])*
         #[derive(Clone, Copy, Debug)]
         pub struct $name(pub(crate) &'static Setting);
+
+        impl $name {
+            pub const fn info(self) -> &'static Setting {
+                self.0
+            }
+        }
     )* };
 }
 

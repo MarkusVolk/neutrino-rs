@@ -361,6 +361,22 @@ impl Access {
         if url.is_empty() || url.contains("://") { url.into() } else { format!("https://{url}") }
     }
 
+    /// The address the client has the box under, without a path.
+    pub fn base_url(&self, request: &Request) -> String {
+        let headers = &request.headers;
+        if !self.from_internet(headers) {
+            return format!("{}://{}", if request.secure { "https" } else { "http" }, headers.get("Host"));
+        }
+        let url = self.public_url();
+        if !url.is_empty() {
+            return url;
+        }
+        // what the proxy was asked for
+        let host = [headers.get("X-Forwarded-Host"), headers.get("Host")].into_iter().find(|host| !host.is_empty());
+        let scheme = if headers.get("X-Forwarded-Proto") == "http" { "http" } else { "https" };
+        format!("{scheme}://{}", host.unwrap_or_default())
+    }
+
     /// From an address at home, and not through a tunnel.
     pub fn from_home(&self, request: &Request) -> bool {
         !self.from_internet(&request.headers) && is_private(request.client)
@@ -422,7 +438,7 @@ pub fn device_cookie(token: &str) -> String {
 }
 
 /// The token of a program, None without one.
-fn bearer(headers: &Headers) -> Option<&str> {
+pub(crate) fn bearer(headers: &Headers) -> Option<&str> {
     scheme(headers, "bearer ")
 }
 

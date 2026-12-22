@@ -7,9 +7,11 @@ use nn_dvb::ChannelId;
 use nn_dvb::lists::Channel;
 use nn_epg::{Entry, NowNext};
 use nn_timer::{Change, NewTimer, NoRule, Rule, Target, Timer, Tracks};
+use serde_json::{Map, Value};
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::time::Duration;
 
 /// All of it. Whatever has the parts is one.
 pub trait Tv: Viewer + Look + Live + Guide + Timers + Recordings + Drives + Extras + Assistant + 'static {}
@@ -507,6 +509,15 @@ pub struct AssistantSettings {
 
 pub trait Assistant: Send + Sync {
     fn assistant(&self) -> AssistantSettings;
+
+    /// Changes and saves them; false if that did not work in time.
+    fn set_assistant(&self, settings: AssistantSettings) -> bool;
+
+    /// Does what a tool is for. The names and what each takes are in mcp/tools.json; the arguments are texts, numbers
+    /// and booleans, and one list of them for `tv_menu`, but not checked further. The answer says whether it worked and
+    /// is for the client to read. An error says why there is none after `time`; the wait `tv_screen` is asked for comes
+    /// before that.
+    fn run_tool(&self, name: &str, arguments: &Map<String, Value>, time: Duration) -> Result<(bool, String), String>;
 }
 
 impl Channels {

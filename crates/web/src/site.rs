@@ -7,6 +7,7 @@ use crate::config::Config;
 use crate::control;
 use crate::http::plain;
 use crate::http::{Files, Handler, Headers, Params, Request, Response, SERVER, Url, form_fields};
+use crate::mcp::{self, Clients, Tool};
 use crate::tv::Tv;
 use std::net::IpAddr;
 use std::path::PathBuf;
@@ -24,6 +25,8 @@ pub struct Site {
     pub(crate) access: Access,
     pub(crate) tv: Arc<dyn Tv>,
     pub(crate) certificates: Certificates,
+    pub(crate) clients: Arc<Clients>,
+    pub(crate) tools: Vec<Tool>,
     /// Held while the picture of the screen is taken.
     pub(crate) capture: Mutex<()>,
     settings: Mutex<()>,
@@ -37,12 +40,31 @@ pub struct Site {
 }
 
 impl Site {
-    pub fn new(config: &Config, access: Access, certificates: Certificates, tv: Arc<dyn Tv>) -> Self {
+    pub fn new(
+        config: &Config,
+        access: Access,
+        certificates: Certificates,
+        clients: Arc<Clients>,
+        tv: Arc<dyn Tv>,
+    ) -> Self {
         let no_keep_alive = config.no_keep_alive.clone();
         let (capture, settings, ports) = (Mutex::default(), Mutex::default(), Mutex::default());
         let (root, mode_time) = ("/".into(), control::MODE_TIME);
         let files = config.files();
-        Self { access, tv, certificates, capture, settings, root, mode_time, files, no_keep_alive, ports }
+        Self {
+            access,
+            tv,
+            certificates,
+            clients,
+            tools: mcp::tools(),
+            capture,
+            settings,
+            root,
+            mode_time,
+            files,
+            no_keep_alive,
+            ports,
+        }
     }
 
     /// A file of the web interface itself, which nothing replaces.
@@ -90,11 +112,6 @@ impl Site {
     }
 }
 
-/// Paths a tunnel or a proxy may reach.
-fn is_open_to_internet(_path: &str) -> bool {
-    false
-}
-
 /// Those of the address and of a form.
 fn params(request: &Request, url: &Url) -> Params {
     let mut params = url.params();
@@ -107,7 +124,8 @@ fn params(request: &Request, url: &Url) -> Params {
     params
 }
 
-fn error(status: u16) -> Response {
+/// An answer without a text.
+pub(crate) fn error(status: u16) -> Response {
     plain(status, "text/html")
 }
 
@@ -119,7 +137,7 @@ impl Handler for Site {
 
     fn answer(&self, request: Request) -> Response {
         let url = Url::new(&request.uri);
-        if self.access.from_internet(&request.headers) && !is_open_to_internet(&url.path) {
+        if self.access.from_internet(&request.headers) && !mcp::handles(&url.path) {
             return error(403);
         }
         if api::handles(&url.path) {
@@ -133,6 +151,10 @@ impl Handler for Site {
         }
         if request.too_large {
             return error(413);
+        }
+        // the only part a tunnel or a proxy may reach
+        if mcp::handles(&url.path) {
+            return mcp::answer(self, &request, &url.path, &params(&request, &url));
         }
         if control::handles(&url.path) {
             return control::answer(self, &request, &url, &params(&request, &url));

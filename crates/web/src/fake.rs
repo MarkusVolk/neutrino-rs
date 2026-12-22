@@ -4,6 +4,7 @@ use crate::access::Access;
 use crate::cert::Certificates;
 use crate::config::Config;
 use crate::http::{Body, Handler, Headers, Request, Response};
+use crate::mcp::Clients;
 use crate::pairing::{Pairing, Question, Viewer};
 use crate::site::{Ports, Site};
 use crate::surroundings::fake::Fake;
@@ -14,7 +15,7 @@ use nn_dvb::lists::Channel;
 use nn_dvb::{ChannelId, TransponderId};
 use nn_epg::{Entry, EventId, NowNext};
 use nn_timer::{Change, NewTimer, NoRule, Programme, Rule, SeriesRules, Target, Timer, Tracks, World};
-use serde_json::Value;
+use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
@@ -53,6 +54,8 @@ pub struct State {
     pub passwords: BTreeMap<usize, String>,
     pub no_mount: Option<NoMount>,
     pub assistant: AssistantSettings,
+    /// The program does not get to anything.
+    pub is_busy: bool,
     pub is_stopped: bool,
     pub is_muted: bool,
     pub is_locked: bool,
@@ -492,6 +495,20 @@ impl Assistant for FakeTv {
     fn assistant(&self) -> AssistantSettings {
         self.state().assistant.clone()
     }
+
+    fn set_assistant(&self, settings: AssistantSettings) -> bool {
+        let mut state = self.state();
+        let is_taken = !state.is_busy;
+        if is_taken {
+            state.assistant = settings;
+        }
+        is_taken
+    }
+
+    fn run_tool(&self, name: &str, arguments: &Map<String, Value>, _: Duration) -> Result<(bool, String), String> {
+        self.does(format!("{name} {}", Value::Object(arguments.clone())));
+        if self.state().is_busy { Err("busy".into()) } else { Ok((name != "tv_zap", "done".into())) }
+    }
 }
 
 pub fn channel(id: u64, number: u32, name: &str, service_type: u8) -> Channel {
@@ -658,7 +675,9 @@ impl Test {
         }
         let pairing = Arc::new(Pairing::new(dir.path().join("web-devices.json"), world.clone()));
         let access = Access::new(&config, world.clone(), pairing);
-        let mut site = Site::new(&config, access, Certificates::new(dir.path().join("https")), tv.clone());
+        let clients = Arc::new(Clients::new(dir.path().join("mcp-oauth.json"), world.clone()));
+        let certificates = Certificates::new(dir.path().join("https"));
+        let mut site = Site::new(&config, access, certificates, clients, tv.clone());
         (site.root, site.mode_time) = (dir.path().to_path_buf(), Duration::ZERO);
         site.set_ports(Ports { http: 80, https: 8443 });
         Self { site, tv, world, dir }

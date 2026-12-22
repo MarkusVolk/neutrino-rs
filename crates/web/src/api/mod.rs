@@ -1,5 +1,6 @@
 //! `/api/v1`. Contract: docs/contracts/web.md, section 2.
 
+mod assistant;
 mod channels;
 mod extensions;
 mod guide;
@@ -96,6 +97,12 @@ const ROUTES: &[Route] = &[
     route("GET", "ext", Read, extensions::list),
     route("POST", "ext/{}/run", Write, extensions::run),
     route("PUT", UPLOAD, Write, extensions::upload),
+    route("GET", "mcp", System, assistant::state),
+    route("POST", "mcp", System, assistant::set),
+    route("DELETE", "mcp/clients", System, assistant::remove_clients),
+    route("DELETE", "mcp/clients/{}", System, assistant::remove_client),
+    route("GET", "tools", Read, assistant::tools),
+    route("POST", "tools/{}", Read, assistant::run_tool),
 ];
 
 /// Why something was not done, as RFC 9457 has it.

@@ -12,6 +12,7 @@ mod der;
 pub mod http;
 mod json;
 mod keys;
+pub mod mcp;
 pub mod pairing;
 mod random;
 pub mod recordings;

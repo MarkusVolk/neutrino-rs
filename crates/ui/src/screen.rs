@@ -23,6 +23,13 @@ pub trait Screen {
     fn on_action(&mut self, action: Action) -> Reply;
     fn draw(&mut self, canvas: &mut Canvas);
     fn invalidate(&mut self);
+
+    /// Screens below this one are not shown. A screen that does not cover them
+    /// draws its changes clear of its round corners, as only a full drawing
+    /// from the bottom up has the right ground for those.
+    fn covers(&self) -> bool {
+        false
+    }
 }
 
 /// Something a screen can do besides moving and choosing. Screens name their

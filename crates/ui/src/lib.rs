@@ -2,20 +2,29 @@
 
 pub mod action;
 pub mod canvas;
+pub mod dialog;
 pub mod image;
+pub mod input;
 pub mod keys;
 pub mod list;
+pub mod menu;
 mod outline;
 pub mod profile;
 pub mod rect;
 pub mod screen;
+#[cfg(test)]
+mod testing;
 pub mod text;
 pub mod theme;
+mod window;
 
 pub use action::{Action, Colour};
 pub use canvas::{Canvas, Corners, Paint};
+pub use dialog::{Answer, DialogScreen};
 pub use image::{Icons, Image};
+pub use input::InputScreen;
 pub use list::{ListScreen, Row};
+pub use menu::{MenuItem, MenuItemKind, MenuScreen, Shortcut};
 pub use profile::Profile;
 pub use rect::Rect;
 pub use screen::{Command, Reply, Screen, Skin};

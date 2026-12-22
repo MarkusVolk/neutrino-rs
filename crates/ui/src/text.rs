@@ -188,6 +188,32 @@ impl Face {
         (text, "")
     }
 
+    /// The text in lines no wider than `max`. A word that is wider is cut.
+    pub fn wrap(&self, text: &str, max: i32) -> Vec<String> {
+        let mut lines = Vec::new();
+        for paragraph in text.lines() {
+            let (mut line, mut width) = (String::new(), 0);
+            for word in paragraph.split_inclusive(' ') {
+                // the space at the end may stick out
+                if width > 0 && width + self.width(word.trim_end()) > max {
+                    lines.push(std::mem::take(&mut line).trim_end().to_owned());
+                    width = 0;
+                }
+                for c in word.chars() {
+                    let w = self.glyph(c).map_or(0, |g| g.advance);
+                    if width > 0 && width + w > max && c != ' ' {
+                        lines.push(std::mem::take(&mut line));
+                        width = 0;
+                    }
+                    line.push(c);
+                    width += w;
+                }
+            }
+            lines.push(line.trim_end().to_owned());
+        }
+        lines
+    }
+
     /// Draws one line, shortened with an ellipsis if it is wider than `max`.
     /// Returns the width it took.
     pub fn draw(&self, canvas: &mut Canvas, x: i32, baseline: i32, max: i32, text: &str, color: u32) -> i32 {
@@ -265,6 +291,24 @@ pub(crate) mod tests {
             assert!(f.width(t) + f.width(dots) <= max);
             assert!(!t.ends_with(' '));
         }
+    }
+
+    #[test]
+    fn wrapping() {
+        let Some(fonts) = fonts() else { return };
+        let f = fonts.face(20, false);
+        let text = "One two three\n\nfour  Donaudampfschifffahrt";
+        assert_eq!(f.wrap(text, 10_000), ["One two three", "", "four  Donaudampfschifffahrt"]);
+        assert!(f.wrap("", 100).is_empty());
+        for max in [f.width("M"), 60, 100, 200] {
+            let lines = f.wrap(text, max);
+            assert!(lines.iter().all(|l| f.width(l) <= max), "{lines:?} in {max}");
+            let letters = |s: &str| s.chars().filter(|c| !c.is_whitespace()).collect::<String>();
+            assert_eq!(letters(&lines.concat()), letters(text));
+        }
+        assert_eq!(f.wrap("One two", f.width("One two") - 1), ["One", "two"]);
+        // too narrow for anything, but it ends
+        assert_eq!(f.wrap("ab", 0), ["a", "b"]);
     }
 
     #[test]

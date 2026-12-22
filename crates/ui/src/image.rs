@@ -114,8 +114,14 @@ macro_rules! built_in {
     };
 }
 
-const BUILT_IN: &[(&str, &[u8])] =
-    built_in!("btn_blue", "btn_green", "btn_red", "btn_yellow", "down", "info", "longpress", "menu", "ok", "up");
+#[rustfmt::skip]
+const BUILT_IN: &[(&str, &[u8])] = built_in!(
+    "0", "0_inactive", "1", "1_inactive", "2", "2_inactive", "3", "3_inactive", "4", "4_inactive",
+    "5", "5_inactive", "6", "6_inactive", "7", "7_inactive", "8", "8_inactive", "9", "9_inactive",
+    "btn_blue", "btn_blue_inactive", "btn_green", "btn_green_inactive", "btn_red", "btn_red_inactive",
+    "btn_yellow", "btn_yellow_inactive", "down", "edit", "games", "hint_default", "home", "info",
+    "information", "left", "longpress", "menu", "ok", "up"
+);
 
 /// Name and height, and `None` for an icon that is not there.
 type Loaded = HashMap<(String, usize), Option<Rc<Image>>>;

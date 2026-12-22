@@ -25,6 +25,7 @@ KEY_F1 = command red
 KEY_F2 = command green
 KEY_F3 = command yellow
 KEY_F4 = command blue
+KEY_BACKSPACE = command backspace
 KEY_SPACE = text space
 KEY_MINUS = text -
 KEY_DOT = text .

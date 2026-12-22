@@ -24,6 +24,15 @@ impl Rect {
         self.w <= 0 || self.h <= 0
     }
 
+    pub const fn moved(&self, x: i32, y: i32) -> Self {
+        Self::new(self.x + x, self.y + y, self.w, self.h)
+    }
+
+    /// Smaller by `by` on each side.
+    pub const fn inset(&self, by: i32) -> Self {
+        Self::new(self.x + by, self.y + by, self.w - 2 * by, self.h - 2 * by)
+    }
+
     pub fn intersect(&self, o: &Rect) -> Rect {
         let (x, y) = (self.x.max(o.x), self.y.max(o.y));
         let w = self.right().min(o.right()) - x;

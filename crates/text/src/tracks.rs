@@ -100,7 +100,7 @@ mod tests {
 
     fn pmt(streams: Vec<Stream>) -> Pmt {
         let (video, audio) = (None, Vec::new());
-        Pmt { service: 1, version: 0, pcr: 0x100, video, audio, scrambled: false, streams }
+        Pmt { service: 1, version: 0, pcr: 0x100, video, audio, scrambled: false, streams, ..Default::default() }
     }
 
     fn stream(pid: u16, tag: u8, data: &[u8]) -> Stream {

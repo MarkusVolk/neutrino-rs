@@ -218,6 +218,7 @@ impl State {
             Some(Content::Films(list)) => list.screen.commands(),
             Some(Content::About(about)) => about.screen.commands(),
             Some(Content::Teletext(_)) => return self.show_teletext_menu(0),
+            Some(Content::Terminal(_)) => return self.show_terminal_menu(),
             _ => return Vec::new(),
         };
         let entry = |c: &Command| {
@@ -345,6 +346,7 @@ impl State {
             (Some(Content::Events(_)), "timers") => self.show_timers(),
             (Some(Content::Events(_) | Content::About(_)), "timer" | "record") => self.timer_for_shown(true),
             (Some(Content::Events(_) | Content::About(_)), "zap-timer") => self.timer_for_shown(false),
+            (Some(Content::Terminal(_)), name) => self.terminal_command(name),
             (Some(Content::About(_)), "large") => self.change_size(),
             _ => Vec::new(),
         }

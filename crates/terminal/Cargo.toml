@@ -1,0 +1,13 @@
+[package]
+name = "nn-terminal"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+alacritty_terminal = { version = "0.26", default-features = false }
+libc = "0.2"
+nn-ui = { path = "../ui" }

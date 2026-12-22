@@ -214,7 +214,7 @@ impl State {
     }
 
     /// The `show_` and `close_` methods only change the layers; `refresh` then tells what to do.
-    fn show(&mut self, content: Content) {
+    pub(super) fn show(&mut self, content: Content) {
         self.drop_info();
         self.asked = !content.is_shown_only();
         if self.asked {

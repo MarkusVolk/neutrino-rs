@@ -27,7 +27,7 @@ pub mod theme;
 mod window;
 
 pub use action::{Action, Colour};
-pub use canvas::{Canvas, Corners, Paint};
+pub use canvas::{Canvas, Corners, Ink, Mask, Paint};
 pub use details::{Details, DetailsScreen};
 pub use dialog::{Answer, DialogScreen};
 pub use events::{EventRow, EventsScreen};

@@ -75,6 +75,11 @@ bool nn_osd_source(int socket)
 	return glfb->setSource(socket);
 }
 
+void nn_type_into(int fd)
+{
+	hal_set_terminal_fd(fd);
+}
+
 void nn_display_suspend(bool on)
 {
 	if (on)

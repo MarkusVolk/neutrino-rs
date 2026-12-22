@@ -79,7 +79,7 @@ fn what_needs_the_screen_waits_for_the_end() {
     let other = s.channels[1];
     let (number, effects) = s.zap_from_outside(other).unwrap();
     assert_eq!(effects, end);
-    assert_eq!(s.zapped(number), remote::Zapped::Overtaken);
+    assert_eq!(s.zapped(number), remote::Zapped::Waiting);
     assert_eq!(zaps(&s.program_ended()), [other]);
     assert_eq!(s.zapped(number), remote::Zapped::Waiting);
 

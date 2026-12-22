@@ -49,6 +49,7 @@ mod ffi {
         pub fn nn_osd_resize(width: c_int, height: c_int) -> bool;
         pub fn nn_osd_source(socket: c_int) -> bool;
         pub fn nn_display_suspend(on: bool);
+        pub fn nn_type_into(fd: c_int);
         pub fn nn_is_windowed() -> bool;
         pub fn nn_render_node() -> *const c_char;
         pub fn nn_live_start(
@@ -135,6 +136,7 @@ static USED: AtomicBool = AtomicBool::new(false);
 
 /// libstb-hal keeps its state in globals: there is one `Hal`, and it stays on the thread that made it.
 pub struct Hal {
+    typing: Option<OwnedFd>,
     _not_send: PhantomData<*const ()>,
 }
 
@@ -147,7 +149,7 @@ impl Hal {
         if !unsafe { ffi::nn_hal_init() } {
             return Err(Error::NoDisplay);
         }
-        Ok(Self { _not_send: PhantomData })
+        Ok(Self { typing: None, _not_send: PhantomData })
     }
 
     /// The pixels (0xAARRGGBB), width, height and stride of the OSD. The GL thread reads the
@@ -203,6 +205,13 @@ impl Hal {
     /// The picture is in a window of a desktop, whose keys come through this program.
     pub fn is_windowed(&self) -> bool {
         unsafe { ffi::nn_is_windowed() }
+    }
+
+    /// What is typed in the window goes there meanwhile: three numbers for each key, a code of the kernel or 0, else
+    /// a character, and what is held with it.
+    pub fn type_into(&mut self, end: Option<OwnedFd>) {
+        unsafe { ffi::nn_type_into(end.as_ref().map_or(-1, |end| end.as_raw_fd())) };
+        self.typing = end;
     }
 
     /// The device that draws, empty if that is unknown.

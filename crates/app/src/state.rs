@@ -15,6 +15,7 @@ mod quick;
 pub mod remote;
 mod skips;
 pub mod teletext;
+mod terminal;
 mod timers;
 pub mod walk;
 
@@ -33,6 +34,7 @@ use nn_dvb::memory::History;
 use nn_dvb::{ChannelId, Lists, TunerId};
 use nn_locale::Texts;
 use nn_script::{Button, Key, Played, View};
+use nn_terminal::TerminalScreen;
 use nn_ui::{
     Action, Answer as Choice, Canvas, Colour, Command, DetailsScreen, DialogScreen, InfoBar, InputScreen, ListScreen,
     MenuData, MenuItem, MenuScreen, PanelScreen, PlayerBar, Profile, ProgressScreen, Reply, Row, Screen, Skin,
@@ -147,6 +149,9 @@ pub(crate) enum Content {
     Teletext(Box<Reader>),
     /// What to look for in the teletext.
     Search(InputScreen),
+    Terminal(Box<TerminalScreen>),
+    /// A line for the terminal below.
+    Line(InputScreen),
     /// A short word to the viewer.
     Told(DialogScreen),
     /// The order is for yes.
@@ -236,6 +241,8 @@ pub struct State {
     classic: Profile,
     /// How often the viewer has pressed a key.
     pressed: u64,
+    /// The key that comes is held.
+    repeats: bool,
     // --- the running channel ---
     /// How many times a channel was looked for.
     zaps: u64,
@@ -308,8 +315,9 @@ impl Content {
             Self::Player(bar) => &mut **bar,
             Self::Films(list) => &mut list.screen,
             Self::FilmAbout(screen) => &mut **screen,
-            Self::Input(screen) | Self::Search(screen) | Self::Value { screen, .. } => screen,
+            Self::Input(screen) | Self::Search(screen) | Self::Line(screen) | Self::Value { screen, .. } => screen,
             Self::Teletext(reader) => &mut **reader,
+            Self::Terminal(screen) => &mut **screen,
             Self::Panel { screen, .. } => &mut **screen,
             Self::Progress { screen, .. } => &mut **screen,
             Self::Message { screen, .. }
@@ -399,6 +407,7 @@ impl State {
             step: sound.step,
             muted: false,
             pressed: 0,
+            repeats: false,
             classic: Profile::parse(Profile::INFRARED).expect("it is built in"),
             zaps: 0,
             history: History::default(),
@@ -510,7 +519,17 @@ impl State {
         if matches!(layer.content, Content::Films(_)) && action == Action::Info {
             return self.command("about");
         }
-        match layer.content.screen(&mut self.list).on_action(action.clone()) {
+        let reply = match layer.content {
+            Content::Terminal(_) if action == Action::Back => self.back_in_terminal(),
+            _ => layer.content.screen(&mut self.list).on_action(action.clone()),
+        };
+        self.reply(reply, action)
+    }
+
+    /// Does what the topmost screen has answered to the action.
+    fn reply(&mut self, reply: Reply, action: Action) -> Vec<Effect> {
+        let Some(layer) = self.layers.last() else { return Vec::new() };
+        match reply {
             Reply::Handled => {
                 match layer.content {
                     Content::Channels => self.fill_rows(),
@@ -622,6 +641,7 @@ impl State {
             }
             Some(Content::Input(_)) => (None, false),
             Some(Content::Notice(_)) => return self.answer(Answer::Cancel, false),
+            Some(Content::Terminal(_)) => return self.abort(),
             // the plugin does not learn of these
             _ => return self.pop(),
         };
@@ -666,6 +686,10 @@ impl State {
                 effects.extend(self.act_on_page(action, 0));
                 effects
             }
+            Content::Line(input) => {
+                let text = input.text();
+                self.send_line(&text)
+            }
             Content::Told(_) => self.pop(),
             Content::Ask { order, .. } => {
                 let order = order.clone();
@@ -682,6 +706,7 @@ impl State {
             | Content::Player(_)
             | Content::About(_)
             | Content::FilmAbout(_)
+            | Content::Terminal(_)
             | Content::Teletext(_) => Vec::new(),
             Content::Notice(_) => self.answer(Answer::Cancel, false),
         }
@@ -893,3 +918,6 @@ mod hbbtv_tests;
 
 #[cfg(test)]
 mod away_tests;
+
+#[cfg(test)]
+mod terminal_tests;

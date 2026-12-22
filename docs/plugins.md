@@ -15,3 +15,11 @@ whole display, `state/away.rs` what happens meanwhile. The descriptions are thos
 - A script runs behind a hint, Back ends it; what it said is shown at its end.
 - A program with `fullscreen` gets the display and the input devices. What needs the screen meanwhile (standby, a zap
   timer, switching off, a client that zaps) ends it and is done afterwards; recordings go on in the background.
+- A plugin with `terminal` gets a terminal (`nn_terminal`), one with `shellwindow` shows there what it says. Menu or OK
+  held opens the menu with the on-screen keyboard, Ctrl+C, Tab, scrolling back and the end; Back is Escape, held for a
+  second it ends the terminal. Letters come from the setting `font_file_monospace` or `shell.ttf` in
+  `/var/tuxbox/fonts` or `/usr/share/tuxbox/fonts`. Pictures are Sixel.
+- Whole keyboards (letters, space and Shift) are taken while text is wanted, in a terminal and in every text input,
+  with the layout of `/etc/vconsole.conf`. A desktop keeps its own; the keys come through the window there.
+- Clients see that a terminal is there, but neither read nor type in it: it may be a shell. The output of a
+  `shellwindow` they can read.

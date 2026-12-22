@@ -1948,10 +1948,10 @@ Items of a menu that also have a colour or a digit are not listed: the arrows re
 | Search for servers again; play a folder; stop, skip | blue, play, yellow, stop, prev, next, UPnP browser | (b) context menu of the list | GUI-UPNP-04, GUI-UPNP-09, GUI-UPNP-10, GUI-UPNP-11 |
 | Sort, filter, mark, play at once, delete | red, blue, yellow, play, mute, file browser | (b) context menu of the list | GUI-FILE-07, GUI-FILE-08, GUI-FILE-09, GUI-FILE-10, GUI-FILE-11 |
 | Covers, order, details | green, yellow, info, games | (b) context menu of the list | GUI-GAME-07, GUI-GAME-06, GUI-GAME-08 |
-| End a game | exit, running game | NO WAY IN THE PLAN: the program owns the remote and Back may belong to the game; it needs a key that Neutrino keeps | GUI-GAME-13 |
-| On-screen keyboard in the terminal | red, terminal | NO WAY IN THE PLAN: the terminal is neither list nor player, Menu ends it and OK is Enter; a context menu would need a rule for it | GUI-PLUG-15 |
-| Ctrl+C, Tab | green, yellow, terminal | NO WAY IN THE PLAN: as above; an attached keyboard has both | GUI-PLUG-16 |
-| Scroll back | rewind, forward, terminal | NO WAY IN THE PLAN: as above; the arrows belong to the program | GUI-PLUG-17 |
+| End a game | exit, running game | the exit key, which is read beside the game; twice by force | GUI-GAME-13 |
+| On-screen keyboard in the terminal | red, terminal | options menu (Menu or OK held), which has the end of the terminal, too | GUI-PLUG-15 |
+| Ctrl+C, Tab | green, yellow, terminal | options menu | GUI-PLUG-16 |
+| Scroll back | rewind, forward, terminal | options menu; then the arrows scroll until OK or Back | GUI-PLUG-17 |
 | Speak, new conversation, settings | green, yellow, blue, assistant | (b) if the assistant's window counts as a list; settings: item exists in the settings | GUI-ASSIST-03, GUI-ASSIST-04, GUI-ASSIST-05 |
 | Direct choice of an entry | colour keys, digits, every menu | (a) | GUI-WIDGET-06 |
 | Hint line on and off | help, every menu | (a) item exists in the settings (user interface, menus) | GUI-WIDGET-10 |
@@ -2030,10 +2030,6 @@ The plan needs a decision for each of these.
 - Unlock the remote (today: red, then menu): red comes first; needs another sequence, such as Menu and OK. GUI-IDLE-10
 - Main menu over a film (today: menu): menu opens the context menu there; the main menu needs an entry in it. GUI-PLAY-39
 - Zoom and move the picture (today: 1-9, picture): arrows change the picture, and a context menu is closed after each step; needs a zoom mode in which the arrows move. GUI-PIC-12
-- End a game (today: exit, running game): the program owns the remote and Back may belong to the game; it needs a key that Neutrino keeps. GUI-GAME-13
-- On-screen keyboard in the terminal (today: red, terminal): the terminal is neither list nor player, Menu ends it and OK is Enter; a context menu would need a rule for it. GUI-PLUG-15
-- Ctrl+C, Tab (today: green, yellow, terminal): as above; an attached keyboard has both. GUI-PLUG-16
-- Scroll back (today: rewind, forward, terminal): as above; the arrows belong to the program. GUI-PLUG-17
 - Volume and mute (today: volume, mute, everywhere): no screen of the plan offers them; (e) only assigns a key that must exist. GUI-WIDGET-14
 - Number of EPG events (today: info or help, EPG settings): a settings page has no context menu; an item on the page would do. GUI-SET-20
 - Test the network (today: help, Network): a settings page has no context menu; an item on the page would do. GUI-NET-06

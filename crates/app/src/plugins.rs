@@ -75,6 +75,8 @@ struct Running {
 enum Body {
     Lua(Plugin),
     Script(Script),
+    /// The state has it on its screen, and it ends with that.
+    Terminal,
 }
 
 /// A script that says something at its end.
@@ -126,8 +128,15 @@ impl Plugins {
         let name = found.about.name.clone();
         let begun = match found.how() {
             How::Fullscreen => return state.start_program(found),
-            How::Terminal { .. } => Err(io::Error::other(state.text("plugins.not_here").to_owned())),
             _ if !found.script.is_file() => Err(io::ErrorKind::NotFound.into()),
+            How::Terminal { reads } => {
+                state.plugin_started();
+                match state.show_terminal(&name, &found.script, reads, self.wake.clone()) {
+                    Ok(()) => self.running.push(Running { name, body: Body::Terminal, waiting: None }),
+                    Err(e) => state.terminal_failed(&name, &e),
+                }
+                return state.refresh();
+            }
             How::Lua => (self.launch)(&found.script, self.wake.clone()).map(Body::Lua),
             How::Script => Script::start(&found.script, self.wake.clone()).map(Body::Script),
         };
@@ -153,6 +162,14 @@ impl Plugins {
         let Some(last) = self.running.last_mut() else { return Vec::new() };
         let plugin = match &mut last.body {
             Body::Lua(plugin) => plugin,
+            Body::Terminal => {
+                return state.terminal_news().unwrap_or_else(|| {
+                    self.running.pop();
+                    state.plugin_ended();
+                    self.answer(Answer::Cancel);
+                    state.refresh()
+                });
+            }
             Body::Script(script) => {
                 let Ok(said) = script.said.try_recv() else { return Vec::new() };
                 let name = std::mem::take(&mut last.name);
@@ -241,6 +258,7 @@ impl Plugins {
             match &running.body {
                 Body::Lua(plugin) => plugin.abort(),
                 Body::Script(script) => script.abort.fire(),
+                Body::Terminal => {}
             }
         }
         for mut running in self.running.drain(..).rev() {

@@ -32,6 +32,7 @@ use nn_dvb::{ChannelId, Lists, zap};
 use nn_hal::{Cec, CecRequest, Hal, Input, KeyEvent, KeyState};
 use nn_locale::Texts;
 use nn_script::{Plugin, Shell};
+use nn_terminal::{Keyboard, Press};
 use nn_text::teletext::Received;
 use nn_text::{Cue, Pts};
 use nn_ui::{Canvas, CellFont, Fonts, Icons, Profile, Skin, Theme};
@@ -82,6 +83,8 @@ enum Event {
     Pages(u16, Vec<Received>),
     /// A plugin wants something.
     Plugin,
+    /// On a whole keyboard, while text is wanted.
+    Typed(Press),
     /// The web server wants something.
     Ask(remote::Job),
     /// From the program that has the display.
@@ -159,6 +162,8 @@ struct Program {
     /// None: where the system has them.
     plugin_folder: Option<PathBuf>,
     programs: Programs,
+    /// While text is wanted.
+    keyboard: Option<Keyboard>,
     tuner: Tuner,
     lists: Arc<Lists>,
     guide: Guide,
@@ -377,7 +382,29 @@ impl Program {
         if std::mem::replace(&mut self.window, window) != window {
             self.hal.video_window(window.map(hal_rect));
         }
+        if self.state.wants_typing() != self.keyboard.is_some() {
+            self.keyboard = if self.keyboard.is_none() { self.open_keyboard() } else { None };
+            if self.keyboard.is_none() {
+                self.hal.type_into(None);
+            }
+        }
         Ok(())
+    }
+
+    fn open_keyboard(&mut self) -> Option<Keyboard> {
+        let sender = self.sender.clone();
+        let tell = move |press| {
+            let _ = sender.send(Event::Typed(press));
+        };
+        let opened = if self.hal.is_windowed() {
+            Keyboard::of_window(tell).map(|(keyboard, end)| {
+                self.hal.type_into(Some(end));
+                keyboard
+            })
+        } else {
+            Keyboard::open(tell)
+        };
+        opened.inspect_err(|e| eprintln!("[keyboard] {e}")).ok()
     }
 
     /// What the state does not see to itself.
@@ -874,6 +901,7 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
         plugins,
         plugin_folder: options.plugins.clone(),
         programs: Programs::new(),
+        keyboard: None,
         tuner,
         lists,
         guide,
@@ -992,6 +1020,7 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
                 if key.state == KeyState::Down {
                     program.state.viewer_pressed();
                 }
+                program.state.set_repeats(key.state == KeyState::Repeat);
                 if let Some(action) = keys.action(key, Instant::now(), &profile) {
                     let effects = program.state.act(action);
                     program.run(effects)?;
@@ -1052,6 +1081,13 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
             Ok(Event::Plugin) => {
                 let effects = program.plugins.pump(&mut program.state);
                 program.run(effects)?;
+            }
+            Ok(Event::Typed(press)) => {
+                if program.keyboard.is_some() {
+                    program.state.viewer_pressed();
+                    let effects = program.state.typed(press);
+                    program.run(effects)?;
+                }
             }
             Ok(Event::Program(news)) => program.program_news(news)?,
             Ok(Event::Ask(job)) => {

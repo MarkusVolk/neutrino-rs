@@ -362,11 +362,12 @@ impl State {
 
     /// How long the topmost screen stays without a key; the infobar has a time of its own.
     fn time_of_top(&self) -> Option<Duration> {
-        match self.layers.last()?.content {
+        match &self.layers.last()?.content {
             Content::Channels => self.viewing.list_time,
             Content::Events(_) | Content::About(_) => self.viewing.guide_time,
             Content::Choice { .. } | Content::Page { .. } => self.viewing.menu_time,
-            Content::Message { time, .. } => time,
+            Content::Message { time, .. } => *time,
+            Content::Terminal(screen) => self.time_of_terminal(screen),
             _ => None,
         }
     }
@@ -394,7 +395,7 @@ impl State {
         }
     }
 
-    fn closing(&self) -> Option<Instant> {
+    pub(super) fn closing(&self) -> Option<Instant> {
         self.close_at.filter(|_| self.info_shown() || self.bar_shown() || self.time_of_top().is_some())
     }
 
@@ -416,6 +417,9 @@ impl State {
         }
         if let Some(Content::Message { .. }) = self.layers.last().map(|layer| &layer.content) {
             return self.answer(Answer::Cancel, false);
+        }
+        if let Some(Content::Terminal(_)) = self.layers.last().map(|layer| &layer.content) {
+            return self.abort();
         }
         let typed = self.picked_number().is_some();
         let effects = if typed { self.take_pick() } else { self.pop() };

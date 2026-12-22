@@ -93,13 +93,24 @@ impl CellFont {
         Ok(Self(fonts))
     }
 
+    /// How wide a cell of this height is to be for the first font.
+    pub fn width(&self, height: usize) -> usize {
+        let width = |font: &Font| {
+            let face = ttf_parser::Face::parse(&font.0, 0).ok()?;
+            let advance = face.glyph_hor_advance(face.glyph_index('0')?)?;
+            Some((height as f32 * f32::from(advance) / f32::from(face.height().max(1))).round() as usize)
+        };
+        self.0.first().and_then(width).unwrap_or(height / 2)
+    }
+
     /// Fills `cover`, `width` by `height` bytes in rows, with the share of the letter in each pixel.
     pub fn draw(&self, letter: char, width: usize, height: usize, cover: &mut [u8]) -> bool {
         let draw = |font: &Font| {
             let face = ttf_parser::Face::parse(&font.0, 0).ok()?;
             let id = face.glyph_index(letter)?;
             let advance = |id| face.glyph_hor_advance(id).filter(|a| *a > 0).map(f32::from);
-            let usual = face.glyph_index('0').and_then(advance)?;
+            // a font of symbols alone has no digits
+            let usual = face.glyph_index('0').and_then(advance).or_else(|| advance(id))?;
             // a wider one is made to fit
             let across = width as f32 / advance(id).unwrap_or(usual).max(usual);
             let up = height as f32 / f32::from(face.height().max(1));

@@ -108,6 +108,7 @@ impl State {
     pub fn is_for_viewer(&self) -> bool {
         let deletes = |content: &Content| matches!(content, Content::Ask { order: Order::DeleteFilm(_), .. });
         self.has_question()
+            || self.has_shell()
             || self.view().is_some_and(|view| view.for_viewer)
             || self.layers.iter().any(|layer| deletes(&layer.content))
     }
@@ -175,7 +176,10 @@ impl State {
     }
 
     pub fn zapped(&self, number: u64) -> Zapped {
-        if self.zaps != number {
+        if self.zaps + 1 == number && self.is_away() {
+            // until the program has ended
+            Zapped::Waiting
+        } else if self.zaps != number {
             Zapped::Overtaken
         } else if self.playing.is_some() {
             Zapped::Here
@@ -477,7 +481,13 @@ impl State {
             Content::Teletext(_) => "Window: Teletext\nThe page can be seen with tv_screenshot; keys: 0 to 9 choose a \
                                      page, up and down turn pages.\nAnswers: back\n"
                 .into(),
-            Content::Input(screen) | Content::Search(screen) | Content::Value { screen, .. } => {
+            Content::Terminal(screen) => {
+                format!("Window: {}\n{}\nAnswers: back\n", screen.title(), screen.text())
+            }
+            Content::Input(screen)
+            | Content::Search(screen)
+            | Content::Line(screen)
+            | Content::Value { screen, .. } => {
                 format!("Text input: {}\nCurrent text: {}\n", screen.title(), screen.text())
             }
             Content::Hint { screen, .. } => {
@@ -563,7 +573,7 @@ impl State {
 
     /// A key of a remote control, by its code in Linux. Only what the viewer allows access with keeps it away.
     pub fn press(&mut self, code: u16) -> Option<Vec<Effect>> {
-        if self.has_question() {
+        if self.has_question() || self.has_shell() {
             return None;
         }
         if self.has_page() {

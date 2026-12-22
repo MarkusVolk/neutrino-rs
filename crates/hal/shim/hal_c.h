@@ -28,6 +28,9 @@ void nn_video_window(int x, int y, int w, int h, int osd_w, int osd_h);
 void nn_set_volume(int percent);
 void nn_set_mute(bool on);
 
+/* where the text typed in the window goes; -1 for nowhere */
+void nn_type_into(int fd);
+
 bool nn_can_shutdown(void);
 /* The TV set goes along if CEC is set so; the lamps of the box change, too. */
 void nn_standby(bool on);

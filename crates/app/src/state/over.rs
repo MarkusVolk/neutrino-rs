@@ -92,6 +92,16 @@ impl State {
         let screen = self.dialog(self.text("messagebox.info"), &message.text, answers, 0);
         let given = Some(Duration::from_secs(message.timeout.into())).filter(|time| !time.is_zero());
         let until = given.or(self.viewing.message_time).map(|time| Instant::now() + time);
+        self.put_note(Over { screen, until, question: None, asks: None, has_answer })
+    }
+
+    /// Only to look at, for so long.
+    pub(super) fn note(&mut self, screen: DialogScreen, time: Duration) -> Vec<Effect> {
+        let until = Some(Instant::now() + time);
+        self.put_note(Over { screen, until, question: None, asks: None, has_answer: false })
+    }
+
+    fn put_note(&mut self, note: Over) -> Vec<Effect> {
         if self.over.iter().filter(|over| over.is_note()).count() >= MOST_NOTES
             && let Some(at) = self.over.iter().position(Over::is_note)
         {
@@ -99,7 +109,7 @@ impl State {
         }
         // never over a question
         let at = self.over.len() - usize::from(self.has_question());
-        self.over.insert(at, Over { screen, until, question: None, asks: None, has_answer });
+        self.over.insert(at, note);
         self.rearranged = true;
         self.refresh()
     }

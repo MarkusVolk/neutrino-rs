@@ -51,3 +51,8 @@ films.recorded This recording is still running.
 films.not_deleted The film could not be deleted.
 films.not_played The film cannot be played.
 hbbtv.none This channel has no HbbTV application.
+terminal.keyboard On-screen keyboard
+terminal.interrupt Interrupt (Ctrl+C)
+terminal.tab Tab
+terminal.scroll Scroll back
+terminal.end End the terminal

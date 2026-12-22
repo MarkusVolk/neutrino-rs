@@ -1,0 +1,82 @@
+//! The programme guide.
+
+use super::channels::{exists, limit, of_bouquet, page, wanted};
+use super::{Answer, Call, items, json, parse_hex, parse_uint, problem};
+use nn_epg::Entry;
+use serde_json::{Value, json};
+
+/// One programme with its long text, which the grid leaves out.
+pub fn event(call: &Call) -> Answer {
+    let id = parse_hex(call.arg()).filter(|id| *id != 0);
+    let id = id.ok_or_else(|| problem(400, "bad-int", "the event id is a hexadecimal identifier"))?;
+    let bad = || problem(400, "bad-int", "parameter start is a time in seconds");
+    let start = call.query("start").map(|start| parse_uint(start).ok_or_else(bad)).transpose()?;
+    let start = start.filter(|start| *start != 0).map(|start| i64::try_from(start).unwrap_or(i64::MAX));
+    let found = call.site.tv.broadcast(id, start);
+    let found = found.ok_or_else(|| problem(404, "no-such-event", "the guide has no such programme"))?;
+    Ok(json(
+        200,
+        &json!({"id": format!("{:x}", found.id), "title": found.title, "info1": found.info1, "info2": found.info2,
+            "start": found.start, "duration": found.duration}),
+    ))
+}
+
+fn entry(entry: &Entry, channel: &str) -> Value {
+    json!({"id": format!("{:x}", entry.id.0), "channel_id": channel, "title": entry.title,
+        "description": entry.text, "start": entry.start, "duration": entry.duration})
+}
+
+pub fn current(call: &Call) -> Answer {
+    let id = call.query("channel");
+    let id = id.ok_or_else(|| problem(400, "missing-parameter", "parameter channel is needed"))?;
+    let channels = call.site.tv.channels();
+    let id = wanted(&channels, id)?.id;
+    let current = call.site.tv.now_next(channels.guide(id)).current;
+    let current =
+        current.ok_or_else(|| problem(404, "no-current-event", "the guide has nothing on this channel now"))?;
+    Ok(json(200, &entry(&current, &id.to_string())))
+}
+
+/// What the channels of a bouquet, or those named, show between two times.
+pub fn grid(call: &Call) -> Answer {
+    let time = |name| call.query(name).and_then(parse_uint).map(|time| i64::try_from(time).unwrap_or(i64::MAX));
+    let (Some(from), Some(to)) = (time("from"), time("to")) else {
+        return Err(problem(400, "bad-int", "from and to are Unix times in seconds, to after from"));
+    };
+    if to <= from {
+        return Err(problem(400, "bad-int", "from and to are Unix times in seconds, to after from"));
+    }
+    let limit = limit(call, 20, 100)?;
+    let channels = call.site.tv.channels();
+    let list = match (call.query("bouquet"), call.query("channels")) {
+        (Some(_), None) => of_bouquet(call, &channels, None)?,
+        (None, Some(ids)) => {
+            let ids = ids.strip_suffix(',').unwrap_or(ids).split(',').filter(|_| !ids.is_empty());
+            let list = ids.map(|id| wanted(&channels, id.trim())).collect::<Result<Vec<_>, _>>()?;
+            if list.len() > 200 {
+                return Err(problem(400, "too-many-channels", "at most 200 channels can be named"));
+            }
+            list
+        }
+        _ => return Err(problem(400, "missing-parameter", "name either a bouquet or channels")),
+    };
+    let (page, next) = page(call, &list, limit)?;
+    let mut answer = items(page.into_iter().map(|channel| {
+        let id = channel.id.to_string();
+        let events = call.site.tv.list(channels.guide(channel.id));
+        // how far the guide reaches, for the page to know its last day
+        let until = events.iter().map(Entry::end).max().unwrap_or(0);
+        let shown = events.iter().filter(|event| event.start < to && event.end() > from);
+        let shown: Value = shown.map(|event| entry(event, &id)).collect();
+        json!({"channel_id": id, "events": shown, "truncated": false, "until": until})
+    }));
+    if let Some(next) = next {
+        answer["next_cursor"] = next.into();
+    }
+    Ok(json(200, &answer))
+}
+
+/// Series timers need a channel that exists, too.
+pub fn is_there(call: &Call, id: u64) -> Result<nn_dvb::ChannelId, super::Problem> {
+    exists(&call.site.tv.channels(), nn_dvb::ChannelId(id)).map(|channel| channel.id)
+}

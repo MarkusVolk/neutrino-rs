@@ -1,0 +1,491 @@
+[
+  {
+    "name": "tv_status",
+    "level": "read",
+    "description": "What the box is doing: mode, channel, the programme that is on and the next one, volume.",
+    "schema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "tv_channels",
+    "level": "read",
+    "description": "List channels with number and name. Without a query the list is cut off, so search for a part of the name.",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "part of the channel name"
+        },
+        "radio": {
+          "type": "boolean",
+          "description": "radio instead of TV channels"
+        }
+      }
+    }
+  },
+  {
+    "name": "tv_zap",
+    "level": "write",
+    "description": "Switch to a channel of the mode the box is in.",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "channel": {
+          "type": "string",
+          "description": "channel name or number"
+        }
+      },
+      "required": [
+        "channel"
+      ]
+    }
+  },
+  {
+    "name": "tv_epg",
+    "level": "read",
+    "description": "The programme guide of one channel, from now or from a time on.",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "channel": {
+          "type": "string",
+          "description": "channel name or number, default is the channel that is on"
+        },
+        "from": {
+          "type": "string",
+          "description": "local time, YYYY-MM-DD HH:MM"
+        },
+        "limit": {
+          "type": "integer"
+        },
+        "details": {
+          "type": "boolean",
+          "description": "with the description of each programme"
+        }
+      }
+    }
+  },
+  {
+    "name": "tv_epg_search",
+    "level": "read",
+    "description": "Search the programme guide of all channels for a word in title or description.",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "query"
+      ]
+    }
+  },
+  {
+    "name": "tv_timers",
+    "level": "read",
+    "description": "List the timers: recordings and channel switches that are planned.",
+    "schema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "tv_timer_add",
+    "level": "write",
+    "description": "Plan a recording or a switch to a channel. Give channel and start from the programme guide, or a title to take the next programme with that title, or neither for the programme that is on now.",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "record",
+            "zap"
+          ]
+        },
+        "channel": {
+          "type": "string",
+          "description": "channel name or number, default is the channel that is on"
+        },
+        "start": {
+          "type": "string",
+          "description": "local time, YYYY-MM-DD HH:MM"
+        },
+        "stop": {
+          "type": "string",
+          "description": "local time, YYYY-MM-DD HH:MM, default is the end of the programme"
+        },
+        "title": {
+          "type": "string",
+          "description": "title of a programme, instead of channel and start"
+        }
+      },
+      "required": [
+        "kind"
+      ]
+    }
+  },
+  {
+    "name": "tv_timer_remove",
+    "level": "write",
+    "description": "Remove a timer by its id from tv_timers.",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "tv_series_timers",
+    "level": "read",
+    "description": "List the series timers: rules that record every coming broadcast of a title on a channel.",
+    "schema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "tv_series_timer_add",
+    "level": "write",
+    "description": "Record every episode of a series: a rule that sets a record timer for each coming broadcast of the title on one channel, also for those the programme guide gets later, and skips repeats of episodes recorded or planned already. Without a channel it takes the channel of the next programme with that title.",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "the title of the series as the programme guide has it"
+        },
+        "channel": {
+          "type": "string",
+          "description": "channel name or number"
+        }
+      },
+      "required": [
+        "title"
+      ]
+    }
+  },
+  {
+    "name": "tv_series_timer_remove",
+    "level": "write",
+    "description": "Remove a series timer by its id from tv_series_timers, with the record timers it has set; a recording that runs goes on.",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "tv_volume",
+    "level": "write",
+    "description": "Set the volume in percent, mute or unmute.",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "percent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "mute": {
+          "type": "boolean"
+        }
+      }
+    }
+  },
+  {
+    "name": "tv_standby",
+    "level": "write",
+    "description": "Put the box into standby.",
+    "schema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "tv_plugins",
+    "level": "read",
+    "description": "List the plugins of the box: games, tools and scripts, with their description.",
+    "schema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "tv_plugin_start",
+    "level": "write",
+    "description": "Start a plugin by its name from tv_plugins. A game takes the screen until it is left.",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "name of the plugin"
+        }
+      },
+      "required": [
+        "name"
+      ]
+    }
+  },
+  {
+    "name": "tv_recordings",
+    "level": "read",
+    "description": "The recordings of the box, newest first: title, channel, date, length and size. With recording (its number in this list, a part of its title or its id) the details of that one.",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "recording": {
+          "type": "string",
+          "description": "number, title or id of a recording"
+        }
+      }
+    }
+  },
+  {
+    "name": "tv_recording_play",
+    "level": "write",
+    "description": "Play a recording, as OK in the list of recordings does. Not while something plays already.",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "recording": {
+          "type": "string",
+          "description": "number, title or id from tv_recordings"
+        }
+      },
+      "required": [
+        "recording"
+      ]
+    }
+  },
+  {
+    "name": "tv_recording_rename",
+    "level": "system",
+    "description": "Give a recording a new title; its files are renamed to it. Not while it is being recorded.",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "recording": {
+          "type": "string",
+          "description": "number, title or id from tv_recordings"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "recording",
+        "title"
+      ]
+    }
+  },
+  {
+    "name": "tv_media",
+    "level": "read",
+    "description": "List a media folder of the box: movies, music, pictures or recordings, or a folder below it with path. Shows the folders and the video, audio and picture files in it.",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "folder": {
+          "type": "string",
+          "enum": [
+            "movies",
+            "music",
+            "pictures",
+            "recordings"
+          ]
+        },
+        "path": {
+          "type": "string",
+          "description": "a folder below it, as tv_media names it"
+        }
+      },
+      "required": [
+        "folder"
+      ]
+    }
+  },
+  {
+    "name": "tv_hbbtv",
+    "level": "write",
+    "description": "Open the HbbTV application of the running channel: without app the one the red key opens, else the one with that name or number as tv_status lists them. close ends the open one. While one is open, tv_screen reads it and tv_key operates it. A page that lists entries, as some media libraries do, takes tv_select and, where it says so, tv_input as its search.",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "app": {
+          "type": "string",
+          "description": "name or number of an application"
+        },
+        "close": {
+          "type": "boolean"
+        }
+      }
+    }
+  },
+  {
+    "name": "tv_media_play",
+    "level": "write",
+    "description": "Play a video or audio file of a media folder, or show a picture full screen until a key is pressed. Not while something plays already.",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "folder": {
+          "type": "string",
+          "enum": [
+            "movies",
+            "music",
+            "pictures",
+            "recordings"
+          ]
+        },
+        "path": {
+          "type": "string",
+          "description": "the file below the folder, as tv_media names it"
+        }
+      },
+      "required": [
+        "folder",
+        "path"
+      ]
+    }
+  },
+  {
+    "name": "tv_screen",
+    "level": "read",
+    "description": "What the TV shows on top: the open menu with its numbered entries and their values, a text input, a message box with its answers, or else what plays. Menus of Neutrino and of plugins look alike. The tools that operate the box answer a client in the network with the screen they left. With wait, a client in the network gets the answer once the screen is another one.",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "wait": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 15,
+          "description": "seconds to wait for the screen to change"
+        }
+      }
+    }
+  },
+  {
+    "name": "tv_screenshot",
+    "level": "read",
+    "description": "A picture of what the TV shows, OSD and video, for what tv_screen cannot put into words.",
+    "schema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "tv_select",
+    "level": "write",
+    "description": "Choose an entry of the open menu, or of the open page where tv_screen lists entries, by its number or its name, like moving there and pressing OK, or answer the open message box: yes, no, ok, cancel or back.",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "choice": {
+          "type": "string",
+          "description": "number or name of the entry, or the answer"
+        }
+      },
+      "required": [
+        "choice"
+      ]
+    }
+  },
+  {
+    "name": "tv_input",
+    "level": "write",
+    "description": "Type a text into the open text input, such as a search, and confirm it.",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ]
+    }
+  },
+  {
+    "name": "tv_menu",
+    "level": "write",
+    "description": "Walk the menus of the box by the names of their entries, from the main menu down: path [\"Settings\", \"Video\"] opens that menu and answers with its entries, their values and the values each chooser takes. With set, the last element of path is an entry that gets this value, as if chosen on the remote; the menus then close, which saves the settings (leave false keeps them open). Use the names tv_screen shows, or the numbers of the entries. The walk stops at a PIN, a question or a text input; answer those with tv_select or tv_input, then go on with here. A walk with set is hidden unless visible is true: the viewer sees nothing, the menus close at the end, and a key the viewer presses stops it.",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "entries to choose one after the other, starting in the main menu; empty with here for the open menu itself"
+        },
+        "set": {
+          "type": "string",
+          "description": "the value for the last entry of path"
+        },
+        "leave": {
+          "type": "boolean",
+          "description": "close the menus at the end; the default is true with set, else false"
+        },
+        "here": {
+          "type": "boolean",
+          "description": "start in the menu that is open instead of the main menu"
+        },
+        "visible": {
+          "type": "boolean",
+          "description": "show the walk on the TV; the default is false with set, else true"
+        }
+      },
+      "required": [
+        "path"
+      ]
+    }
+  },
+  {
+    "name": "tv_key",
+    "level": "write",
+    "description": "Press a key of the remote control, for what a menu does not offer: ok, exit, menu, up, down, left, right, red, green, yellow, blue, info, epg, 0 to 9, play, pause, stop, forward, rewind, record, volume_up, volume_down, mute, page_up, page_down, tv, radio, www, text, audio, help, favorites. A key does what the screen makes of it, so name the screen it is meant for with on. Repeated presses stop when another window comes up or the viewer presses a key.",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "times": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "on": {
+          "type": "string",
+          "description": "a part of the first line tv_screen shows; the key is not pressed when the screen is another one"
+        }
+      },
+      "required": [
+        "key"
+      ]
+    }
+  }
+]

@@ -6,3 +6,9 @@ license.workspace = true
 
 [lints]
 workspace = true
+
+[dependencies]
+nn-dvb = { path = "../dvb" }
+nn-hal = { path = "../hal" }
+nn-ui = { path = "../ui" }
+signal-hook = { version = "0.3", features = ["iterator"], default-features = false }

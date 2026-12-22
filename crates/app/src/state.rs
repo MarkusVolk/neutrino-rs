@@ -1,19 +1,23 @@
 //! What the program does, without doing it: events go in, effects come out. The main loop carries them out.
 
+mod live;
+
+pub use live::{BarSettings, Moment, Programmes, Voices};
+
 use nn_config::{Settings, table};
-use nn_dvb::psi::{AudioCodec, VideoCodec};
-use nn_dvb::zap::Pids;
+use nn_dvb::memory::History;
 use nn_dvb::{ChannelId, Lists};
 use nn_locale::Texts;
 use nn_script::{Button, Hint, Input, ItemKind, Key, Menu, MessageBox};
 use nn_ui::{
-    Action, Answer as Choice, Canvas, Colour, DialogScreen, InputScreen, ListScreen, MenuItem, MenuItemKind,
+    Action, Answer as Choice, Canvas, Colour, DialogScreen, InfoBar, InputScreen, ListScreen, MenuItem, MenuItemKind,
     MenuScreen, Profile, Reply, Row, Screen, Shortcut, Skin,
 };
 use std::collections::HashSet;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
+use std::time::Instant;
 
 /// What the viewer has answered to the plugin that asks.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -54,6 +58,8 @@ pub struct PluginEntry {
 pub(crate) enum Content {
     /// The channel list, which is always there and only shown now.
     Channels,
+    /// Always the topmost: whatever opens takes its place.
+    Info(Box<InfoBar>),
     Plugins(MenuScreen),
     /// `id` as the plugin counts; `face` tells it from other menus to the viewer.
     Menu {
@@ -107,9 +113,31 @@ pub struct State {
     volume: u8,
     step: u8,
     muted: bool,
+    // --- the running channel ---
+    history: History,
+    programmes: Programmes,
+    moment: Moment,
+    bar: BarSettings,
+    /// When the infobar goes by itself.
+    hide_at: Option<Instant>,
+    /// Why there is no picture.
+    trouble: Option<String>,
+    /// The channel sends no guide.
+    silent: bool,
+    voices: Voices,
+    playing: Option<live::Playing>,
 }
 
-/// What the viewer has set about the sound.
+/// What all screens are made with.
+pub struct Look {
+    pub skin: Rc<Skin>,
+    pub profile: Rc<Profile>,
+    /// Of the picture.
+    pub size: (i32, i32),
+    pub texts: Rc<Texts>,
+}
+
+/// What the viewer has set about the volume.
 #[derive(Clone, Copy, Debug)]
 pub struct Sound {
     pub volume: u8,
@@ -129,6 +157,7 @@ impl Content {
     fn screen<'s>(&'s mut self, list: &'s mut ListScreen) -> &'s mut dyn Screen {
         match self {
             Self::Channels => list,
+            Self::Info(bar) => &mut **bar,
             Self::Plugins(screen) | Self::Menu { screen, .. } => screen,
             Self::Input(screen) => screen,
             Self::Message { screen, .. } | Self::Discard(screen) | Self::Hint { screen, .. } | Self::Notice(screen) => {
@@ -182,12 +211,12 @@ impl State {
     pub fn new(
         lists: Arc<Lists>,
         first: Option<ChannelId>,
-        skin: Rc<Skin>,
-        profile: Rc<Profile>,
-        size: (i32, i32),
-        texts: Rc<Texts>,
+        look: Look,
         sound: Sound,
+        bar: BarSettings,
+        voices: Voices,
     ) -> Self {
+        let Look { skin, profile, size, texts } = look;
         // a favourite is in its provider's bouquet, too
         let mut seen = HashSet::new();
         let mut channels = Vec::new();
@@ -220,6 +249,15 @@ impl State {
             volume: sound.volume,
             step: sound.step,
             muted: false,
+            history: History::default(),
+            programmes: Programmes::default(),
+            moment: Moment::default(),
+            bar,
+            hide_at: None,
+            trouble: None,
+            silent: false,
+            voices,
+            playing: None,
         };
         state.list.set_rows((0..state.channels.len()).map(|i| state.row(i)).collect());
         state.list.select(current);
@@ -228,11 +266,12 @@ impl State {
 
     fn row(&self, index: usize) -> Row {
         let channel = self.lists.channel(self.channels[index]);
+        let (event, progress) = self.on_air(self.channels[index]);
         Row {
             number: channel.map_or(0, |c| c.number),
             name: channel.map_or(String::new(), |c| c.display_name().to_owned()),
-            event: String::new(),
-            progress: None,
+            event,
+            progress,
             marked: index == self.current,
             dimmed: false,
         }
@@ -256,25 +295,27 @@ impl State {
         self.plugins = plugins;
     }
 
-    pub fn set_clock(&mut self, clock: String) -> Vec<Effect> {
-        self.list.set_clock(clock);
-        match self.layers.last() {
-            Some(Layer { content: Content::Channels, .. }) => vec![Effect::Draw],
-            _ => Vec::new(),
-        }
-    }
-
-    pub fn start(&self) -> Vec<Effect> {
-        self.current().map(Effect::Zap).into_iter().chain([Effect::Volume(self.volume)]).collect()
+    pub fn start(&mut self) -> Vec<Effect> {
+        let mut effects = vec![Effect::Volume(self.volume)];
+        effects.extend(self.current().map(|channel| self.zap(channel)).unwrap_or_default());
+        effects
     }
 
     pub fn act(&mut self, action: Action) -> Vec<Effect> {
+        if self.info_shown() {
+            return self.act_on_info(action);
+        }
         if self.depth > 0 && !self.asked {
             return self.act_while_busy(action);
         }
         let Some(layer) = self.layers.last_mut() else { return self.act_live(action) };
         match layer.content.screen(&mut self.list).on_action(action.clone()) {
-            Reply::Handled => vec![Effect::Draw],
+            Reply::Handled => {
+                if matches!(layer.content, Content::Channels) {
+                    self.fill_rows();
+                }
+                vec![Effect::Draw]
+            }
             Reply::Close => self.leave(),
             Reply::Chosen(index) => self.choose(index),
             Reply::Options | Reply::Run(_) => Vec::new(),
@@ -282,10 +323,27 @@ impl State {
         }
     }
 
+    /// Zapping and the volume go on behind the infobar; any other key does what it does without it.
+    fn act_on_info(&mut self, action: Action) -> Vec<Effect> {
+        match action {
+            Action::Up | Action::Down | Action::ChannelUp | Action::ChannelDown | Action::Digit(0) => {
+                self.act_live(action)
+            }
+            Action::VolumeUp | Action::VolumeDown | Action::Mute => self.act_on_sound(action),
+            Action::Confirm | Action::Back | Action::Info => self.pop(),
+            _ => {
+                let mut effects = self.pop();
+                effects.extend(self.act(action));
+                effects
+            }
+        }
+    }
+
     fn act_live(&mut self, action: Action) -> Vec<Effect> {
         match action {
             Action::Confirm if self.depth == 0 => {
                 self.list.select(self.current);
+                self.fill_rows();
                 self.push(Content::Channels)
             }
             Action::Context if self.depth == 0 => {
@@ -294,6 +352,11 @@ impl State {
             }
             Action::Up | Action::ChannelUp => self.step(1),
             Action::Down | Action::ChannelDown => self.step(-1),
+            Action::Info => self.show_info(),
+            Action::Digit(0) => {
+                let before = self.history.previous().and_then(|(id, _)| self.channels.iter().position(|c| *c == id));
+                before.map(|index| self.zap_to(index)).unwrap_or_default()
+            }
             _ => self.act_on_sound(action),
         }
     }
@@ -378,7 +441,7 @@ impl State {
                 let effects = self.pop();
                 if index == 0 { self.answer(Answer::Cancel, false) } else { effects }
             }
-            Content::Hint { .. } => Vec::new(),
+            Content::Hint { .. } | Content::Info(_) => Vec::new(),
             Content::Notice(_) => self.answer(Answer::Cancel, false),
         }
     }
@@ -400,9 +463,17 @@ impl State {
     }
 
     fn push(&mut self, content: Content) -> Vec<Effect> {
+        self.drop_info();
         self.layers.push(Layer { depth: self.depth, content });
         self.rearranged = true;
         self.refresh()
+    }
+
+    /// Whatever opens stands in its place.
+    fn drop_info(&mut self) {
+        if self.info_shown() {
+            self.layers.pop();
+        }
     }
 
     fn pop(&mut self) -> Vec<Effect> {
@@ -462,6 +533,7 @@ impl State {
 
     /// The `show_` and `close_` methods only change the layers; `refresh` then tells what to do.
     fn show(&mut self, content: Content) {
+        self.drop_info();
         self.asked = !matches!(content, Content::Hint { .. });
         self.layers.push(Layer { depth: self.depth, content });
         self.rearranged = true;
@@ -562,34 +634,15 @@ impl State {
             let row = self.row(i);
             self.list.set_row(i, row);
         }
-        vec![Effect::Zap(self.channels[index])]
+        self.zap(self.channels[index])
     }
 
-    /// The tuner has found the channel.
-    pub fn found(&self, frontend: i32, pids: &Pids) -> Vec<Effect> {
-        let video = pids.video.map(|(pid, codec)| {
-            let codec = match codec {
-                VideoCodec::Mpeg2 => nn_hal::VideoCodec::Mpeg2,
-                VideoCodec::H264 => nn_hal::VideoCodec::H264,
-                VideoCodec::Hevc => nn_hal::VideoCodec::Hevc,
-            };
-            (pid, codec)
-        });
-        let audio = pids.audio.iter().filter(|a| !a.description).chain(&pids.audio).find_map(|a| {
-            let codec = match a.codec {
-                AudioCodec::Mpeg => nn_hal::AudioCodec::Mpeg,
-                AudioCodec::Aac => nn_hal::AudioCodec::Aac,
-                AudioCodec::AacLatm => nn_hal::AudioCodec::AacLatm,
-                AudioCodec::Ac3 => nn_hal::AudioCodec::Ac3,
-                AudioCodec::Eac3 => nn_hal::AudioCodec::Eac3,
-                AudioCodec::Dts => nn_hal::AudioCodec::Dts,
-                AudioCodec::Lpcm => return None,
-            };
-            Some((a.pid, codec))
-        });
-        // no PCR of its own: the video carries the clock
-        let pcr = if pids.pcr == 0x1fff { video.map_or(0, |(pid, _)| pid) } else { pids.pcr };
-        vec![Effect::Play(nn_hal::Live { frontend, pcr, video, audio })]
+    fn zap(&mut self, channel: ChannelId) -> Vec<Effect> {
+        self.forget_playing();
+        self.history.store(channel, false, Instant::now());
+        let mut effects = vec![Effect::Zap(channel)];
+        effects.extend(self.offer_info());
+        effects
     }
 }
 

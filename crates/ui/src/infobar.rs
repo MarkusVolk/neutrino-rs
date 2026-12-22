@@ -97,11 +97,12 @@ impl InfoBar {
         Self { skin, faces, layout, bar, data, stale: true }
     }
 
-    /// Whether anything has to be drawn.
+    /// Whether it has to be drawn again.
     pub fn set(&mut self, data: InfoData) -> bool {
-        self.stale |= data != self.data;
+        let changed = data != self.data;
+        self.stale |= changed;
         self.data = data;
-        self.stale
+        changed
     }
 
     pub fn data(&self) -> &InfoData {

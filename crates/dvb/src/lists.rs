@@ -20,6 +20,8 @@ const PRESENT: i64 = 1 | 4;
 pub struct Lists {
     pub channels: BTreeMap<ChannelId, Channel>,
     pub transponders: BTreeMap<TransponderId, Transponder>,
+    /// The names of the satellites and providers by position.
+    pub sources: BTreeMap<i16, String>,
     /// What the channel list shows, in this order: favourites, providers, the rest.
     pub tv: Vec<Bouquet>,
     pub radio: Vec<Bouquet>,
@@ -527,6 +529,9 @@ impl Builder {
         for section in root.children().filter(Node::is_element) {
             let name = section.tag_name().name();
             let Some(position) = self.places.position(name, |name| section.attribute(name)) else { continue };
+            if let Some(source) = section.attribute("name") {
+                self.lists.sources.entry(position).or_insert_with(|| source.to_owned());
+            }
             for ts in children(section, "TS") {
                 self.transponder(ts, name, position);
             }

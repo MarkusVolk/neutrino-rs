@@ -1,37 +1,44 @@
-//! The trial: live TV, the channel list and Lua plugins.
+//! Neutrino: live TV with guide and infobar, the channel list and Lua plugins.
 //! neutrino-rs [--config DIR] [--import DIR] [--data DIR] [--theme NAME] [--profile infrared|dpad|keyboard|FILE] [--channel NAME]
 //!               [--plugins DIR] [--plugin FILE]
 //! --config is its own directory; what the old program has in --import is copied there at the first start.
 //! SIGUSR1 writes what the TV shows to /tmp/neutrino-rs.ppm.
 
+mod guide;
 mod keys;
 mod plugins;
 mod state;
 mod tuner;
 
+use guide::{Guide, News};
 use nn_config::{Settings, table};
-use nn_dvb::psi::Demux;
-use nn_dvb::{ChannelId, Lists};
+use nn_dvb::memory::LastChannels;
+use nn_dvb::psi::Pmt;
+use nn_dvb::watch::PmtWatch;
+use nn_dvb::{Lists, zap};
 use nn_hal::{Hal, Input, KeyEvent};
 use nn_locale::Texts;
 use nn_script::{Plugin, Shell};
 use nn_ui::{Canvas, Fonts, Icons, Profile, Skin, Theme};
 use plugins::Plugins;
 use signal_hook::consts::{SIGINT, SIGTERM, SIGUSR1};
-use state::{Effect, Sound, State};
+use state::{BarSettings, Effect, Look, Moment, Sound, State, Voices};
 use std::error::Error;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
-use std::sync::mpsc::{self, RecvTimeoutError};
+use std::sync::mpsc::{self, RecvTimeoutError, Sender};
 use std::time::{Duration, Instant};
-use tuner::{Tuned, Tuner, Zap};
+use tuner::{Failure, Tuned, Tuner, Zap};
 
 const SCREENSHOT: &str = "/tmp/neutrino-rs.ppm";
 
 enum Event {
     Key(KeyEvent),
     Tuned(Tuned),
+    /// The zap with this number has other tracks now.
+    Tables(u64, Pmt),
+    News(News),
     /// A plugin wants something.
     Plugin,
     Screenshot,
@@ -80,14 +87,6 @@ impl Options {
     }
 }
 
-/// The channel the old program had on last.
-fn last_channel(zapit: &std::path::Path) -> Option<ChannelId> {
-    let file = std::fs::read_to_string(zapit.join("zapit.conf")).ok()?;
-    let value = file.lines().find_map(|l| l.strip_prefix("lastChannelTV="))?;
-    // written as a signed number
-    value.trim().parse::<i64>().ok().map(|id| ChannelId(id as u64))
-}
-
 struct Program {
     hal: Hal,
     settings: Settings,
@@ -95,6 +94,12 @@ struct Program {
     plugins: Plugins,
     tuner: Tuner,
     lists: Arc<Lists>,
+    guide: Guide,
+    last: LastChannels,
+    zapit: PathBuf,
+    sender: Sender<Event>,
+    /// The zap that is on, and who looks for changes of its tracks.
+    on: Option<(u64, PmtWatch)>,
     /// The zap whose picture is not there yet, and whether the old picture has gone.
     pending: Option<(Zap, bool)>,
 }
@@ -104,11 +109,17 @@ impl Program {
         for effect in effects {
             match effect {
                 Effect::Zap(channel) => {
+                    self.on = None;
+                    self.guide.leave();
                     let zap = self.tuner.zap(channel)?;
                     self.hal.live_stop(true);
                     self.pending = Some((zap, self.hal.video_size().is_none()));
                 }
                 Effect::Play(live) => {
+                    // no zap: the tracks of the channel have changed
+                    if self.pending.is_none() {
+                        self.hal.live_stop(false);
+                    }
                     self.hal.live_start(&live);
                 }
                 Effect::Volume(percent) => {
@@ -161,16 +172,38 @@ impl Program {
         }
         let name = self.lists.channel(tuned.channel).map_or("?", |c| c.display_name());
         match tuned.result {
-            Ok((pids, timings)) => {
+            Ok((tuner, zap::Tuned { pmt, pmt_pid, timings })) => {
                 println!("[zap] {name}: {timings}");
-                self.run(self.state.found(0, &pids))
+                let effects = self.state.found(tuned.channel, tuner, pmt.clone());
+                self.run(effects)?;
+                self.last.store(tuned.channel, false);
+                let (sender, serial) = (self.sender.clone(), tuned.serial);
+                let changed = move |pmt| {
+                    let _ = sender.send(Event::Tables(serial, pmt));
+                };
+                let demux = tuner::demux(tuner);
+                match PmtWatch::start(demux, pmt_pid, pmt, changed) {
+                    Ok(watch) => self.on = Some((serial, watch)),
+                    Err(e) => eprintln!("[zap] {e}"),
+                }
+                if let Err(e) = self.guide.follow(tuned.channel, demux) {
+                    eprintln!("[guide] {e}");
+                }
+                Ok(())
             }
+            Err(Failure::Dvb(nn_dvb::Error::Cancelled)) => Ok(()),
             Err(e) => {
                 println!("[zap] {name}: {e}");
                 self.pending = None;
-                Ok(())
+                let effects = self.state.not_found();
+                self.run(effects)
             }
         }
+    }
+
+    fn moment(&self) -> Moment {
+        let right = self.guide.now();
+        Moment { now: right.unwrap_or_else(nn_hal::now), right: right.is_some() }
     }
 
     fn look_for_picture(&mut self) {
@@ -200,9 +233,10 @@ fn main() -> Result<(), Box<dyn Error>> {
     for problem in &lists.problems {
         eprintln!("[lists] left out: {problem}");
     }
+    let last = LastChannels::load(&zapit)?;
     let first = match &options.channel {
         Some(name) => Some(lists.find(name).ok_or(format!("no channel {name}"))?.id),
-        None => last_channel(&zapit),
+        None => last.start(&lists, false, None),
     };
     let profile = Rc::new(match options.profile.as_str() {
         "infrared" => Profile::parse(Profile::INFRARED)?,
@@ -218,8 +252,12 @@ fn main() -> Result<(), Box<dyn Error>> {
 
     let mut hal = Hal::open()?;
     let (_, w, h, _) = hal.osd();
+    let size = (w as i32, h as i32);
     let sound = Sound::new(&settings);
-    let mut state = State::new(lists.clone(), first, skin, profile.clone(), (w as i32, h as i32), texts, sound);
+    let voices = Voices::load(&settings, &options.data, &zapit);
+    let bar = BarSettings::new(&settings);
+    let look = Look { skin, profile: profile.clone(), size, texts };
+    let mut state = State::new(lists.clone(), first, look, sound, bar, voices);
 
     let (sender, events) = mpsc::channel();
     let found = match &options.plugins {
@@ -235,9 +273,14 @@ fn main() -> Result<(), Box<dyn Error>> {
     });
     state.set_plugins(plugins.entries());
     let tuned = sender.clone();
-    let tuner = Tuner::start(lists.clone(), &zapit, Demux { adapter: 0, number: 0 }, move |t| {
+    let tuner = Tuner::start(lists.clone(), &zapit, move |t| {
         let _ = tuned.send(Event::Tuned(t));
     })?;
+    let news = sender.clone();
+    let guide = Guide::start(&settings, &options.config, move |n| {
+        let _ = news.send(Event::News(n));
+    })?;
+    state.set_programmes(guide.programmes(&options.config));
     let mut input = Input::open()?;
     let pressed = sender.clone();
     std::thread::spawn(move || {
@@ -249,37 +292,44 @@ fn main() -> Result<(), Box<dyn Error>> {
             }
         }
     });
+    let asked = sender.clone();
     let mut signals = signal_hook::iterator::Signals::new([SIGTERM, SIGINT, SIGUSR1])?;
     std::thread::spawn(move || {
         for signal in signals.forever() {
             let event = if signal == SIGUSR1 { Event::Screenshot } else { Event::Quit };
-            if sender.send(event).is_err() {
+            if asked.send(event).is_err() {
                 return;
             }
         }
     });
 
-    let mut program = Program { hal, settings, state, plugins, tuner, lists, pending: None };
+    let mut program =
+        Program { hal, settings, state, plugins, tuner, lists, guide, last, zapit, sender, on: None, pending: None };
     println!("[start] ready after {} ms", started.elapsed().as_millis());
-    program.run(program.state.start())?;
+    let moment = program.moment();
+    program.state.tick(moment);
+    let effects = program.state.start();
+    program.run(effects)?;
     if let Some(script) = &options.plugin {
         program.start_plugin(script)?;
     }
 
     let mut keys = keys::Keys::default();
-    let mut clock = String::new();
     loop {
-        let now = nn_hal::local_time();
-        let shown = format!("{:02}:{:02}", now.hour, now.minute);
-        if shown != clock {
-            clock = shown;
-            let effects = program.state.set_clock(clock.clone());
-            program.run(effects)?;
+        let moment = program.moment();
+        let mut effects = program.state.tick(moment);
+        effects.extend(program.state.timeout(Instant::now()));
+        program.run(effects)?;
+        program.guide.keep();
+        let minute = Duration::from_secs(60 - moment.now.rem_euclid(60) as u64);
+        // the clock may become right at any time
+        let mut wait = if moment.right { minute } else { Duration::from_secs(1) };
+        if let Some(end) = program.state.deadline() {
+            wait = wait.min(end.saturating_duration_since(Instant::now()));
         }
-        let wait = match program.pending {
-            Some(_) => Duration::from_millis(10),
-            None => Duration::from_secs(u64::from(60 - now.second.min(59))),
-        };
+        if program.pending.is_some() {
+            wait = wait.min(Duration::from_millis(10));
+        }
         match events.recv_timeout(wait) {
             Ok(Event::Key(key)) => {
                 if let Some(action) = keys.action(key, Instant::now(), &profile) {
@@ -288,6 +338,17 @@ fn main() -> Result<(), Box<dyn Error>> {
                 }
             }
             Ok(Event::Tuned(tuned)) => program.tuned(tuned)?,
+            Ok(Event::Tables(serial, pmt)) => {
+                if program.on.as_ref().is_some_and(|(on, _)| *on == serial) {
+                    let effects = program.state.tables_changed(pmt);
+                    program.run(effects)?;
+                }
+            }
+            Ok(Event::News(news)) => {
+                let notice = if let News::Guide(notice) = news { Some(notice) } else { None };
+                let effects = program.state.guide_changed(notice);
+                program.run(effects)?;
+            }
             Ok(Event::Plugin) => {
                 let effects = program.plugins.pump(&mut program.state);
                 program.run(effects)?;
@@ -300,6 +361,9 @@ fn main() -> Result<(), Box<dyn Error>> {
             Ok(Event::Quit) | Err(RecvTimeoutError::Disconnected) => {
                 program.plugins.finish(&mut program.state);
                 program.settings.save()?;
+                program.last.save(&program.zapit)?;
+                program.guide.leave();
+                program.guide.save();
                 return Ok(());
             }
             Err(RecvTimeoutError::Timeout) => {}

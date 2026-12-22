@@ -176,14 +176,39 @@ pub struct LocalTime {
     pub second: u8,
 }
 
-/// The time of day in the time zone of the box.
-pub fn local_time() -> LocalTime {
+/// The time of day in the time zone of the box, for seconds since 1970.
+pub fn local_time(at: i64) -> LocalTime {
     // SAFETY: a zeroed tm is valid, and both pointers live through the call
     let tm = unsafe {
-        let now = libc::time(std::ptr::null_mut());
         let mut tm = std::mem::zeroed::<libc::tm>();
-        libc::localtime_r(&now, &mut tm);
+        libc::localtime_r(&at, &mut tm);
         tm
     };
     LocalTime { hour: tm.tm_hour as u8, minute: tm.tm_min as u8, second: tm.tm_sec as u8 }
+}
+
+/// Seconds since 1970 by the clock of the box, right or not.
+pub fn now() -> i64 {
+    // SAFETY: without a pointer it only answers
+    unsafe { libc::time(std::ptr::null_mut()) }
+}
+
+/// Whether the system keeps its clock by a server.
+pub fn clock_is_synchronized() -> bool {
+    // SAFETY: a zeroed timex asks and changes nothing
+    let (state, status) = unsafe {
+        let mut timex = std::mem::zeroed::<libc::timex>();
+        (libc::adjtimex(&mut timex), timex.status)
+    };
+    state != -1 && state != libc::TIME_ERROR && status & libc::STA_UNSYNC == 0
+}
+
+/// Sets the clock of the box, which takes root.
+pub fn set_clock(to: i64) -> std::io::Result<()> {
+    let time = libc::timespec { tv_sec: to, tv_nsec: 0 };
+    // SAFETY: the pointer lives through the call
+    match unsafe { libc::clock_settime(libc::CLOCK_REALTIME, &time) } {
+        0 => Ok(()),
+        _ => Err(std::io::Error::last_os_error()),
+    }
 }

@@ -1,8 +1,11 @@
 use super::*;
-use nn_dvb::psi::Audio;
+use nn_dvb::TunerId;
+use nn_dvb::psi::{Audio, AudioCodec, Pmt, VideoCodec};
+use nn_epg::read::Notice;
 use nn_script::Item;
-use nn_ui::{Fonts, Icons, Theme};
+use nn_ui::{Fonts, Icons, InfoData, Theme};
 use std::path::Path;
+use std::time::Duration;
 
 const SERVICES: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
 <zapit api="4">
@@ -37,10 +40,13 @@ pub(crate) fn state(name: &str) -> Option<State> {
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("services.xml"), SERVICES).unwrap();
     let lists = nn_dvb::lists::load(&dir).unwrap();
+    let voices = Voices::load(&Settings::load(dir.join("none")).unwrap(), &dir, &dir);
     std::fs::remove_dir_all(&dir).unwrap();
     let skin = Skin { theme: Theme::parse(""), fonts, icons: Icons::default() };
     let profile = Profile::parse(Profile::DPAD).unwrap();
-    Some(State::new(Arc::new(lists), None, Rc::new(skin), Rc::new(profile), (1280, 720), texts("english"), SOUND))
+    let bar = BarSettings::default();
+    let look = Look { skin: Rc::new(skin), profile: Rc::new(profile), size: (1280, 720), texts: texts("english") };
+    Some(State::new(Arc::new(lists), None, look, SOUND, bar, voices))
 }
 
 fn zapped(effects: &[Effect]) -> Option<ChannelId> {
@@ -49,7 +55,7 @@ fn zapped(effects: &[Effect]) -> Option<ChannelId> {
 
 #[test]
 fn starts_with_a_channel() {
-    let Some(s) = state("start") else { return };
+    let Some(mut s) = state("start") else { return };
     assert_eq!(s.channels.len(), 3);
     assert_eq!(zapped(&s.start()), s.current());
 }
@@ -104,25 +110,174 @@ fn volume_stays_in_range_and_ends_mute() {
     assert_eq!(s.act(Action::VolumeUp), [Effect::Volume(100)]);
 }
 
+fn pmt(audio: &[(u16, AudioCodec, bool)]) -> Pmt {
+    let track =
+        |&(pid, codec, description)| Audio { pid, codec, language: "deu".into(), description, receiver_mix: false };
+    let audio = audio.iter().map(track).collect();
+    Pmt { pcr: 0x1fff, video: Some((0x100, VideoCodec::Hevc)), audio, ..Pmt::default() }
+}
+
+const TUNER: TunerId = TunerId { adapter: 0, number: 1 };
+
+fn live(pid: u16, codec: nn_hal::AudioCodec) -> Effect {
+    let video = Some((0x100, nn_hal::VideoCodec::Hevc));
+    Effect::Play(nn_hal::Live { frontend: 1, pcr: 0x100, video, audio: Some((pid, codec)) })
+}
+
 #[test]
-fn plays_the_main_sound_with_the_clock_of_the_video() {
-    let Some(s) = state("play") else { return };
-    let audio =
-        |pid, codec, description| Audio { pid, codec, language: "deu".into(), description, receiver_mix: false };
-    let pids = Pids {
-        pcr: 0x1fff,
-        video: Some((0x100, VideoCodec::Hevc)),
-        audio: vec![audio(0x101, AudioCodec::Mpeg, true), audio(0x102, AudioCodec::Ac3, false)],
-        pmt: 0x20,
-        scrambled: false,
+fn plays_a_known_sound_with_the_clock_of_the_video() {
+    let Some(mut s) = state("play") else { return };
+    let tracks = pmt(&[(0x101, AudioCodec::Lpcm, false), (0x102, AudioCodec::Mpeg, false)]);
+    let channel = s.current().unwrap();
+    assert_eq!(s.found(channel, TUNER, tracks), [live(0x102, nn_hal::AudioCodec::Mpeg)]);
+}
+
+#[test]
+fn starts_again_only_when_a_track_is_gone() {
+    let Some(mut s) = state("tables") else { return };
+    let channel = s.current().unwrap();
+    let mpeg = (0x102, AudioCodec::Mpeg, false);
+    assert_eq!(s.tables_changed(pmt(&[mpeg])), []);
+    s.found(channel, TUNER, pmt(&[mpeg]));
+    assert_eq!(s.tables_changed(pmt(&[mpeg, (0x103, AudioCodec::Ac3, false)])), []);
+    let other = pmt(&[(0x103, AudioCodec::Ac3, false)]);
+    assert_eq!(s.tables_changed(other), [live(0x103, nn_hal::AudioCodec::Ac3)]);
+}
+
+/// 2027-01-01 20:47:30 UTC.
+const NOW: Moment = Moment { now: 1_798_836_450, right: true };
+
+/// With an infobar that comes by itself, and a programme on the second channel.
+fn with_bar(name: &str) -> Option<State> {
+    let mut s = state(name)?;
+    s.bar = BarSettings { stays: Some(Duration::from_secs(6)), ..BarSettings::default() };
+    let mut store = nn_epg::Store::default();
+    let event = |id, start, duration, title: &str| nn_epg::Event {
+        id,
+        start,
+        duration,
+        table: 0x50,
+        texts: vec![nn_epg::Text {
+            language: nn_epg::Code::new(*b"deu"),
+            title: title.into(),
+            text: "".into(),
+            extended: "".into(),
+        }],
+        ..nn_epg::Event::default()
     };
-    let live = nn_hal::Live {
-        frontend: 0,
-        pcr: 0x100,
-        video: Some((0x100, nn_hal::VideoCodec::Hevc)),
-        audio: Some((0x102, nn_hal::AudioCodec::Ac3)),
-    };
-    assert_eq!(s.found(0, &pids), [Effect::Play(live)]);
+    let channel = ChannelId(s.channels[1].without_place());
+    assert!(store.add_event(channel, &event(1, NOW.now - 1830, 3600, "Now"), NOW.now));
+    assert!(store.add_event(channel, &event(2, NOW.now + 1770, 2700, "Later"), NOW.now));
+    let languages = nn_epg::Languages::default();
+    s.set_programmes(Programmes::new(nn_epg::shared(store), languages, std::collections::HashMap::new()));
+    s.tick(NOW);
+    Some(s)
+}
+
+fn data(s: &State) -> InfoData {
+    match s.top() {
+        Some(Content::Info(bar)) => bar.data().clone(),
+        _ => panic!("no infobar"),
+    }
+}
+
+#[test]
+fn a_zap_shows_what_is_on() {
+    let Some(mut s) = with_bar("info") else { return };
+    let effects = s.act(Action::Up);
+    assert_eq!(effects, [Effect::Zap(s.channels[1]), Effect::Draw]);
+    let shown = data(&s);
+    let (current, next) = (shown.current.unwrap(), shown.next.unwrap());
+    assert_eq!((shown.name.as_str(), shown.source.as_str()), ("Three", ""));
+    assert_eq!((current.title.as_str(), next.title.as_str()), ("Now", "Later"));
+    assert!(current.time.starts_with("31 / 29 "), "{}", current.time);
+    assert!(next.time.starts_with("45 "), "{}", next.time);
+    assert_eq!(shown.progress, Some(508));
+    // it stays for the next one, which has no guide
+    assert_eq!(s.act(Action::Up), [Effect::Zap(s.channels[2]), Effect::Draw]);
+    assert_eq!((data(&s).name.as_str(), data(&s).current), ("Two", None));
+    assert_eq!(s.layers.len(), 1);
+}
+
+#[test]
+fn the_infobar_goes_by_itself() {
+    let Some(mut s) = with_bar("info-time") else { return };
+    s.act(Action::Up);
+    let end = s.deadline().unwrap();
+    assert_eq!(s.timeout(end - Duration::from_millis(1)), []);
+    assert_eq!(s.timeout(end), [Effect::Clear]);
+    assert_eq!(s.deadline(), None);
+    // without a time it comes only when asked, and stays
+    s.bar.stays = None;
+    assert_eq!(s.act(Action::Up), [Effect::Zap(s.channels[2])]);
+    assert_eq!(s.act(Action::Info), [Effect::Draw]);
+    assert_eq!(s.deadline(), None);
+}
+
+#[test]
+fn keys_on_the_infobar() {
+    let Some(mut s) = with_bar("info-keys") else { return };
+    for key in [Action::Confirm, Action::Back] {
+        s.act(Action::Info);
+        assert_eq!(s.act(key), [Effect::Clear]);
+    }
+    s.act(Action::Info);
+    assert_eq!(s.act(Action::VolumeUp), [Effect::Volume(65)]);
+    assert!(s.info_shown());
+    assert_eq!(s.act(Action::Context), [Effect::Clear, Effect::Draw]);
+    assert!(matches!(s.top(), Some(Content::Plugins(_))));
+}
+
+#[test]
+fn a_plugin_takes_the_place_of_the_infobar() {
+    let Some(mut s) = with_bar("info-plugin") else { return };
+    s.plugin_started();
+    s.act(Action::Info);
+    s.show_menu(menu(1, "Main"));
+    assert_eq!(s.layers.len(), 1);
+    // nor does a zap from elsewhere put it on top
+    assert_eq!(s.zap_to(1), [Effect::Zap(s.channels[1])]);
+}
+
+#[test]
+fn the_list_shows_what_is_on() {
+    let Some(mut s) = with_bar("on-air") else { return };
+    s.act(Action::Confirm);
+    let row = &s.list.rows()[1];
+    assert_eq!((row.event.as_str(), row.progress), ("Now", Some(508)));
+    // only a new minute shows
+    assert_eq!(s.tick(Moment { now: NOW.now + 20, ..NOW }), []);
+    assert_eq!(s.tick(Moment { now: NOW.now + 60, ..NOW }), [Effect::Draw]);
+    assert_eq!(s.list.rows()[1].progress, Some(525));
+}
+
+#[test]
+fn says_why_there_is_nothing() {
+    let Some(mut s) = with_bar("info-none") else { return };
+    s.act(Action::Info);
+    let waiting = data(&s).message;
+    let channel = s.current().unwrap();
+    // of another channel
+    assert_eq!(s.guide_changed(Some(Notice::NoGuide(s.channels[2]))), []);
+    assert_eq!(s.guide_changed(Some(Notice::NoGuide(channel))), [Effect::Draw]);
+    assert_ne!(data(&s).message, waiting);
+    assert_eq!(s.not_found(), [Effect::Draw]);
+    let gone = data(&s).message;
+    s.tick(Moment { now: 0, right: false });
+    s.act(Action::Up);
+    assert_ne!(data(&s).message, gone);
+    assert_eq!(data(&s).clock, "");
+}
+
+#[test]
+fn zero_goes_back() {
+    let Some(mut s) = state("previous") else { return };
+    s.start();
+    s.history.keep();
+    assert_eq!(s.act(Action::Digit(0)), []);
+    s.act(Action::Up);
+    s.history.keep();
+    assert_eq!(s.act(Action::Digit(0)), [Effect::Zap(s.channels[0])]);
 }
 
 const SIZE: (usize, usize) = (1280, 720);
@@ -320,7 +475,7 @@ fn layers_drawn_bit_by_bit() {
 #[test]
 fn the_clock_draws_only_the_list() {
     let Some(mut s) = state("clock") else { return };
-    assert_eq!(s.set_clock("20:15".into()), []);
+    assert_eq!(s.tick(NOW), []);
     s.act(Action::Confirm);
-    assert_eq!(s.set_clock("20:16".into()), [Effect::Draw]);
+    assert_eq!(s.tick(Moment { now: NOW.now + 60, ..NOW }), [Effect::Draw]);
 }

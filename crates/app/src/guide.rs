@@ -1,0 +1,215 @@
+//! The programme guide of the running program: who reads it, and the clock it needs.
+
+use crate::state::Programmes;
+use nn_config::{Settings, table};
+use nn_dvb::psi::{Demux, SectionReader};
+use nn_dvb::text::Encodings;
+use nn_dvb::time::{self, CLOCK_PID};
+use nn_dvb::{Cancel, ChannelId};
+use nn_epg::map::Maps;
+use nn_epg::read::{Clock, DemuxSections, Notice, Reader, Task};
+use nn_epg::{Filter, Languages, Limits, PERIOD, Shared, Store, TimeFilter, Upkeep, saved, shared};
+use std::io;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant};
+
+/// The clock of the box, and whether to trust it.
+pub struct BoxClock {
+    right: AtomicBool,
+    begun: Instant,
+}
+
+impl BoxClock {
+    fn is_right(&self) -> bool {
+        // a server may have set it meanwhile
+        self.right.load(Ordering::Relaxed)
+            || nn_hal::clock_is_synchronized() && {
+                self.right.store(true, Ordering::Relaxed);
+                true
+            }
+    }
+}
+
+impl Clock for BoxClock {
+    fn now(&self) -> Option<i64> {
+        self.is_right().then(nn_hal::now)
+    }
+
+    fn passed(&self) -> Duration {
+        self.begun.elapsed()
+    }
+
+    fn sleep(&self, time: Duration, cancel: &Cancel) -> bool {
+        cancel.sleep(time)
+    }
+}
+
+/// What the guide tells the main loop.
+#[derive(Clone, Copy, Debug)]
+pub enum News {
+    Guide(Notice),
+    /// The saved guide was read, or the clock is right now.
+    Changed,
+}
+
+type Tell = Arc<dyn Fn(News) + Send + Sync>;
+
+pub struct Guide {
+    store: Shared,
+    encodings: Arc<Encodings>,
+    trust: Arc<TimeFilter>,
+    clock: Arc<BoxClock>,
+    tell: Tell,
+    /// Where it is saved, if the settings want that.
+    save: Option<PathBuf>,
+    upkeep: Upkeep,
+    asked: Duration,
+    // --- threads ---
+    watched: Vec<Task>,
+    loading: Option<Task>,
+}
+
+impl Guide {
+    /// Begins with the saved guide. `config` is the CONFIGDIR.
+    pub fn start(settings: &Settings, config: &Path, tell: impl Fn(News) + Send + Sync + 'static) -> io::Result<Self> {
+        let number = |setting: nn_config::Int| settings.get(setting).max(0) as u32;
+        let limits = Limits::new(
+            number(table::EPG_CACHE_TIME),
+            number(table::EPG_EXTENDEDCACHE_TIME),
+            number(table::EPG_OLD_EVENTS),
+            number(table::EPG_MAX_EVENTS),
+        );
+        let zapit = config.join("zapit");
+        let store = shared(Store::new(limits, Filter::load(&zapit.join("epgfilter.xml"))));
+        let encodings = std::fs::read(config.join("encoding.conf")).unwrap_or_default();
+        let clock = Arc::new(BoxClock { right: AtomicBool::new(false), begun: Instant::now() });
+        let dir = PathBuf::from(settings.get(table::EPG_DIR));
+        let mut guide = Self {
+            store,
+            encodings: Arc::new(Encodings::parse(&encodings)),
+            trust: Arc::new(TimeFilter::load(&zapit.join("dvbtimefilter.xml"))),
+            tell: Arc::new(tell),
+            save: settings.get(table::EPG_SAVE).then(|| dir.clone()),
+            upkeep: Upkeep::new(Duration::ZERO),
+            asked: Duration::ZERO,
+            clock,
+            watched: Vec::new(),
+            loading: None,
+        };
+        if settings.get(table::EPG_READ) {
+            guide.load(dir)?;
+        }
+        Ok(guide)
+    }
+
+    fn load(&mut self, dir: PathBuf) -> io::Result<()> {
+        let (store, clock, tell) = (self.store.clone(), self.clock.clone(), self.tell.clone());
+        self.loading = Some(Task::start("epg-load", move |cancel| {
+            // what is over is told by the clock
+            while !clock.is_right() {
+                if !cancel.sleep(Duration::from_secs(1)) {
+                    return;
+                }
+            }
+            let begun = Instant::now();
+            let count = saved::load(&dir, &store, nn_hal::now(), &cancel);
+            println!("[guide] {count} programmes from {} in {} ms", dir.display(), begun.elapsed().as_millis());
+            tell(News::Changed);
+        })?);
+        Ok(())
+    }
+
+    /// For the questions of the screens.
+    pub fn programmes(&self, config: &Path) -> Programmes {
+        let maps = Maps::load(&[&config.join("zapit")]);
+        let languages = Languages::load(&config.join("epglanguages.conf"));
+        Programmes::new(self.store.clone(), languages, maps.channels)
+    }
+
+    /// Seconds since 1970, once the clock is right.
+    pub fn now(&self) -> Option<i64> {
+        self.clock.now()
+    }
+
+    /// Nothing is read any more.
+    pub fn leave(&mut self) {
+        self.watched.clear();
+    }
+
+    /// Reads what the transponder of a channel sends, which is on now.
+    pub fn follow(&mut self, channel: ChannelId, demux: Demux) -> io::Result<()> {
+        self.leave();
+        let (store, encodings, clock) = (self.store.clone(), self.encodings.clone(), self.clock.clone());
+        let reader = move |cancel| Reader { sections: DemuxSections::new(demux), store, encodings, clock, cancel };
+        let (present, tell) = (reader.clone(), self.tell.clone());
+        let now_next = Task::start("epg-now", move |cancel| {
+            present(cancel).present(channel, |notice| tell(News::Guide(notice)));
+        })?;
+        let (schedules, tell) = (reader, self.tell.clone());
+        let schedules = Task::start("epg-list", move |cancel| {
+            schedules(cancel).schedules(channel, |notice| tell(News::Guide(notice)));
+        })?;
+        self.watched.extend([now_next, schedules]);
+        if !self.clock.is_right() && self.trust.trusts(Some(channel)) {
+            let (clock, tell) = (self.clock.clone(), self.tell.clone());
+            self.watched.push(Task::start("clock", move |cancel| match read_clock(demux, &cancel) {
+                Ok(now) => {
+                    if (now - nn_hal::now()).abs() > 1
+                        && let Err(e) = nn_hal::set_clock(now)
+                    {
+                        eprintln!("[clock] {e}");
+                        return;
+                    }
+                    clock.right.store(true, Ordering::Relaxed);
+                    tell(News::Changed);
+                }
+                Err(nn_dvb::Error::Cancelled) => {}
+                Err(e) => eprintln!("[clock] {e}"),
+            })?);
+        }
+        Ok(())
+    }
+
+    /// Does what is due; to be called now and then.
+    pub fn keep(&mut self) {
+        let passed = self.clock.passed();
+        if passed.saturating_sub(self.asked) < PERIOD {
+            return;
+        }
+        self.asked = passed;
+        let due = self.upkeep.due(passed, false);
+        if let (true, Some(now)) = (due.expire, self.clock.now()) {
+            self.store.write().expire(now);
+        }
+        if due.forget {
+            self.store.write().forget_sections();
+        }
+        if due.save {
+            self.save();
+        }
+    }
+
+    pub fn save(&self) {
+        if let Some(dir) = &self.save
+            && let Err(e) = saved::save(dir, &self.store)
+        {
+            eprintln!("[guide] {}: {e}", dir.display());
+        }
+    }
+}
+
+/// Waits for a clock table with a time one can go by.
+fn read_clock(demux: Demux, cancel: &Cancel) -> nn_dvb::Result<i64> {
+    // 0x70 and 0x73
+    let filter = nn_dvb::psi::Filter { mask: 0xfc, ..nn_dvb::psi::Filter::table(CLOCK_PID, 0x70) };
+    let mut reader = SectionReader::with_filter(demux, &filter, None)?;
+    let end = Instant::now() + Duration::from_secs(60);
+    loop {
+        let section = reader.next(end, cancel, "clock")?;
+        if let Some(time::Clock { now, trusted: true }) = time::Clock::parse(section) {
+            return Ok(now);
+        }
+    }
+}

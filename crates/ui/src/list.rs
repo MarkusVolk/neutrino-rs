@@ -169,6 +169,12 @@ impl ListScreen {
         self.selected
     }
 
+    /// The rows on the screen.
+    pub fn shown(&self) -> std::ops::Range<usize> {
+        let first = self.first();
+        first..self.rows.len().min(first + self.layout.rows)
+    }
+
     /// How many rows are shown at a time.
     pub fn page_size(&self) -> usize {
         self.layout.rows
@@ -391,8 +397,7 @@ impl Screen for ListScreen {
             // several moves between two drawings name a row more than once
             stale.rows.sort_unstable();
             stale.rows.dedup();
-            let first = self.first();
-            let shown = first..self.rows.len().min(first + self.layout.rows);
+            let shown = self.shown();
             for i in stale.rows.into_iter().filter(|i| shown.contains(i)) {
                 self.draw_row(canvas, i, true);
             }

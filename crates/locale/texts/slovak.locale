@@ -4,3 +4,5 @@ plugins.none Nenašli sa žiadne doplnky.
 plugins.not_here Tento doplnok sa tu nedá spustiť.
 input.title Zadanie textu
 plugins.title Doplnky
+action.large_text Veľké písmo
+quick.title Rýchla ponuka

@@ -44,9 +44,9 @@ pub(crate) fn state(name: &str) -> Option<State> {
     std::fs::remove_dir_all(&dir).unwrap();
     let skin = Skin { theme: Theme::parse(""), fonts, icons: Icons::default() };
     let profile = Profile::parse(Profile::DPAD).unwrap();
-    let bar = BarSettings::default();
+    let viewing = Viewing::default();
     let look = Look { skin: Rc::new(skin), profile: Rc::new(profile), size: (1280, 720), texts: texts("english") };
-    Some(State::new(Arc::new(lists), None, look, SOUND, bar, voices))
+    Some(State::new(Arc::new(lists), None, look, SOUND, viewing, voices))
 }
 
 fn zapped(effects: &[Effect]) -> Option<ChannelId> {
@@ -150,7 +150,7 @@ const NOW: Moment = Moment { now: 1_798_836_450, right: true };
 /// With an infobar that comes by itself, and a programme on the second channel.
 fn with_bar(name: &str) -> Option<State> {
     let mut s = state(name)?;
-    s.bar = BarSettings { stays: Some(Duration::from_secs(6)), ..BarSettings::default() };
+    s.viewing = Viewing { stays: Some(Duration::from_secs(6)), ..Viewing::default() };
     let mut store = nn_epg::Store::default();
     let event = |id, start, duration, title: &str| nn_epg::Event {
         id,
@@ -208,7 +208,7 @@ fn the_infobar_goes_by_itself() {
     assert_eq!(s.timeout(end), [Effect::Clear]);
     assert_eq!(s.deadline(), None);
     // without a time it comes only when asked, and stays
-    s.bar.stays = None;
+    s.viewing.stays = None;
     assert_eq!(s.act(Action::Up), [Effect::Zap(s.channels[2])]);
     assert_eq!(s.act(Action::Info), [Effect::Draw]);
     assert_eq!(s.deadline(), None);
@@ -225,7 +225,7 @@ fn keys_on_the_infobar() {
     assert_eq!(s.act(Action::VolumeUp), [Effect::Volume(65)]);
     assert!(s.info_shown());
     assert_eq!(s.act(Action::Context), [Effect::Clear, Effect::Draw]);
-    assert!(matches!(s.top(), Some(Content::Plugins(_))));
+    assert!(matches!(s.top(), Some(Content::Choice { .. })));
 }
 
 #[test]
@@ -326,18 +326,189 @@ fn context_lists_the_plugins() {
     let entry =
         |n: &str| PluginEntry { name: n.into(), description: "What".into(), script: format!("/{n}.lua").into() };
     s.set_plugins(vec![entry("a"), entry("b")]);
-    assert_eq!(s.act(Action::Context), [Effect::Draw]);
+    let open = |s: &mut State| s.act(Action::Command("blue".into()));
+    assert_eq!(open(&mut s), [Effect::Draw]);
     assert_eq!(s.act(Action::Down), [Effect::Draw]);
     assert_eq!(s.act(Action::Confirm), [Effect::Clear, Effect::StartPlugin("/b.lua".into())]);
     // the way back is an entry, too
-    s.act(Action::Context);
+    open(&mut s);
     s.act(Action::Up);
     assert_eq!(s.act(Action::Confirm), [Effect::Clear]);
-    s.act(Action::Context);
+    open(&mut s);
     assert_eq!(s.act(Action::Back), [Effect::Clear]);
     s.set_plugins(Vec::new());
-    s.act(Action::Context);
+    open(&mut s);
     assert_eq!(s.act(Action::Confirm), [Effect::Clear]);
+}
+
+/// Opens the entry of the quick menu that has this order.
+fn quick(s: &mut State, order: Order) -> Vec<Effect> {
+    s.act(Action::Context);
+    let Some(Content::Choice { orders, .. }) = s.top() else { panic!("no menu") };
+    let at = orders.iter().position(|o| o.as_ref() == Some(&order)).unwrap();
+    s.choose(at)
+}
+
+#[test]
+fn the_sound_is_chosen_and_kept() {
+    let Some(mut s) = state("sound") else { return };
+    let channel = s.current().unwrap();
+    s.found(channel, TUNER, pmt(&[(0x102, AudioCodec::Mpeg, false), (0x103, AudioCodec::Aac, true)]));
+    assert_eq!(quick(&mut s, Order::Sounds), [Effect::Draw]);
+    assert_eq!(s.sounds().iter().map(|(pid, _)| *pid).collect::<Vec<_>>(), [0x102, 0x103]);
+    assert_eq!(s.sounds()[1].1, format!("deu ({}) (AAC)", s.text("audiomenu.ad")));
+    // back leads to the quick menu, a choice to the picture
+    assert_eq!(s.act(Action::Back), [Effect::Draw]);
+    s.act(Action::Back);
+    quick(&mut s, Order::Sounds);
+    s.act(Action::Down);
+    assert_eq!(s.act(Action::Confirm), [Effect::Clear, live(0x103, nn_hal::AudioCodec::Aac)]);
+    assert_eq!(s.choose_sound(0x103), []);
+    s.zap(channel);
+    s.found(channel, TUNER, pmt(&[(0x102, AudioCodec::Mpeg, false), (0x103, AudioCodec::Aac, true)]));
+    assert_eq!(s.sound(), Some(0x103));
+}
+
+#[test]
+fn channels_seen_last() {
+    let Some(mut s) = state("history") else { return };
+    s.start();
+    quick(&mut s, Order::History);
+    // nothing yet
+    assert_eq!(s.act(Action::Confirm), [Effect::Draw]);
+    s.act(Action::Back);
+    s.history.keep();
+    s.act(Action::Up);
+    quick(&mut s, Order::History);
+    assert_eq!(s.act(Action::Confirm), [Effect::Clear, Effect::Zap(s.channels[0])]);
+}
+
+fn events(s: &State) -> &nn_ui::EventsScreen {
+    match s.top() {
+        Some(Content::Events(events)) => &events.screen,
+        _ => panic!("no list of programmes"),
+    }
+}
+
+fn about(s: &State) -> &nn_ui::Details {
+    match s.top() {
+        Some(Content::About(about)) => about.screen.details(),
+        _ => panic!("no programme"),
+    }
+}
+
+#[test]
+fn programmes_from_the_channel_list() {
+    let Some(mut s) = with_bar("events") else { return };
+    let mut px = vec![0; SIZE.0 * SIZE.1];
+    s.act(Action::Confirm);
+    s.act(Action::Down);
+    assert_eq!(s.act(Action::Command("epg".into())), [Effect::Draw]);
+    assert_eq!(events(&s).rows().len(), 2);
+    assert_eq!((events(&s).selected(), events(&s).rows()[0].marked), (0, true));
+    assert!(events(&s).rows()[1].soon.contains("29"));
+    assert_fresh(&mut s, &mut px);
+    s.act(Action::Down);
+    assert_fresh(&mut s, &mut px);
+    s.act(Action::Confirm);
+    assert_eq!((about(&s).title.as_str(), about(&s).around.ways), ("Later", (true, false)));
+    assert_fresh(&mut s, &mut px);
+    s.act(Action::Left);
+    assert_eq!((about(&s).title.as_str(), about(&s).around.progress), ("Now", Some(508)));
+    assert_fresh(&mut s, &mut px);
+    // it was on, so the next one takes its place when it begins
+    s.tick(Moment { now: NOW.now + 1800, ..NOW });
+    assert_eq!(about(&s).title, "Later");
+    s.act(Action::Back);
+    assert_eq!(events(&s).selected(), 1);
+    // the next channel has none
+    s.act(Action::Right);
+    assert_eq!(events(&s).rows().len(), 1);
+    assert_eq!(s.act(Action::Confirm), []);
+    assert_fresh(&mut s, &mut px);
+    s.act(Action::Back);
+    assert!(matches!(s.top(), Some(Content::Channels)));
+}
+
+#[test]
+fn programmes_by_title() {
+    let Some(mut s) = with_bar("sort") else { return };
+    s.show_events(1);
+    // by the options, as on a remote without colours
+    s.act(Action::Context);
+    assert_eq!(s.act(Action::Confirm), [Effect::Draw, Effect::Draw]);
+    let titles: Vec<_> = events(&s).rows().iter().map(|r| r.title.as_str()).collect();
+    assert_eq!((titles, events(&s).selected()), (vec!["Later", "Now"], 1));
+}
+
+#[test]
+fn info_twice_is_for_more() {
+    let Some(mut s) = with_bar("more") else { return };
+    s.act(Action::Info);
+    s.act(Action::Info);
+    // nothing known
+    assert!(matches!(s.top(), Some(Content::Told(_))));
+    assert_eq!(s.act(Action::Confirm), [Effect::Clear]);
+    s.act(Action::Up);
+    s.act(Action::Info);
+    assert_eq!(about(&s).title, "Now");
+    let effects = s.act(Action::Context);
+    assert_eq!(effects, [Effect::Draw]);
+    assert_eq!(s.act(Action::Confirm).last(), Some(&Effect::LargeText(true)));
+    assert_eq!(s.act(Action::Confirm), [Effect::Clear]);
+}
+
+#[test]
+fn a_number_is_typed() {
+    let Some(mut s) = with_bar("number") else { return };
+    s.viewing.number_time = Duration::from_secs(3);
+    let number = |s: &State| s.lists.channel(s.channels[2]).unwrap().number;
+    let digit = Action::Digit(number(&s) as u8);
+    assert_eq!(s.act(digit.clone()), [Effect::Draw]);
+    assert_eq!((data(&s).number.as_str(), data(&s).other), (number(&s).to_string().as_str(), true));
+    let end = s.deadline().unwrap();
+    assert!(end < Instant::now() + Duration::from_secs(4));
+    let effects = s.timeout(end);
+    assert_eq!(effects[..2], [Effect::Clear, Effect::Zap(s.channels[2])]);
+    // the infobar of the channel itself has no number that waits
+    assert!(!data(&s).other);
+    assert!(s.deadline().unwrap() > Instant::now() + Duration::from_secs(4));
+    // nobody has this one
+    s.act(Action::Digit(9));
+    assert_eq!((data(&s).number.as_str(), data(&s).name.as_str()), ("9", ""));
+    assert_eq!(s.act(Action::Confirm), [Effect::Clear]);
+    s.act(digit);
+    assert_eq!(s.act(Action::Back), [Effect::Clear]);
+}
+
+#[test]
+fn looks_at_other_channels() {
+    let Some(mut s) = with_bar("look") else { return };
+    // the first press only shows the infobar
+    s.act(Action::Right);
+    assert!(!data(&s).other);
+    s.act(Action::Right);
+    assert_eq!((data(&s).other, data(&s).current.unwrap().title.as_str()), (true, "Now"));
+    s.act(Action::Up);
+    assert_eq!(data(&s).current.unwrap().title, "Later");
+    s.act(Action::Up);
+    s.act(Action::Down);
+    assert_eq!(data(&s).current.unwrap().title, "Now");
+    assert_eq!(s.act(Action::Confirm)[..2], [Effect::Clear, Effect::Zap(s.channels[1])]);
+}
+
+#[test]
+fn screens_go_by_themselves() {
+    let Some(mut s) = with_bar("leave") else { return };
+    s.viewing.guide_time = Some(Duration::from_secs(5));
+    s.act(Action::Confirm);
+    assert_eq!(s.deadline(), None);
+    s.act(Action::Command("epg".into()));
+    let end = s.deadline().unwrap();
+    assert_eq!(s.timeout(end), [Effect::Draw]);
+    // the list below has no time
+    assert_eq!(s.deadline(), None);
+    assert!(matches!(s.top(), Some(Content::Channels)));
 }
 
 #[test]

@@ -1,0 +1,357 @@
+//! The programmes of a channel as a list, and all about one of them.
+
+use super::live::{progress, time_of_day};
+use super::{Content, Effect, State};
+use nn_dvb::ChannelId;
+use nn_epg::{Entry, Event};
+use nn_ui::{Around, Colour, Command, Details, DetailsScreen, EventRow, EventsScreen};
+
+pub(crate) struct Events {
+    pub screen: EventsScreen,
+    /// Its place in the list of channels.
+    channel: usize,
+    entries: Vec<Entry>,
+    by_title: bool,
+}
+
+pub(crate) struct About {
+    pub screen: DetailsScreen,
+    channel: ChannelId,
+    entry: Entry,
+    /// It was on when it was opened, so what follows it takes its place.
+    live: bool,
+}
+
+const WEEKDAYS: [&str; 7] = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTHS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/// The texts of the genres by the upper half of their number, and how many parts each has.
+const GENRES: [(&str, u8); 10] = [
+    ("MOVIE", 9),
+    ("NEWS", 5),
+    ("SHOW", 4),
+    ("SPORTS", 12),
+    ("CHILDRENs_PROGRAMMES", 6),
+    ("MUSIC_DANCE", 7),
+    ("ARTS", 12),
+    ("SOCIAL_POLITICAL", 4),
+    ("DOCUS_MAGAZINES", 8),
+    ("TRAVEL_HOBBIES", 8),
+];
+
+fn genre(content: u8) -> String {
+    let (kind, part) = (content >> 4, content & 0xf);
+    let known = usize::from(kind).checked_sub(1).and_then(|at| GENRES.get(at));
+    known.map_or("GENRE.UNKNOWN".to_owned(), |(name, parts)| {
+        format!("GENRE.{name}.{}", if part < *parts { part } else { 0 })
+    })
+}
+
+/// Short and long text. The long one often begins with the short one, or with it but for the name of the episode.
+fn texts(short: String, long: String) -> (String, String) {
+    if long.is_empty() || short.is_empty() {
+        return (short, long);
+    }
+    if let Some((episode, rest)) = short.split_once(". ")
+        && !rest.is_empty()
+        && long.starts_with(rest)
+    {
+        return (String::new(), format!("{episode}.\n{long}"));
+    }
+    if long.starts_with(&short) { (String::new(), long) } else { (short, long) }
+}
+
+impl State {
+    fn day(&self, at: i64) -> String {
+        let weekday = nn_hal::local_time(at).weekday;
+        self.text(&format!("date.{}", WEEKDAYS[usize::from(weekday)])).to_owned()
+    }
+
+    fn date(&self, at: i64) -> String {
+        let time = nn_hal::local_time(at);
+        let month = format!("date.{}", MONTHS[usize::from(time.month) - 1]);
+        format!("{:02}. {}", time.day, self.text(&month).trim())
+    }
+
+    /// Lets something change the topmost screen with all else at hand.
+    fn with_top(&mut self, change: impl FnOnce(&Self, &mut Content)) {
+        if let Some(mut layer) = self.layers.pop() {
+            change(self, &mut layer.content);
+            self.layers.push(layer);
+        }
+    }
+
+    // --- the list ---
+
+    pub(super) fn show_events(&mut self, channel: usize) -> Vec<Effect> {
+        if channel >= self.channels.len() {
+            return Vec::new();
+        }
+        let (skin, profile) = (self.skin.clone(), self.profile.clone());
+        let mut screen = EventsScreen::new(skin, profile, self.size, self.viewing.about);
+        screen.set_clock(self.clock());
+        let mut events = Events { screen, channel, entries: Vec::new(), by_title: false };
+        self.fill_events(&mut events, false);
+        self.push(Content::Events(Box::new(events)))
+    }
+
+    /// Reads the guide again. The selection stays on its programme, or goes to the running one.
+    fn fill_events(&self, events: &mut Events, stay: bool) {
+        let id = self.channels[events.channel];
+        let now = self.moment.now;
+        let kept = events.entries.get(events.screen.selected()).filter(|_| stay).map(|e| (e.id, e.start));
+        events.entries = self.programmes.list(id);
+        if events.by_title {
+            events.entries.sort_by_cached_key(|e| (e.title.to_lowercase(), e.start));
+        }
+        let entries = &events.entries;
+        let running = entries.iter().position(|e| e.start <= now && now < e.end());
+        let next = || entries.iter().position(|e| e.start > now);
+        let kept = kept.and_then(|kept| entries.iter().position(|e| (e.id, e.start) == kept));
+        let selected = kept.or(running).or_else(next).unwrap_or(0);
+        let mut rows: Vec<_> =
+            entries.iter().enumerate().map(|(i, entry)| self.event_row(entry, Some(i) == running)).collect();
+        if rows.is_empty() {
+            rows.push(EventRow { title: self.text("epglist.noevents").to_owned(), ..EventRow::default() });
+        }
+        let name = self.lists.channel(id).map_or("", |c| c.display_name());
+        events.screen.set_title(name);
+        events.screen.set_rows(rows);
+        events.screen.select(selected);
+        let sort = Command::new("sort", self.text("eventlistbar.eventsort")).on(Colour::Blue);
+        let confirm = if entries.is_empty() { "" } else { self.text("EPGMenu.eventinfo") };
+        events.screen.set_commands(confirm, self.text("action.options"), vec![sort]);
+        self.fill_selected(events);
+    }
+
+    /// What is shown about the selected programme.
+    fn fill_selected(&self, events: &mut Events) {
+        let entry = events.entries.get(events.screen.selected());
+        let about = entry.and_then(|e| self.programmes.event(e)).map_or(String::new(), |event| {
+            let (short, long) = self.programmes.texts(&event);
+            let (short, long) = texts(short, long);
+            [short, long].into_iter().filter(|t| !t.is_empty()).collect::<Vec<_>>().join("\n")
+        });
+        events.screen.set_about(if about.is_empty() { self.text("epglist.noevents") } else { &about });
+        let name = |by: isize| {
+            let id = self.channels[self.beside(events.channel, by)];
+            self.lists.channel(id).map_or(String::new(), |c| c.display_name().to_owned())
+        };
+        let others = self.channels.len() > 1;
+        let (left, right) = if others { (name(-1), name(1)) } else { Default::default() };
+        let progress = entry.and_then(|e| self.passed(e));
+        events.screen.set_around(Around { left, right, ways: (others, others), progress });
+    }
+
+    /// How much of it is over, if it is on.
+    fn passed(&self, entry: &Entry) -> Option<u16> {
+        let now = self.moment.now;
+        (entry.start <= now && now < entry.end()).then(|| progress(entry, now))
+    }
+
+    fn event_row(&self, entry: &Entry, marked: bool) -> EventRow {
+        let minutes = (entry.start - self.moment.now) / 60;
+        let unit = self.text("unit.short.minute");
+        let soon = (1..100).contains(&minutes).then(|| format!("{} {minutes} {unit}", self.text("word.in")));
+        EventRow {
+            when: format!("{}, {}, {}", self.day(entry.start), time_of_day(entry.start), self.date(entry.start)),
+            soon: soon.unwrap_or_default(),
+            length: format!("[{} {unit}]", entry.duration / 60),
+            title: entry.title.clone(),
+            marked,
+            symbols: Vec::new(),
+        }
+    }
+
+    pub(super) fn events_moved(&mut self) {
+        self.with_top(|state, content| {
+            if let Content::Events(events) = content {
+                state.fill_selected(events);
+            }
+        });
+    }
+
+    pub(super) fn sort_events(&mut self) -> Vec<Effect> {
+        self.with_top(|state, content| {
+            if let Content::Events(events) = content {
+                events.by_title = !events.by_title;
+                state.fill_events(events, true);
+            }
+        });
+        vec![Effect::Draw]
+    }
+
+    /// The programmes of the channel before or after this one, or the programme before or after this one.
+    pub(super) fn turn_page(&mut self, by: isize) -> Vec<Effect> {
+        self.with_top(|state, content| match content {
+            Content::Events(events) => {
+                events.channel = state.beside(events.channel, by);
+                state.fill_events(events, false);
+            }
+            Content::About(about) => {
+                let (list, at) = state.place(about);
+                let to = at.and_then(|at| at.checked_add_signed(by)).and_then(|at| list.into_iter().nth(at));
+                if let Some(entry) = to {
+                    state.fill_about(about, entry);
+                }
+            }
+            _ => {}
+        });
+        vec![Effect::Draw]
+    }
+
+    pub(super) fn refresh_guide_screens(&mut self) {
+        let clock = self.clock();
+        self.with_top(|state, content| match content {
+            Content::Events(events) => {
+                events.screen.set_clock(clock);
+                state.fill_events(events, true);
+            }
+            Content::About(about) => {
+                about.screen.set_clock(clock);
+                let current = state.programmes.now_next(about.channel, state.moment.now).current;
+                let entry = current.filter(|_| about.live).unwrap_or_else(|| about.entry.clone());
+                state.fill_about(about, entry);
+            }
+            _ => {}
+        });
+    }
+
+    // --- one programme ---
+
+    /// All about the selected programme of the list.
+    pub(super) fn show_selected(&mut self, index: usize) -> Vec<Effect> {
+        let Some(Content::Events(events)) = self.layers.last().map(|l| &l.content) else { return Vec::new() };
+        let channel = self.channels[events.channel];
+        events.entries.get(index).cloned().map(|entry| self.show_about(channel, entry)).unwrap_or_default()
+    }
+
+    /// All about what is on.
+    pub(super) fn show_running(&mut self, channel: usize) -> Vec<Effect> {
+        let Some(&id) = self.channels.get(channel) else { return Vec::new() };
+        match self.programmes.now_next(id, self.moment.now).current {
+            Some(entry) => self.show_about(id, entry),
+            None => {
+                let (title, text) = (self.text("messagebox.info"), self.text("epgviewer.notfound"));
+                let answer = nn_ui::Answer::new(self.text("messagebox.ok")).leaving();
+                let screen = self.dialog(title, text, vec![answer], 0);
+                self.push(Content::Told(screen))
+            }
+        }
+    }
+
+    fn show_about(&mut self, channel: ChannelId, entry: Entry) -> Vec<Effect> {
+        let about = self.about(channel, entry);
+        self.push(Content::About(Box::new(about)))
+    }
+
+    fn about(&self, channel: ChannelId, entry: Entry) -> About {
+        let (skin, profile) = (self.skin.clone(), self.profile.clone());
+        let mut screen = DetailsScreen::new(skin, profile, self.size, self.large);
+        screen.set_clock(self.clock());
+        let large = Command::new("large", self.text("action.large_text"));
+        screen.set_commands(self.text("messagebox.back"), self.text("action.options"), vec![large]);
+        let mut about = About { screen, channel, entry: entry.clone(), live: false };
+        self.fill_about(&mut about, entry);
+        about
+    }
+
+    pub(super) fn change_size(&mut self) -> Vec<Effect> {
+        self.large = !self.large;
+        self.with_top(|state, content| {
+            if let Content::About(about) = content {
+                **about = state.about(about.channel, about.entry.clone());
+            }
+        });
+        // another screen stands there now
+        self.rearranged = true;
+        vec![Effect::Draw, Effect::LargeText(self.large)]
+    }
+
+    /// The programmes of the channel and which of them is shown.
+    fn place(&self, about: &About) -> (Vec<Entry>, Option<usize>) {
+        let list = self.programmes.list(about.channel);
+        let at = list.iter().position(|e| (e.id, e.start) == (about.entry.id, about.entry.start));
+        (list, at)
+    }
+
+    fn fill_about(&self, about: &mut About, entry: Entry) {
+        about.live = self.passed(&entry).is_some();
+        about.entry = entry;
+        let entry = &about.entry;
+        let (list, at) = self.place(about);
+        let event = self.programmes.event(entry).unwrap_or_default();
+        let (short, long) = self.programmes.texts(&event);
+        let (summary, mut text) = texts(short, long);
+        if summary.is_empty() && text.is_empty() {
+            text = self.text("epgviewer.nodetailed").to_owned();
+        }
+        if !text.is_empty() {
+            text.push('\n');
+        }
+        for line in self.facts(entry, &event) {
+            text.push('\n');
+            text.push_str(&line);
+        }
+        let again: Vec<_> = list
+            .iter()
+            .filter(|e| e.title == entry.title && e.start > self.moment.now && e.start != entry.start)
+            .collect();
+        if !again.is_empty() {
+            text.push_str(&format!("\n\n{}:", self.text("epgviewer.More_Screenings")));
+        }
+        for e in again {
+            text.push_str(&format!("\n{} {} {}", self.day(e.start), self.date(e.start), time_of_day(e.start)));
+        }
+        let around = Around {
+            left: format!("{} - {}", time_of_day(entry.start), time_of_day(entry.end())),
+            right: format!("{}, {}", self.day(entry.start), self.date(entry.start)),
+            ways: (at.is_some_and(|at| at > 0), at.is_some_and(|at| at + 1 < list.len())),
+            progress: self.passed(entry),
+        };
+        about.screen.set(Details { title: entry.title.clone(), summary, text, around });
+    }
+
+    fn facts(&self, entry: &Entry, event: &Event) -> Vec<String> {
+        let fact = |name: &str, value: String| format!("{}: {value}", self.text(name));
+        let mut facts = Vec::new();
+        if event.age() > 0 {
+            facts.push(fact("epgviewer.age_rating", event.age().to_string()));
+        }
+        facts.push(fact("epgviewer.length", (entry.duration / 60).to_string()));
+        let sound = event.components.iter().filter(|c| matches!(c.content, 2 | 4) && !c.text.is_empty());
+        let sound: Vec<_> = sound.map(|c| c.text.as_str()).collect();
+        if !sound.is_empty() {
+            facts.push(fact("epgviewer.audio", sound.join(", ")));
+        }
+        if event.content != 0 {
+            facts.push(fact("epgviewer.genre", self.text(&genre(event.content)).to_owned()));
+        }
+        facts
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn texts_that_say_the_same_twice() {
+        let both = |short: &str, long: &str| texts(short.into(), long.into());
+        let (none, long) = (String::new(), "A trip begins. It rains.".to_owned());
+        assert_eq!(both("A trip begins.", &long), (none.clone(), long.clone()));
+        assert_eq!(both("Part 2. A trip begins.", &long), (none.clone(), format!("Part 2.\n{long}")));
+        assert_eq!(both("Film. 2025", &long), ("Film. 2025".into(), long.clone()));
+        assert_eq!(both("", &long), (none.clone(), long));
+        assert_eq!(both("Film", ""), ("Film".into(), none));
+    }
+
+    #[test]
+    fn genres() {
+        assert_eq!(genre(0x14), "GENRE.MOVIE.4");
+        assert_eq!(genre(0x4f), "GENRE.SPORTS.0");
+        assert_eq!(genre(0xa7), "GENRE.TRAVEL_HOBBIES.7");
+        assert_eq!(genre(0x05), "GENRE.UNKNOWN");
+        assert_eq!(genre(0xf1), "GENRE.UNKNOWN");
+    }
+}

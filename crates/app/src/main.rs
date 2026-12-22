@@ -22,7 +22,7 @@ use nn_script::{Plugin, Shell};
 use nn_ui::{Canvas, Fonts, Icons, Profile, Skin, Theme};
 use plugins::Plugins;
 use signal_hook::consts::{SIGINT, SIGTERM, SIGUSR1};
-use state::{BarSettings, Effect, Look, Moment, Sound, State, Voices};
+use state::{Effect, Look, Moment, Sound, State, Viewing, Voices};
 use std::error::Error;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -127,6 +127,7 @@ impl Program {
                     self.settings.set(table::CURRENT_VOLUME, percent.into());
                 }
                 Effect::Mute(on) => self.hal.set_mute(on),
+                Effect::LargeText(on) => self.settings.set(table::BIG_FONTS, on),
                 Effect::Draw => self.draw(),
                 Effect::Clear => {
                     let (pixels, w, h, _) = self.hal.osd();
@@ -255,9 +256,10 @@ fn main() -> Result<(), Box<dyn Error>> {
     let size = (w as i32, h as i32);
     let sound = Sound::new(&settings);
     let voices = Voices::load(&settings, &options.data, &zapit);
-    let bar = BarSettings::new(&settings);
+    let viewing = Viewing::new(&settings);
     let look = Look { skin, profile: profile.clone(), size, texts };
-    let mut state = State::new(lists.clone(), first, look, sound, bar, voices);
+    let mut state = State::new(lists.clone(), first, look, sound, viewing, voices);
+    state.set_large(settings.get(table::BIG_FONTS));
 
     let (sender, events) = mpsc::channel();
     let found = match &options.plugins {
@@ -362,6 +364,7 @@ fn main() -> Result<(), Box<dyn Error>> {
                 program.plugins.finish(&mut program.state);
                 program.settings.save()?;
                 program.last.save(&program.zapit)?;
+                program.state.voices().save(&program.zapit)?;
                 program.guide.leave();
                 program.guide.save();
                 return Ok(());

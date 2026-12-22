@@ -171,12 +171,17 @@ impl Drop for Hal {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LocalTime {
+    /// From 1 for January.
+    pub month: u8,
+    pub day: u8,
+    /// From 0 for Sunday.
+    pub weekday: u8,
     pub hour: u8,
     pub minute: u8,
     pub second: u8,
 }
 
-/// The time of day in the time zone of the box, for seconds since 1970.
+/// Date and time in the time zone of the box, for seconds since 1970.
 pub fn local_time(at: i64) -> LocalTime {
     // SAFETY: a zeroed tm is valid, and both pointers live through the call
     let tm = unsafe {
@@ -184,7 +189,14 @@ pub fn local_time(at: i64) -> LocalTime {
         libc::localtime_r(&at, &mut tm);
         tm
     };
-    LocalTime { hour: tm.tm_hour as u8, minute: tm.tm_min as u8, second: tm.tm_sec as u8 }
+    LocalTime {
+        month: tm.tm_mon as u8 + 1,
+        day: tm.tm_mday as u8,
+        weekday: tm.tm_wday as u8,
+        hour: tm.tm_hour as u8,
+        minute: tm.tm_min as u8,
+        second: tm.tm_sec as u8,
+    }
 }
 
 /// Seconds since 1970 by the clock of the box, right or not.

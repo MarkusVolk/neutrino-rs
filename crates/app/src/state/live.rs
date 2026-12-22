@@ -2,13 +2,13 @@
 
 use super::{Content, Effect, State};
 use nn_config::{Settings, table};
-use nn_dvb::memory::AudioMap;
+use nn_dvb::memory::{AudioMap, Kept};
 use nn_dvb::psi::{Audio, AudioCodec, Pmt, VideoCodec};
 use nn_dvb::tracks::{self, Languages, Wishes};
 use nn_dvb::watch::{Change, change};
 use nn_dvb::{ChannelId, TunerId, zap};
 use nn_epg::read::Notice;
-use nn_epg::{Entry, NowNext, Shared, Store, shared};
+use nn_epg::{Entry, Event, NowNext, Shared, Store, shared};
 use nn_ui::{BarPlace, InfoBar, InfoData, Programme};
 use std::collections::HashMap;
 use std::path::Path;
@@ -27,9 +27,26 @@ impl Programmes {
         Self { store, languages, maps }
     }
 
-    fn now_next(&self, channel: ChannelId, now: i64) -> NowNext {
-        let channel = self.maps.get(&channel).copied().unwrap_or(channel);
-        self.store.read().now_next(channel, now, &self.languages)
+    fn mapped(&self, channel: ChannelId) -> ChannelId {
+        self.maps.get(&channel).copied().unwrap_or(channel)
+    }
+
+    pub(super) fn now_next(&self, channel: ChannelId, now: i64) -> NowNext {
+        self.store.read().now_next(self.mapped(channel), now, &self.languages)
+    }
+
+    /// All programmes by their start.
+    pub(super) fn list(&self, channel: ChannelId) -> Vec<Entry> {
+        self.store.read().list(self.mapped(channel), &self.languages)
+    }
+
+    pub(super) fn event(&self, entry: &Entry) -> Option<Event> {
+        self.store.read().event(entry.id)
+    }
+
+    /// The short and the long one.
+    pub(super) fn texts(&self, event: &Event) -> (String, String) {
+        (event.text(&self.languages), event.extended(&self.languages))
     }
 }
 
@@ -39,23 +56,53 @@ impl Default for Programmes {
     }
 }
 
-/// What the viewer has set about the infobar.
+/// What Left and Right do while nothing is shown, as numbered in the settings.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Sides {
+    Zap,
+    /// Show other channels in the infobar.
+    #[default]
+    Look,
+    Volume,
+    Info,
+}
+
+/// What the viewer has set about the screens of live TV. A time of None is for ever.
 #[derive(Clone, Copy, Debug, Default)]
-pub struct BarSettings {
-    /// How long it stays; None if it does not come by itself, and then it stays until a key.
+pub struct Viewing {
+    /// How long the infobar stays. Without a time it does not come by itself.
     pub stays: Option<Duration>,
     pub place: BarPlace,
     /// With the name of the satellite or provider.
     pub source: bool,
+    pub list_time: Option<Duration>,
+    pub guide_time: Option<Duration>,
+    pub menu_time: Option<Duration>,
+    /// How long to wait for another digit.
+    pub number_time: Duration,
+    /// A text beside the list of programmes.
+    pub about: bool,
+    pub sides: Sides,
 }
 
-impl BarSettings {
+impl Viewing {
     pub fn new(settings: &Settings) -> Self {
-        let seconds = u64::try_from(settings.get(table::TIMING_INFOBAR_TV)).unwrap_or(0);
+        let time = |seconds: i64| u64::try_from(seconds).ok().filter(|s| *s != 0).map(Duration::from_secs);
         Self {
-            stays: (seconds != 0).then(|| Duration::from_secs(seconds)),
+            stays: time(settings.get(table::TIMING_INFOBAR_TV)),
             place: BarPlace::from_number(settings.get(table::INFOBAR_PROGRESSBAR) as i32),
             source: settings.get(table::INFOBAR_SAT_DISPLAY),
+            list_time: time(settings.get(table::TIMING_CHANLIST)),
+            guide_time: time(settings.get(table::TIMING_EPG)),
+            menu_time: time(settings.get(table::TIMING_MENU)),
+            number_time: time(settings.get(table::TIMING_NUMERICZAP)).unwrap_or_default(),
+            about: settings.get(table::EVENTLIST_ADDITIONAL),
+            sides: match settings.get(table::MODE_LEFT_RIGHT_KEY_TV) {
+                0 => Sides::Zap,
+                2 => Sides::Volume,
+                3 => Sides::Info,
+                _ => Sides::Look,
+            },
         }
     }
 }
@@ -65,6 +112,7 @@ pub struct Voices {
     wishes: Wishes,
     languages: Languages,
     kept: AudioMap,
+    changed: bool,
 }
 
 impl Voices {
@@ -79,7 +127,12 @@ impl Voices {
             eprintln!("[sound] {e}");
             AudioMap::default()
         });
-        Self { wishes: Wishes::new(settings), languages, kept }
+        Self { wishes: Wishes::new(settings), languages, kept, changed: false }
+    }
+
+    /// Writes what the viewer has chosen.
+    pub fn save(&mut self, zapit: &Path) -> nn_dvb::Result<()> {
+        if std::mem::take(&mut self.changed) { self.kept.save(zapit) } else { Ok(()) }
     }
 
     fn choose(&self, channel: ChannelId, pmt: &Pmt) -> Option<(u16, nn_hal::AudioCodec)> {
@@ -119,13 +172,13 @@ pub struct Moment {
     pub right: bool,
 }
 
-fn time_of_day(at: i64) -> String {
+pub(super) fn time_of_day(at: i64) -> String {
     let time = nn_hal::local_time(at);
     format!("{:02}:{:02}", time.hour, time.minute)
 }
 
 /// How much of a programme is over, in thousandths.
-fn progress(entry: &Entry, now: i64) -> u16 {
+pub(super) fn progress(entry: &Entry, now: i64) -> u16 {
     let passed = (now - entry.start).clamp(0, entry.duration.into());
     (passed * 1000).checked_div(entry.duration.into()).unwrap_or(0) as u16
 }
@@ -148,7 +201,7 @@ impl State {
     }
 
     /// Empty while it is not known.
-    fn clock(&self) -> String {
+    pub(super) fn clock(&self) -> String {
         if self.moment.right { time_of_day(self.moment.now) } else { String::new() }
     }
 
@@ -168,6 +221,10 @@ impl State {
         match self.layers.last_mut().map(|l| &mut l.content) {
             Some(Content::Channels) => {
                 self.fill_rows();
+                vec![Effect::Draw]
+            }
+            Some(Content::Events(_) | Content::About(_)) => {
+                self.refresh_guide_screens();
                 vec![Effect::Draw]
             }
             Some(Content::Info(bar)) => bar.set(data).then_some(Effect::Draw).into_iter().collect(),
@@ -194,16 +251,22 @@ impl State {
     // --- the infobar ---
 
     fn info(&self) -> InfoData {
-        let Some(channel) = self.current().and_then(|id| self.lists.channel(id)) else { return InfoData::default() };
-        let source = self.lists.sources.get(&channel.position).filter(|_| self.bar.source);
+        let other = self.pick.is_some();
+        let channel = self.looked_at().and_then(|at| self.lists.channel(self.channels[at]));
+        let Some(channel) = channel else {
+            let number = self.picked_number().unwrap_or_default();
+            return InfoData { number, other, clock: self.clock(), ..InfoData::default() };
+        };
+        let source = self.lists.sources.get(&channel.position).filter(|_| self.viewing.source);
         let mut data = InfoData {
-            number: channel.number.to_string(),
+            number: self.picked_number().unwrap_or_else(|| channel.number.to_string()),
+            other,
             name: channel.display_name().to_owned(),
             source: source.cloned().unwrap_or_default(),
             clock: self.clock(),
             ..InfoData::default()
         };
-        if let Some(trouble) = &self.trouble {
+        if let Some(trouble) = self.trouble.as_ref().filter(|_| !other) {
             data.message.clone_from(trouble);
             return data;
         }
@@ -211,10 +274,11 @@ impl State {
             data.message = self.text("infoviewer.waittime").to_owned();
             return data;
         }
-        let NowNext { current, next, any, .. } = self.programmes.now_next(channel.id, self.moment.now);
+        let NowNext { current, next, any, .. } =
+            self.picked_programmes(channel.id, self.programmes.now_next(channel.id, self.moment.now));
         let now = self.moment.now;
         data.progress = current.as_ref().map(|entry| progress(entry, now));
-        let missing = match (any, self.silent) {
+        let missing = match (any, self.silent || other) {
             (true, _) => "infoviewer.nocurrent",
             (false, true) => "infoviewer.noepg",
             (false, false) => "infoviewer.epgwait",
@@ -250,32 +314,55 @@ impl State {
 
     /// Shows the infobar, or what is new in it.
     pub(super) fn show_info(&mut self) -> Vec<Effect> {
-        self.hide_at = self.bar.stays.map(|time| Instant::now() + time);
+        self.close_at = self.pick_time().or(self.viewing.stays).map(|time| Instant::now() + time);
         let data = self.info();
         if let Some(Content::Info(bar)) = self.layers.last_mut().map(|l| &mut l.content) {
             return bar.set(data).then_some(Effect::Draw).into_iter().collect();
         }
-        let bar = InfoBar::new(self.skin.clone(), self.size, self.bar.place, data);
+        let bar = InfoBar::new(self.skin.clone(), self.size, self.viewing.place, data);
         self.push(Content::Info(Box::new(bar)))
     }
 
     /// The same where nobody asked for it.
     pub(super) fn offer_info(&mut self) -> Vec<Effect> {
         let shown = self.info_shown();
-        if shown || self.layers.is_empty() && self.bar.stays.is_some() { self.show_info() } else { Vec::new() }
+        if shown || self.layers.is_empty() && self.viewing.stays.is_some() { self.show_info() } else { Vec::new() }
     }
 
     pub(super) fn info_shown(&self) -> bool {
         matches!(self.layers.last().map(|l| &l.content), Some(Content::Info(_)))
     }
 
+    /// How long the topmost screen stays without a key; the infobar has a time of its own.
+    fn time_of_top(&self) -> Option<Duration> {
+        match self.layers.last()?.content {
+            Content::Channels => self.viewing.list_time,
+            Content::Events(_) | Content::About(_) => self.viewing.guide_time,
+            Content::Choice { .. } => self.viewing.menu_time,
+            _ => None,
+        }
+    }
+
+    /// The viewer is there, so the time starts anew.
+    pub(super) fn stay(&mut self) {
+        if !self.info_shown() {
+            self.close_at = self.time_of_top().map(|time| Instant::now() + time);
+        }
+    }
+
     /// When to call `timeout`.
     pub fn deadline(&self) -> Option<Instant> {
-        self.hide_at.filter(|_| self.info_shown())
+        self.close_at.filter(|_| self.info_shown() || self.time_of_top().is_some())
     }
 
     pub fn timeout(&mut self, now: Instant) -> Vec<Effect> {
-        if self.deadline().is_some_and(|end| end <= now) { self.pop() } else { Vec::new() }
+        if self.deadline().is_none_or(|end| end > now) {
+            return Vec::new();
+        }
+        let typed = self.picked_number().is_some();
+        let effects = if typed { self.take_pick() } else { self.pop() };
+        self.stay();
+        effects
     }
 
     // --- picture and sound ---
@@ -288,7 +375,12 @@ impl State {
 
     /// The tuner has found the channel.
     pub fn found(&mut self, channel: ChannelId, tuner: TunerId, pmt: Pmt) -> Vec<Effect> {
-        let video = pmt.video.map(|(pid, codec)| {
+        let audio = self.voices.choose(channel, &pmt).map(|(pid, _)| pid);
+        self.play(Playing { channel, tuner, pmt, audio })
+    }
+
+    fn play(&mut self, playing: Playing) -> Vec<Effect> {
+        let video = playing.pmt.video.map(|(pid, codec)| {
             let codec = match codec {
                 VideoCodec::Mpeg2 => nn_hal::VideoCodec::Mpeg2,
                 VideoCodec::H264 => nn_hal::VideoCodec::H264,
@@ -296,10 +388,55 @@ impl State {
             };
             (pid, codec)
         });
-        let audio = self.voices.choose(channel, &pmt);
-        let live = nn_hal::Live { frontend: tuner.number as i32, pcr: zap::clock(&pmt), video, audio };
-        self.playing = Some(Playing { channel, tuner, pmt, audio: audio.map(|(pid, _)| pid) });
+        let track = playing.pmt.audio.iter().find(|track| Some(track.pid) == playing.audio);
+        let audio = track.and_then(|track| Some((track.pid, codec(track.codec)?)));
+        let live = nn_hal::Live { frontend: playing.tuner.number as i32, pcr: zap::clock(&playing.pmt), video, audio };
+        self.playing = Some(playing);
         vec![Effect::Play(live)]
+    }
+
+    /// The tracks that can be heard, with their names.
+    pub(super) fn sounds(&self) -> Vec<(u16, String)> {
+        let tracks = self.playing.iter().flat_map(|playing| &playing.pmt.audio);
+        let named = |track: &Audio| {
+            codec(track.codec)?;
+            let mut name = self.voices.languages.name(&track.language).to_owned();
+            if name.is_empty() {
+                name = format!("PID {}", track.pid);
+            }
+            if track.description {
+                name = format!("{name} ({})", self.text("audiomenu.ad"));
+            }
+            let kind = match track.codec {
+                AudioCodec::Mpeg => "",
+                AudioCodec::Aac => " (AAC)",
+                AudioCodec::AacLatm => " (AACP)",
+                AudioCodec::Ac3 => " (AC3)",
+                AudioCodec::Eac3 => " (EAC3)",
+                AudioCodec::Dts => " (DTS)",
+                AudioCodec::Lpcm => " (LPCM)",
+            };
+            Some((track.pid, name + kind))
+        };
+        tracks.filter_map(named).collect()
+    }
+
+    /// The track that is heard.
+    pub(super) fn sound(&self) -> Option<u16> {
+        self.playing.as_ref()?.audio
+    }
+
+    pub(super) fn choose_sound(&mut self, pid: u16) -> Vec<Effect> {
+        let Some(mut playing) = self.playing.take_if(|playing| playing.audio != Some(pid)) else { return Vec::new() };
+        playing.audio = Some(pid);
+        let volume = i32::from(self.volume);
+        let kept = self.voices.kept.get(playing.channel).copied().unwrap_or(Kept { volume, ..Kept::default() });
+        self.voices.changed |= self.voices.kept.set(playing.channel, Kept { audio: pid, ..kept });
+        self.play(playing)
+    }
+
+    pub fn voices(&mut self) -> &mut Voices {
+        &mut self.voices
     }
 
     /// The channel has other tracks than before.

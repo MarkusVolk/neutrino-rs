@@ -119,8 +119,12 @@ fn main() -> Result<(), Box<dyn Error>> {
     }
 
     let about = "Drei Freunde wollen mit einem alten Boot über den See. ".repeat(9);
-    let around =
-        |left: &str, right: &str| Around { left: Some(left.into()), right: Some(right.into()), progress: Some(355) };
+    let around = |left: &str, right: &str| Around {
+        left: left.into(),
+        right: right.into(),
+        ways: (true, true),
+        progress: Some(355),
+    };
     let commands = vec![
         Command::new("record", "Aufnehmen").on(Colour::Red),
         Command::new("search", "Suchen").on(Colour::Green),

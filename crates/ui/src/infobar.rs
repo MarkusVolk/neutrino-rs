@@ -19,6 +19,8 @@ pub struct Programme {
 pub struct InfoData {
     /// Empty for what has none.
     pub number: String,
+    /// It is not the channel that is on.
+    pub other: bool,
     pub name: String,
     /// The satellite or provider.
     pub source: String,
@@ -127,7 +129,8 @@ impl InfoBar {
 
     fn draw_number(&self, canvas: &mut Canvas) {
         let (l, f, d) = (&self.layout, &self.faces, &self.data);
-        let color = self.skin.theme.infobar_text;
+        let t = &self.skin.theme;
+        let color = if d.other { t.coloured_event_text } else { t.infobar_text };
         let r = l.number;
         let room = r.w - 2 * l.m.small_gap;
         let mut centred = |face: &Face, text: &str, y: i32, h: i32| {
@@ -271,6 +274,7 @@ mod tests {
         let programme =
             |start: &str| Programme { start: start.into(), title: "A title".into(), time: "5 / 40 min".into() };
         InfoData {
+            other: false,
             number: "1234".into(),
             name: "Channel".into(),
             source: "Astra".into(),

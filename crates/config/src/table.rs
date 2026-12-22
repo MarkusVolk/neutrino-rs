@@ -338,6 +338,7 @@ settings! {
     SPEECH_RATE: Int = "speech_rate", Some("settings.speech_rate"), Kind::Int { default: 2, min: 1, max: 10 };
 
     // eventlist.name
+    BIG_FONTS: Bool = "bigFonts", None, Kind::Bool { default: true };
     EVENTLIST_ADDITIONAL: Bool = "eventlist_additional", Some("eventlist.additional"), Kind::Bool { default: true };
     EVENTLIST_EPGPLUS: Bool = "eventlist_epgplus", Some("eventlist.epgplus"), Kind::Bool { default: true };
 

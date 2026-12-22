@@ -237,7 +237,7 @@ mod tests {
                 assert_eq!(e.on_action(action), Reply::Handled);
                 e.set_about("About it. ".repeat(20 * i));
                 let progress = (i > 1).then_some(300);
-                e.set_around(Around { left: (i > 0).then(|| "One".into()), right: Some("Two".into()), progress });
+                e.set_around(Around { left: "One".repeat(i), right: "Two".into(), ways: (i > 0, true), progress });
                 e.set_clock(format!("20:1{i}"));
                 draw(&mut e, &mut px);
             }

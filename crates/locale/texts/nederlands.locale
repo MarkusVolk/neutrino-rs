@@ -4,3 +4,5 @@ plugins.none Geen plug-ins gevonden.
 plugins.not_here Deze plug-in kan hier niet worden gestart.
 input.title Tekstinvoer
 plugins.title Plug-ins
+action.large_text Grote letters
+quick.title Snelmenu

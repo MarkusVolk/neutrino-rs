@@ -1,0 +1,285 @@
+//! The menus of the program itself, and choosing a channel in the infobar.
+
+use super::{Content, Effect, State};
+use nn_dvb::ChannelId;
+use nn_epg::{Entry, NowNext};
+use nn_ui::{Action, Colour, Command, MenuItem, Shortcut};
+use std::path::PathBuf;
+use std::time::Duration;
+
+/// What an entry of a menu does.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum Order {
+    Events,
+    About,
+    Sounds,
+    /// The track with this PID.
+    Sound(u16),
+    History,
+    Zap(ChannelId),
+    Plugins,
+    Plugin(PathBuf),
+    /// A command of the screen below.
+    Command(String),
+}
+
+/// A channel looked at in the infobar while another one is on.
+pub(crate) struct Pick {
+    /// None for a number nobody has.
+    channel: Option<usize>,
+    /// The number as far as it is typed.
+    typed: Option<u32>,
+    /// How many programmes after the running one.
+    later: usize,
+}
+
+impl Pick {
+    /// How long the infobar waits for a key once channels are looked at.
+    const TIME: Duration = Duration::from_secs(15);
+}
+
+fn colour(name: &str) -> Option<Colour> {
+    [Colour::Red, Colour::Green, Colour::Yellow, Colour::Blue].into_iter().find(|c| c.name() == name)
+}
+
+impl State {
+    // --- menus ---
+
+    fn show_choice(&mut self, title: &str, entries: Vec<(MenuItem, Option<Order>)>, selected: usize) -> Vec<Effect> {
+        let mut items = vec![MenuItem::back(), MenuItem::separator()];
+        let mut orders = vec![None, None];
+        for (item, order) in entries {
+            items.push(MenuItem { disabled: order.is_none(), ..item });
+            orders.push(order);
+        }
+        items[0].name = self.text("menu.back").to_owned();
+        let screen = self.menu(title, "", items, selected + 2);
+        self.push(Content::Choice { screen, orders })
+    }
+
+    pub(super) fn show_quick(&mut self) -> Vec<Effect> {
+        let entry = |key: &str, order| (MenuItem::entry(self.text(key)), Some(order));
+        let entries = vec![
+            entry("eventlist.name", Order::Events),
+            entry("EPGMenu.eventinfo", Order::About),
+            entry("AUDIOSelectMenue.head", Order::Sounds),
+            entry("channellist.history", Order::History),
+            entry("plugins.title", Order::Plugins),
+        ];
+        let title = self.text("quick.title").to_owned();
+        self.show_choice(&title, entries, 0)
+    }
+
+    pub(super) fn show_plugins(&mut self) -> Vec<Effect> {
+        let entry = |p: &super::PluginEntry| {
+            let item = MenuItem { hint: p.description.clone(), ..MenuItem::entry(p.name.clone()) };
+            (item, Some(Order::Plugin(p.script.clone())))
+        };
+        let entries = self.plugins.iter().map(entry).collect();
+        self.show_list("plugins.title", entries, "plugins.none", 0)
+    }
+
+    /// The entries, or a text that there are none.
+    fn show_list(
+        &mut self,
+        title: &str,
+        mut entries: Vec<(MenuItem, Option<Order>)>,
+        none: &str,
+        selected: usize,
+    ) -> Vec<Effect> {
+        for (at, (item, _)) in entries.iter_mut().take(9).enumerate() {
+            item.key = Some(Shortcut::Digit(at as u8 + 1));
+        }
+        if entries.is_empty() {
+            entries.push((MenuItem::entry(self.text(none)), None));
+        }
+        let title = self.text(title).to_owned();
+        self.show_choice(&title, entries, selected)
+    }
+
+    pub(super) fn show_sounds(&mut self) -> Vec<Effect> {
+        let sounds = self.sounds();
+        let selected = sounds.iter().position(|(pid, _)| Some(*pid) == self.sound()).unwrap_or(0);
+        let entry = |(pid, name)| (MenuItem::entry(name), Some(Order::Sound(pid)));
+        let entries = sounds.into_iter().map(entry).collect();
+        self.show_list("AUDIOSelectMenue.head", entries, "infoviewer.notavailable", selected)
+    }
+
+    /// The channels seen last, but for the one that is on.
+    fn show_history(&mut self) -> Vec<Effect> {
+        let current = self.current();
+        let seen = self.history.iter().map(|(id, _)| id).filter(|id| Some(*id) != current);
+        let entry = |id: ChannelId| {
+            let name = self.lists.channel(id)?.display_name();
+            let order = self.channels.contains(&id).then_some(Order::Zap(id));
+            Some((MenuItem { value: self.on_air(id).0, ..MenuItem::entry(name) }, order))
+        };
+        let entries = seen.filter_map(entry).collect();
+        self.show_list("channellist.history", entries, "channellist.history_empty", 0)
+    }
+
+    /// The commands of the topmost screen.
+    pub(super) fn show_options(&mut self) -> Vec<Effect> {
+        let commands = match self.layers.last().map(|l| &l.content) {
+            Some(Content::Channels) => self.list.commands(),
+            Some(Content::Events(events)) => events.screen.commands(),
+            Some(Content::About(about)) => about.screen.commands(),
+            _ => return Vec::new(),
+        };
+        let entry = |c: &Command| {
+            let item = MenuItem { key: c.colour.map(Shortcut::Colour), ..MenuItem::entry(c.label.clone()) };
+            (item, Some(Order::Command(c.name.clone())))
+        };
+        let entries = commands.iter().map(entry).collect();
+        let title = self.text("action.options").to_owned();
+        self.show_choice(&title, entries, 0)
+    }
+
+    pub(super) fn order(&mut self, index: usize) -> Vec<Effect> {
+        let Some(Content::Choice { orders, .. }) = self.layers.last().map(|l| &l.content) else { return Vec::new() };
+        let Some(order) = orders.get(index).cloned().flatten() else { return self.pop() };
+        match order {
+            // these open above the menu
+            Order::Events => return self.show_events(self.current),
+            Order::About => return self.show_running(self.current),
+            Order::Sounds => return self.show_sounds(),
+            Order::History => return self.show_history(),
+            Order::Plugins => return self.show_plugins(),
+            Order::Command(name) => {
+                let mut effects = self.pop();
+                effects.extend(self.command(&name));
+                return effects;
+            }
+            _ => {}
+        }
+        while matches!(self.layers.last().map(|l| &l.content), Some(Content::Choice { .. })) {
+            self.layers.pop();
+        }
+        self.rearranged = true;
+        let mut effects = self.refresh();
+        effects.extend(match order {
+            Order::Sound(pid) => self.choose_sound(pid),
+            Order::Zap(id) => {
+                let at = self.channels.iter().position(|c| *c == id);
+                at.map(|at| self.zap_to(at)).unwrap_or_default()
+            }
+            Order::Plugin(script) => vec![Effect::StartPlugin(script)],
+            _ => Vec::new(),
+        });
+        effects
+    }
+
+    /// Runs a command of the topmost screen, or of live TV.
+    pub(super) fn command(&mut self, name: &str) -> Vec<Effect> {
+        match (self.layers.last().map(|l| &l.content), name) {
+            (None, "epg") => self.show_events(self.current),
+            (None, _) if colour(name) == Some(Colour::Green) => self.show_sounds(),
+            (None, _) if colour(name) == Some(Colour::Blue) => self.show_plugins(),
+            (Some(Content::Channels), "epg") => self.show_events(self.list.selected()),
+            (Some(Content::Channels), "about") => self.show_running(self.list.selected()),
+            (Some(Content::Events(_)), "sort") => self.sort_events(),
+            (Some(Content::About(_)), "large") => self.change_size(),
+            _ => Vec::new(),
+        }
+    }
+
+    // --- choosing a channel in the infobar ---
+
+    /// The channel in the infobar, by its place.
+    pub(super) fn looked_at(&self) -> Option<usize> {
+        match &self.pick {
+            Some(pick) => pick.channel,
+            None => (self.current < self.channels.len()).then_some(self.current),
+        }
+    }
+
+    pub(super) fn picked_number(&self) -> Option<String> {
+        let typed = self.pick.as_ref()?.typed?;
+        Some(format!("{typed:-<width$}", width = self.places()))
+    }
+
+    /// The programmes to show of a channel that is looked at.
+    pub(super) fn picked_programmes(&self, channel: ChannelId, found: NowNext) -> NowNext {
+        let later = self.pick.as_ref().map_or(0, |pick| pick.later);
+        if later == 0 {
+            return found;
+        }
+        let mut list: Vec<Entry> = self.coming(channel);
+        list.drain(..later.min(list.len()));
+        let mut list = list.into_iter();
+        NowNext { current: list.next(), next: list.next(), ..found }
+    }
+
+    /// What is on and what follows.
+    fn coming(&self, channel: ChannelId) -> Vec<Entry> {
+        let mut list = self.programmes.list(channel);
+        list.retain(|entry| entry.end() > self.moment.now);
+        list
+    }
+
+    pub(super) fn pick_time(&self) -> Option<Duration> {
+        self.pick.as_ref().map(|pick| if pick.typed.is_some() { self.viewing.number_time } else { Pick::TIME })
+    }
+
+    /// As many as the highest number has.
+    fn places(&self) -> usize {
+        let number = |id: &ChannelId| self.lists.channel(*id).map_or(0, |c| c.number);
+        self.channels.iter().map(number).max().unwrap_or(0).to_string().len()
+    }
+
+    fn pick_number(&mut self, number: u32) -> Vec<Effect> {
+        let has = |id: &ChannelId| self.lists.channel(*id).is_some_and(|c| c.number == number);
+        let channel = self.channels.iter().position(has);
+        self.pick = Some(Pick { channel, typed: Some(number), later: 0 });
+        self.show_info()
+    }
+
+    pub(super) fn type_digit(&mut self, digit: u8) -> Vec<Effect> {
+        let typed = self.pick.as_ref().and_then(|pick| pick.typed).unwrap_or(0);
+        let full = typed > 0 && typed.to_string().len() >= self.places();
+        self.pick_number(if full { 0 } else { typed * 10 } + u32::from(digit))
+    }
+
+    /// Another channel in the infobar, while the picture stays.
+    pub(super) fn look_beside(&mut self, by: isize) -> Vec<Effect> {
+        let channel = self.looked_at().map(|at| self.beside(at, by));
+        self.pick = Some(Pick { channel, typed: None, later: 0 });
+        self.show_info()
+    }
+
+    /// Keys while a channel is chosen; None for those that mean nothing special then.
+    pub(super) fn act_on_pick(&mut self, action: &Action) -> Option<Vec<Effect>> {
+        let pick = self.pick.as_ref()?;
+        let (channel, typed, later) = (pick.channel, pick.typed, pick.later);
+        Some(match (action, typed) {
+            (Action::Digit(digit), _) => self.type_digit(*digit),
+            (Action::Up | Action::ChannelUp, Some(number)) => self.pick_number(number.saturating_add(1)),
+            (Action::Down | Action::ChannelDown, Some(number)) => self.pick_number(number.saturating_sub(1).max(1)),
+            (Action::Left, Some(0..=9)) | (Action::Back, _) => self.pop(),
+            (Action::Left, Some(number)) => self.pick_number(number / 10),
+            (Action::Right, Some(_)) => Vec::new(),
+            (Action::Left, None) => self.look_beside(-1),
+            (Action::Right, None) => self.look_beside(1),
+            (Action::Up | Action::Down, None) => {
+                let last = channel.map_or(0, |at| self.coming(self.channels[at]).len().saturating_sub(1));
+                let later = if *action == Action::Down { later.saturating_sub(1) } else { (later + 1).min(last) };
+                self.pick = Some(Pick { channel, typed, later });
+                self.show_info()
+            }
+            (Action::Confirm, _) => self.take_pick(),
+            (Action::Command(name), _) if name == "epg" || colour(name) == Some(Colour::Red) => {
+                let mut effects = self.pop();
+                effects.extend(channel.map(|at| self.show_events(at)).unwrap_or_default());
+                effects
+            }
+            _ => return None,
+        })
+    }
+
+    pub(super) fn take_pick(&mut self) -> Vec<Effect> {
+        let channel = self.pick.take().and_then(|pick| pick.channel);
+        let mut effects = self.pop();
+        effects.extend(channel.map(|at| self.zap_to(at)).unwrap_or_default());
+        effects
+    }
+}

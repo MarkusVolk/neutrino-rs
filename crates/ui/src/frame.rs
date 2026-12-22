@@ -210,9 +210,10 @@ impl Frame {
 /// What the strip between body and footer says.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Around {
-    /// Where Left and Right lead to; None without a way.
-    pub left: Option<String>,
-    pub right: Option<String>,
+    pub left: String,
+    pub right: String,
+    /// Whether Left and Right lead anywhere.
+    pub ways: (bool, bool),
     /// How much of the programme is over, in thousandths.
     pub progress: Option<u16>,
 }
@@ -260,17 +261,17 @@ impl Strip {
         let room = r.w * 3 / 10 - 2 * m.gap - m.icon;
         let base = f.baseline(r.y, r.h);
         let icon_y = r.y + (r.h - m.icon) / 2;
-        if let Some(text) = &self.around.left {
-            let icon = frame.skin.icons.get("left", m.icon);
-            icon.inspect(|i| canvas.blit(i, r.x + m.gap, icon_y));
-            f.draw(canvas, r.x + 2 * m.gap + m.icon, base, room, text, t.head_text);
+        let Around { left, right, ways, .. } = &self.around;
+        let icon = |name, way: bool| frame.skin.icons.get(name, m.icon).filter(|_| way);
+        if let Some(i) = icon("left", ways.0) {
+            canvas.blit(&i, r.x + m.gap, icon_y);
         }
-        if let Some(text) = &self.around.right {
-            let icon = frame.skin.icons.get("right", m.icon);
-            icon.inspect(|i| canvas.blit(i, r.right() - m.gap - i.width(), icon_y));
-            let x = r.right() - 2 * m.gap - m.icon - f.width(text).min(room);
-            f.draw(canvas, x, base, room, text, t.head_text);
+        if let Some(i) = icon("right", ways.1) {
+            canvas.blit(&i, r.right() - m.gap - i.width(), icon_y);
         }
+        f.draw(canvas, r.x + 2 * m.gap + m.icon, base, room, left, t.head_text);
+        let x = r.right() - 2 * m.gap - m.icon - f.width(right).min(room);
+        f.draw(canvas, x, base, room, right, t.head_text);
         if let (Some(bar), Some(done)) = (&self.bar, self.around.progress) {
             let (x, y) = (r.x + (r.w - bar.width()) / 2, r.y + (r.h - bar.height()) / 2);
             bar.draw(canvas, x, y, done.min(1000));

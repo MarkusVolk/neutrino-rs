@@ -1,18 +1,23 @@
 //! What the program does, without doing it: events go in, effects come out. The main loop carries them out.
 
 mod live;
+mod programmes;
+mod quick;
 
-pub use live::{BarSettings, Moment, Programmes, Voices};
+pub use live::{Moment, Programmes, Viewing, Voices};
 
+use live::Sides;
 use nn_config::{Settings, table};
 use nn_dvb::memory::History;
 use nn_dvb::{ChannelId, Lists};
 use nn_locale::Texts;
 use nn_script::{Button, Hint, Input, ItemKind, Key, Menu, MessageBox};
 use nn_ui::{
-    Action, Answer as Choice, Canvas, Colour, DialogScreen, InfoBar, InputScreen, ListScreen, MenuItem, MenuItemKind,
-    MenuScreen, Profile, Reply, Row, Screen, Shortcut, Skin,
+    Action, Answer as Choice, Canvas, Colour, Command, DialogScreen, InfoBar, InputScreen, ListScreen, MenuItem,
+    MenuItemKind, MenuScreen, Profile, Reply, Row, Screen, Shortcut, Skin,
 };
+use programmes::{About, Events};
+use quick::{Order, Pick};
 use std::collections::HashSet;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -36,6 +41,8 @@ pub enum Effect {
     Play(nn_hal::Live),
     Volume(u8),
     Mute(bool),
+    /// The viewer wants large letters, or no longer.
+    LargeText(bool),
     /// Something on the screen is to be drawn.
     Draw,
     /// Nothing covers the video any more.
@@ -60,7 +67,16 @@ pub(crate) enum Content {
     Channels,
     /// Always the topmost: whatever opens takes its place.
     Info(Box<InfoBar>),
-    Plugins(MenuScreen),
+    /// A menu of the program itself. What has no order leads back.
+    Choice {
+        screen: MenuScreen,
+        orders: Vec<Option<Order>>,
+    },
+    Events(Box<Events>),
+    /// One programme.
+    About(Box<About>),
+    /// A short word to the viewer.
+    Told(DialogScreen),
     /// `id` as the plugin counts; `face` tells it from other menus to the viewer.
     Menu {
         id: u32,
@@ -117,9 +133,13 @@ pub struct State {
     history: History,
     programmes: Programmes,
     moment: Moment,
-    bar: BarSettings,
-    /// When the infobar goes by itself.
-    hide_at: Option<Instant>,
+    viewing: Viewing,
+    /// When the topmost screen goes by itself.
+    close_at: Option<Instant>,
+    /// Another channel is in the infobar.
+    pick: Option<Pick>,
+    /// Large letters.
+    large: bool,
     /// Why there is no picture.
     trouble: Option<String>,
     /// The channel sends no guide.
@@ -158,12 +178,21 @@ impl Content {
         match self {
             Self::Channels => list,
             Self::Info(bar) => &mut **bar,
-            Self::Plugins(screen) | Self::Menu { screen, .. } => screen,
+            Self::Choice { screen, .. } | Self::Menu { screen, .. } => screen,
+            Self::Events(events) => &mut events.screen,
+            Self::About(about) => &mut about.screen,
             Self::Input(screen) => screen,
-            Self::Message { screen, .. } | Self::Discard(screen) | Self::Hint { screen, .. } | Self::Notice(screen) => {
-                screen
-            }
+            Self::Message { screen, .. }
+            | Self::Discard(screen)
+            | Self::Hint { screen, .. }
+            | Self::Notice(screen)
+            | Self::Told(screen) => screen,
         }
+    }
+
+    /// Whether it stands in the place of menus below it.
+    fn hides_menus(&self) -> bool {
+        matches!(self, Self::Menu { .. } | Self::Choice { .. })
     }
 
     fn is_menu(&self) -> bool {
@@ -213,7 +242,7 @@ impl State {
         first: Option<ChannelId>,
         look: Look,
         sound: Sound,
-        bar: BarSettings,
+        viewing: Viewing,
         voices: Voices,
     ) -> Self {
         let Look { skin, profile, size, texts } = look;
@@ -230,7 +259,11 @@ impl State {
         let current = first.and_then(|id| channels.iter().position(|c| *c == id)).unwrap_or(0);
         let mut list = ListScreen::new(skin.clone(), profile.clone(), size.0, size.1);
         list.set_title(texts.get("channellist.head"));
-        list.set_commands(texts.get("action.watch"), texts.get("action.options"), Vec::new());
+        let commands = vec![
+            Command::new("epg", texts.get("eventlist.name")).on(Colour::Red),
+            Command::new("about", texts.get("EPGMenu.eventinfo")),
+        ];
+        list.set_commands(texts.get("action.watch"), texts.get("action.options"), commands);
         let mut state = Self {
             lists,
             channels,
@@ -252,8 +285,10 @@ impl State {
             history: History::default(),
             programmes: Programmes::default(),
             moment: Moment::default(),
-            bar,
-            hide_at: None,
+            viewing,
+            close_at: None,
+            pick: None,
+            large: false,
             trouble: None,
             silent: false,
             voices,
@@ -301,7 +336,17 @@ impl State {
         effects
     }
 
+    pub fn set_large(&mut self, large: bool) {
+        self.large = large;
+    }
+
     pub fn act(&mut self, action: Action) -> Vec<Effect> {
+        let effects = self.react(action);
+        self.stay();
+        effects
+    }
+
+    fn react(&mut self, action: Action) -> Vec<Effect> {
         if self.info_shown() {
             return self.act_on_info(action);
         }
@@ -311,29 +356,49 @@ impl State {
         let Some(layer) = self.layers.last_mut() else { return self.act_live(action) };
         match layer.content.screen(&mut self.list).on_action(action.clone()) {
             Reply::Handled => {
-                if matches!(layer.content, Content::Channels) {
-                    self.fill_rows();
+                match layer.content {
+                    Content::Channels => self.fill_rows(),
+                    Content::Events(_) => self.events_moved(),
+                    _ => {}
                 }
                 vec![Effect::Draw]
             }
             Reply::Close => self.leave(),
             Reply::Chosen(index) => self.choose(index),
-            Reply::Options | Reply::Run(_) => Vec::new(),
-            Reply::Ignored => self.act_on_sound(action),
+            Reply::Options => self.show_options(),
+            Reply::Run(name) => self.command(&name),
+            Reply::Ignored => match (&layer.content, action) {
+                (Content::Channels, Action::Info) => self.command("about"),
+                (Content::Events(_) | Content::About(_), Action::Left) => self.turn_page(-1),
+                (Content::Events(_) | Content::About(_), Action::Right) => self.turn_page(1),
+                (_, action) => self.act_on_sound(action),
+            },
         }
     }
 
     /// Zapping and the volume go on behind the infobar; any other key does what it does without it.
     fn act_on_info(&mut self, action: Action) -> Vec<Effect> {
+        if let Some(effects) = self.act_on_pick(&action) {
+            return effects;
+        }
         match action {
-            Action::Up | Action::Down | Action::ChannelUp | Action::ChannelDown | Action::Digit(0) => {
+            Action::Up | Action::Down | Action::ChannelUp | Action::ChannelDown | Action::Digit(_) => {
                 self.act_live(action)
             }
+            Action::Left if self.viewing.sides == Sides::Look => self.look_beside(-1),
+            Action::Right if self.viewing.sides == Sides::Look => self.look_beside(1),
             Action::VolumeUp | Action::VolumeDown | Action::Mute => self.act_on_sound(action),
-            Action::Confirm | Action::Back | Action::Info => self.pop(),
+            Action::Confirm | Action::Back => self.pop(),
+            // twice is for more
+            Action::Info if self.depth == 0 => {
+                let at = self.looked_at();
+                let mut effects = self.pop();
+                effects.extend(at.map(|at| self.show_running(at)).unwrap_or_default());
+                effects
+            }
             _ => {
                 let mut effects = self.pop();
-                effects.extend(self.act(action));
+                effects.extend(self.react(action));
                 effects
             }
         }
@@ -341,30 +406,37 @@ impl State {
 
     fn act_live(&mut self, action: Action) -> Vec<Effect> {
         match action {
-            Action::Confirm if self.depth == 0 => {
-                self.list.select(self.current);
-                self.fill_rows();
-                self.push(Content::Channels)
-            }
-            Action::Context if self.depth == 0 => {
-                let screen = self.plugin_menu();
-                self.push(Content::Plugins(screen))
-            }
             Action::Up | Action::ChannelUp => self.step(1),
             Action::Down | Action::ChannelDown => self.step(-1),
+            Action::Left | Action::Right => {
+                let by = if action == Action::Left { -1 } else { 1 };
+                match self.viewing.sides {
+                    Sides::Zap => self.step(by),
+                    Sides::Volume => self.change_volume(by > 0),
+                    Sides::Look | Sides::Info => self.show_info(),
+                }
+            }
             Action::Info => self.show_info(),
             Action::Digit(0) => {
                 let before = self.history.previous().and_then(|(id, _)| self.channels.iter().position(|c| *c == id));
                 before.map(|index| self.zap_to(index)).unwrap_or_default()
             }
+            Action::Digit(digit) => self.type_digit(digit),
+            // the rest would lie on the screens of a plugin
+            Action::Confirm if self.depth == 0 => {
+                self.list.select(self.current);
+                self.fill_rows();
+                self.push(Content::Channels)
+            }
+            Action::Context | Action::MainMenu if self.depth == 0 => self.show_quick(),
+            Action::Command(name) if self.depth == 0 => self.command(&name),
             _ => self.act_on_sound(action),
         }
     }
 
     fn act_on_sound(&mut self, action: Action) -> Vec<Effect> {
         match action {
-            Action::VolumeUp => self.set_volume(self.volume.saturating_add(self.step).min(100)),
-            Action::VolumeDown => self.set_volume(self.volume.saturating_sub(self.step)),
+            Action::VolumeUp | Action::VolumeDown => self.change_volume(action == Action::VolumeUp),
             Action::Mute => {
                 self.muted = !self.muted;
                 vec![Effect::Mute(self.muted)]
@@ -426,13 +498,8 @@ impl State {
                 effects.extend(self.zap_to(index));
                 effects
             }
-            Content::Plugins(_) => {
-                // below the way back and a line
-                let script = index.checked_sub(2).and_then(|i| self.plugins.get(i)).map(|p| p.script.clone());
-                let mut effects = self.pop();
-                effects.extend(script.map(Effect::StartPlugin));
-                effects
-            }
+            Content::Choice { .. } => self.order(index),
+            Content::Events(_) => self.show_selected(index),
             // it stays until the plugin closes it, as its action may take some time
             Content::Menu { .. } => self.answer(Answer::Item(index), true),
             Content::Message { buttons, .. } => self.answer(Answer::Button(buttons[index]), false),
@@ -441,7 +508,8 @@ impl State {
                 let effects = self.pop();
                 if index == 0 { self.answer(Answer::Cancel, false) } else { effects }
             }
-            Content::Hint { .. } | Content::Info(_) => Vec::new(),
+            Content::Told(_) => self.pop(),
+            Content::Hint { .. } | Content::Info(_) | Content::About(_) => Vec::new(),
             Content::Notice(_) => self.answer(Answer::Cancel, false),
         }
     }
@@ -473,11 +541,13 @@ impl State {
     fn drop_info(&mut self) {
         if self.info_shown() {
             self.layers.pop();
+            self.pick = None;
         }
     }
 
     fn pop(&mut self) -> Vec<Effect> {
         self.layers.pop();
+        self.pick = None;
         self.rearranged = true;
         self.refresh()
     }
@@ -505,22 +575,15 @@ impl State {
         canvas.fill(canvas.bounds(), 0);
         let list = &mut self.list;
         let covering = self.layers.iter_mut().rposition(|l| l.content.screen(list).covers());
-        for layer in &mut self.layers[covering.unwrap_or(0)..] {
+        let menu = self.layers.iter().rposition(|l| l.content.hides_menus()).unwrap_or(0);
+        for (at, layer) in self.layers.iter_mut().enumerate().skip(covering.unwrap_or(0)) {
+            if at < menu && layer.content.hides_menus() {
+                continue;
+            }
             let screen = layer.content.screen(list);
             screen.invalidate();
             screen.draw(canvas);
         }
-    }
-
-    fn plugin_menu(&self) -> MenuScreen {
-        let mut items = vec![MenuItem::back(), MenuItem::separator()];
-        items.extend(
-            self.plugins.iter().map(|p| MenuItem { hint: p.description.clone(), ..MenuItem::entry(p.name.clone()) }),
-        );
-        if self.plugins.is_empty() {
-            items.push(MenuItem { disabled: true, ..MenuItem::entry(self.texts.get("plugins.none")) });
-        }
-        self.menu(self.texts.get("plugins.title"), "", items, 2)
     }
 
     fn menu(&self, title: &str, icon: &str, items: Vec<MenuItem>, selected: usize) -> MenuScreen {
@@ -612,17 +675,23 @@ impl State {
         self.left = None;
     }
 
-    fn set_volume(&mut self, volume: u8) -> Vec<Effect> {
-        self.volume = volume;
+    fn change_volume(&mut self, up: bool) -> Vec<Effect> {
+        let step = self.step;
+        self.volume = if up { self.volume.saturating_add(step).min(100) } else { self.volume.saturating_sub(step) };
         let unmute = std::mem::take(&mut self.muted).then_some(Effect::Mute(false));
-        unmute.into_iter().chain([Effect::Volume(volume)]).collect()
+        unmute.into_iter().chain([Effect::Volume(self.volume)]).collect()
     }
 
     fn step(&mut self, by: isize) -> Vec<Effect> {
         if self.channels.is_empty() {
             return Vec::new();
         }
-        self.zap_to((self.current as isize + by).rem_euclid(self.channels.len() as isize) as usize)
+        self.zap_to(self.beside(self.current, by))
+    }
+
+    /// The place so many channels further, around the ends.
+    fn beside(&self, at: usize, by: isize) -> usize {
+        (at as isize + by).rem_euclid(self.channels.len().max(1) as isize) as usize
     }
 
     fn zap_to(&mut self, index: usize) -> Vec<Effect> {
@@ -639,6 +708,7 @@ impl State {
 
     fn zap(&mut self, channel: ChannelId) -> Vec<Effect> {
         self.forget_playing();
+        self.pick = None;
         self.history.store(channel, false, Instant::now());
         let mut effects = vec![Effect::Zap(channel)];
         effects.extend(self.offer_info());

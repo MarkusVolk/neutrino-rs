@@ -2051,6 +2051,15 @@ The plan needs a decision for each of these.
 - Uptime of the device or of Neutrino (today: info or help, Box info): an information window has no context menu; both values could be shown. GUI-INFO2-12
 - Open decision of the plan: zap history and last channel in the quick menu. GUI-LIVE-11, GUI-LIVE-09
 
+# Decided against
+
+No parental lock in the new program (2026-12-22). The age rating is still shown in the programme info and for recordings.
+
+- Not taken over: GUI-CHAN-62 to 65, GUI-MOVIE-30, GUI-MOVIE-53, GUI-MENU-19, GUI-LOCK-01 to 03, GUI-BEDIT-11.
+- Taken over without the lock and its PIN: GUI-CHAN-40, GUI-CHAN-47, GUI-POWER-18, GUI-MOVIE-52, GUI-BEDIT-01, GUI-BEDIT-15.
+- Core: BOU-10 is not taken over, PWR-29 without the PIN. BOU-09 and REC-37 stay: the files keep the lock of a bouquet and the age.
+- The PIN for menu entries (GUI-PERS) is a question of its own, still open.
+
 # Left out
 
 - Coolstream (HAVE_CST_HARDWARE) and code for armbox and mipsbox only.

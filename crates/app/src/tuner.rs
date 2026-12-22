@@ -7,6 +7,7 @@ use nn_dvb::{Cancel, ChannelId, Lists};
 use std::path::Path;
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
+use std::thread::JoinHandle;
 use std::time::Instant;
 
 struct Request {
@@ -22,7 +23,9 @@ pub struct Tuned {
 }
 
 pub struct Tuner {
-    requests: Sender<Request>,
+    /// Gone when the thread is to end.
+    requests: Option<Sender<Request>>,
+    thread: Option<JoinHandle<()>>,
     current: Option<Cancel>,
     serial: u64,
 }
@@ -38,7 +41,7 @@ impl Tuner {
         let config = FrontendConfig::load(zapit, demux.adapter, 0)?;
         let mut frontend = Frontend::open(demux.adapter, 0, config)?;
         let (requests, inbox): (_, Receiver<Request>) = mpsc::channel();
-        std::thread::spawn(move || {
+        let thread = std::thread::spawn(move || {
             while let Ok(mut request) = inbox.recv() {
                 // only the latest counts
                 while let Ok(newer) = inbox.try_recv() {
@@ -48,7 +51,7 @@ impl Tuner {
                 done(Tuned { serial: request.serial, channel: request.channel, result });
             }
         });
-        Ok(Self { requests, current: None, serial: 0 })
+        Ok(Self { requests: Some(requests), thread: Some(thread), current: None, serial: 0 })
     }
 
     pub fn zap(&mut self, channel: ChannelId) -> std::io::Result<Zap> {
@@ -59,8 +62,24 @@ impl Tuner {
         self.serial += 1;
         self.current = Some(cancel.clone());
         let request = Request { serial: self.serial, channel, cancel };
-        self.requests.send(request).map_err(|_| std::io::Error::other("the tuner thread is gone"))?;
+        let sent = self.requests.as_ref().is_some_and(|r| r.send(request).is_ok());
+        if !sent {
+            return Err(std::io::Error::other("the tuner thread is gone"));
+        }
         Ok(Zap { serial: self.serial, begun: Instant::now() })
+    }
+}
+
+/// Waits for the thread, whose frontend switches the LNB off.
+impl Drop for Tuner {
+    fn drop(&mut self) {
+        if let Some(zap) = self.current.take() {
+            zap.cancel();
+        }
+        self.requests = None;
+        if let Some(thread) = self.thread.take() {
+            let _ = thread.join();
+        }
     }
 }
 

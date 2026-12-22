@@ -11,7 +11,7 @@ because scripts and plugins read it.
 - `migrate.rs` takes files of all versions of the old program.
 - `lists.rs` has what comes in numbers: shares, other boxes, channel lists, guides, searches. A slot keeps its number,
   the password of a share or box is stored under it.
-- Not here yet: key bindings, theme, user menus, the lists of plugins.
+- Not here yet: key bindings, theme, user menus.
 - The program has a directory of its own (`--config`). At the first start `import` copies there what the old program has;
   the old directory is only read, so both programs can be used in turn without disturbing each other.
 - `cargo run -p nn-config --example check -- FILE` lists the values of a file that are not taken as they stand.

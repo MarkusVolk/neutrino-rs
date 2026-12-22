@@ -1,13 +1,12 @@
 //! The hardware layer: a safe wrapper over the C interface of libstb-hal.
 
 mod cec;
-mod child;
+pub mod child;
 mod input;
 mod player;
 
 pub use cec::{Cec, CecRequest};
-pub use child::hand_to;
-pub use input::{Input, KeyEvent, KeyState};
+pub use input::{ExitKey, Input, KeyEvent, KeyState};
 pub use player::{AudioTrack, Cancel, Chapter, Drm, Player, SubtitleTrack, Title};
 use std::ffi::CStr;
 use std::marker::PhantomData;
@@ -49,6 +48,7 @@ mod ffi {
         pub fn nn_osd_blit(x0: c_int, y0: c_int, x1: c_int, y1: c_int);
         pub fn nn_osd_resize(width: c_int, height: c_int) -> bool;
         pub fn nn_osd_source(socket: c_int) -> bool;
+        pub fn nn_display_suspend(on: bool);
         pub fn nn_is_windowed() -> bool;
         pub fn nn_render_node() -> *const c_char;
         pub fn nn_live_start(
@@ -193,6 +193,11 @@ impl Hal {
     /// The OSD again.
     pub fn end_source(&mut self) {
         unsafe { ffi::nn_osd_source(-1) };
+    }
+
+    /// Gives the display and the input devices to another program, or takes them back. Until then nothing is drawn.
+    pub fn hand_over(&mut self, on: bool) {
+        unsafe { ffi::nn_display_suspend(on) };
     }
 
     /// The picture is in a window of a desktop, whose keys come through this program.

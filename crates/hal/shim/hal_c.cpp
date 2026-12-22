@@ -75,6 +75,14 @@ bool nn_osd_source(int socket)
 	return glfb->setSource(socket);
 }
 
+void nn_display_suspend(bool on)
+{
+	if (on)
+		hal_display_suspend();
+	else
+		hal_display_resume();
+}
+
 bool nn_is_windowed(void)
 {
 	return get_hwcaps()->windowed;

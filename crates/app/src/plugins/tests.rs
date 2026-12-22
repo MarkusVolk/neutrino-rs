@@ -34,10 +34,15 @@ impl Bench {
         let (ring, rings) = channel();
         let alive = Arc::new(());
         let thread = alive.clone();
-        let plugins = Plugins::new(Vec::new(), &dir, move |script| {
-            let (ring, thread) = (ring.clone(), thread.clone());
+        let ring = std::sync::Mutex::new(ring);
+        let wake = Arc::new(move || {
+            let _ = ring.lock().unwrap().send(());
+        });
+        let plugins = Plugins::new(&dir, wake, move |script, wake| {
+            let thread = thread.clone();
             Plugin::start(script, commands(), move || {
-                let _ = (&thread, ring.send(()));
+                let _ = &thread;
+                wake();
             })
         });
         Some(Self { state, plugins, rings, alive, dir })
@@ -47,8 +52,14 @@ impl Bench {
         let file = self.dir.join(name).with_extension("lua");
         std::fs::write(&file, script).unwrap();
         std::fs::write(file.with_extension("cfg"), format!("type=4\nname={name}\nname.deutsch=Das {name}\n")).unwrap();
-        self.plugins.found = find(&self.dir, self.state.language()).unwrap();
+        self.find();
         file
+    }
+
+    fn find(&mut self) {
+        let settings = &self.state.settings;
+        let found = find(std::slice::from_ref(&self.dir), self.state.language(), settings);
+        self.state.set_plugins(found);
     }
 
     /// As the main loop does; returns what is left for the picture and the sound.
@@ -70,7 +81,7 @@ impl Bench {
     }
 
     fn start(&mut self, script: &Path) {
-        self.run(vec![Effect::StartPlugin(script.into())]);
+        self.run(vec![Effect::StartPlugin(Box::new(Found::alone(script, "deutsch")))]);
     }
 
     fn act(&mut self, action: Action) -> Vec<Effect> {
@@ -525,20 +536,30 @@ fn a_missing_script_is_told() {
     assert_eq!(b.top(), "");
 }
 
+/// GUI-PLUG-03
 #[test]
-fn finds_lua_plugins_only() {
-    let Some(mut b) = Bench::new("find", || Shell) else { return };
-    b.state.texts = crate::state::tests::texts("deutsch");
-    b.write("b", "");
-    b.write("a", "");
-    std::fs::write(b.dir.join("game.cfg"), "type=1\nname=Game\n").unwrap();
-    std::fs::write(b.dir.join("lonely.cfg"), "type=4\nname=No script\n").unwrap();
-    std::fs::write(b.dir.join("hidden.lua"), "").unwrap();
-    std::fs::write(b.dir.join("hidden.cfg"), "type=4\nhide=1\n").unwrap();
-    b.plugins.found = find(&b.dir, b.state.language()).unwrap();
-    let names: Vec<_> = b.plugins.entries().into_iter().map(|e| e.name).collect();
-    assert_eq!(names, ["Das a", "Das b"]);
-    // another plugin can start the hidden one
-    assert_eq!(b.plugins.found.len(), 3);
-    assert!(find(&b.dir.join("nowhere"), "english").is_err());
+fn a_script_shows_what_it_said() {
+    let Some(mut b) = Bench::new("script", || Shell) else { return };
+    let script = |b: &Bench, name: &str, text: &str| {
+        let file = b.dir.join(name).with_extension("sh");
+        std::fs::write(&file, format!("#!/bin/sh\n{text}\n")).unwrap();
+        let mode = std::os::unix::fs::PermissionsExt::from_mode(0o755);
+        std::fs::set_permissions(&file, mode).unwrap();
+        file
+    };
+    let says = script(&b, "says", "echo one; echo two");
+    b.start(&says);
+    assert!(b.top().starts_with("hint"));
+    b.wait("notice plugins.result: one\ntwo");
+    b.act(Action::Confirm);
+    assert_eq!(b.top(), "");
+    let silent = script(&b, "silent", "true");
+    b.start(&silent);
+    b.wait("");
+    // Back ends one that takes too long
+    let long = script(&b, "long", "while :; do sleep 0.1; done");
+    b.start(&long);
+    b.act(Action::Back);
+    assert_eq!(b.top(), "");
+    assert!(b.plugins.running.is_empty());
 }

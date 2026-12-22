@@ -1,6 +1,8 @@
 action.options Options
 action.watch Watch
 plugins.none No plugins found.
+multimedia.hint Media libraries and video services
+plugins.wait Please wait …
 plugins.not_here This plugin cannot be started here.
 input.title Text input
 plugins.title Plugins

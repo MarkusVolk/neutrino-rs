@@ -3,6 +3,7 @@
 use super::Exit;
 use super::quick::Order;
 use nn_config::{Settings, table};
+use nn_script::Integration;
 use nn_ui::Colour;
 
 pub(crate) use nn_config::Setting;
@@ -11,6 +12,8 @@ pub(crate) struct Page {
     pub title: &'static str,
     pub icon: &'static str,
     pub entries: &'static [Entry],
+    /// The plugins that want to be there are, too.
+    pub plugins: Integration,
 }
 
 pub(crate) enum Entry {
@@ -61,10 +64,13 @@ fn has_standby(settings: &Settings) -> bool {
 pub(crate) static MAIN: Page = Page {
     title: "mainmenu.head",
     icon: "mainmenue",
+    plugins: Integration::Main,
     entries: &[
         Entry::Order("quick.title", "quick.hint", None, Order::Quick),
         Entry::Order("timerlist.name", "menu.hint_timers", Some(Colour::Yellow), Order::Timers),
         Entry::Order("moviebrowser.head", "menu.hint_movie", Some(Colour::Blue), Order::Films),
+        Entry::Page(&MULTIMEDIA, "multimedia.hint"),
+        Entry::Order("mainmenu.games", "menu.hint_games", None, Order::Games),
         Entry::Order("mainmenu.lua", "menu.hint_lua", None, Order::Plugins),
         Entry::Line,
         Entry::Page(&SETTINGS, "menu.hint_settings"),
@@ -73,9 +79,14 @@ pub(crate) static MAIN: Page = Page {
     ],
 };
 
+/// The media libraries, which are all plugins.
+static MULTIMEDIA: Page =
+    Page { title: "mainmenu.media", icon: "multimedia", plugins: Integration::Multimedia, entries: &[] };
+
 static SETTINGS: Page = Page {
     title: "mainsettings.head",
     icon: "settings",
+    plugins: Integration::Settings,
     entries: &[
         Entry::Page(&AUDIO, "menu.hint_audio"),
         Entry::Page(&RECORDING, "menu.hint_recording"),
@@ -93,6 +104,7 @@ static SETTINGS: Page = Page {
 static AUDIO: Page = Page {
     title: "mainsettings.audio",
     icon: "settings",
+    plugins: Integration::List,
     entries: &[
         Entry::Value(value(table::AUDIO_DOLBY_DIGITAL.info(), "menu.hint_audio_dd")),
         Entry::Value(value(table::CURRENT_VOLUME_STEP.info(), "menu.hint_audio_volstep")),
@@ -106,6 +118,7 @@ static AUDIO: Page = Page {
 static RECORDING: Page = Page {
     title: "mainsettings.recording",
     icon: "settings",
+    plugins: Integration::List,
     entries: &[
         Entry::Value(value(table::NETWORK_NFS_RECORDINGDIR.info(), "menu.hint_record_dir")),
         Entry::Value(value(table::RECORDING_SAVE_IN_CHANNELDIR.info(), "menu.hint_record_chandir")),
@@ -127,6 +140,7 @@ static RECORDING: Page = Page {
 static LANGUAGE: Page = Page {
     title: "mainsettings.language",
     icon: "settings",
+    plugins: Integration::List,
     entries: &[
         Entry::Language,
         Entry::Heading("audiomenu.pref_lang_head"),
@@ -146,6 +160,7 @@ static LANGUAGE: Page = Page {
 static OSD: Page = Page {
     title: "mainsettings.osd",
     icon: "settings",
+    plugins: Integration::List,
     entries: &[
         Entry::Heading("miscsettings.infobar"),
         Entry::Value(value(table::INFOBAR_SAT_DISPLAY.info(), "menu.hint_infobar_sat")),
@@ -167,12 +182,14 @@ static OSD: Page = Page {
 static KEYS: Page = Page {
     title: "mainsettings.keybinding",
     icon: "settings",
+    plugins: Integration::List,
     entries: &[Entry::Value(value(table::MODE_LEFT_RIGHT_KEY_TV.info(), "menu.hint_key_right"))],
 };
 
 static GENERAL: Page = Page {
     title: "miscsettings.general",
     icon: "settings",
+    plugins: Integration::List,
     entries: &[
         Entry::Value(value(table::POWER_STANDBY.info(), "menu.hint_start_tostandby")),
         Entry::Order("servicemenu.restart", "menu.hint_soft_restart", None, Order::Exit(Exit::Restart, false)),
@@ -182,6 +199,7 @@ static GENERAL: Page = Page {
 static ENERGY: Page = Page {
     title: "miscsettings.energy",
     icon: "settings",
+    plugins: Integration::List,
     entries: &[
         Entry::Value(Value { inverted: true, ..value(table::SHUTDOWN_REAL.info(), "menu.hint_shutdown_real") }),
         Entry::Value(Value {
@@ -206,6 +224,7 @@ static ENERGY: Page = Page {
 static GUIDE: Page = Page {
     title: "miscsettings.epg_head",
     icon: "settings",
+    plugins: Integration::List,
     entries: &[
         Entry::Value(value(table::EPG_SAVE.info(), "menu.hint_epg_save")),
         Entry::Value(Value {
@@ -225,6 +244,7 @@ static GUIDE: Page = Page {
 static CEC: Page = Page {
     title: "videomenu.hdmi_cec",
     icon: "settings",
+    plugins: Integration::List,
     entries: &[
         Entry::Value(value(table::HDMI_CEC_MODE.info(), "menu.hint_cec_mode")),
         Entry::Value(Value { active: has_cec, ..value(table::HDMI_CEC_VIEW_ON.info(), "menu.hint_cec_view_on") }),

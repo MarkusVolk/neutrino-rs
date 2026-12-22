@@ -133,6 +133,11 @@ settings! {
     CACHE_TXT: Bool = "cacheTXT", Some("extra.cache_txt"), Kind::Bool { default: true };
     POWER_STANDBY: Bool = "power_standby", Some("extra.start_tostandby"), Kind::Bool { default: false };
     PLUGIN_HDD_DIR: Text = "plugin_hdd_dir", Some("plugins.hdd_dir"), Kind::Text { default: "/media/record/plugins" };
+    PLUGINS_DISABLED: Text = "plugins_disabled", None, Kind::Text { default: "" };
+    PLUGINS_GAME: Text = "plugins_game", None, Kind::Text { default: "" };
+    PLUGINS_TOOL: Text = "plugins_tool", None, Kind::Text { default: "" };
+    PLUGINS_SCRIPT: Text = "plugins_script", None, Kind::Text { default: "" };
+    PLUGINS_LUA: Text = "plugins_lua", None, Kind::Text { default: "" };
     MOVIEPLAYER_PLUGIN: Text = "movieplayer_plugin", Some("mpkey.plugin"), Kind::Text { default: "---" };
 
     // miscsettings.energy

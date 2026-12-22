@@ -1,5 +1,6 @@
 //! What the program does, without doing it: events go in, effects come out. The main loop carries them out.
 
+mod away;
 mod films;
 pub mod hbbtv;
 mod live;
@@ -22,6 +23,9 @@ pub use power::Exit;
 pub use timers::{NoTimer, Schedule};
 
 use crate::films::Order as FilmOrder;
+use crate::plugins::Found;
+use crate::programs;
+use away::Later;
 use films::FilmList;
 use live::Sides;
 use nn_config::{Settings, table};
@@ -93,7 +97,10 @@ pub enum Effect {
     FindFilms(Vec<nn_record::library::Entry>),
     DeleteFilm(PathBuf),
     Browser(hbbtv::BrowserOrder),
-    StartPlugin(PathBuf),
+    StartPlugin(Box<Found>),
+    /// Look for the plugins again.
+    FindPlugins,
+    Program(programs::Order),
     /// For the plugin started last.
     Answer(Answer),
     /// The plugin started last is to end at once; its screens are gone already.
@@ -108,14 +115,6 @@ pub enum Effect {
     /// One of the scripts of the box, if it is there.
     Script(&'static str),
     Exit(Exit),
-}
-
-/// A plugin the viewer can start.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct PluginEntry {
-    pub name: String,
-    pub description: String,
-    pub script: PathBuf,
 }
 
 pub(crate) enum Content {
@@ -209,9 +208,13 @@ pub struct State {
     profile: Rc<Profile>,
     size: (i32, i32),
     pub(crate) texts: Arc<Texts>,
-    plugins: Vec<PluginEntry>,
+    plugins: Vec<Found>,
     /// From the bottom up.
     layers: Vec<Layer>,
+    /// The menus a plugin was started from, for its end.
+    kept: Vec<Layer>,
+    /// Another program has the display.
+    away: Option<away::Away>,
     /// Above the layers; keys go to the last of them.
     over: Vec<over::Over>,
     /// The layers are others than those last drawn.
@@ -385,6 +388,8 @@ impl State {
             layers: Vec::new(),
             over: Vec::new(),
             rearranged: false,
+            kept: Vec::new(),
+            away: None,
             depth: 0,
             asked: false,
             left: None,
@@ -465,11 +470,6 @@ impl State {
         self.texts.language()
     }
 
-    /// What the list of plugins offers.
-    pub fn set_plugins(&mut self, plugins: Vec<PluginEntry>) {
-        self.plugins = plugins;
-    }
-
     pub fn start(&mut self) -> Vec<Effect> {
         let mut effects = vec![Effect::Volume(self.volume)];
         effects.extend(self.current().map(|channel| self.zap(channel)).unwrap_or_default());
@@ -485,6 +485,10 @@ impl State {
     fn react(&mut self, action: Action) -> Vec<Effect> {
         if let Some(effects) = self.act_on_power(&action) {
             return effects;
+        }
+        if self.is_away() {
+            // these come from clients, as the program has the remote control
+            return if action == Action::Back { self.end_program() } else { self.act_on_sound(action) };
         }
         if let Some(effects) = self.act_on_over(&action) {
             return effects;
@@ -708,7 +712,7 @@ impl State {
 
     /// Nothing covers the picture.
     pub fn is_bare(&self) -> bool {
-        self.layers.is_empty() && self.over.is_empty() && !self.has_page()
+        self.layers.is_empty() && self.over.is_empty() && !self.has_page() && !self.is_away()
     }
 
     /// The one of the channel that is on.
@@ -833,6 +837,9 @@ impl State {
             self.mark(index);
             return self.wake(true);
         }
+        if let Some(channel) = self.channels.get(index).copied().filter(|_| self.is_away()) {
+            return self.after_program(Later::Zap(channel)).unwrap_or_default();
+        }
         // from a film it is the way back
         if index == self.current && self.film.is_none() && !self.has_own_page() || index >= self.channels.len() {
             return Vec::new();
@@ -883,3 +890,6 @@ mod menu_tests;
 
 #[cfg(test)]
 mod hbbtv_tests;
+
+#[cfg(test)]
+mod away_tests;

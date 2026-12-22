@@ -209,6 +209,10 @@ impl State {
         let minute = |m: Moment| (m.now.div_euclid(60), m.right);
         let changed = minute(self.moment) != minute(moment);
         self.moment = moment;
+        if self.is_away() {
+            // whoever plays is there
+            self.stay_awake();
+        }
         let mut effects = self.run_timers();
         effects.extend(self.run_power());
         if changed {

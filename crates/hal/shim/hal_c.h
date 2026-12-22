@@ -72,6 +72,8 @@ bool nn_osd_resize(int width, int height);
 /* Shows the pictures of another program in place of the OSD until the same with -1. The socket belongs to
  * libstb-hal from then on, unless the answer is false: the display cannot take such pictures. */
 bool nn_osd_source(int socket);
+/* the display and the input devices are for another program */
+void nn_display_suspend(bool on);
 /* a window of a desktop, whose keys come through this program */
 bool nn_is_windowed(void);
 /* the device that draws, empty if unknown */

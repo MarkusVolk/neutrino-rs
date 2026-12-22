@@ -10,6 +10,7 @@ mod films;
 mod guide;
 mod keys;
 mod plugins;
+mod programs;
 mod reading;
 mod recorder;
 mod remote;
@@ -36,6 +37,7 @@ use nn_text::{Cue, Pts};
 use nn_ui::{Canvas, CellFont, Fonts, Icons, Profile, Skin, Theme};
 use nn_web::tv::Shot;
 use plugins::Plugins;
+use programs::Programs;
 use reading::{Caption, Reading, Subtitles};
 use recorder::Recorder;
 use remote::picture::{Capture, shown};
@@ -82,6 +84,8 @@ enum Event {
     Plugin,
     /// The web server wants something.
     Ask(remote::Job),
+    /// From the program that has the display.
+    Program(programs::News),
     /// The TV set wants something.
     Cec(CecRequest),
     Screenshot,
@@ -152,6 +156,9 @@ struct Program {
     locales: [PathBuf; 2],
     state: State,
     plugins: Plugins,
+    /// None: where the system has them.
+    plugin_folder: Option<PathBuf>,
+    programs: Programs,
     tuner: Tuner,
     lists: Arc<Lists>,
     guide: Guide,
@@ -223,6 +230,9 @@ impl remote::Host for Program {
     }
 
     fn capture(&mut self, shot: Shot) -> Option<Capture> {
+        if self.state.is_away() {
+            return None;
+        }
         let (pixels, w, h, stride) = self.hal.osd();
         let osd = (&*pixels, w, h, stride);
         let part = if shot.crop { shown(osd) } else { None };
@@ -318,7 +328,8 @@ impl Program {
                 Effect::Standby { on, cec } => self.standby(on, cec),
                 Effect::Script(name) => self.scripts.run(name),
                 Effect::Exit(exit) => self.exit = Some(exit),
-                Effect::Draw | Effect::Clear if self.state.is_in_standby() || self.state.has_page() => {}
+                Effect::Draw | Effect::Clear
+                    if self.state.is_in_standby() || self.state.has_page() || self.state.is_away() => {}
                 Effect::Draw => {
                     self.draw();
                     self.subtitles.overdrawn();
@@ -340,7 +351,23 @@ impl Program {
                         eprintln!("[settings] {e}");
                     }
                 }
-                Effect::StartPlugin(script) => self.start_plugin(&script)?,
+                Effect::StartPlugin(found) => self.start_plugin(&found)?,
+                Effect::FindPlugins => self.find_plugins()?,
+                Effect::Program(programs::Order::Start { script, exit_key }) => {
+                    self.clear();
+                    self.hal.hand_over(true);
+                    println!("[program] {}", script.display());
+                    let sender = self.sender.clone();
+                    let tell = move |news| {
+                        let _ = sender.send(Event::Program(news));
+                    };
+                    if let Err(e) = self.programs.start(script, exit_key, tell) {
+                        eprintln!("[program] {e}");
+                        let _ = self.sender.send(Event::Program(programs::News::Ended(None)));
+                    }
+                }
+                Effect::Program(programs::Order::AskToEnd) => self.programs.end(true),
+                Effect::Program(programs::Order::End) => self.programs.end(false),
                 Effect::Answer(answer) => self.plugins.answer(answer),
                 Effect::AbortPlugin => self.plugins.abort(),
                 Effect::Press(key) => self.plugins.press(key),
@@ -358,7 +385,8 @@ impl Program {
         if key == table::LANGUAGE.info().key {
             let texts = Texts::load(&self.locales, &self.state.settings.get(table::LANGUAGE))?;
             let effects = self.state.set_texts(Arc::new(texts));
-            return self.run(effects);
+            self.run(effects)?;
+            return self.find_plugins();
         }
         self.film_dirs = film_dirs(&self.state.settings);
         if key.starts_with("hdmi_cec") {
@@ -467,6 +495,7 @@ impl Program {
     /// Saves all there is. The answer is the status to end with.
     fn end(&mut self, exit: Exit) -> Result<ExitCode, Box<dyn Error>> {
         println!("[power] {exit:?}");
+        self.programs.finish();
         self.plugins.finish(&mut self.state);
         if self.browser.is_some() {
             self.close_browser();
@@ -573,8 +602,28 @@ impl Program {
         self.subtitles.next(now)
     }
 
-    fn start_plugin(&mut self, script: &std::path::Path) -> Result<(), Box<dyn Error>> {
-        let effects = self.plugins.start(script, &mut self.state);
+    fn find_plugins(&mut self) -> Result<(), Box<dyn Error>> {
+        let settings = &self.state.settings;
+        let folders = self.plugin_folder.clone().map_or_else(|| plugins::folders(settings), |folder| vec![folder]);
+        let found = plugins::find(&folders, self.state.language(), settings);
+        let effects = self.state.set_plugins(found);
+        self.run(effects)
+    }
+
+    fn program_news(&mut self, news: programs::News) -> Result<(), Box<dyn Error>> {
+        let effects = match news {
+            programs::News::ExitKey => self.state.exit_key_pressed(Instant::now()),
+            programs::News::Ended(code) => {
+                println!("[program] ended: {code:?}");
+                self.hal.hand_over(false);
+                self.state.program_ended()
+            }
+        };
+        self.run(effects)
+    }
+
+    fn start_plugin(&mut self, found: &plugins::Found) -> Result<(), Box<dyn Error>> {
+        let effects = self.plugins.start(found, &mut self.state);
         self.run(effects)
     }
 
@@ -584,6 +633,9 @@ impl Program {
     }
 
     fn screenshot(&mut self, path: &std::path::Path) -> std::io::Result<()> {
+        if self.state.is_away() {
+            return Err(std::io::Error::other("another program has the display"));
+        }
         if self.state.is_for_viewer() {
             return Err(std::io::Error::other("the screen is for the viewer only"));
         }
@@ -762,18 +814,11 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
     state.set_languages(nn_locale::languages(&locales));
 
     let (sender, events) = mpsc::channel();
-    let found = match &options.plugins {
-        Some(dir) => plugins::find(dir, state.language()).map_err(|e| format!("{}: {e}", dir.display()))?,
-        None => Vec::new(),
-    };
     let asked = sender.clone();
-    let plugins = Plugins::new(found, &options.config, move |script| {
-        let asked = asked.clone();
-        Plugin::start(script, Shell, move || {
-            let _ = asked.send(Event::Plugin);
-        })
+    let wake = Arc::new(move || {
+        let _ = asked.send(Event::Plugin);
     });
-    state.set_plugins(plugins.entries());
+    let plugins = Plugins::new(&options.config, wake, |script, wake| Plugin::start(script, Shell, move || wake()));
     let tuned = sender.clone();
     let tuner = Tuner::start(lists.clone(), &zapit, move |t| {
         let _ = tuned.send(Event::Tuned(t));
@@ -827,6 +872,8 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
         locales,
         state,
         plugins,
+        plugin_folder: options.plugins.clone(),
+        programs: Programs::new(),
         tuner,
         lists,
         guide,
@@ -877,6 +924,7 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
         None
     };
     println!("[start] ready after {} ms", started.elapsed().as_millis());
+    program.find_plugins()?;
     let moment = program.moment();
     program.state.tick(moment);
     let by_clock = system::woken_by_clock();
@@ -907,7 +955,7 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
     };
     program.run(effects)?;
     if let Some(script) = &options.plugin {
-        program.start_plugin(script)?;
+        program.start_plugin(&plugins::Found::alone(script, program.state.language()))?;
     }
 
     let mut keys = keys::Keys::default();
@@ -1005,6 +1053,7 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
                 let effects = program.plugins.pump(&mut program.state);
                 program.run(effects)?;
             }
+            Ok(Event::Program(news)) => program.program_news(news)?,
             Ok(Event::Ask(job)) => {
                 job(&mut program);
                 if let Some(e) = program.broken.take() {

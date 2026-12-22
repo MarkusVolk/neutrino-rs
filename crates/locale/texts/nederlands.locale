@@ -1,6 +1,8 @@
 action.options Opties
 action.watch Bekijken
 plugins.none Geen plug-ins gevonden.
+multimedia.hint Mediatheken en videodiensten
+plugins.wait Even geduld …
 plugins.not_here Deze plug-in kan hier niet worden gestart.
 input.title Tekstinvoer
 plugins.title Plug-ins

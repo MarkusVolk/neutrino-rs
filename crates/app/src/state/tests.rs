@@ -325,16 +325,21 @@ fn answer(a: Answer) -> Effect {
     Effect::Answer(a)
 }
 
+/// As if its files were in the folder of the plugins.
+pub(crate) fn plugin(stem: &str, cfg: &str) -> Found {
+    let about = nn_script::Description::parse(&format!("name={stem}\n{cfg}"), "english");
+    Found { stem: stem.into(), script: format!("/{stem}.lua").into(), about }
+}
+
 #[test]
 fn context_lists_the_plugins() {
     let Some(mut s) = state("context") else { return };
-    let entry =
-        |n: &str| PluginEntry { name: n.into(), description: "What".into(), script: format!("/{n}.lua").into() };
-    s.set_plugins(vec![entry("a"), entry("b")]);
+    s.set_plugins(vec![plugin("a", "type=4"), plugin("b", "type=4")]);
     let open = |s: &mut State| s.act(Action::Command("blue".into()));
     assert_eq!(open(&mut s), [Effect::Draw]);
     assert_eq!(s.act(Action::Down), [Effect::Draw]);
-    assert_eq!(s.act(Action::Confirm), [Effect::Clear, Effect::StartPlugin("/b.lua".into())]);
+    assert_eq!(s.act(Action::Confirm), [Effect::Clear, Effect::StartPlugin(Box::new(plugin("b", "type=4")))]);
+    s.kept.clear();
     // the way back is an entry, too
     open(&mut s);
     s.act(Action::Up);

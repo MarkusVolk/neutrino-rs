@@ -2,9 +2,10 @@
 
 use super::over::Asks;
 use super::quick::Order;
-use super::{Effect, State};
+use super::{Effect, Later, State};
 use nn_config::table;
 use nn_dvb::ChannelId;
+use nn_script::Integration;
 use nn_timer::{Power, PowerRules, Status, Step};
 use nn_ui::{Action, MenuItem};
 use std::time::{Duration, Instant};
@@ -90,6 +91,9 @@ impl State {
         if self.rest.is_standby {
             return Vec::new();
         }
+        if let Some(effects) = self.after_program(Later::Standby { cec }) {
+            return effects;
+        }
         let mut effects = self.drop_page("standby or shutdown");
         effects.extend(self.end_plugins());
         effects.extend(self.end_film());
@@ -116,15 +120,16 @@ impl State {
         // messages may have come meanwhile
         self.rearranged = true;
         effects.extend(self.refresh());
-        let channel = self.current().filter(|channel| self.can_zap(*channel));
-        effects.extend(match channel.or_else(|| self.recorded_channel()) {
-            Some(channel) => {
-                self.channels.iter().position(|id| *id == channel).into_iter().for_each(|at| self.mark(at));
-                self.tune_in(channel)
-            }
-            None => Vec::new(),
-        });
+        effects.extend(self.tune_in_again());
         effects
+    }
+
+    /// The channel that was on last, or one that is recorded if that leaves no other choice.
+    pub(super) fn tune_in_again(&mut self) -> Vec<Effect> {
+        let channel = self.current().filter(|channel| self.can_zap(*channel));
+        let Some(channel) = channel.or_else(|| self.recorded_channel()) else { return Vec::new() };
+        self.channels.iter().position(|id| *id == channel).into_iter().for_each(|at| self.mark(at));
+        self.tune_in(channel)
     }
 
     /// The first recorded one that can be watched.
@@ -153,7 +158,7 @@ impl State {
             Action::Standby => Some(self.go_to_standby(true)),
             Action::PowerMenu if self.rest.hold_is_off => Some(self.shut_down()),
             // the menu would lie on the screens of a plugin
-            Action::PowerMenu if self.depth > 0 => Some(Vec::new()),
+            Action::PowerMenu if self.depth > 0 || self.is_away() => Some(Vec::new()),
             Action::PowerMenu => Some(self.show_power()),
             _ => None,
         }
@@ -168,11 +173,16 @@ impl State {
 
     /// Asks first if a recording runs, unless the viewer is sure.
     pub fn exit(&mut self, exit: Exit, sure: bool) -> Vec<Effect> {
-        if sure || !self.power_status().recording {
-            return vec![Effect::Exit(exit)];
+        // a question could not be seen over a program
+        if sure || self.is_away() || !self.power_status().recording {
+            return self.leave_as(exit);
         }
         let text = self.text("shutdown.recording_query").to_owned();
         self.ask(&text, false, Order::Exit(exit, true))
+    }
+
+    fn leave_as(&mut self, exit: Exit) -> Vec<Effect> {
+        self.after_program(Later::Exit(exit)).unwrap_or_else(|| vec![Effect::Exit(exit)])
     }
 
     fn off(&self) -> Exit {
@@ -185,7 +195,7 @@ impl State {
         match step {
             Step::Nothing => Vec::new(),
             Step::Standby => self.go_to_standby(true),
-            Step::ShutDown => vec![Effect::Exit(self.off())],
+            Step::ShutDown => self.leave_as(self.off()),
             // nobody would see it
             Step::AskAboutRecording if self.rest.is_standby => Vec::new(),
             Step::AskAboutRecording => self.exit(self.off(), false),
@@ -256,6 +266,7 @@ impl State {
             entries.push(entry("mainmenu.reboot", Order::Exit(Exit::Reboot, false)));
         }
         entries.push(entry("servicemenu.restart", Order::Exit(Exit::Restart, false)));
+        entries.extend(self.plugins_of(Integration::Power).map(super::quick::plugin_entry));
         let title = self.text("mainmenu.poweroff_menu").to_owned();
         self.show_choice(&title, entries, 0)
     }

@@ -2,7 +2,8 @@
 
 use super::pages::{Entry, MAIN, Page, Setting, Value};
 use super::quick::Order;
-use super::{Content, Effect, State, Viewing};
+use super::{Content, Effect, Layer, State, Viewing};
+use crate::plugins::Found;
 use nn_config::{Kind, table};
 use nn_dvb::tracks::Wishes;
 use nn_ui::{InputScreen, MenuItem, MenuScreen, Shortcut};
@@ -17,6 +18,12 @@ const NONE: &str = "none";
 fn titled(name: &str) -> String {
     let mut letters = name.chars();
     letters.next().map(|first| first.to_uppercase().chain(letters).collect()).unwrap_or_default()
+}
+
+/// One line of a page.
+enum Line<'a> {
+    Own(&'static Entry),
+    Plugin(&'a Found),
 }
 
 impl State {
@@ -38,8 +45,38 @@ impl State {
     fn page_items(&self, page: &Page) -> Vec<MenuItem> {
         let mut items = vec![MenuItem::back(), MenuItem::separator()];
         items[0].name = self.text("menu.back").to_owned();
-        items.extend(page.entries.iter().map(|entry| self.page_item(entry)));
+        items.extend(self.lines(page).into_iter().map(|line| match line {
+            Line::Own(entry) => self.page_item(entry),
+            Line::Plugin(plugin) => super::quick::plugin_item(plugin),
+        }));
         items
+    }
+
+    /// What is on the page now. The plugins that want to be there follow what is ours.
+    fn lines(&self, page: &Page) -> Vec<Line<'_>> {
+        let there_is_some = |entry: &&Entry| match entry {
+            Entry::Page(page, _) => !page.entries.is_empty() || self.plugins_of(page.plugins).next().is_some(),
+            Entry::Order(_, _, _, Order::Games) => self.has_games(),
+            _ => true,
+        };
+        let mut lines: Vec<_> = page.entries.iter().filter(there_is_some).map(Line::Own).collect();
+        let plugins: Vec<_> = self.plugins_of(page.plugins).map(Line::Plugin).collect();
+        if !lines.is_empty() && !plugins.is_empty() {
+            lines.push(Line::Own(&Entry::Line));
+        }
+        lines.extend(plugins);
+        lines
+    }
+
+    /// In the languages and with the plugins of now.
+    pub(super) fn renew_pages(&mut self) {
+        for at in 0..self.layers.len() {
+            let Content::Page { page, screen } = &self.layers[at].content else { continue };
+            let (page, selected) = (*page, screen.selected().unwrap_or(0));
+            let screen = self.page_screen(page, selected);
+            self.layers[at].content = Content::Page { page, screen };
+        }
+        self.rearranged = true;
     }
 
     pub(super) fn page_item(&self, entry: &Entry) -> MenuItem {
@@ -115,10 +152,24 @@ impl State {
 
     pub(super) fn page_entry(&self, index: usize) -> Option<&'static Entry> {
         let Content::Page { page, .. } = &self.layers.last()?.content else { return None };
-        page.entries.get(index.checked_sub(HEAD)?)
+        match self.lines(page).get(index.checked_sub(HEAD)?)? {
+            Line::Own(entry) => Some(entry),
+            Line::Plugin(_) => None,
+        }
+    }
+
+    fn plugin_on_page(&self, index: usize) -> Option<String> {
+        let Content::Page { page, .. } = &self.layers.last()?.content else { return None };
+        match self.lines(page).get(index.checked_sub(HEAD)?)? {
+            Line::Own(_) => None,
+            Line::Plugin(plugin) => Some(plugin.stem.clone()),
+        }
     }
 
     pub(super) fn choose_on_page(&mut self, index: usize) -> Vec<Effect> {
+        if let Some(plugin) = self.plugin_on_page(index) {
+            return self.obey(Order::Plugin(plugin), index);
+        }
         match self.page_entry(index) {
             None => self.pop(),
             Some(Entry::Order(_, _, _, order)) => self.obey(order.clone(), index),
@@ -262,24 +313,24 @@ impl State {
     pub fn set_texts(&mut self, texts: std::sync::Arc<nn_locale::Texts>) -> Vec<Effect> {
         self.texts = texts;
         self.name_list();
-        for at in 0..self.layers.len() {
-            let Content::Page { page, screen } = &self.layers[at].content else { continue };
-            let (page, selected) = (*page, screen.selected().unwrap_or(0));
-            let screen = self.page_screen(page, selected);
-            self.layers[at].content = Content::Page { page, screen };
-        }
-        self.rearranged = true;
+        self.kept.clear();
+        self.renew_pages();
         self.refresh()
     }
 
     // --- leaving ---
 
+    /// The menus that are on top, which are gone from the screen then.
+    pub(super) fn take_menus(&mut self) -> Vec<Layer> {
+        let is_menu = |layer: &Layer| matches!(layer.content, Content::Choice { .. } | Content::Page { .. });
+        let from = self.layers.iter().rposition(|layer| !is_menu(layer)).map_or(0, |at| at + 1);
+        self.layers.split_off(from)
+    }
+
     /// Closes all menus that are on top.
     pub(super) fn close_menus(&mut self) -> Vec<Effect> {
-        let mut saves = false;
-        while let Some(Content::Choice { .. } | Content::Page { .. }) = self.layers.last().map(|layer| &layer.content) {
-            saves |= matches!(self.layers.pop().map(|layer| layer.content), Some(Content::Page { .. }));
-        }
+        let menus = self.take_menus();
+        let saves = menus.iter().any(|layer| matches!(layer.content, Content::Page { .. }));
         self.rearranged = true;
         let mut effects = self.refresh();
         if saves {

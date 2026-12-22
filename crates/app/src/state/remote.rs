@@ -6,6 +6,7 @@ use super::player::clock;
 use super::quick::Order;
 use super::timers::NoTimer;
 use super::{Content, Effect, State};
+use crate::plugins::Found;
 use nn_dvb::ChannelId;
 use nn_dvb::psi::{Audio, AudioCodec, VideoCodec};
 use nn_script::Button;
@@ -152,7 +153,7 @@ impl State {
 
     /// A film or a plugin has the screen.
     pub fn is_playing(&self) -> bool {
-        self.film.is_some() || self.depth > 0
+        self.film.is_some() || self.depth > 0 || self.is_away()
     }
 
     /// Whether a recording leaves a tuner for the channel.
@@ -166,9 +167,11 @@ impl State {
     /// The number is for `zapped`; None if the channel cannot be watched.
     pub fn zap_from_outside(&mut self, channel: ChannelId) -> Option<(u64, Vec<Effect>)> {
         let at = self.channels.iter().position(|id| *id == channel)?;
+        // the zap comes after the program
+        let ahead = u64::from(self.is_away());
         let effects = self.zap_to(at);
         self.stay();
-        Some((self.zaps, effects))
+        Some((self.zaps + ahead, effects))
     }
 
     pub fn zapped(&self, number: u64) -> Zapped {
@@ -283,14 +286,13 @@ impl State {
         self.film.as_ref()?.path().cloned()
     }
 
-    /// Name, name of the file, and description.
-    pub fn plugin_names(&self) -> Vec<(String, String, String)> {
-        let stem = |path: &Path| path.file_stem().unwrap_or_default().to_string_lossy().into_owned();
-        self.plugins.iter().map(|p| (p.name.clone(), stem(&p.script), p.description.clone())).collect()
+    /// Those a client may start.
+    pub fn open_plugins(&self) -> Vec<Found> {
+        self.plugins.iter().filter(|p| !p.about.hide).cloned().collect()
     }
 
-    /// By its place in `plugin_names`.
-    pub fn start_plugin(&mut self, at: usize) -> Done {
+    /// By the name of its files.
+    pub fn start_plugin(&mut self, stem: &str) -> Done {
         if self.is_in_standby() {
             return Err(STANDBY.into());
         }
@@ -300,8 +302,14 @@ impl State {
         if self.is_playing() {
             return Err("the box is busy".into());
         }
-        let script = self.plugins.get(at).map(|plugin| plugin.script.clone()).ok_or("no such plugin")?;
-        Ok(vec![Effect::StartPlugin(script)])
+        let found = self.plugin(stem).cloned().ok_or("no such plugin")?;
+        let mut effects = self.drop_page("a plugin was started");
+        // the menus that are open are not those it was started from
+        while !self.layers.is_empty() {
+            effects.extend(self.pop());
+        }
+        effects.push(Effect::StartPlugin(Box::new(found)));
+        Ok(effects)
     }
 
     // --- timers and recordings ---
@@ -380,7 +388,7 @@ impl State {
 
     /// Nothing is under way: the plugin, if there is one, waits for an answer.
     pub fn is_settled(&self) -> bool {
-        self.depth == 0 || self.asked || self.is_listened_to() || self.has_page()
+        self.is_away() || self.depth == 0 || self.asked || self.is_listened_to() || self.has_page()
     }
 
     /// What tells one screen from another while keys are pressed: which window it is, not what is in it.
@@ -434,6 +442,12 @@ impl State {
     fn window_text(&self) -> Option<String> {
         if self.is_for_viewer() {
             return Some(format!("{VIEWER_ONLY}\n"));
+        }
+        if let Some(name) = self.away_name() {
+            return Some(format!(
+                "Window: {name}\n{name} runs on the whole display and has the remote control; recordings start in the \
+                 background.\nKeys: exit ends it\n"
+            ));
         }
         if let Some(page) = self.page_text() {
             return Some(page);
@@ -675,6 +689,7 @@ impl State {
     /// Ends a plugin and what it shows, for a zap that is to be seen.
     pub fn end_plugins(&mut self) -> Vec<Effect> {
         let mut effects = Vec::new();
+        self.kept.clear();
         if self.depth > 0 {
             effects.extend(self.close_page("the plugin was ended"));
             effects.extend(self.end_film());

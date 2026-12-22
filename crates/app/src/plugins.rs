@@ -1,44 +1,19 @@
 //! The running plugins: hands what they ask for to the state and the answers of the viewer back.
 
-use crate::state::{Answer, Effect, PluginEntry, State};
+mod found;
+
+pub use found::{Found, How, find, folders};
+
+use crate::state::{Answer, Effect, State};
 use nn_script::{
-    Button, Chosen, Description, Hint, Host, Input, Key, Kind, Menu, MessageBox, Outcome, Page, Panel, Played, Plugin,
-    Progress, Reply, Video, View,
+    Abort, Button, Chosen, Commands, Hint, Host, Input, Key, Menu, MessageBox, Outcome, Page, Panel, Played, Plugin,
+    Progress, Reply, Shell, Video, View, quoted,
 };
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
-
-/// A Lua plugin in the folder of the plugins.
-#[derive(Clone, Debug)]
-pub struct Found {
-    /// The name of its files, which stays the same in every language.
-    stem: String,
-    script: PathBuf,
-    description: Description,
-}
-
-/// The Lua plugins of a folder, by name. What cannot be read is left out.
-pub fn find(dir: &Path, language: &str) -> io::Result<Vec<Found>> {
-    let mut found = Vec::new();
-    for file in std::fs::read_dir(dir)? {
-        let cfg = file?.path();
-        let script = cfg.with_extension("lua");
-        if cfg.extension().is_none_or(|e| e != "cfg") || !script.is_file() {
-            continue;
-        }
-        match Description::load(&cfg, language) {
-            Ok(description) if description.kind == Kind::Lua => {
-                let stem = cfg.file_stem().unwrap_or_default().to_string_lossy().into_owned();
-                found.push(Found { stem, script, description });
-            }
-            Ok(_) => {}
-            Err(e) => eprintln!("[plugins] left out: {}: {e}", cfg.display()),
-        }
-    }
-    found.sort_by_cached_key(|f| f.description.name.to_lowercase());
-    Ok(found)
-}
 
 /// Where the program has its files, by the names the old one gave the places.
 fn directory(name: &str, config: &Path) -> Option<String> {
@@ -91,46 +66,84 @@ enum Waiting {
 }
 
 struct Running {
-    /// The file of the script without its folder and ending.
+    /// As the viewer knows it.
     name: String,
-    plugin: Plugin,
+    body: Body,
     waiting: Option<Waiting>,
 }
 
-/// Starts a script on a thread of its own, which wakes the main loop.
-type Launch = Box<dyn Fn(&Path) -> io::Result<Plugin>>;
+enum Body {
+    Lua(Plugin),
+    Script(Script),
+}
+
+/// A script that says something at its end.
+struct Script {
+    abort: Arc<Abort>,
+    said: Receiver<io::Result<String>>,
+}
+
+impl Script {
+    fn start(script: &Path, wake: Wake) -> io::Result<Self> {
+        let abort = Arc::new(Abort::default());
+        let (sender, said) = channel();
+        let (command, ends) = (quoted(&script.to_string_lossy()), abort.clone());
+        std::thread::Builder::new().name("script".into()).spawn(move || {
+            let output = Shell.run(command.as_ref(), &ends);
+            let _ = sender.send(output.map(|output| String::from_utf8_lossy(&output.stdout).trim_end().to_owned()));
+            wake();
+        })?;
+        Ok(Self { abort, said })
+    }
+}
+
+impl Drop for Script {
+    fn drop(&mut self) {
+        self.abort.fire();
+    }
+}
+
+/// Has the main loop look at what the plugins want.
+pub type Wake = Arc<dyn Fn() + Send + Sync>;
+
+/// Starts a Lua script on a thread of its own.
+type Launch = Box<dyn Fn(&Path, Wake) -> io::Result<Plugin>>;
 
 pub struct Plugins {
     launch: Launch,
+    wake: Wake,
     config: PathBuf,
-    found: Vec<Found>,
     /// Each was started by the one before, which waits for it.
     running: Vec<Running>,
 }
 
 impl Plugins {
-    pub fn new(found: Vec<Found>, config: &Path, launch: impl Fn(&Path) -> io::Result<Plugin> + 'static) -> Self {
-        Self { launch: Box::new(launch), config: config.to_owned(), found, running: Vec::new() }
+    pub fn new(config: &Path, wake: Wake, launch: impl Fn(&Path, Wake) -> io::Result<Plugin> + 'static) -> Self {
+        Self { launch: Box::new(launch), wake, config: config.to_owned(), running: Vec::new() }
     }
 
-    pub fn entries(&self) -> Vec<PluginEntry> {
-        let shown = self.found.iter().filter(|f| !f.description.hide);
-        let entry = |f: &Found| PluginEntry {
-            name: f.description.name.clone(),
-            description: f.description.description.clone(),
-            script: f.script.clone(),
+    pub fn start(&mut self, found: &Found, state: &mut State) -> Vec<Effect> {
+        let name = found.about.name.clone();
+        let begun = match found.how() {
+            How::Fullscreen => return state.start_program(found),
+            How::Terminal { .. } => Err(io::Error::other(state.text("plugins.not_here").to_owned())),
+            _ if !found.script.is_file() => Err(io::ErrorKind::NotFound.into()),
+            How::Lua => (self.launch)(&found.script, self.wake.clone()).map(Body::Lua),
+            How::Script => Script::start(&found.script, self.wake.clone()).map(Body::Script),
         };
-        shown.map(entry).collect()
-    }
-
-    pub fn start(&mut self, script: &Path, state: &mut State) -> Vec<Effect> {
-        let name = script.file_stem().unwrap_or_default().to_string_lossy().into_owned();
-        match (self.launch)(script) {
-            Ok(plugin) => {
-                self.running.push(Running { name, plugin, waiting: None });
+        match begun {
+            Ok(body) => {
                 state.plugin_started();
+                if matches!(body, Body::Script(_)) {
+                    let text = state.text("plugins.wait").to_owned();
+                    state.show_hint(Hint { id: 0, title: name.clone(), text });
+                }
+                self.running.push(Running { name, body, waiting: None });
             }
-            Err(e) => state.show_notice(&name, &e.to_string()),
+            Err(e) => {
+                state.show_kept();
+                state.show_notice(&name, &format!("{}: {e}", found.script.display()));
+            }
         }
         state.refresh()
     }
@@ -138,8 +151,28 @@ impl Plugins {
     /// Does what the plugins have asked for since the last time, without waiting.
     pub fn pump(&mut self, state: &mut State) -> Vec<Effect> {
         let Some(last) = self.running.last_mut() else { return Vec::new() };
+        let plugin = match &mut last.body {
+            Body::Lua(plugin) => plugin,
+            Body::Script(script) => {
+                let Ok(said) = script.said.try_recv() else { return Vec::new() };
+                let name = std::mem::take(&mut last.name);
+                self.running.pop();
+                state.plugin_ended();
+                let (title, text) = match said {
+                    Ok(text) => (state.text("plugins.result").to_owned(), text),
+                    Err(e) => (name, e.to_string()),
+                };
+                // the plugin that started it goes on when this was read
+                if text.is_empty() {
+                    self.answer(Answer::Cancel)
+                } else {
+                    state.show_notice(&title, &text)
+                }
+                return state.refresh();
+            }
+        };
         let mut desk = Desk { state: &mut *state, config: &self.config, waiting: &mut last.waiting, next: None };
-        let outcome = last.plugin.pump(&mut desk);
+        let outcome = plugin.pump(&mut desk);
         let next = desk.next;
         if let Some(outcome) = outcome {
             let ended = self.running.pop();
@@ -156,16 +189,14 @@ impl Plugins {
         }
         let begun = match next {
             None => return state.refresh(),
-            Some(Next::Plugin(name)) => {
-                match self.found.iter().find(|f| f.description.name == name || f.stem == name) {
-                    Some(found) => return self.start(&found.script.clone(), state),
-                    None => {
-                        let text = state.text("plugins.not_here").to_owned();
-                        state.show_notice(&name, &text);
-                        return state.refresh();
-                    }
+            Some(Next::Plugin(name)) => match state.plugin(&name).cloned() {
+                Some(found) => return self.start(&found, state),
+                None => {
+                    let text = state.text("plugins.not_here").to_owned();
+                    state.show_notice(&name, &text);
+                    return state.refresh();
                 }
-            }
+            },
             Some(Next::Page(page)) => state.open_page(page),
             Some(Next::Video(video)) => state.play_video(video),
         };
@@ -192,8 +223,8 @@ impl Plugins {
 
     /// A key for the plugin that listens.
     pub fn press(&self, key: Key) {
-        if let Some(running) = self.running.last() {
-            running.plugin.press(key);
+        if let Some(Body::Lua(plugin)) = self.running.last().map(|running| &running.body) {
+            plugin.press(key);
         }
     }
 
@@ -207,11 +238,15 @@ impl Plugins {
     pub fn finish(&mut self, state: &mut State) {
         let deadline = Instant::now() + Duration::from_secs(1);
         for running in &self.running {
-            running.plugin.abort();
+            match &running.body {
+                Body::Lua(plugin) => plugin.abort(),
+                Body::Script(script) => script.abort.fire(),
+            }
         }
         for mut running in self.running.drain(..).rev() {
+            let Body::Lua(plugin) = &mut running.body else { continue };
             let mut desk = Desk { state: &mut *state, config: &self.config, waiting: &mut None, next: None };
-            while running.plugin.pump(&mut desk).is_none() && Instant::now() < deadline {
+            while plugin.pump(&mut desk).is_none() && Instant::now() < deadline {
                 std::thread::sleep(Duration::from_millis(2));
             }
         }

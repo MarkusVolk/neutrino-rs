@@ -1,0 +1,117 @@
+//! While another program has the whole display: what needs the screen ends it first and waits for that.
+
+use super::quick::Order;
+use super::{Answer, Effect, Exit, State};
+use crate::plugins::Found;
+use crate::programs;
+use nn_dvb::ChannelId;
+use std::time::{Duration, Instant};
+
+/// The exit key twice within this time is for a program that does not listen.
+const TWICE: Duration = Duration::from_secs(2);
+
+/// What waits for the end of the program.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Later {
+    Standby { cec: bool },
+    Zap(ChannelId),
+    Exit(Exit),
+}
+
+pub(super) struct Away {
+    name: String,
+    /// When the exit key has told it to end.
+    asked: Option<Instant>,
+    ending: bool,
+    later: Option<Later>,
+}
+
+impl State {
+    pub fn is_away(&self) -> bool {
+        self.away.is_some()
+    }
+
+    pub(super) fn away_name(&self) -> Option<&str> {
+        self.away.as_ref().map(|away| away.name.as_str())
+    }
+
+    /// Everything that plays ends, and the program begins. Without its data the viewer learns of that instead.
+    pub fn start_program(&mut self, found: &Found) -> Vec<Effect> {
+        if !found.has_data() {
+            return self.tell_of_missing_data(&found.about.name);
+        }
+        let mut effects = self.drop_page("a program was started");
+        effects.extend(self.end_film());
+        self.drop_info();
+        self.forget_playing();
+        effects.extend(self.forget_teletext());
+        self.zaps += 1;
+        self.away = Some(Away { name: found.about.name.clone(), asked: None, ending: false, later: None });
+        effects.push(Effect::LeaveLive);
+        // only the games of the list do not know the exit key
+        let exit_key = found.about.kind == nn_script::Kind::Game && found.is_listed();
+        effects.push(Effect::Program(programs::Order::Start { script: found.script.clone(), exit_key }));
+        effects
+    }
+
+    fn tell_of_missing_data(&mut self, name: &str) -> Vec<Effect> {
+        const INSTALLER: &str = "game-installer";
+        let text = self.text("plugins.no_data").to_owned();
+        self.show_kept();
+        // a plugin that waits needs its answer
+        if self.depth == 0 && self.plugin(INSTALLER).is_some() {
+            let text = format!("{name}\n\n{text}\n{}", self.text("plugins.install_data"));
+            return self.ask(&text, true, Order::Plugin(INSTALLER.into()));
+        }
+        self.show_notice(name, &text);
+        self.refresh()
+    }
+
+    /// Has the program end, and does this afterwards. None if there is no program.
+    pub(super) fn after_program(&mut self, later: Later) -> Option<Vec<Effect>> {
+        self.away.as_mut()?.later = Some(later);
+        Some(self.end_program())
+    }
+
+    pub fn end_program(&mut self) -> Vec<Effect> {
+        let begins = self.away.as_mut().is_some_and(|away| !std::mem::replace(&mut away.ending, true));
+        begins.then_some(Effect::Program(programs::Order::End)).into_iter().collect()
+    }
+
+    /// The exit key, which the program has not seen.
+    pub fn exit_key_pressed(&mut self, now: Instant) -> Vec<Effect> {
+        self.stay_awake();
+        let Some(away) = &mut self.away else { return Vec::new() };
+        match away.asked.replace(now) {
+            Some(before) if now - before < TWICE => self.end_program(),
+            _ => vec![Effect::Program(programs::Order::AskToEnd)],
+        }
+    }
+
+    /// The display is ours again.
+    pub fn program_ended(&mut self) -> Vec<Effect> {
+        let Some(away) = self.away.take() else { return Vec::new() };
+        self.rearranged = true;
+        let mut effects = Vec::new();
+        match away.later {
+            Some(Later::Standby { cec }) => return self.go_to_standby(cec),
+            Some(Later::Exit(exit)) => return vec![Effect::Exit(exit)],
+            Some(Later::Zap(channel)) => {
+                self.kept.clear();
+                effects.extend(self.end_plugins());
+                self.channels.iter().position(|id| *id == channel).into_iter().for_each(|at| self.mark(at));
+                effects.extend(self.tune_in(channel));
+            }
+            None => {
+                // first, as the infobar does not come over a menu
+                self.show_kept();
+                effects.extend(self.tune_in_again());
+                if self.depth > 0 {
+                    effects.push(Effect::Answer(Answer::Ended));
+                }
+            }
+        }
+        effects.extend(self.refresh());
+        effects
+    }
+}

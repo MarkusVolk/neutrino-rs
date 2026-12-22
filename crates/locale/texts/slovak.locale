@@ -1,6 +1,8 @@
 action.options Možnosti
 action.watch Sledovať
 plugins.none Nenašli sa žiadne doplnky.
+multimedia.hint Mediatéky a videoslužby
+plugins.wait Čakajte, prosím …
 plugins.not_here Tento doplnok sa tu nedá spustiť.
 input.title Zadanie textu
 plugins.title Doplnky

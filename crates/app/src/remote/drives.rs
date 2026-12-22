@@ -1,6 +1,7 @@
 //! Drives, shares, and what only the old interface asks for.
 
 use super::{Remote, lock};
+use crate::state::Effect;
 use nn_config::lists::{SHARES, Share};
 use nn_dvb::ChannelId;
 use nn_web::tv::*;
@@ -227,7 +228,7 @@ impl Extras for Remote {
     }
 
     fn reload_plugins(&self) -> bool {
-        false
+        self.act(|_| (true, vec![Effect::FindPlugins])).unwrap_or(false)
     }
 
     fn start_plugin(&self, name: &str) -> bool {

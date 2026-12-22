@@ -2,7 +2,10 @@
 
 use super::quick::Order;
 use super::{Answer, Content, Effect, Layer, State, choice};
-use nn_script::{Button, Hint, Input, Item, ItemKind, Key, Menu, MessageBox, Panel, Place, Progress, View};
+use crate::plugins::Found;
+use nn_script::{
+    After, Button, Hint, Input, Integration, Item, ItemKind, Key, Kind, Menu, MessageBox, Panel, Place, Progress, View,
+};
 use nn_ui::panel::Part;
 use nn_ui::{
     Action, Colour, DialogScreen, Image, InputScreen, MenuData, MenuItem, MenuItemKind, MenuScreen, PanelScreen,
@@ -92,6 +95,66 @@ fn menu_item(item: &nn_script::Item) -> MenuItem {
 }
 
 impl State {
+    /// All that can be started.
+    pub fn set_plugins(&mut self, plugins: Vec<Found>) -> Vec<Effect> {
+        self.plugins = plugins;
+        if !self.layers.iter().any(|layer| matches!(layer.content, Content::Page { .. })) {
+            return Vec::new();
+        }
+        self.renew_pages();
+        self.refresh()
+    }
+
+    /// By the name of its files, or as it is shown.
+    pub fn plugin(&self, name: &str) -> Option<&Found> {
+        let named = self.plugins.iter().find(|p| p.stem == name);
+        named.or_else(|| self.plugins.iter().find(|p| p.about.name == name))
+    }
+
+    /// Those that want to be in this menu.
+    pub(super) fn plugins_of(&self, menu: Integration) -> impl Iterator<Item = &Found> {
+        let wanted = self.plugins.iter().filter(move |p| p.about.integration == menu && !p.about.hide);
+        wanted.filter(move |_| menu != Integration::List)
+    }
+
+    pub(super) fn games(&self) -> impl Iterator<Item = &Found> {
+        self.plugins.iter().filter(|p| p.about.kind == Kind::Game && p.is_listed() && !p.about.hide)
+    }
+
+    pub(super) fn has_games(&self) -> bool {
+        self.games().next().is_some()
+    }
+
+    /// The menus come back afterwards, as far as the plugin wants that.
+    pub(super) fn start_from_menu(&mut self, name: &str) -> Vec<Effect> {
+        let Some(found) = self.plugin(name).cloned() else { return self.close_menus() };
+        let mut effects = Vec::new();
+        self.kept = self.take_menus();
+        if self.kept.iter().any(|layer| matches!(layer.content, Content::Page { .. })) {
+            effects.push(Effect::SaveSettings);
+        }
+        match found.about.after {
+            After::Menu => {}
+            After::Above => drop(self.kept.pop()),
+            After::Live => self.kept.clear(),
+        }
+        self.rearranged = true;
+        effects.extend(self.refresh());
+        effects.push(Effect::StartPlugin(Box::new(found)));
+        effects
+    }
+
+    /// Once nothing runs any more that was started from them.
+    pub fn show_kept(&mut self) {
+        if self.depth > 0 || self.is_away() || self.kept.is_empty() {
+            return;
+        }
+        // what came meanwhile lies above
+        self.layers.splice(0..0, std::mem::take(&mut self.kept));
+        self.renew_pages();
+        self.stay();
+    }
+
     /// The plugin computes or waits for a program, so nobody would get an answer.
     pub(super) fn act_while_busy(&mut self, action: Action) -> Vec<Effect> {
         if self.is_listened_to()
@@ -303,5 +366,6 @@ impl State {
         self.close(|_| true);
         self.depth = self.depth.saturating_sub(1);
         self.forget_wishes();
+        self.show_kept();
     }
 }

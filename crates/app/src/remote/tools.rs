@@ -1,6 +1,7 @@
 //! The tools of the assistants (docs/contracts/mcp.md). What they answer is for a client to read.
 
 use super::{Remote, lock};
+use crate::plugins::Found;
 use crate::state::hbbtv;
 use crate::state::remote::{BACK, VIEWER_ONLY, Zapped, day_and_time, find};
 use crate::state::walk::Walk;
@@ -10,6 +11,7 @@ use nn_dvb::ChannelId;
 use nn_dvb::lists::Channel;
 use nn_epg::{Entry, EventId, Field, Search};
 use nn_record::library;
+use nn_script::Kind;
 use nn_timer::{Action, NewTimer, Programme, Target};
 use nn_web::recordings::{self, Recording};
 use nn_web::tv::{Assistant, AssistantSettings, Live, Recordings, Timers};
@@ -574,33 +576,41 @@ impl Remote {
     // --- plugins ---
 
     fn list_plugins(&self) -> Told {
-        let plugins = self.ask(|host| host.state().plugin_names()).ok_or_else(late)?;
+        let plugins = self.ask(|host| host.state().open_plugins()).ok_or_else(late)?;
         if plugins.is_empty() {
             return Ok(self.say("assistant.tool_no_plugins").into());
         }
-        let line = |(name, _, about): &(String, String, String)| {
-            if about.is_empty() { format!("{name} (lua)\n") } else { format!("{name} (lua): {about}\n") }
+        let line = |plugin: &Found| {
+            let kind = match plugin.about.kind {
+                Kind::Game => "game",
+                Kind::Tool => "tool",
+                Kind::Script => "script",
+                Kind::Lua | Kind::Disabled => "lua",
+            };
+            let (name, about) = (&plugin.about.name, &plugin.about.description);
+            if about.is_empty() { format!("{name} ({kind})\n") } else { format!("{name} ({kind}): {about}\n") }
         };
         Ok(plugins.iter().map(line).collect())
     }
 
     /// By its name or that of its file, or the shortest name with the text in it.
     pub(super) fn begin_plugin(&self, name: &str) -> Told {
-        let plugins = self.ask(|host| host.state().plugin_names()).ok_or_else(late)?;
+        let plugins = self.ask(|host| host.state().open_plugins()).ok_or_else(late)?;
         let wanted = name.to_lowercase();
-        let exact = plugins.iter().position(|(n, file, _)| n.to_lowercase() == wanted || *file == name);
+        let exact = plugins.iter().find(|p| p.stem == name || p.about.name.to_lowercase() == wanted);
         let part = || {
-            let parts = plugins.iter().enumerate().filter(|(_, p)| p.0.to_lowercase().contains(&wanted));
-            parts.min_by_key(|(_, p)| p.0.len()).map(|(at, _)| at)
+            let parts = plugins.iter().filter(|p| p.about.name.to_lowercase().contains(&wanted));
+            parts.min_by_key(|p| p.about.name.len())
         };
-        let at = exact.or_else(part).filter(|_| !wanted.is_empty());
-        let at = at.ok_or_else(|| format!("{} \"{name}\"", self.say("assistant.tool_no_plugin")))?;
-        let begun = self.act(move |state| match state.start_plugin(at) {
+        let found = exact.or_else(part).filter(|_| !wanted.is_empty());
+        let found = found.ok_or_else(|| format!("{} \"{name}\"", self.say("assistant.tool_no_plugin")))?;
+        let stem = found.stem.clone();
+        let begun = self.act(move |state| match state.start_plugin(&stem) {
             Ok(effects) => (Ok(()), effects),
             Err(why) => (Err(why), Vec::new()),
         });
         begun.ok_or_else(late)??;
-        Ok(format!("{} {}", self.say("assistant.tool_plugin_started"), plugins[at].0))
+        Ok(format!("{} {}", self.say("assistant.tool_plugin_started"), found.about.name))
     }
 
     // --- recordings ---

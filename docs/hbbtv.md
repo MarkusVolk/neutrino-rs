@@ -9,4 +9,4 @@ The browser is the program `neutrino-hbbtv` of the old Neutrino, unchanged. With
 
 On a box the browser takes the remote for itself, in a window the keys go through the program. Videos play in the player for films, without its bar; live TV returns when they end.
 
-Missing: pages opened by plugins, with their resolver and the parts to skip; the title of the page on external displays.
+Missing: the title of the page on external displays.

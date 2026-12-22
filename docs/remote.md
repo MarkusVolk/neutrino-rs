@@ -35,10 +35,9 @@ error.
 | choice of the picture format, stopping the decoder or the guide | refused |
 | parental lock | off, cannot be switched on |
 | bouquets | read only |
-| loading channels, settings or plugins again, lists of web channels | refused |
+| loading channels or settings again, lists of web channels | refused |
 | sending timers to another box | refused |
 | timeshift | there is none to stop |
 | logos under the names Enigma2 uses | not found |
-| plugins | Lua only |
 
 Channel lists are read at the start, so clients see changes after the next one.

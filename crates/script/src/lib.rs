@@ -17,7 +17,7 @@ mod screen;
 
 pub use abort::Abort;
 pub use command::{Commands, Output, Shell};
-pub use description::{Description, Kind};
+pub use description::{After, Description, Integration, Kind};
 pub use host::{
     Button, Chosen, Hint, Host, Input, Item, ItemKind, Key, Menu, MessageBox, Page, Panel, Part, Place, Played,
     Progress, Reply, Video, View,

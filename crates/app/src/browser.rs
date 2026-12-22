@@ -97,7 +97,7 @@ impl Browser {
             command.env("NEUTRINO_HBBTV_DISPLAY", display.as_raw_fd().to_string());
             files.push(display);
         }
-        nn_hal::hand_to(&mut command, files);
+        nn_hal::child::hand_to(&mut command, files);
         let lines = BufReader::new(control.try_clone()?);
         let child = command.spawn()?;
         // its ends of the sockets are to be only with it

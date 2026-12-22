@@ -82,6 +82,54 @@ fn parse(raw: &[u8]) -> Option<KeyEvent> {
     (kind == EV_KEY).then_some(KeyEvent { code, state })
 }
 
+const KEY_EXIT: usize = 174;
+const KEY_MAX: usize = 0x2ff;
+
+/// The exit key of the remote controls, read beside a program that has the keys.
+pub struct ExitKey {
+    devices: Vec<File>,
+}
+
+impl ExitKey {
+    pub fn open() -> Self {
+        let files = std::fs::read_dir("/dev/input").into_iter().flatten().flatten();
+        let events = files.filter(|file| file.file_name().to_string_lossy().starts_with("event"));
+        let open = |path| File::options().read(true).custom_flags(libc::O_NONBLOCK).open(path).ok();
+        Self { devices: events.filter_map(|file| open(file.path())).filter(has_exit).collect() }
+    }
+
+    /// Since the last time.
+    pub fn was_pressed(&mut self) -> bool {
+        let mut pressed = false;
+        self.devices.retain_mut(|device| {
+            let mut raw = [0; 16 * EVENT];
+            loop {
+                match device.read(&mut raw) {
+                    Ok(n) if n > 0 => {
+                        let events = raw[..n].as_chunks::<EVENT>().0.iter().filter_map(|raw| parse(raw));
+                        let exit = KeyEvent { code: KEY_EXIT as u16, state: KeyState::Down };
+                        pressed |= events.into_iter().any(|event| event == exit);
+                    }
+                    Err(e) if e.kind() == ErrorKind::Interrupted => {}
+                    Err(e) if e.kind() == ErrorKind::WouldBlock => return true,
+                    // it was unplugged
+                    _ => return false,
+                }
+            }
+        });
+        pressed
+    }
+}
+
+fn has_exit(device: &File) -> bool {
+    let mut keys = [0u8; KEY_MAX / 8 + 1];
+    // EVIOCGBIT(EV_KEY, size)
+    let request = 0x8000_4520 | u32::from(EV_KEY) | (keys.len() as u32) << 16;
+    // SAFETY: the kernel writes at most the size that is part of the request
+    let got = unsafe { libc::ioctl(device.as_raw_fd(), request as _, keys.as_mut_ptr()) };
+    got >= 0 && keys[KEY_EXIT / 8] & 1 << (KEY_EXIT % 8) != 0
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

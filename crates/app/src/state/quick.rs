@@ -2,10 +2,12 @@
 
 use super::{Content, Effect, Exit, State};
 use crate::films;
+use crate::plugins::Found;
 use nn_dvb::ChannelId;
 use nn_dvb::ait::App;
 use nn_dvb::psi::Subtitle;
 use nn_epg::{Entry, NowNext};
+use nn_script::{Key, Kind};
 use nn_text::teletext;
 use nn_timer::NewTimer;
 use nn_ui::{Action, Colour, Command, MenuItem, Shortcut};
@@ -37,7 +39,9 @@ pub(crate) enum Order {
     Apps,
     App(App),
     Plugins,
-    Plugin(PathBuf),
+    Games,
+    /// By the name of its files.
+    Plugin(String),
     /// Of the menu below.
     PluginKey(nn_script::Key),
     /// A command of the screen below.
@@ -95,6 +99,23 @@ fn colour(name: &str) -> Option<Colour> {
     [Colour::Red, Colour::Green, Colour::Yellow, Colour::Blue].into_iter().find(|c| c.name() == name)
 }
 
+/// A plugin in a menu.
+pub(super) fn plugin_item(plugin: &Found) -> MenuItem {
+    let colour = match plugin.about.key {
+        Some(Key::Red) => Some(Colour::Red),
+        Some(Key::Green) => Some(Colour::Green),
+        Some(Key::Yellow) => Some(Colour::Yellow),
+        Some(Key::Blue) => Some(Colour::Blue),
+        _ => None,
+    };
+    let hint = plugin.about.description.clone();
+    MenuItem { hint, key: colour.map(Shortcut::Colour), ..MenuItem::entry(plugin.about.name.clone()) }
+}
+
+pub(super) fn plugin_entry(plugin: &Found) -> (MenuItem, Option<Order>) {
+    (plugin_item(plugin), Some(Order::Plugin(plugin.stem.clone())))
+}
+
 impl State {
     // --- menus ---
 
@@ -139,12 +160,15 @@ impl State {
     }
 
     pub(super) fn show_plugins(&mut self) -> Vec<Effect> {
-        let entry = |p: &super::PluginEntry| {
-            let item = MenuItem { hint: p.description.clone(), ..MenuItem::entry(p.name.clone()) };
-            (item, Some(Order::Plugin(p.script.clone())))
-        };
-        let entries = self.plugins.iter().map(entry).collect();
+        let listed = self.plugins.iter().filter(|p| !p.about.hide && p.is_listed() && p.about.kind != Kind::Game);
+        let entries = listed.map(plugin_entry).collect();
         self.show_list("plugins.title", entries, "plugins.none", 0)
+    }
+
+    /// Those that have their files.
+    fn show_games(&mut self) -> Vec<Effect> {
+        let entries = self.games().filter(|p| p.has_data()).map(plugin_entry).collect();
+        self.show_list("mainmenu.games", entries, "plugins.none", 0)
     }
 
     /// The entries, or a text that there are none.
@@ -156,7 +180,7 @@ impl State {
         selected: usize,
     ) -> Vec<Effect> {
         for (at, (item, _)) in entries.iter_mut().take(9).enumerate() {
-            item.key = Some(Shortcut::Digit(at as u8 + 1));
+            item.key.get_or_insert(Shortcut::Digit(at as u8 + 1));
         }
         if entries.is_empty() {
             entries.push((MenuItem::entry(self.text(none)), None));
@@ -234,6 +258,8 @@ impl State {
             Order::Sounds => return self.show_sounds(),
             Order::History => return self.show_history(),
             Order::Plugins => return self.show_plugins(),
+            Order::Games => return self.show_games(),
+            Order::Plugin(name) => return self.start_from_menu(&name),
             Order::Subtitles => return self.show_subtitles(),
             Order::Timers => return self.show_timers(),
             Order::Timer(id) => return self.show_timer(id),
@@ -275,7 +301,7 @@ impl State {
             Order::FilmTitle(id) => vec![Effect::Film(films::Order::Title(id))],
             Order::GoTo(at) => self.go_to(at),
             Order::AddMark => self.add_mark(),
-            Order::Plugin(script) => vec![Effect::StartPlugin(script)],
+            Order::Plugin(name) => self.start_from_menu(&name),
             Order::Record(again) => self.record_channel(again),
             Order::StopRecording(id) => self.end_recording(id),
             Order::StopAll(sure) => self.end_all_recordings(sure),

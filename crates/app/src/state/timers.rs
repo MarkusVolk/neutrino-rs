@@ -214,9 +214,8 @@ impl State {
             Event::Zap { target, .. } => self.zap_to_channel(target.channel),
             Event::Remind(text) => self.tell(&text.replace('/', "\n")),
             Event::Plugin(name) => {
-                let named = |p: &&super::PluginEntry| p.script.file_stem().is_some_and(|stem| *stem == *name);
-                let script = self.plugins.iter().find(named).filter(|_| self.depth == 0).map(|p| p.script.clone());
-                script.map(Effect::StartPlugin).into_iter().collect()
+                let found = self.plugins.iter().find(|p| p.stem == name).filter(|_| !self.is_playing()).cloned();
+                found.map(|found| Effect::StartPlugin(Box::new(found))).into_iter().collect()
             }
             Event::RecordingAnnounced { .. } => Vec::new(),
             Event::ZapAnnounced { .. } => self.wake(true),

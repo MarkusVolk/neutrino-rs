@@ -28,6 +28,27 @@ pub fn hand_to(command: &mut Command, files: Vec<OwnedFd>) {
     unsafe { command.pre_exec(prepare) };
 }
 
+/// The program gets a session of its own and none of the files of this one.
+pub fn in_own_session(command: &mut Command) {
+    let prepare = || {
+        // SAFETY: only system calls, as between fork and exec there is nothing else to use
+        unsafe {
+            libc::syscall(libc::SYS_close_range, 3u32, u32::MAX, libc::CLOSE_RANGE_CLOEXEC);
+            if libc::setsid() < 0 { Err(io::Error::last_os_error()) } else { Ok(()) }
+        }
+    };
+    // SAFETY: as above
+    unsafe { command.pre_exec(prepare) };
+}
+
+/// Ends a program that leads a group and has not been waited for yet, and all it has started.
+pub fn end_group(leader: u32, by_force: bool) {
+    if let Some(group) = i32::try_from(leader).ok().filter(|group| *group > 1) {
+        // SAFETY: sends a signal, no memory is involved
+        unsafe { libc::kill(-group, if by_force { libc::SIGKILL } else { libc::SIGTERM }) };
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

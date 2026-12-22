@@ -139,6 +139,18 @@ fn zapping() {
 }
 
 #[test]
+fn what_the_box_cannot_do() {
+    let test = Test::new();
+    let standby = || test.post("/api/v1/system/standby", r#"{"on":true}"#);
+    let reboot = || test.post("/api/v1/system/power", r#"{"action":"reboot"}"#);
+    assert_eq!((standby().status, reboot().status), (202, 202));
+    test.tv.state().refuses = true;
+    assert_eq!(code(&standby()), is(501, "not-possible"));
+    assert_eq!(code(&reboot()), is(501, "not-possible"));
+    assert_eq!(test.get("/control/standby?on").text(), "error");
+}
+
+#[test]
 fn streams() {
     let test = Test::new();
     let from = |host: &str, id: u64| {

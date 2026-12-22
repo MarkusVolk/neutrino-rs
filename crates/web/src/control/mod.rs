@@ -172,6 +172,11 @@ fn error() -> Response {
     text("error")
 }
 
+/// Whether the box could do it.
+fn did(is_done: bool) -> Response {
+    if is_done { ok() } else { error() }
+}
+
 fn nothing(_: &Call) -> Response {
     ok()
 }

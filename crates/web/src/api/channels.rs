@@ -250,6 +250,9 @@ pub fn stream(call: &Call) -> Answer {
     let port = call.site.tv.stream_port();
     // a web channel plays from its own source, the box streams only what it receives
     let own = channel.url.as_ref().filter(|url| channel.id.is_web() && !url.is_empty());
+    if own.is_none() && port == 0 {
+        return Err(problem(501, "not-possible", "this box streams no channels"));
+    }
     let url = own.cloned().unwrap_or_else(|| format!("http://{host}:{port}/id={}", channel.id));
     Ok(json(200, &json!({"url": url, "name": channel.display_name(), "port": port})))
 }

@@ -147,12 +147,12 @@ impl Live for FakeTv {
         self.does(format!("zap {channel}"))
     }
 
-    fn standby(&self, on: bool, cec: bool) {
-        self.does(format!("standby {on} cec {cec}"));
+    fn standby(&self, on: bool, cec: bool) -> bool {
+        self.does(format!("standby {on} cec {cec}"))
     }
 
-    fn power(&self, what: Power) {
-        self.does(format!("{what:?}"));
+    fn power(&self, what: Power) -> bool {
+        self.does(format!("{what:?}"))
     }
 
     fn message(&self, message: Message) {
@@ -208,28 +208,30 @@ impl Guide for FakeTv {
 }
 
 impl Extras for FakeTv {
-    fn set_mode(&self, radio: bool) {
+    fn set_mode(&self, radio: bool) -> bool {
         self.state().mode = if radio { Mode::Radio } else { Mode::Tv };
+        true
     }
 
-    fn record(&self, on: bool) {
-        self.does(format!("record {on}"));
+    fn record(&self, on: bool) -> bool {
+        self.does(format!("record {on}"))
     }
 
     fn is_decoding(&self) -> bool {
         !self.state().is_stopped
     }
 
-    fn set_decoding(&self, on: bool) {
+    fn set_decoding(&self, on: bool) -> bool {
         self.state().is_stopped = !on;
+        true
     }
 
     fn is_guide_read(&self) -> bool {
         true
     }
 
-    fn set_guide_read(&self, on: bool) {
-        self.does(format!("guide {on}"));
+    fn set_guide_read(&self, on: bool) -> bool {
+        self.does(format!("guide {on}"))
     }
 
     fn volume(&self) -> u8 {
@@ -252,8 +254,9 @@ impl Extras for FakeTv {
         self.state().is_locked
     }
 
-    fn set_locked(&self, on: bool) {
+    fn set_locked(&self, on: bool) -> bool {
         self.state().is_locked = on;
+        true
     }
 
     fn picture(&self) -> Picture {
@@ -284,32 +287,33 @@ impl Extras for FakeTv {
         self.state().sub_channels.clone()
     }
 
-    fn zap_sub(&self, channel: ChannelId) {
-        self.does(format!("zap sub {channel}"));
+    fn zap_sub(&self, channel: ChannelId) -> bool {
+        self.does(format!("zap sub {channel}"))
     }
 
-    fn edit_bouquets(&self, edit: Edit) {
+    fn edit_bouquets(&self, edit: Edit) -> bool {
         self.state().edits.push(edit);
+        true
     }
 
-    fn save_bouquets(&self) {
-        self.does("save bouquets");
+    fn save_bouquets(&self) -> bool {
+        self.does("save bouquets")
     }
 
-    fn reload_channels(&self, hard: bool) {
-        self.does(format!("reload channels {hard}"));
+    fn reload_channels(&self, hard: bool) -> bool {
+        self.does(format!("reload channels {hard}"))
     }
 
-    fn reload_settings(&self) {
-        self.does("reload settings");
+    fn reload_settings(&self) -> bool {
+        self.does("reload settings")
     }
 
-    fn reload_plugins(&self) {
-        self.does("reload plugins");
+    fn reload_plugins(&self) -> bool {
+        self.does("reload plugins")
     }
 
-    fn start_plugin(&self, name: &str) {
-        self.does(format!("plugin {name}"));
+    fn start_plugin(&self, name: &str) -> bool {
+        self.does(format!("plugin {name}"))
     }
 
     fn set_web_lists(&self, lists: WebLists) -> bool {
@@ -415,8 +419,8 @@ impl Recordings for FakeTv {
         self.does(format!("play {} {title}", file.file_name().unwrap().display()))
     }
 
-    fn fetch_cover(&self, file: &Path, is_running: bool) {
-        self.does(format!("cover {} {is_running}", file.file_name().unwrap().display()));
+    fn fetch_cover(&self, file: &Path, is_running: bool) -> bool {
+        self.does(format!("cover {} {is_running}", file.file_name().unwrap().display()))
     }
 }
 

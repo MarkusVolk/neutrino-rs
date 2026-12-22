@@ -51,7 +51,7 @@ pub enum About {
 }
 
 impl Question {
-    pub(crate) fn new(about: About, answer: impl FnOnce(bool) + Send + 'static) -> Self {
+    pub fn new(about: About, answer: impl FnOnce(bool) + Send + 'static) -> Self {
         Self { about, answer: Some(Box::new(answer)) }
     }
 

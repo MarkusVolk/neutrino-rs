@@ -33,6 +33,13 @@ pub fn info(call: &Call) -> Answer {
     ))
 }
 
+fn done(is_done: bool) -> Answer {
+    match is_done {
+        true => Ok(Response::new(202)),
+        false => Err(problem(501, "not-possible", "this box cannot do that")),
+    }
+}
+
 pub fn standby(call: &Call) -> Answer {
     Ok(json(200, &json!({"on": call.site.tv.mode() == Mode::Standby})))
 }
@@ -40,8 +47,7 @@ pub fn standby(call: &Call) -> Answer {
 pub fn set_standby(call: &Call) -> Answer {
     let body = call.body(&["on", "cec"], &["on"])?;
     let (on, cec) = (body.flag("on", false)?, body.flag("cec", true)?);
-    call.site.tv.standby(on, cec);
-    Ok(Response::new(202))
+    done(call.site.tv.standby(on, cec))
 }
 
 pub fn message(call: &Call) -> Answer {
@@ -60,13 +66,12 @@ pub fn message(call: &Call) -> Answer {
 
 pub fn power(call: &Call) -> Answer {
     let action = call.body(&["action"], &["action"])?.text("action", 16)?;
-    call.site.tv.power(match action.as_str() {
+    done(call.site.tv.power(match action.as_str() {
         "restart" => Power::Restart,
         "reboot" => Power::Reboot,
         "shutdown" => Power::Shutdown,
         _ => return Err(problem(400, "bad-string", "action is not restart, reboot or shutdown")),
-    });
-    Ok(Response::new(202))
+    }))
 }
 
 pub fn keys(_: &Call) -> Answer {

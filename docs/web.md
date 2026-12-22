@@ -11,6 +11,8 @@
   goes into a table with its level; a test asks each one from below it.
 - What the box does comes in through the traits of `tv.rs`. They are called from many threads at a time. `fake.rs` has
   the box of the tests.
+  A method that returns `bool` says false if the box cannot do it; `/api/v1` answers 501 `not-possible` then.
+  docs/remote.md has how the program does it, and what is missing.
 - `Viewer::ask` puts a `Question` on the TV. Only the viewer may see and answer it, No is preselected, and it goes
   away after `ASK_TIME`.
 - `mcp/tools.json` has the tools; `Assistant::run_tool` does their work.

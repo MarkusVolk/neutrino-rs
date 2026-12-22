@@ -1,6 +1,6 @@
 //! What runs on the box, its remote control and its sound.
 
-use super::{Call, error, hex, number, ok, text};
+use super::{Call, did, error, hex, number, ok, text};
 use crate::api::found_file;
 use crate::http::{Response, SERVER};
 use crate::keys::code;
@@ -50,13 +50,15 @@ pub fn set_mode(call: &Call) -> Response {
     match (call.first(), call.get("record")) {
         ("status", _) => return text(if tv.is_recording() { "on\n" } else { "off\n" }),
         (mode @ ("radio" | "tv"), _) => {
-            tv.set_mode(mode == "radio");
+            if !tv.set_mode(mode == "radio") {
+                return error();
+            }
             // clients read the lists of the new mode right after the answer
             if tv.mode() != Mode::Standby {
                 sleep(call.site.mode_time);
             }
         }
-        (_, what @ ("start" | "stop")) => tv.record(what == "start"),
+        (_, what @ ("start" | "stop")) => return did(tv.record(what == "start")),
         _ => {}
     }
     ok()
@@ -77,19 +79,17 @@ pub fn zap(call: &Call) -> Response {
         "getallpids" => return all_pids(call),
         "stopplayback" => {
             if tv.is_decoding() {
-                tv.set_decoding(false);
-                tv.set_guide_read(false);
+                return did(tv.set_decoding(false) && tv.set_guide_read(false));
             }
         }
         "startplayback" => {
             if !tv.is_decoding() {
-                tv.set_decoding(true);
-                tv.set_guide_read(true);
+                return did(tv.set_decoding(true) && tv.set_guide_read(true));
             }
         }
         "statusplayback" => return digit(tv.is_decoding()),
-        "stopsectionsd" => tv.set_guide_read(false),
-        "startsectionsd" => tv.set_guide_read(true),
+        "stopsectionsd" => return did(tv.set_guide_read(false)),
+        "startsectionsd" => return did(tv.set_guide_read(true)),
         "statussectionsd" => return digit(tv.is_guide_read()),
         "getallsubchannels" => {
             return text(tv.sub_channels().iter().map(|(id, name)| format!("{id} {name}\n")).collect::<String>());
@@ -99,7 +99,7 @@ pub fn zap(call: &Call) -> Response {
                 return error();
             }
             if let Some((id, _)) = hex(call.get("subchannel")) {
-                tv.zap_sub(ChannelId(id));
+                return did(tv.zap_sub(ChannelId(id)));
             }
         }
         _ if !call.get("name").is_empty() => match by_name(call, call.get("name")) {
@@ -180,23 +180,21 @@ pub fn standby(call: &Call) -> Response {
     }
     let cec = call.get("cec") != "off";
     match call.first() {
-        "on" => tv.standby(true, cec),
-        "off" => tv.standby(false, cec),
-        _ => return error(),
+        "on" => did(tv.standby(true, cec)),
+        "off" => did(tv.standby(false, cec)),
+        _ => error(),
     }
-    ok()
 }
 
 pub fn power(call: &Call) -> Response {
     if !call.params.is_empty() {
         return error();
     }
-    call.site.tv.power(match call.name {
+    did(call.site.tv.power(match call.name {
         "shutdown" => Power::Shutdown,
         "reboot" => Power::Reboot,
         _ => Power::Restart,
-    });
-    ok()
+    }))
 }
 
 pub fn date(call: &Call) -> Response {
@@ -262,12 +260,11 @@ pub fn version(call: &Call) -> Response {
 
 pub fn reload(call: &Call) -> Response {
     let tv = &call.site.tv;
-    match call.name {
+    did(match call.name {
         "reloadsetup" => tv.reload_settings(),
         "reloadplugins" => tv.reload_plugins(),
         _ => tv.reload_channels(!call.get("hardreload").is_empty()),
-    }
-    ok()
+    })
 }
 
 /// Leaves the picture in a file, which this server does not hand out.
@@ -325,7 +322,7 @@ pub fn remote_control(call: &Call) -> Response {
         "status" => return text(if is_locked { "off\n" } else { "on\n" }),
         what @ ("lock" | "unlock") => {
             if is_locked != (what == "lock") {
-                tv.set_locked(!is_locked);
+                return did(tv.set_locked(!is_locked));
             }
         }
         _ => return error(),
@@ -345,8 +342,7 @@ pub fn plugin(call: &Call) -> Response {
     if name.is_empty() {
         return error();
     }
-    call.site.tv.start_plugin(name);
-    ok()
+    did(call.site.tv.start_plugin(name))
 }
 
 pub fn wake(call: &Call) -> Response {

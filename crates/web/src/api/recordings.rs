@@ -124,8 +124,7 @@ pub fn covers(call: &Call) -> Answer {
     for file in files(&base) {
         let recording = describe(&base, &file, now);
         if !matches!(recording.cover, Some((_, false))) {
-            call.site.tv.fetch_cover(&base.join(file), recording.is_busy);
-            queued += 1;
+            queued += u32::from(call.site.tv.fetch_cover(&base.join(file), recording.is_busy));
         }
     }
     Ok(json(200, &json!({"queued": queued})))

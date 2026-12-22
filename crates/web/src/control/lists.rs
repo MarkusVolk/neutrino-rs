@@ -1,7 +1,7 @@
 //! Channels and bouquets.
 
 use super::out::{Format, Out};
-use super::{Call, error, hex, number, ok, text};
+use super::{Call, did, error, hex, number, ok, text};
 use crate::api::found_file;
 use crate::http::{Response, Url, plain};
 use crate::tv::{Bouquet, Channels, Edit, Mode};
@@ -278,7 +278,7 @@ fn edit(call: &Call, change: impl FnOnce(usize) -> Option<Edit>) -> Response {
         return error();
     }
     if let Some(edit) = selected(call).and_then(change) {
-        call.site.tv.edit_bouquets(edit);
+        return did(call.site.tv.edit_bouquets(edit));
     }
     ok()
 }
@@ -294,8 +294,7 @@ pub fn set(call: &Call) -> Response {
 }
 
 pub fn save(call: &Call) -> Response {
-    call.site.tv.save_bouquets();
-    ok()
+    did(call.site.tv.save_bouquets())
 }
 
 pub fn shift(call: &Call) -> Response {
@@ -327,8 +326,7 @@ pub fn add(call: &Call) -> Response {
     if !is_name_free(call, name) {
         return error();
     }
-    call.site.tv.edit_bouquets(Edit::Add(name.into()));
-    ok()
+    did(call.site.tv.edit_bouquets(Edit::Add(name.into())))
 }
 
 pub fn rename(call: &Call) -> Response {

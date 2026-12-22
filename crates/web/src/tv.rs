@@ -181,10 +181,11 @@ pub trait Live: Send + Sync {
     /// Wakes the box if it is in standby, and ends a playback. False if that was not taken.
     fn zap(&self, channel: ChannelId) -> bool;
 
-    /// Without `cec` the TV set stays as it is, whatever the settings say.
-    fn standby(&self, on: bool, cec: bool);
+    /// Without `cec` the TV set stays as it is, whatever the settings say. False if the box cannot do it, as with
+    /// everything here that answers with a bool.
+    fn standby(&self, on: bool, cec: bool) -> bool;
 
-    fn power(&self, what: Power);
+    fn power(&self, what: Power) -> bool;
     fn message(&self, message: Message);
 
     /// Presses and releases a key of the remote control, by its code in Linux. It never answers a question for the
@@ -199,7 +200,7 @@ pub trait Live: Send + Sync {
 
     fn model(&self) -> Model;
 
-    /// Where the box streams its channels.
+    /// Where the box streams its channels, 0 if it streams nothing.
     fn stream_port(&self) -> u16;
 }
 
@@ -284,7 +285,7 @@ pub trait Recordings: Send + Sync {
     fn play(&self, file: &Path, title: &str) -> bool;
 
     /// Fetches a cover for a recording. A running one gets its poster only, no picture of its own.
-    fn fetch_cover(&self, file: &Path, is_running: bool);
+    fn fetch_cover(&self, file: &Path, is_running: bool) -> bool;
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -432,18 +433,18 @@ pub struct WebLists {
 
 /// What only the old interface `/control` asks for.
 pub trait Extras: Send + Sync {
-    fn set_mode(&self, radio: bool);
+    fn set_mode(&self, radio: bool) -> bool;
 
     /// Starts or ends a recording of the channel that runs.
-    fn record(&self, on: bool);
+    fn record(&self, on: bool) -> bool;
 
     /// The picture and the sound of the channel.
     fn is_decoding(&self) -> bool;
-    fn set_decoding(&self, on: bool);
+    fn set_decoding(&self, on: bool) -> bool;
 
     /// The guide is read from the channels.
     fn is_guide_read(&self) -> bool;
-    fn set_guide_read(&self, on: bool);
+    fn set_guide_read(&self, on: bool) -> bool;
 
     /// Percent.
     fn volume(&self) -> u8;
@@ -453,7 +454,7 @@ pub trait Extras: Send + Sync {
 
     /// The remote control does nothing.
     fn is_locked(&self) -> bool;
-    fn set_locked(&self, on: bool);
+    fn set_locked(&self, on: bool) -> bool;
 
     fn picture(&self) -> Picture;
 
@@ -472,16 +473,16 @@ pub trait Extras: Send + Sync {
 
     /// Other parts of what runs, such as cameras of a race.
     fn sub_channels(&self) -> Vec<(ChannelId, String)>;
-    fn zap_sub(&self, channel: ChannelId);
+    fn zap_sub(&self, channel: ChannelId) -> bool;
 
-    fn edit_bouquets(&self, edit: Edit);
-    fn save_bouquets(&self);
+    fn edit_bouquets(&self, edit: Edit) -> bool;
+    fn save_bouquets(&self) -> bool;
 
     /// `hard` reads them from the files, else they are saved first.
-    fn reload_channels(&self, hard: bool);
-    fn reload_settings(&self);
-    fn reload_plugins(&self);
-    fn start_plugin(&self, name: &str);
+    fn reload_channels(&self, hard: bool) -> bool;
+    fn reload_settings(&self) -> bool;
+    fn reload_plugins(&self) -> bool;
+    fn start_plugin(&self, name: &str) -> bool;
     fn set_web_lists(&self, lists: WebLists) -> bool;
 
     /// Where `services.xml` and the bouquets are.

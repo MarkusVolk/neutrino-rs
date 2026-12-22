@@ -49,6 +49,8 @@ void nn_player_prepare(struct nn_player *p, bool growing);
 /* Waits until the address is open, and leaves it paused. headers: "Name: value" lines; second: a file or address
  * with the sound, or empty; start_ms: 0 for the beginning */
 bool nn_player_open(struct nn_player *p, const char *address, const char *headers, const char *second, int start_ms);
+/* the film opened next is a manifest with Widevine; false where that is not built in */
+bool nn_player_set_drm(struct nn_player *p, const char *license, const char *certificate);
 void nn_player_abort(struct nn_player *p);
 void nn_player_close(struct nn_player *p);
 /* 0 pauses, 1 plays, others go forward or back at that speed */
@@ -64,6 +66,16 @@ void nn_player_set_title(struct nn_player *p, int id);
  * 0 audio: id, codec, description, language; 1 subtitles: id, supported, language; 2 chapters: ms, name;
  * 3 titles: id, running, name; 4 what the file says about itself: key, value; 5 why it did not open: text */
 char *nn_player_list(struct nn_player *p, int what);
+
+/* up to 1920x1080; the buffer stays where it is, with what is in it */
+bool nn_osd_resize(int width, int height);
+/* Shows the pictures of another program in place of the OSD until the same with -1. The socket belongs to
+ * libstb-hal from then on, unless the answer is false: the display cannot take such pictures. */
+bool nn_osd_source(int socket);
+/* a window of a desktop, whose keys come through this program */
+bool nn_is_windowed(void);
+/* the device that draws, empty if unknown */
+const char *nn_render_node(void);
 
 /* video and OSD as ARGB, to be freed with nn_free */
 uint8_t *nn_screenshot(int *width, int *height);

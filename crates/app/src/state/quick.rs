@@ -3,6 +3,7 @@
 use super::{Content, Effect, Exit, State};
 use crate::films;
 use nn_dvb::ChannelId;
+use nn_dvb::ait::App;
 use nn_dvb::psi::Subtitle;
 use nn_epg::{Entry, NowNext};
 use nn_text::teletext;
@@ -33,6 +34,8 @@ pub(crate) enum Order {
     Search,
     Subtitles,
     Subtitle(Option<Subtitle>),
+    Apps,
+    App(App),
     Plugins,
     Plugin(PathBuf),
     /// A command of the screen below.
@@ -114,12 +117,15 @@ impl State {
         let entry = |key: &str, order| (MenuItem::entry(self.text(key)), Some(order));
         let mut text = entry("web.key.text", Order::Teletext);
         text.1.take_if(|_| !self.has_teletext());
+        let mut apps = entry("infoviewer.hbbtv", Order::Apps);
+        apps.1.take_if(|_| !self.has_apps());
         let entries = vec![
             entry("eventlist.name", Order::Events),
             entry("EPGMenu.eventinfo", Order::About),
             entry("AUDIOSelectMenue.head", Order::Sounds),
             entry("subtitles.head", Order::Subtitles),
             text,
+            apps,
             entry("recordingmenu.multimenu.rec_akt", Order::Record(false)),
             entry("timerlist.name", Order::Timers),
             entry("moviebrowser.head", Order::Films),
@@ -252,6 +258,8 @@ impl State {
             }
             Order::Subtitle(subtitle) => self.choose_subtitle(subtitle),
             Order::Teletext => self.show_teletext(),
+            Order::Apps => self.show_apps(),
+            Order::App(app) => self.open_app(app),
             // the first two entries lead back
             Order::Page(action) => self.act_on_page(action, index.saturating_sub(2)),
             Order::Search => self.ask_search(),
@@ -296,6 +304,7 @@ impl State {
             (None, "subtitles") => self.show_subtitles(),
             (None, "record") => self.record_channel(false),
             (None, "timers") => self.show_timers(),
+            (None, _) if colour(name) == Some(Colour::Red) => self.press_red(),
             (None, _) if colour(name) == Some(Colour::Green) => self.show_sounds(),
             (None, _) if colour(name) == Some(Colour::Blue) => self.show_plugins(),
             (Some(Content::Channels), "epg") => self.show_events(self.list.selected()),

@@ -1,7 +1,8 @@
 //! The tools of the assistants (docs/contracts/mcp.md). What they answer is for a client to read.
 
 use super::{Remote, lock};
-use crate::state::remote::{VIEWER_ONLY, Zapped, day_and_time, find};
+use crate::state::hbbtv;
+use crate::state::remote::{BACK, VIEWER_ONLY, Zapped, day_and_time, find};
 use crate::state::walk::Walk;
 use crate::state::{Effect, NoTimer, State};
 use nn_config::table;
@@ -27,6 +28,18 @@ const LONG_TEXT: usize = 600;
 const LOOK: Duration = Duration::from_millis(100);
 /// How long a plugin may take to show something.
 const PLUGIN_TIME: Duration = Duration::from_secs(5);
+/// The same for a page of an application after a key, and after it was opened.
+const PAGE_TIME: Duration = Duration::from_secs(5);
+const PAGE_OPEN_TIME: Duration = Duration::from_secs(18);
+/// How long the page may take to say something.
+const PAGE_PATIENCE: Duration = Duration::from_secs(1);
+/// How often it is looked at until it holds still, and how long that takes for one that did not change, and for one
+/// that always does.
+const PAGE_LOOK: Duration = Duration::from_millis(150);
+const PAGE_QUIET: Duration = Duration::from_millis(600);
+const PAGE_RESTLESS: Duration = Duration::from_secs(1);
+/// How long a channel may take to tell of its applications.
+const APPS_TIME: Duration = Duration::from_secs(5);
 
 const KEYS: &[(&str, u16)] = &[
     ("ok", 352),
@@ -194,7 +207,10 @@ impl Assistant for Remote {
         let end = Instant::now() + time;
         let told = match name {
             "tv_status" => self.know(|state| state.status())?,
-            "tv_screen" => self.know(|state| state.screen_text())?,
+            "tv_screen" => match self.page_screen() {
+                Some(text) => Ok(text),
+                None => self.know(|state| state.screen_text())?,
+            },
             "tv_channels" => Ok(self.list_channels(input)),
             "tv_zap" => self.zap_and_wait(text(input, "channel"), end)?,
             "tv_epg" => self.epg(input),
@@ -234,7 +250,7 @@ impl Assistant for Remote {
             "tv_media" | "tv_media_play" => {
                 Err("this version cannot list media folders yet; tv_recordings has the recordings".into())
             }
-            "tv_hbbtv" => Err("this box has no HbbTV".into()),
+            "tv_hbbtv" => self.hbbtv(input, end)?,
             "tv_menu" => self.walk(input, end)?,
             _ => Err("unknown tool".into()),
         };
@@ -661,7 +677,12 @@ impl Remote {
 
     /// Waits until the screen is another one.
     fn wait_for_screen(&self, time: Duration) {
-        let key = || self.ask(|host| host.state().screen_key());
+        let key = || {
+            // where a video is does not count
+            let page =
+                self.page_screen().map(|text| text.lines().filter(|line| !line.starts_with("Plays: ")).collect());
+            page.or_else(|| self.ask(|host| host.state().screen_key()))
+        };
         let end = Instant::now() + time;
         let first = key();
         while first.is_some() && Instant::now() < end {
@@ -674,6 +695,9 @@ impl Remote {
 
     /// What was done, and the screen it left. A plugin gets a moment to go on.
     fn with_screen(&self, said: &str, end: Instant) -> String {
+        if let Some(text) = self.settled_page(end.min(Instant::now() + PAGE_TIME)) {
+            return format!("{said}\n\n{text}");
+        }
         let end = end.min(Instant::now() + PLUGIN_TIME);
         loop {
             // what was done is through before the next question is
@@ -691,11 +715,122 @@ impl Remote {
         end: Instant,
         answer: impl FnOnce(&mut State) -> Result<Vec<Effect>, String> + Send + 'static,
     ) -> Result<Told, String> {
-        let done = self.act(|state| match answer(state) {
+        let done = self.act(|state| {
+            let before = state.page_answers();
+            match answer(state) {
+                Ok(effects) => {
+                    let asks = effects.iter().any(hbbtv::is_question);
+                    (Ok(before.filter(|_| asks)), effects)
+                }
+                Err(why) => (Err(why), Vec::new()),
+            }
+        });
+        let asked = match done.ok_or_else(late)? {
+            Ok(asked) => asked,
+            Err(why) => return Ok(Err(why)),
+        };
+        if let Some(before) = asked {
+            let answered = |said: &hbbtv::Said| said.count > before.count;
+            let said = self.wait_for_page(|state| state.page_answers(), answered);
+            let why = said.map_or_else(|| "The application does not answer.".into(), |said| said.text);
+            if !why.is_empty() {
+                return Ok(Err(why));
+            }
+        }
+        Ok(Ok(self.with_screen("done", end)))
+    }
+
+    // --- HbbTV ---
+
+    /// Asks the state until the answer is the wanted one, or the page has taken too long.
+    fn wait_for_page<T: Send + 'static>(
+        &self,
+        look: fn(&State) -> Option<T>,
+        is_wanted: impl Fn(&T) -> bool,
+    ) -> Option<T> {
+        let end = Instant::now() + PAGE_PATIENCE;
+        while Instant::now() < end {
+            let seen = self.ask(move |host| look(host.state())).flatten()?;
+            if is_wanted(&seen) {
+                return Some(seen);
+            }
+            sleep(LOOK / 2);
+        }
+        None
+    }
+
+    /// What the open application shows now, None if there is none.
+    fn page_screen(&self) -> Option<String> {
+        let before = self.act(|state| state.ask_page()).flatten()?;
+        let seen = self.wait_for_page(State::page_screens, |count| *count > before);
+        let text = self.ask(|host| host.state().has_page().then(|| host.state().screen_text())).flatten()?;
+        Some(if seen.is_some() { text } else { format!("{text}The application does not answer now.\n") })
+    }
+
+    /// What the application shows once it holds still. What a key began may show late, so a page that did not change
+    /// gets a moment before that counts as its answer; one that never holds still, with a clock or a ticker, gets a
+    /// second, and one without a word yet all of the time.
+    fn settled_page(&self, end: Instant) -> Option<String> {
+        let mut last: Option<String> = None;
+        let mut calm = None;
+        let mut has_changed = false;
+        loop {
+            let (is_loading, plays) = self.ask(|host| {
+                let state = host.state();
+                state.has_page().then(|| (state.page_loads(), state.page_plays()))
+            })??;
+            let is_late = Instant::now() >= end;
+            if is_loading && !is_late {
+                (last, calm) = (None, None);
+                sleep(PAGE_LOOK);
+                continue;
+            }
+            let calm = calm.get_or_insert_with(Instant::now).elapsed();
+            let text = self.page_screen()?;
+            let is_same = last.as_ref() == Some(&text);
+            has_changed |= last.is_some() && !is_same;
+            let is_blank = !plays && !text.contains("\nText:\n") || text.contains("\nEntries are loading.\n");
+            let is_still = if is_same { has_changed || calm >= PAGE_QUIET } else { calm >= PAGE_RESTLESS };
+            if is_late || is_still && !is_blank {
+                return Some(text);
+            }
+            last = Some(text);
+            sleep(PAGE_LOOK);
+        }
+    }
+
+    fn hbbtv(&self, input: &Map<String, Value>, end: Instant) -> Result<Told, String> {
+        if flag(input, "close") == Some(true) {
+            let closed = self.act(|state| {
+                let is_open = state.has_page();
+                (is_open, state.close_page("a remote client closed it"))
+            });
+            return Ok(match closed.ok_or_else(late)? {
+                true => Ok(self.with_screen("closed", end)),
+                false => Err("no HbbTV application is open".into()),
+            });
+        }
+        let app = match input.get("app") {
+            Some(Value::Number(number)) => number.to_string(),
+            _ => text(input, "app").to_owned(),
+        };
+        // a channel tells of its applications a moment after the zap
+        let wait = end.min(Instant::now() + APPS_TIME);
+        while Instant::now() < wait && self.ask(|host| host.state().waits_for_apps()).ok_or_else(late)? {
+            sleep(LOOK);
+        }
+        let opened = self.act(move |state| match state.open_app_named(&app) {
             Ok(effects) => (Ok(()), effects),
             Err(why) => (Err(why), Vec::new()),
         });
-        Ok(done.ok_or_else(late)?.map(|()| self.with_screen("done", end)))
+        if let Err(why) = opened.ok_or_else(late)? {
+            return Ok(Err(why));
+        }
+        let text = self.settled_page(end.min(Instant::now() + PAGE_OPEN_TIME));
+        Ok(match text {
+            Some(text) => Ok(format!("opened\n\n{text}")),
+            None => Err(self.with_screen("the application did not start", end)),
+        })
     }
 
     fn walk(&self, input: &Map<String, Value>, end: Instant) -> Result<Told, String> {
@@ -727,6 +862,9 @@ impl Remote {
             Err(TryLockError::WouldBlock) => return Ok(Err("another client presses keys".into())),
             one => one,
         };
+        // an application has a key for it
+        let code_in = move |state: &State| if name == "back" && state.has_page() { BACK } else { code };
+        let again = code_in.clone();
         let on = text(input, "on").to_lowercase();
         let times = number(input, "times").filter(|times| (1..=20).contains(times)).unwrap_or(1);
         // the screen is looked at and the key pressed in one go
@@ -741,6 +879,7 @@ impl Remote {
             if !text.lines().next().unwrap_or_default().to_lowercase().contains(&on) {
                 return (Err(format!("not pressed, the screen is another one\n\n{text}")), Vec::new());
             }
+            let code = code_in(state);
             let before = (state.window_key(), state.viewer_presses());
             (Ok(before), state.press(code).unwrap_or_default())
         });
@@ -749,14 +888,14 @@ impl Remote {
             Err(why) => return Ok(Err(why)),
         };
         for pressed in 1..times {
-            let window = window.clone();
+            let (window, code_in) = (window.clone(), again.clone());
             let next = self.act(move |state| {
                 let why = if state.is_for_viewer() || state.window_key() != window {
                     "the screen changed"
                 } else if state.viewer_presses() != presses {
                     "the viewer pressed a key"
                 } else {
-                    return (None, state.press(code).unwrap_or_default());
+                    return (None, state.press(code_in(state)).unwrap_or_default());
                 };
                 (Some(why), Vec::new())
             });

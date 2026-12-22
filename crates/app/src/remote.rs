@@ -134,7 +134,7 @@ fn channels(lists: &Lists, guides: std::collections::HashMap<ChannelId, ChannelI
 }
 
 /// The ISO 639-1 code of a language that is named as its file is.
-fn language_code(table: &Path, name: &str) -> String {
+pub fn language_code(table: &Path, name: &str) -> String {
     let name = name.split('-').next().unwrap_or(name);
     // the files have the names the people who speak them use, the table has the English ones
     let known = [("english", "en"), ("deutsch", "de"), ("nederlands", "nl"), ("slovak", "sk")];

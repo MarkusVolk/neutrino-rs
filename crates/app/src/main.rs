@@ -5,6 +5,7 @@
 //! --no-web leaves the web server off, which otherwise is on as its nhttpd.conf says.
 //! SIGUSR1 writes what the TV shows to /tmp/neutrino-rs.ppm.
 
+mod browser;
 mod films;
 mod guide;
 mod keys;
@@ -16,12 +17,14 @@ mod state;
 mod system;
 mod tuner;
 
+use browser::Browser;
 use films::Films;
 use guide::{Guide, News};
 use nn_config::{Settings, table};
+use nn_dvb::ait::{AitWatch, App};
 use nn_dvb::allocate::Use;
 use nn_dvb::memory::LastChannels;
-use nn_dvb::psi::Pmt;
+use nn_dvb::psi::{Demux, Pmt};
 use nn_dvb::watch::PmtWatch;
 use nn_dvb::{ChannelId, Lists, zap};
 use nn_hal::{Cec, CecRequest, Hal, Input, KeyEvent, KeyState};
@@ -36,6 +39,7 @@ use reading::{Caption, Reading, Subtitles};
 use recorder::Recorder;
 use remote::picture::{Capture, shown};
 use signal_hook::consts::{SIGINT, SIGTERM, SIGUSR1};
+use state::hbbtv::{self, BrowserOrder};
 use state::teletext::Teletext;
 use state::{Effect, Exit, Look, Moment, Schedule, State, Voices};
 use std::collections::HashMap;
@@ -56,6 +60,10 @@ enum Event {
     Tuned(Tuned),
     /// The zap with this number has other tracks now.
     Tables(u64, Pmt),
+    /// The applications of the zap with this number.
+    Apps(u64, Vec<App>),
+    /// From the application with this number.
+    Browser(u64, browser::News),
     News(News),
     Recording(recorder::News),
     Film(films::News),
@@ -150,6 +158,15 @@ struct Program {
     live: Option<u64>,
     /// The zap that is on, and who looks for changes of its tracks.
     on: Option<(u64, PmtWatch)>,
+    /// Who reads the applications of the channel.
+    apps: Option<AitWatch>,
+    /// None without a browser.
+    browser_setup: Option<browser::Setup>,
+    browser: Option<Browser>,
+    /// The size of the OSD, from which an application may differ.
+    osd_size: (usize, usize),
+    /// The languages of the world, for the code of ours.
+    iso_codes: PathBuf,
     subtitles: Subtitles,
     teletext: Option<(u16, Reading)>,
     /// The part of the screen with the picture of the TV, if it is not all of it.
@@ -247,8 +264,16 @@ impl Program {
                         }
                     })?;
                 }
+                Effect::Browser(BrowserOrder::Open(id, launch)) => self.open_browser(id, &launch),
+                Effect::Browser(BrowserOrder::Say(line)) => {
+                    if let Some(browser) = &self.browser {
+                        browser.say(&line);
+                    }
+                }
+                Effect::Browser(BrowserOrder::Close) => self.close_browser(),
                 Effect::Zap(channel) => {
                     self.on = None;
+                    self.apps = None;
                     self.subtitles.stop();
                     self.teletext = None;
                     self.guide.leave();
@@ -280,7 +305,7 @@ impl Program {
                 Effect::Standby { on, cec } => self.standby(on, cec),
                 Effect::Script(name) => self.scripts.run(name),
                 Effect::Exit(exit) => self.exit = Some(exit),
-                Effect::Draw | Effect::Clear if self.state.is_in_standby() => {}
+                Effect::Draw | Effect::Clear if self.state.is_in_standby() || self.state.has_page() => {}
                 Effect::Draw => {
                     self.draw();
                     self.subtitles.overdrawn();
@@ -329,6 +354,52 @@ impl Program {
             self.guide.settings_changed(&self.state.settings);
         }
         Ok(())
+    }
+
+    /// The browser has the screen from now on.
+    fn open_browser(&mut self, id: u64, launch: &hbbtv::Launch) {
+        self.clear();
+        self.hal.resize_osd(hbbtv::SIZE.0 as usize, hbbtv::SIZE.1 as usize);
+        let display = self.hal.show_source();
+        let language = remote::language_code(&self.iso_codes, &self.state.settings.get(table::LANGUAGE));
+        println!("[hbbtv] {} for {}", launch.url, launch.channel);
+        let sender = self.sender.clone();
+        let tell = move |news| {
+            let _ = sender.send(Event::Browser(id, news));
+        };
+        let setup = self.browser_setup.as_ref().ok_or(std::io::ErrorKind::NotFound.into());
+        match setup.and_then(|setup| Browser::start(setup, launch, &language, display, tell)) {
+            Ok(browser) => self.browser = Some(browser),
+            Err(e) => {
+                eprintln!("[hbbtv] {e}");
+                let _ = self.sender.send(Event::Browser(id, browser::News::Gone));
+            }
+        }
+    }
+
+    fn close_browser(&mut self) {
+        self.browser = None;
+        self.hal.end_source();
+        self.hal.resize_osd(self.osd_size.0, self.osd_size.1);
+        self.clear();
+        println!("[hbbtv] ended");
+    }
+
+    /// Reads the applications of the channel that is on, or goes on doing so.
+    fn follow_apps(&mut self, serial: u64, demux: Demux, pid: Option<u16>) {
+        if self.apps.as_ref().map(AitWatch::pid) == pid {
+            return;
+        }
+        self.apps = None;
+        let Some(pid) = pid else { return };
+        let sender = self.sender.clone();
+        let tell = move |apps| {
+            let _ = sender.send(Event::Apps(serial, apps));
+        };
+        match AitWatch::start(demux, pid, tell) {
+            Ok(watch) => self.apps = Some(watch),
+            Err(e) => eprintln!("[hbbtv] {e}"),
+        }
     }
 
     fn clear(&mut self) {
@@ -382,6 +453,9 @@ impl Program {
     fn end(&mut self, exit: Exit) -> Result<ExitCode, Box<dyn Error>> {
         println!("[power] {exit:?}");
         self.plugins.finish(&mut self.state);
+        if self.browser.is_some() {
+            self.close_browser();
+        }
         self.hal.cec_listen(None);
         let moment = self.moment();
         // what is due now is not to wait for the next start
@@ -410,6 +484,7 @@ impl Program {
     /// The player and the tuner are free.
     fn leave_live(&mut self) {
         self.on = None;
+        self.apps = None;
         self.pending = None;
         self.after_film = None;
         self.subtitles.stop();
@@ -561,6 +636,7 @@ impl Program {
                     let _ = sender.send(Event::Tables(serial, pmt));
                 };
                 let demux = tuner::demux(tuner);
+                self.follow_apps(serial, demux, pmt.applications);
                 match PmtWatch::start(demux, pmt_pid, pmt, changed) {
                     Ok(watch) => self.on = Some((serial, watch)),
                     Err(e) => eprintln!("[zap] {e}"),
@@ -577,6 +653,13 @@ impl Program {
                 let effects = self.state.not_found();
                 self.run(effects)
             }
+        }
+    }
+
+    /// On a box the browser reads the remote itself; in a window the keys come through here.
+    fn key_for_page(&self, key: KeyEvent) {
+        if let Some(browser) = self.browser.as_ref().filter(|_| self.hal.is_windowed()) {
+            browser.say(&format!("key {} {}", key.code, key.state as u8));
         }
     }
 
@@ -659,6 +742,8 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
     let look = Look { skin, profile: profile.clone(), size, texts: texts.clone() };
     let mut state = State::new(lists.clone(), first, look, settings, voices, teletext);
     state.set_can_shutdown(hal.can_shutdown());
+    let browser_setup = browser::Setup::find(&options.config, hal.render_node(), hal.is_windowed());
+    state.set_browser(browser_setup.is_some());
     state.set_languages(nn_locale::languages(&locales));
 
     let (sender, events) = mpsc::channel();
@@ -737,6 +822,11 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
         on: None,
         subtitles,
         teletext: None,
+        apps: None,
+        browser_setup,
+        browser: None,
+        osd_size: (size.0 as usize, size.1 as usize),
+        iso_codes: options.data.join("iso-codes/iso-639.tab"),
         window: None,
         pending: None,
         broken: None,
@@ -756,7 +846,7 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
                 options.data.join("neutrino/icons/logo"),
             ],
             channel_dir: program.zapit.clone(),
-            languages: options.data.join("iso-codes/iso-639.tab"),
+            languages: program.iso_codes.clone(),
         };
         let asked = program.sender.clone();
         let send = move |job| asked.send(Event::Ask(job)).is_ok();
@@ -831,6 +921,10 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
         }
         match events.recv_timeout(wait) {
             Ok(Event::Key(key)) => {
+                if program.state.has_page() {
+                    program.key_for_page(key);
+                    continue;
+                }
                 if key.state == KeyState::Down {
                     program.state.viewer_pressed();
                 }
@@ -842,9 +936,24 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
             Ok(Event::Tuned(tuned)) => program.tuned(tuned)?,
             Ok(Event::Tables(serial, pmt)) => {
                 if program.on.as_ref().is_some_and(|(on, _)| *on == serial) {
+                    if let Some(tuner) = program.state.tuner() {
+                        program.follow_apps(serial, tuner::demux(tuner), pmt.applications);
+                    }
                     let effects = program.state.tables_changed(pmt);
                     program.run(effects)?;
                 }
+            }
+            Ok(Event::Apps(serial, apps)) => {
+                if program.on.as_ref().is_some_and(|(on, _)| *on == serial) {
+                    program.state.apps_found(apps);
+                }
+            }
+            Ok(Event::Browser(id, news)) => {
+                let effects = match news {
+                    browser::News::Said(line) => program.state.browser_said(id, &line),
+                    browser::News::Gone => program.state.browser_gone(id),
+                };
+                program.run(effects)?;
             }
             Ok(Event::Recording(news)) => program.recording_news(news)?,
             Ok(Event::Film(news)) => program.film_news(news)?,

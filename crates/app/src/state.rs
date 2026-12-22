@@ -1,6 +1,7 @@
 //! What the program does, without doing it: events go in, effects come out. The main loop carries them out.
 
 mod films;
+pub mod hbbtv;
 mod live;
 mod menus;
 mod over;
@@ -81,6 +82,7 @@ pub enum Effect {
     /// Look for films; these are known.
     FindFilms(Vec<nn_record::library::Entry>),
     DeleteFilm(PathBuf),
+    Browser(hbbtv::BrowserOrder),
     StartPlugin(PathBuf),
     /// For the plugin started last.
     Answer(Answer),
@@ -235,6 +237,7 @@ pub struct State {
     searching: bool,
     /// The one chosen last.
     last_film: Option<PathBuf>,
+    hbbtv: hbbtv::Hbbtv,
 }
 
 /// What all screens are made with.
@@ -398,6 +401,7 @@ impl State {
             found_films: HashSet::new(),
             searching: false,
             last_film: None,
+            hbbtv: hbbtv::Hbbtv::default(),
         };
         state.name_list();
         state.take_power_options();
@@ -698,7 +702,12 @@ impl State {
 
     /// Nothing covers the picture.
     pub fn is_bare(&self) -> bool {
-        self.layers.is_empty() && self.over.is_empty()
+        self.layers.is_empty() && self.over.is_empty() && !self.has_page()
+    }
+
+    /// The one of the channel that is on.
+    pub fn tuner(&self) -> Option<TunerId> {
+        Some(self.playing.as_ref()?.tuner)
     }
 
     fn push(&mut self, content: Content) -> Vec<Effect> {
@@ -913,12 +922,14 @@ impl State {
 
     /// Live TV, with nothing else that plays.
     fn tune_in(&mut self, channel: ChannelId) -> Vec<Effect> {
+        let page = self.drop_page("the channel or the mode changed");
         self.zaps += 1;
         self.forget_playing();
         let closed = self.forget_teletext();
         self.pick = None;
         self.history.store(channel, false, Instant::now());
-        let mut effects = vec![Effect::Zap(channel)];
+        let mut effects = page;
+        effects.push(Effect::Zap(channel));
         effects.extend(closed);
         effects.extend(self.offer_info());
         effects
@@ -933,3 +944,6 @@ mod power_tests;
 
 #[cfg(test)]
 mod menu_tests;
+
+#[cfg(test)]
+mod hbbtv_tests;

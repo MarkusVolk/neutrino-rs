@@ -1,13 +1,17 @@
 //! The hardware layer: a safe wrapper over the C interface of libstb-hal.
 
 mod cec;
+mod child;
 mod input;
 mod player;
 
 pub use cec::{Cec, CecRequest};
+pub use child::hand_to;
 pub use input::{Input, KeyEvent, KeyState};
-pub use player::{AudioTrack, Cancel, Chapter, Player, SubtitleTrack, Title};
+pub use player::{AudioTrack, Cancel, Chapter, Drm, Player, SubtitleTrack, Title};
+use std::ffi::CStr;
 use std::marker::PhantomData;
+use std::os::fd::{AsRawFd, FromRawFd, IntoRawFd, OwnedFd};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 mod ffi {
@@ -29,6 +33,7 @@ mod ffi {
             second: *const c_char,
             start_ms: c_int,
         ) -> bool;
+        pub fn nn_player_set_drm(p: *mut Player, license: *const c_char, certificate: *const c_char) -> bool;
         pub fn nn_player_abort(p: *mut Player);
         pub fn nn_player_close(p: *mut Player);
         pub fn nn_player_set_speed(p: *mut Player, speed: c_int) -> bool;
@@ -42,6 +47,10 @@ mod ffi {
         pub fn nn_hal_exit();
         pub fn nn_osd_buffer(width: *mut c_int, height: *mut c_int, stride: *mut c_int) -> *mut u32;
         pub fn nn_osd_blit(x0: c_int, y0: c_int, x1: c_int, y1: c_int);
+        pub fn nn_osd_resize(width: c_int, height: c_int) -> bool;
+        pub fn nn_osd_source(socket: c_int) -> bool;
+        pub fn nn_is_windowed() -> bool;
+        pub fn nn_render_node() -> *const c_char;
         pub fn nn_live_start(
             frontend: c_int,
             pcr: u16,
@@ -152,6 +161,49 @@ impl Hal {
             let pixels = std::slice::from_raw_parts_mut(p, (stride * h) as usize);
             (pixels, w as usize, h as usize, stride as usize)
         }
+    }
+
+    /// Another size for the OSD, with nothing on it.
+    pub fn resize_osd(&mut self, width: usize, height: usize) -> bool {
+        let done = unsafe { ffi::nn_osd_resize(width as i32, height as i32) };
+        self.osd().0.fill(0);
+        done
+    }
+
+    /// Shows the pictures of another program in place of the OSD. They come over the socket, which is for that
+    /// program. None where the display cannot do it.
+    pub fn show_source(&mut self) -> Option<OwnedFd> {
+        let mut ends = [-1; 2];
+        // SAFETY: room for two sockets, each owned from then on
+        let (ours, theirs) = unsafe {
+            let kind = libc::SOCK_SEQPACKET | libc::SOCK_CLOEXEC;
+            if libc::socketpair(libc::AF_UNIX, kind, 0, ends.as_mut_ptr()) != 0 {
+                return None;
+            }
+            (OwnedFd::from_raw_fd(ends[0]), OwnedFd::from_raw_fd(ends[1]))
+        };
+        if !unsafe { ffi::nn_osd_source(ours.as_raw_fd()) } {
+            return None;
+        }
+        // it belongs to libstb-hal now
+        let _ = ours.into_raw_fd();
+        Some(theirs)
+    }
+
+    /// The OSD again.
+    pub fn end_source(&mut self) {
+        unsafe { ffi::nn_osd_source(-1) };
+    }
+
+    /// The picture is in a window of a desktop, whose keys come through this program.
+    pub fn is_windowed(&self) -> bool {
+        unsafe { ffi::nn_is_windowed() }
+    }
+
+    /// The device that draws, empty if that is unknown.
+    pub fn render_node(&self) -> String {
+        // SAFETY: a text that lives as long as the program
+        unsafe { CStr::from_ptr(ffi::nn_render_node()) }.to_string_lossy().into_owned()
     }
 
     /// For films. Live TV has to be stopped while one is open, and the player to be dropped before the Hal.

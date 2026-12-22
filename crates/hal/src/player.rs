@@ -69,6 +69,13 @@ pub struct Title {
     pub name: String,
 }
 
+/// A film with Widevine: the addresses of its license and, if there is one, of the certificate.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Drm {
+    pub license: String,
+    pub certificate: String,
+}
+
 /// It may live on a thread of its own, as opening and seeking wait for the drive or the network.
 pub struct Player {
     raw: Arc<Raw>,
@@ -108,11 +115,18 @@ impl Player {
         start: Duration,
         growing: bool,
         (headers, second): (&str, &str),
+        drm: Option<&Drm>,
         cancel: &Cancel,
     ) -> Result<(), String> {
         let (address, headers, second) = (text(address), text(headers), text(second));
         // SAFETY: the texts live until the call returns
         unsafe { ffi::nn_player_prepare(self.raw.0, growing) };
+        if let Some(drm) = drm {
+            let (license, certificate) = (text(&drm.license), text(&drm.certificate));
+            if !unsafe { ffi::nn_player_set_drm(self.raw.0, license.as_ptr(), certificate.as_ptr()) } {
+                return Err("no Widevine".into());
+            }
+        }
         // what is cancelled after this, the player sees itself
         if cancel.cancelled.load(Ordering::SeqCst) {
             return Err(String::new());

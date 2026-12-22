@@ -90,7 +90,8 @@ impl State {
         if self.rest.is_standby {
             return Vec::new();
         }
-        let mut effects = self.end_plugins();
+        let mut effects = self.drop_page("standby or shutdown");
+        effects.extend(self.end_plugins());
         effects.extend(self.end_film());
         // a question for the viewer counts as answered with no
         self.over.clear();
@@ -132,8 +133,8 @@ impl State {
         recorded.into_iter().find(|id| self.channels.contains(id))
     }
 
-    /// None if the key has nothing to do with it.
-    pub(super) fn act_on_power(&mut self, action: &Action) -> Option<Vec<Effect>> {
+    /// Somebody is there.
+    pub(super) fn stay_awake(&mut self) {
         let now = self.rest.seconds();
         self.rest.power.key(now);
         if !std::mem::replace(&mut self.rest.touched, true)
@@ -141,6 +142,11 @@ impl State {
         {
             schedule.stay_on();
         }
+    }
+
+    /// None if the key has nothing to do with it.
+    pub(super) fn act_on_power(&mut self, action: &Action) -> Option<Vec<Effect>> {
+        self.stay_awake();
         match action {
             Action::Standby | Action::PowerMenu | Action::Confirm if self.rest.is_standby => Some(self.wake(true)),
             _ if self.rest.is_standby => Some(Vec::new()),

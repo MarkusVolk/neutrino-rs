@@ -138,6 +138,7 @@ impl State {
     /// Plays a recording from a place, or another film.
     pub(super) fn play_film(&mut self, path: PathBuf, info: MovieInfo, growing: bool, start: Duration) -> Vec<Effect> {
         let mut effects = self.wake(true);
+        effects.extend(self.drop_page("the channel or the mode changed"));
         effects.extend(self.end_film());
         self.films += 1;
         let title = if info.title.is_empty() {
@@ -146,7 +147,7 @@ impl State {
             info.title.clone()
         };
         let audio = info.audio.iter().find(|track| track.selected).map(|track| track.pid);
-        let film = Film { address: path.to_string_lossy().into_owned(), start, growing, audio };
+        let film = Film { address: path.to_string_lossy().into_owned(), start, growing, audio, drm: None };
         self.film = Some(Showing {
             id: self.films,
             title,
@@ -207,6 +208,9 @@ impl State {
         let id = match &news {
             News::Opened(id, _) | News::Failed(id, _) | News::At(id, ..) | News::Ended(id) | News::Closed(id) => *id,
         };
+        if let Some(effects) = self.page_film_news(id, &news) {
+            return effects;
+        }
         let Some(film) = self.film.as_mut().filter(|film| film.id == id) else { return Vec::new() };
         match news {
             News::Opened(_, tracks) => {

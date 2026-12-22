@@ -65,6 +65,26 @@ void nn_osd_blit(int x0, int y0, int x1, int y1)
 	glfb->blit(rect);
 }
 
+bool nn_osd_resize(int width, int height)
+{
+	return glfb->setOSDResolution(width, height);
+}
+
+bool nn_osd_source(int socket)
+{
+	return glfb->setSource(socket);
+}
+
+bool nn_is_windowed(void)
+{
+	return get_hwcaps()->windowed;
+}
+
+const char *nn_render_node(void)
+{
+	return get_hwcaps()->render_node;
+}
+
 bool nn_live_start(int frontend, uint16_t pcr, uint16_t video, int codec, uint16_t audio, int audio_format)
 {
 	cDemux::SetSource(0, frontend);
@@ -189,6 +209,11 @@ bool nn_player_open(nn_player *p, const char *address, const char *headers, cons
 	if (start_ms > 0)
 		p->playback.SetPosition(start_ms, true);
 	return p->playback.Start(std::string(address), headers, second);
+}
+
+bool nn_player_set_drm(nn_player *p, const char *license, const char *certificate)
+{
+	return p->playback.SetDrm(license, "", certificate);
 }
 
 void nn_player_abort(nn_player *p)

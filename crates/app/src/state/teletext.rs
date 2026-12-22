@@ -264,6 +264,9 @@ impl State {
 
     /// Where the picture of the TV goes; None is the whole screen.
     pub fn window(&self) -> Option<Rect> {
+        if self.has_page() {
+            return self.page_window();
+        }
         self.layers.iter().find_map(|layer| match &layer.content {
             Content::Teletext(reader) => reader.video(),
             _ => None,

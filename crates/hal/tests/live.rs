@@ -104,12 +104,12 @@ fn plays_and_draws() {
     let player = std::thread::spawn(move || {
         let cancelled = player.cancel();
         cancelled.cancel();
-        assert!(player.open(&film, Duration::ZERO, false, ("", ""), &cancelled).is_err());
+        assert!(player.open(&film, Duration::ZERO, false, ("", ""), None, &cancelled).is_err());
         let cancel = player.cancel();
-        assert!(player.open("/nowhere/film.ts", Duration::ZERO, false, ("", ""), &cancel).is_err());
+        assert!(player.open("/nowhere/film.ts", Duration::ZERO, false, ("", ""), None, &cancel).is_err());
 
         let open = Instant::now();
-        player.open(&film, Duration::from_secs(60), false, ("", ""), &cancel).unwrap();
+        player.open(&film, Duration::from_secs(60), false, ("", ""), None, &cancel).unwrap();
         let near = |player: &Player, second: u64| {
             player.position().filter(|(at, _)| at.as_secs().abs_diff(second) <= 2).map(|(at, _)| at)
         };

@@ -1,7 +1,7 @@
 //! The thread that owns the player, as opening and jumping may wait for a drive or the network; and the search for
 //! films.
 
-use nn_hal::{AudioTrack, Cancel, Chapter, Player, SubtitleTrack, Title};
+use nn_hal::{AudioTrack, Cancel, Chapter, Drm, Player, SubtitleTrack, Title};
 use nn_record::MovieInfo;
 use nn_record::info::Bookmark;
 use nn_record::library::{self, Entry, Scan};
@@ -24,6 +24,7 @@ pub struct Film {
     pub growing: bool,
     /// The PID of the sound that was chosen when it was recorded.
     pub audio: Option<u16>,
+    pub drm: Option<Drm>,
 }
 
 /// What is to be kept about a recording.
@@ -87,8 +88,11 @@ struct Worker {
 
 impl Worker {
     fn run(mut self, inbox: Receiver<Command>) {
+        let mut next = None;
         loop {
-            let command = if self.open {
+            let command = if next.is_some() {
+                next.take()
+            } else if self.open {
                 match inbox.recv_timeout(LOOK) {
                     Err(RecvTimeoutError::Timeout) => None,
                     Err(RecvTimeoutError::Disconnected) => break,
@@ -98,6 +102,13 @@ impl Worker {
                 let Ok(command) = inbox.recv() else { break };
                 Some(command)
             };
+            // a jump may take seconds, so of several only the last one counts
+            if matches!(command, Some(Command::Order(Order::Seek(_)))) {
+                next = inbox.try_recv().ok();
+                if matches!(next, Some(Command::Order(Order::Seek(_)))) {
+                    continue;
+                }
+            }
             match command {
                 Some(Command::Open(id, film, cancel)) => self.open(id, &film, &cancel),
                 Some(Command::Order(order)) => self.carry_out(order),
@@ -110,7 +121,8 @@ impl Worker {
 
     fn open(&mut self, id: u64, film: &Film, cancel: &Cancel) {
         (self.film, self.last) = (id, None);
-        if let Err(why) = self.player.open(&film.address, film.start, film.growing, ("", ""), cancel) {
+        if let Err(why) = self.player.open(&film.address, film.start, film.growing, ("", ""), film.drm.as_ref(), cancel)
+        {
             println!("[film] {}: {why}", film.address);
             (self.tell)(News::Failed(id, why));
             return;

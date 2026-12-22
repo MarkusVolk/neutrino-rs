@@ -3,11 +3,12 @@ use std::io::{self, ErrorKind, Read};
 use std::os::fd::{AsRawFd, RawFd};
 use std::os::unix::fs::OpenOptionsExt;
 
+/// The values are those of the kernel.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum KeyState {
-    Up,
-    Down,
-    Repeat,
+    Up = 0,
+    Down = 1,
+    Repeat = 2,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

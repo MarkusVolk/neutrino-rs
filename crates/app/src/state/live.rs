@@ -416,6 +416,7 @@ impl State {
 
     pub(super) fn forget_playing(&mut self) {
         self.playing = None;
+        self.forget_apps();
         self.trouble = None;
         self.silent = false;
     }
@@ -512,6 +513,6 @@ impl State {
 
     pub fn not_found(&mut self) -> Vec<Effect> {
         self.trouble = Some(self.text("infoviewer.notavailable").to_owned());
-        if self.layers.is_empty() || self.info_shown() { self.show_info() } else { Vec::new() }
+        if !self.has_page() && (self.layers.is_empty() || self.info_shown()) { self.show_info() } else { Vec::new() }
     }
 }

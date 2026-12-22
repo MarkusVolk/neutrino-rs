@@ -11,7 +11,7 @@ use nn_dvb::psi::{Audio, AudioCodec, VideoCodec};
 use nn_script::Button;
 use nn_timer::{Change, NewTimer, Target, Timer, Tracks};
 use nn_ui::{Action, Command, MenuItem, MenuItemKind};
-use nn_web::tv::{Mode, Pids, Sound, Streams, Track};
+use nn_web::tv::{App, Mode, Pids, Sound, Streams, Track};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -22,6 +22,10 @@ const BUSY: &str = "a plugin works; look with tv_screen until it asks something"
 
 /// How many lines of a list are described, around the selected one.
 const PAGE: usize = 20;
+
+/// Keys an application knows by their numbers.
+const OK: u16 = 352;
+pub const BACK: u16 = 158;
 
 type Done = Result<Vec<Effect>, String>;
 
@@ -192,12 +196,19 @@ impl State {
             selected: playing.audio == Some(track.pid),
             describes: track.description,
         };
+        let app = |app: &nn_dvb::ait::App| App {
+            app: app.application.into(),
+            organisation: app.organisation,
+            name: app.name.clone(),
+            url: app.url.clone(),
+            autostart: app.autostart,
+        };
         Streams {
             video,
             video_pid: playing.pmt.video.map_or(0, |(pid, _)| pid),
             audio: playing.pmt.audio.iter().map(sound).collect(),
             known: true,
-            apps: None,
+            apps: self.apps().map(|apps| apps.iter().map(app).collect()),
         }
     }
 
@@ -246,6 +257,9 @@ impl State {
             if let Some(entry) = on.next.filter(|_| self.moment.right) {
                 line("assistant.tool_next", format!("{}  {}", time_of_day(entry.start), entry.title));
             }
+        }
+        if let Some(apps) = self.apps_line() {
+            line("assistant.tool_hbbtv", apps);
         }
         let muted = if self.muted { format!(", {}", self.text("assistant.tool_muted")) } else { String::new() };
         line("assistant.tool_volume", format!("{}%{muted}", self.volume));
@@ -402,7 +416,8 @@ impl State {
                 clock(at)
             );
         }
-        format!("No menu is open; live TV.\n{}\n{}", self.osd(), self.status())
+        let ended = self.page_ended().map(|why| format!("HbbTV ended: {why}.\n")).unwrap_or_default();
+        format!("No menu is open; live TV.\n{}\n{ended}{}", self.osd(), self.status())
     }
 
     /// What is painted without a window to read.
@@ -417,6 +432,9 @@ impl State {
     fn window_text(&self) -> Option<String> {
         if self.is_for_viewer() {
             return Some(format!("{VIEWER_ONLY}\n"));
+        }
+        if let Some(page) = self.page_text() {
+            return Some(page);
         }
         if let Some(over) = self.over.last().filter(|over| over.has_answer) {
             return Some(message(over.screen.title(), over.screen.text(), over.answers()));
@@ -523,12 +541,15 @@ impl State {
         if self.has_question() {
             return None;
         }
+        if self.has_page() {
+            return Some(self.press_in_page(code));
+        }
         Some(self.meaning(code).map(|action| self.act(action)).unwrap_or_default())
     }
 
     /// Whether the key means anything.
     pub fn knows_key(&self, code: u16) -> bool {
-        self.meaning(code).is_some()
+        self.has_page() || self.meaning(code).is_some()
     }
 
     /// Clients have the keys of a classic remote, also where the viewer has a smaller one.
@@ -536,7 +557,7 @@ impl State {
         self.profile.action(code, false).or_else(|| self.classic.action(code, false))
     }
 
-    fn may_answer(&self) -> Result<(), String> {
+    pub(super) fn may_answer(&self) -> Result<(), String> {
         if self.is_in_standby() {
             return Err(STANDBY.into());
         }
@@ -554,6 +575,14 @@ impl State {
         self.may_answer()?;
         let what = what.trim();
         let word = what.to_lowercase();
+        if self.has_page() {
+            return Ok(match word.as_str() {
+                "ok" => self.press_in_page(OK),
+                "back" => self.press_in_page(BACK),
+                "exit" => self.close_page("a remote client pressed exit"),
+                _ => self.tell_page("select", what),
+            });
+        }
         if let Some(over) = self.over.last().filter(|over| over.has_answer) {
             return match word.as_str() {
                 "yes" if over.answers() != "ok" => Ok(self.act(Action::Command("green".into()))),
@@ -614,6 +643,9 @@ impl State {
     /// Replaces the text of the input that is open and confirms it.
     pub fn input(&mut self, text: &str) -> Done {
         self.may_answer()?;
+        if self.has_page() {
+            return Ok(self.tell_page("input", text));
+        }
         if self.over.last().is_some_and(|over| over.has_answer) {
             return Err("this dialog takes no text".into());
         }

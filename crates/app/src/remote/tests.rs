@@ -1,4 +1,5 @@
 use super::*;
+use crate::state::hbbtv::BrowserOrder;
 use crate::state::tests as states;
 use crate::state::{Moment, Schedule};
 use nn_epg::{Code, Event, Text};
@@ -8,6 +9,7 @@ use std::fs;
 use std::io::{Read, Write};
 use std::net::TcpStream;
 use std::sync::mpsc::Sender;
+use std::thread::sleep;
 use std::time::Instant;
 
 const SECOND: Duration = Duration::from_secs(1);
@@ -32,7 +34,19 @@ impl Host for Double {
                 && !self.is_silent.load(Ordering::Relaxed)
             {
                 let tracks = states::pmt(&[(0x101, nn_dvb::psi::AudioCodec::Mpeg, false)]);
+                let tracks = nn_dvb::psi::Pmt { applications: Some(0x110), ..tracks };
                 self.state.found(channel, states::TUNER, tracks);
+                continue;
+            }
+            // a page with a list, of which only one entry is there
+            if let Effect::Browser(BrowserOrder::Say(line)) = effect {
+                let said = match line.as_str() {
+                    "describe" => r"screen http://tv.example/\nPage: Films\nText:\nOne film",
+                    "select One" => "answer ",
+                    _ if line.starts_with("select ") => "answer no such entry",
+                    _ => continue,
+                };
+                self.state.browser_said(1, said);
             }
         }
     }
@@ -331,7 +345,7 @@ fn keys_and_choices() {
     let one = lock(&b.remote.pressing);
     assert_eq!(b.bad("tv_key", json!({"key": "ok"})), "another client presses keys");
     drop(one);
-    for tool in ["tv_hbbtv", "tv_media", "tv_series_timers", "tv_nothing"] {
+    for tool in ["tv_media", "tv_series_timers", "tv_nothing"] {
         b.bad(tool, json!({}));
     }
     b.good("tv_standby", json!({}));
@@ -339,6 +353,43 @@ fn keys_and_choices() {
     assert_eq!(b.bad("tv_select", json!({"choice": "1"})), "the box is in standby");
     // a channel wakes it
     assert!(b.remote.zap(b.remote.watchable[1]) && b.remote.mode() == Mode::Tv);
+}
+
+#[test]
+fn applications_of_the_channel() {
+    let Some(b) = bench("hbbtv") else { return };
+    assert_eq!(b.bad("tv_hbbtv", json!({})), "this box has no HbbTV");
+    let app = |application, autostart, name: &str| nn_dvb::ait::App {
+        organisation: 19,
+        application,
+        autostart,
+        name: name.into(),
+        url: "http://tv.example/".into(),
+    };
+    let apps = vec![app(1, false, "Text"), app(2, true, "Start")];
+    b.remote.ask(move |host| {
+        host.state().set_browser(true);
+        host.state().apps_found(apps);
+    });
+    assert_eq!(b.remote.streams().apps.unwrap().len(), 2);
+    assert_eq!(b.bad("tv_hbbtv", json!({"app": "7"})), "no application \"7\"");
+    assert_eq!(b.bad("tv_hbbtv", json!({"close": true})), "no HbbTV application is open");
+    let jobs = b.jobs.clone();
+    std::thread::spawn(move || {
+        sleep(Duration::from_millis(300));
+        let _ = jobs.send(Box::new(|host| {
+            host.state().browser_said(1, "load finished http://tv.example/");
+        }));
+    });
+    let said = b.good("tv_hbbtv", json!({"app": "te"}));
+    assert!(said.starts_with("opened\n\nWindow: HbbTV Text\n") && said.contains("\nOne film\n"), "{said}");
+    assert!(b.bad("tv_hbbtv", json!({})).contains("is open already"));
+    b.good("tv_key", json!({"key": "back", "on": "HbbTV"}));
+    assert!(b.did("Browser(Say(\"key 158"));
+    assert_eq!(b.bad("tv_select", json!({"choice": "Two"})), "no such entry");
+    assert!(b.good("tv_select", json!({"choice": "One"})).contains("One film"));
+    let said = b.good("tv_hbbtv", json!({"close": true}));
+    assert!(said.contains("live TV.") && said.contains("HbbTV ended: a remote client closed it.\n"), "{said}");
 }
 
 #[test]

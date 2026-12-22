@@ -49,7 +49,8 @@ impl State {
 
     /// Asks with No chosen. False if another question is open.
     pub fn ask_viewer(&mut self, question: Question) -> (bool, Vec<Effect>) {
-        if self.has_question() {
+        // nobody sees it behind an application
+        if self.has_question() || self.has_page() {
             return (false, Vec::new());
         }
         let (title, text) = match &question.about {

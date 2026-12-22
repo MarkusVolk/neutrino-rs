@@ -419,6 +419,10 @@ impl State {
             return self.act_while_busy(action);
         }
         let Some(layer) = self.layers.last_mut() else { return self.act_live(action) };
+        // choosing one plays it here, so the key does not do the same
+        if matches!(layer.content, Content::Films(_)) && action == Action::Info {
+            return self.command("about");
+        }
         match layer.content.screen(&mut self.list).on_action(action.clone()) {
             Reply::Handled => {
                 match layer.content {
@@ -434,7 +438,7 @@ impl State {
             Reply::Options => self.show_options(),
             Reply::Run(name) => self.command(&name),
             Reply::Ignored => match (&layer.content, action) {
-                (Content::Channels | Content::Films(_), Action::Info) => self.command("about"),
+                (Content::Channels, Action::Info) => self.command("about"),
                 (Content::Events(_) | Content::About(_), Action::Left) => self.turn_page(-1),
                 (Content::Events(_) | Content::About(_), Action::Right) => self.turn_page(1),
                 (_, action) => self.act_on_sound(action),

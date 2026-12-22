@@ -1031,6 +1031,9 @@ fn films_are_deleted_after_a_question() {
     s.show_films();
     let entry = film("delete", Default::default());
     s.films_found(crate::films::Found::Some(vec![entry.clone()]));
+    s.act(Action::Info);
+    assert!(matches!(s.top(), Some(Content::FilmAbout(_))));
+    s.act(Action::Back);
     s.act(Action::Command("red".into()));
     assert!(matches!(s.top(), Some(Content::Ask { .. })));
     s.act(Action::Left);

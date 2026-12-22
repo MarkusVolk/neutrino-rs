@@ -72,8 +72,12 @@ fn main() -> Result<(), Box<dyn Error>> {
     let fallback = Path::new(font).with_file_name("UnDotum.ttf");
 
     let start = Instant::now();
-    let skin =
-        Rc::new(Skin { theme: Theme::load(theme)?, fonts: Fonts::load(font, &[fallback])?, icons: Icons::default() });
+    let skin = Rc::new(Skin {
+        theme: Theme::load(theme)?,
+        fonts: Fonts::load(font, &[fallback])?,
+        icons: Icons::default(),
+        pictures: Default::default(),
+    });
     println!("load font and theme  {:>9.3?}", start.elapsed());
 
     let mut list = ListScreen::new(skin, Rc::new(Profile::parse(profile)?), W as i32, H as i32);

@@ -11,7 +11,10 @@ fn playing(name: &str) -> Option<State> {
     s.start();
     let effects = s.start_program(&plugin("doom", GAME));
     assert_eq!(effects[effects.len() - 2], Effect::LeaveLive);
-    assert_eq!(effects.last(), Some(&Effect::Program(Run::Start { script: "/doom.lua".into(), exit_key: true })));
+    assert_eq!(
+        effects.last(),
+        Some(&Effect::Program(Run::Start { script: "/doom.lua".into(), args: vec![], exit_key: true }))
+    );
     assert!(s.is_away() && !s.is_bare());
     Some(s)
 }
@@ -33,9 +36,9 @@ fn same_channel_after_the_program() {
     // keys but the exit key are nothing to us
     assert_eq!(s.act(Action::Confirm), []);
     assert_eq!(s.act(Action::MainMenu), []);
-    assert_eq!(zaps(&s.program_ended()), [channel]);
+    assert_eq!(zaps(&s.program_ended(Some(0))), [channel]);
     assert!(!s.is_away());
-    assert_eq!(s.program_ended(), []);
+    assert_eq!(s.program_ended(Some(0)), []);
 }
 
 #[test]
@@ -46,10 +49,11 @@ fn list_after_the_program() {
     s.set_plugins(vec![game.clone()]);
     s.act(Action::MainMenu);
     s.obey(Order::Games, 0);
+    s.games_found(Default::default());
     s.obey(Order::Plugin("doom".into()), 0);
     s.start_program(&game);
     assert!(s.layers.is_empty());
-    s.program_ended();
+    s.program_ended(Some(0));
     assert_eq!(names(&s), ["doom"]);
 }
 
@@ -72,7 +76,7 @@ fn what_needs_the_screen_waits_for_the_end() {
     let end = [Effect::Program(Run::End)];
     assert_eq!(s.go_to_standby(true), end);
     assert!(!s.is_in_standby());
-    let effects = s.program_ended();
+    let effects = s.program_ended(Some(0));
     assert!(s.is_in_standby() && effects.contains(&Effect::Standby { on: true, cec: true }));
 
     let mut s = playing("away-zap").unwrap();
@@ -80,14 +84,14 @@ fn what_needs_the_screen_waits_for_the_end() {
     let (number, effects) = s.zap_from_outside(other).unwrap();
     assert_eq!(effects, end);
     assert_eq!(s.zapped(number), remote::Zapped::Waiting);
-    assert_eq!(zaps(&s.program_ended()), [other]);
+    assert_eq!(zaps(&s.program_ended(Some(0))), [other]);
     assert_eq!(s.zapped(number), remote::Zapped::Waiting);
 
     let mut s = playing("away-off").unwrap();
     assert_eq!(s.exit(Exit::Reboot, false), end);
     // the last wish counts
     assert_eq!(s.exit(Exit::PowerOff, false), []);
-    assert_eq!(s.program_ended(), [Effect::Exit(Exit::PowerOff)]);
+    assert_eq!(s.program_ended(Some(0)), [Effect::Exit(Exit::PowerOff)]);
 }
 
 /// GUI-GAME-15

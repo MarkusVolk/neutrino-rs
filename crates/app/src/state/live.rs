@@ -81,6 +81,7 @@ pub struct Viewing {
     pub list_time: Option<Duration>,
     pub guide_time: Option<Duration>,
     pub menu_time: Option<Duration>,
+    pub wall_time: Option<Duration>,
     /// How long a note from outside stays.
     pub message_time: Option<Duration>,
     /// How long to wait for another digit.
@@ -101,6 +102,7 @@ impl Viewing {
             list_time: time(settings.get(table::TIMING_CHANLIST)),
             guide_time: time(settings.get(table::TIMING_EPG)),
             menu_time: time(settings.get(table::TIMING_MENU)),
+            wall_time: time(settings.get(table::TIMING_FILEBROWSER)),
             message_time: time(settings.get(table::TIMING_STATIC_MESSAGES)),
             number_time: time(settings.get(table::TIMING_NUMERICZAP)).unwrap_or_default(),
             about: settings.get(table::EVENTLIST_ADDITIONAL),
@@ -215,6 +217,7 @@ impl State {
         }
         let mut effects = self.run_timers();
         effects.extend(self.run_power());
+        effects.extend(self.look_for_new_games());
         if changed {
             self.list.set_clock(self.clock());
             effects.extend(self.guide_shown());
@@ -245,7 +248,9 @@ impl State {
                 self.fill_rows();
                 vec![Effect::Draw]
             }
-            Some(Content::Events(_) | Content::About(_)) => {
+            Some(
+                Content::Events(_) | Content::About(_) | Content::Films(_) | Content::FilmAbout(_) | Content::Games(_),
+            ) => {
                 self.refresh_guide_screens();
                 vec![Effect::Draw]
             }
@@ -366,6 +371,7 @@ impl State {
             Content::Channels => self.viewing.list_time,
             Content::Events(_) | Content::About(_) => self.viewing.guide_time,
             Content::Choice { .. } | Content::Page { .. } => self.viewing.menu_time,
+            Content::Games(_) => self.viewing.wall_time,
             Content::Message { time, .. } => *time,
             Content::Terminal(screen) => self.time_of_terminal(screen),
             _ => None,

@@ -322,7 +322,8 @@ impl State {
 
     /// The menus that are on top, which are gone from the screen then.
     pub(super) fn take_menus(&mut self) -> Vec<Layer> {
-        let is_menu = |layer: &Layer| matches!(layer.content, Content::Choice { .. } | Content::Page { .. });
+        let is_menu =
+            |layer: &Layer| matches!(layer.content, Content::Choice { .. } | Content::Page { .. } | Content::Games(_));
         let from = self.layers.iter().rposition(|layer| !is_menu(layer)).map_or(0, |at| at + 1);
         self.layers.split_off(from)
     }

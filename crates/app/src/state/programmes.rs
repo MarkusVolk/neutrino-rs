@@ -237,6 +237,9 @@ impl State {
                 events.screen.set_clock(clock);
                 state.fill_events(events, true);
             }
+            Content::Films(list) => list.screen.set_clock(clock),
+            Content::FilmAbout(screen) => screen.set_clock(clock),
+            Content::Games(wall) => wall.screen.set_clock(clock),
             Content::About(about) => {
                 about.screen.set_clock(clock);
                 let current = state.programmes.now_next(about.channel, state.moment.now).current;

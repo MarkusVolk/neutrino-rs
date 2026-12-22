@@ -51,6 +51,11 @@ pub struct Description {
     pub key: Option<Key>,
     /// The file it does not run without, in any case; `{a,b}` stands for either.
     pub data: String,
+    /// A name or a file.
+    pub icon: String,
+    /// Where its cover comes from, and the title it has there if that is another one.
+    pub covers: String,
+    pub cover: String,
     /// Its output is shown line by line.
     pub shell_window: bool,
     pub terminal: bool,
@@ -117,6 +122,9 @@ impl Description {
                 _ => None,
             },
             data: find("data").unwrap_or_default().to_owned(),
+            icon: find("hinticon").unwrap_or_default().to_owned(),
+            covers: find("covers").unwrap_or_default().to_owned(),
+            cover: find("cover").unwrap_or_default().to_owned(),
             shell_window: is_set("shellwindow"),
             terminal: is_set("terminal"),
             fullscreen: is_set("fullscreen"),

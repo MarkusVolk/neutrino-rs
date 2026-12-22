@@ -390,8 +390,11 @@ impl State {
         if self.is_bare() { Vec::new() } else { vec![Effect::Draw] }
     }
 
-    /// Nothing is under way: the plugin, if there is one, waits for an answer.
+    /// Nothing is under way: the plugin, if there is one, waits for an answer, and a wall has its tiles.
     pub fn is_settled(&self) -> bool {
+        if self.looks_for_first_games() {
+            return false;
+        }
         self.is_away() || self.depth == 0 || self.asked || self.is_listened_to() || self.has_page()
     }
 
@@ -473,7 +476,9 @@ impl State {
             Content::Choice { screen, .. } | Content::Menu { screen, .. } | Content::Page { screen, .. } => {
                 menu_text(screen.title(), screen.items(), screen.selected())
             }
-            Content::Channels | Content::Events(_) | Content::Films(_) => self.list_text(content)?,
+            Content::Channels | Content::Events(_) | Content::Films(_) | Content::Games(_) => {
+                self.list_text(content)?
+            }
             Content::About(about_one) => {
                 format!("{}Keys: left and right turn to other programmes\n", about(about_one.screen.details()))
             }
@@ -532,6 +537,11 @@ impl State {
                 let rows = screen.rows().iter().map(line).collect();
                 Entries { title, lines: lines(rows), selected: Some(screen.selected()) }
             }
+            Content::Games(wall) => Entries {
+                title: self.text("mainmenu.games").to_owned(),
+                lines: lines(wall.screen.tiles().map(|(_, tile)| tile.caption.clone()).collect()),
+                selected: wall.screen.selected(),
+            },
             Content::Choice { screen, .. } | Content::Menu { screen, .. } | Content::Page { screen, .. } => {
                 let name = |item: &MenuItem| (item.kind != MenuItemKind::Separator).then(|| item.name.clone());
                 let lines = screen.items().iter().map(name).collect();
@@ -550,7 +560,14 @@ impl State {
         if first > 0 {
             text.push_str(&format!("  ... {first} before\n"));
         }
+        let shelves: Vec<_> = match content {
+            Content::Games(wall) => wall.screen.tiles().map(|(shelf, _)| shelf).collect(),
+            _ => Vec::new(),
+        };
         for (at, line) in lines.iter().enumerate().take(end).skip(first) {
+            if let Some(shelf) = shelves.get(at).filter(|shelf| at == first || shelves[at - 1] != **shelf) {
+                text.push_str(&format!("--- {shelf} ---\n"));
+            }
             let mark = if at == selected { ">" } else { " " };
             text.push_str(&format!("{mark} {}. {}\n", at + 1, line.as_deref().unwrap_or_default()));
         }
@@ -561,6 +578,7 @@ impl State {
             Content::Channels => ("switches to the channel", self.list.commands()),
             Content::Events(events) => ("shows all about the programme", events.screen.commands()),
             Content::Films(list) => ("plays it", list.screen.commands()),
+            Content::Games(wall) => ("starts the game", wall.screen.commands()),
             _ => return None,
         };
         text.push_str(&format!("Choosing an entry: {does}\n"));
@@ -655,6 +673,10 @@ impl State {
             Some(Content::Events(events)) => {
                 events.screen.select(at);
                 self.events_moved();
+                true
+            }
+            Some(Content::Games(wall)) => {
+                wall.screen.select(at);
                 true
             }
             Some(Content::Films(list)) => {

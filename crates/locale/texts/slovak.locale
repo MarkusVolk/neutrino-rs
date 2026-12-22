@@ -50,6 +50,18 @@ films.none Nenašli sa žiadne filmy.
 films.recorded Táto nahrávka ešte beží.
 films.not_deleted Film sa nepodarilo vymazať.
 films.not_played Film sa nedá prehrať.
+gamewall.covers Obaly
+gamewall.covers_none Nechýba žiadny obal.
+gamewall.covers_progress Obaly %d/%d
+gamewall.covers_stop Zastaviť
+gamewall.details Podrobnosti
+gamewall.empty Žiadne hry
+gamewall.failed Hru sa nepodarilo načítať.
+gamewall.other Ostatné
+gamewall.programs Programy
+gamewall.recent Naposledy hrané
+gamewall.sort Triedenie
+gamewall.start Spustiť
 hbbtv.none Tento kanál nemá žiadnu aplikáciu HbbTV.
 terminal.keyboard Klávesnica na obrazovke
 terminal.interrupt Prerušiť (Ctrl+C)

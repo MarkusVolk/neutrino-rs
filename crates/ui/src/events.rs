@@ -214,7 +214,8 @@ mod tests {
     use crate::{Icons, Theme, text::tests::fonts};
 
     fn events(theme: &str, n: usize) -> Option<EventsScreen> {
-        let skin = Skin { theme: Theme::parse(theme), fonts: fonts()?, icons: Icons::default() };
+        let skin =
+            Skin { theme: Theme::parse(theme), fonts: fonts()?, icons: Icons::default(), pictures: Default::default() };
         let mut e = EventsScreen::new(Rc::new(skin), Rc::new(Profile::default()), (1280, 720), true);
         e.set_rows((0..n).map(row).collect());
         Some(e)

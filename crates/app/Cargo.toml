@@ -12,8 +12,10 @@ nn-config = { path = "../config" }
 nn-dvb = { path = "../dvb" }
 nn-epg = { path = "../epg" }
 jpeg-encoder = "0.7.1"
+nn-games = { path = "../games" }
 nn-hal = { path = "../hal" }
 nn-locale = { path = "../locale" }
+nn-pictures = { path = "../pictures" }
 nn-record = { path = "../record" }
 nn-script = { path = "../script" }
 nn-terminal = { path = "../terminal" }

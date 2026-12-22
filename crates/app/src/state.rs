@@ -2,6 +2,7 @@
 
 mod away;
 mod films;
+mod games;
 pub mod hbbtv;
 mod live;
 mod menus;
@@ -28,6 +29,7 @@ use crate::plugins::Found;
 use crate::programs;
 use away::Later;
 use films::FilmList;
+use games::GameWall;
 use live::Sides;
 use nn_config::{Settings, table};
 use nn_dvb::memory::History;
@@ -98,6 +100,10 @@ pub enum Effect {
     /// Look for films; these are known.
     FindFilms(Vec<nn_record::library::Entry>),
     DeleteFilm(PathBuf),
+    FindGames(crate::games::Search),
+    /// The games played last, the last one first.
+    SavePlayed(Vec<String>),
+    Covers(crate::games::Order),
     Browser(hbbtv::BrowserOrder),
     StartPlugin(Box<Found>),
     /// Look for the plugins again.
@@ -146,6 +152,7 @@ pub(crate) enum Content {
     Player(Box<PlayerBar>),
     Films(Box<FilmList>),
     FilmAbout(Box<DetailsScreen>),
+    Games(Box<GameWall>),
     Teletext(Box<Reader>),
     /// What to look for in the teletext.
     Search(InputScreen),
@@ -277,6 +284,7 @@ pub struct State {
     /// The one chosen last.
     last_film: Option<PathBuf>,
     hbbtv: hbbtv::Hbbtv,
+    wall: games::Games,
 }
 
 /// What all screens are made with.
@@ -315,6 +323,7 @@ impl Content {
             Self::Player(bar) => &mut **bar,
             Self::Films(list) => &mut list.screen,
             Self::FilmAbout(screen) => &mut **screen,
+            Self::Games(wall) => &mut wall.screen,
             Self::Input(screen) | Self::Search(screen) | Self::Line(screen) | Self::Value { screen, .. } => screen,
             Self::Teletext(reader) => &mut **reader,
             Self::Terminal(screen) => &mut **screen,
@@ -429,6 +438,7 @@ impl State {
             searching: false,
             last_film: None,
             hbbtv: hbbtv::Hbbtv::default(),
+            wall: games::Games::default(),
         };
         state.name_list();
         state.take_power_options();
@@ -544,12 +554,14 @@ impl State {
             Reply::Options => self.show_options(),
             Reply::Run(name) => self.command(&name),
             Reply::Ignored => match (&layer.content, action) {
-                (Content::Channels, Action::Info) => self.command("about"),
+                (Content::Channels | Content::Games(_), Action::Info) => self.command("about"),
                 (Content::Events(_) | Content::About(_), Action::Left) => self.turn_page(-1),
                 (Content::Events(_) | Content::About(_), Action::Right) => self.turn_page(1),
                 (Content::Page { .. }, Action::Left) => self.step_value(-1),
                 (Content::Page { .. }, Action::Right) => self.step_value(1),
-                (Content::Page { .. } | Content::Choice { .. }, Action::MainMenu) => self.close_menus(),
+                (Content::Page { .. } | Content::Choice { .. } | Content::Games(_), Action::MainMenu) => {
+                    self.close_menus()
+                }
                 (_, action) => self.act_on_sound(action),
             },
         }
@@ -672,6 +684,7 @@ impl State {
             }
             Content::Events(_) => self.show_selected(index),
             Content::Films(_) => self.choose_film(),
+            Content::Games(_) => self.start_tile(index),
             // it stays until the plugin closes it, as its action may take some time
             Content::Menu { .. } => self.answer(Answer::Item(index), true),
             Content::Message { buttons, .. } => self.answer(Answer::Button(buttons[index]), false),
@@ -918,6 +931,9 @@ mod hbbtv_tests;
 
 #[cfg(test)]
 mod away_tests;
+
+#[cfg(test)]
+mod game_tests;
 
 #[cfg(test)]
 mod terminal_tests;

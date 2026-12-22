@@ -1,6 +1,6 @@
 //! What all screens share.
 
-use crate::{Action, Canvas, Colour, Fonts, Icons, Theme};
+use crate::{Action, Canvas, Colour, Fonts, Icons, Pictures, Theme};
 
 /// What became of an action.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -64,4 +64,5 @@ pub struct Skin {
     pub theme: Theme,
     pub fonts: Fonts,
     pub icons: Icons,
+    pub pictures: Pictures,
 }

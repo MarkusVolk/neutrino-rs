@@ -50,6 +50,18 @@ films.none Keine Filme gefunden.
 films.recorded Diese Aufnahme läuft noch.
 films.not_deleted Der Film konnte nicht gelöscht werden.
 films.not_played Der Film kann nicht abgespielt werden.
+gamewall.covers Cover laden
+gamewall.covers_none Es fehlt kein Cover.
+gamewall.covers_progress Cover %d/%d
+gamewall.covers_stop Laden stoppen
+gamewall.details Details
+gamewall.empty Keine Spiele
+gamewall.failed Das Spiel konnte nicht geladen werden.
+gamewall.other Weitere
+gamewall.programs Programme
+gamewall.recent Zuletzt gespielt
+gamewall.sort Sortierung
+gamewall.start Starten
 hbbtv.none Dieser Sender hat keine HbbTV-Anwendung.
 terminal.keyboard Bildschirmtastatur
 terminal.interrupt Abbrechen (Strg+C)

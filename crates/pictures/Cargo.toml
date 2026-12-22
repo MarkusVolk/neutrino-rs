@@ -1,0 +1,15 @@
+[package]
+name = "nn-pictures"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+nn-ui = { path = "../ui" }
+zune-jpeg = { version = "0.5.17", default-features = false, features = ["std", "neon", "x86"] }
+
+[build-dependencies]
+cc = "1"

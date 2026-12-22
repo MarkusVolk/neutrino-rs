@@ -7,6 +7,7 @@
 
 mod browser;
 mod films;
+mod games;
 mod guide;
 mod keys;
 mod plugins;
@@ -35,6 +36,7 @@ use nn_script::{Plugin, Shell};
 use nn_terminal::{Keyboard, Press};
 use nn_text::teletext::Received;
 use nn_text::{Cue, Pts};
+use nn_ui::pictures::Wanted;
 use nn_ui::{Canvas, CellFont, Fonts, Icons, Profile, Skin, Theme};
 use nn_web::tv::Shot;
 use plugins::Plugins;
@@ -91,6 +93,11 @@ enum Event {
     Program(programs::News),
     /// The TV set wants something.
     Cec(CecRequest),
+    /// A search for games is over.
+    Games(games::Library),
+    Cover(games::News),
+    /// None if it cannot be read.
+    Picture(Wanted, Option<nn_ui::Image>),
     Screenshot,
     Quit,
 }
@@ -162,6 +169,13 @@ struct Program {
     /// None: where the system has them.
     plugin_folder: Option<PathBuf>,
     programs: Programs,
+    /// The descriptions of the emulators, and the games played last.
+    systems: PathBuf,
+    recent: PathBuf,
+    /// The icons of the menus.
+    icons: PathBuf,
+    covers: games::Covers,
+    pictures: nn_pictures::Reader,
     /// While text is wanted.
     keyboard: Option<Keyboard>,
     tuner: Tuner,
@@ -284,6 +298,23 @@ impl Program {
                         }
                     })?;
                 }
+                Effect::FindGames(search) => {
+                    let sender = self.sender.clone();
+                    games::find(search, self.icons.clone(), move |library| {
+                        let _ = sender.send(Event::Games(library));
+                    })?;
+                }
+                Effect::SavePlayed(recent) => {
+                    if let Err(e) = nn_games::save_recent(&self.recent, &recent) {
+                        eprintln!("[games] {}: {e}", self.recent.display());
+                    }
+                }
+                Effect::Covers(order) => {
+                    let sender = self.sender.clone();
+                    self.covers.order(order, move |news| {
+                        let _ = sender.send(Event::Cover(news));
+                    })?;
+                }
                 Effect::Browser(BrowserOrder::Open(id, launch)) => self.open_browser(id, &launch),
                 Effect::Browser(BrowserOrder::Say(line)) => {
                     if let Some(browser) = &self.browser {
@@ -358,7 +389,7 @@ impl Program {
                 }
                 Effect::StartPlugin(found) => self.start_plugin(&found)?,
                 Effect::FindPlugins => self.find_plugins()?,
-                Effect::Program(programs::Order::Start { script, exit_key }) => {
+                Effect::Program(programs::Order::Start { script, args, exit_key }) => {
                     self.clear();
                     self.hal.hand_over(true);
                     println!("[program] {}", script.display());
@@ -366,9 +397,9 @@ impl Program {
                     let tell = move |news| {
                         let _ = sender.send(Event::Program(news));
                     };
-                    if let Err(e) = self.programs.start(script, exit_key, tell) {
+                    if let Err(e) = self.programs.start(script, args, exit_key, tell) {
                         eprintln!("[program] {e}");
-                        let _ = self.sender.send(Event::Program(programs::News::Ended(None)));
+                        let _ = self.sender.send(Event::Program(programs::News::Ended(Some(127))));
                     }
                 }
                 Effect::Program(programs::Order::AskToEnd) => self.programs.end(true),
@@ -633,6 +664,7 @@ impl Program {
         let settings = &self.state.settings;
         let folders = self.plugin_folder.clone().map_or_else(|| plugins::folders(settings), |folder| vec![folder]);
         let found = plugins::find(&folders, self.state.language(), settings);
+        self.state.set_systems(nn_games::systems(&self.systems), nn_games::load_recent(&self.recent));
         let effects = self.state.set_plugins(found);
         self.run(effects)
     }
@@ -643,7 +675,7 @@ impl Program {
             programs::News::Ended(code) => {
                 println!("[program] ended: {code:?}");
                 self.hal.hand_over(false);
-                self.state.program_ended()
+                self.state.program_ended(code)
             }
         };
         self.run(effects)
@@ -657,6 +689,9 @@ impl Program {
     fn draw(&mut self) {
         let state = &mut self.state;
         paint(&mut self.hal, |canvas| state.draw(canvas));
+        if let Some(wanted) = self.state.pictures().next() {
+            self.pictures.read(wanted);
+        }
     }
 
     fn screenshot(&mut self, path: &std::path::Path) -> std::io::Result<()> {
@@ -822,6 +857,7 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
         theme: Theme::load(options.data.join(format!("neutrino/themes/{}.theme", options.theme)))?,
         fonts: Fonts::load(options.data.join("fonts/neutrino.ttf"), &[options.data.join("fonts/UnDotum.ttf")])?,
         icons: Icons::default(),
+        pictures: Default::default(),
     });
 
     let mut hal = Hal::open()?;
@@ -886,6 +922,11 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
         }
     });
 
+    let read = sender.clone();
+    let pictures = nn_pictures::Reader::start(move |wanted, image| {
+        let _ = read.send(Event::Picture(wanted, image));
+    })?;
+
     let mut program = Program {
         recorder,
         recorded: HashMap::new(),
@@ -901,6 +942,11 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
         plugins,
         plugin_folder: options.plugins.clone(),
         programs: Programs::new(),
+        systems: options.data.join("neutrino/games"),
+        recent: options.config.join("games.recent"),
+        icons: options.data.join("neutrino/icons"),
+        covers: games::Covers::default(),
+        pictures,
         keyboard: None,
         tuner,
         lists,
@@ -1090,6 +1136,19 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
                 }
             }
             Ok(Event::Program(news)) => program.program_news(news)?,
+            Ok(Event::Games(library)) => {
+                let effects = program.state.games_found(library);
+                program.run(effects)?;
+            }
+            Ok(Event::Cover(news)) => {
+                let effects = program.state.cover_news(news);
+                program.run(effects)?;
+            }
+            Ok(Event::Picture(wanted, image)) => {
+                program.state.pictures().put(wanted, image);
+                let effects = program.state.picture_read();
+                program.run(effects)?;
+            }
             Ok(Event::Ask(job)) => {
                 job(&mut program);
                 if let Some(e) = program.broken.take() {

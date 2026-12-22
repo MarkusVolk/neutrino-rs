@@ -75,6 +75,20 @@ impl Found {
     pub fn has_data(&self) -> bool {
         self.about.data.is_empty() || spelt_out(&self.about.data).iter().any(|path| exists_in_any_case(path))
     }
+
+    /// The icon of its own, beside it or among those of the system.
+    pub fn icon(&self, system: &Path) -> Option<PathBuf> {
+        let name = &self.about.icon;
+        let own = format!("{}_hint", self.stem);
+        let beside = |name: &str, ending: &str| self.script.with_file_name(format!("{name}.{ending}"));
+        let named = (!name.is_empty()).then_some(name);
+        let endings = ["svg", "png"].into_iter();
+        let places = endings.flat_map(|ending| {
+            let named = named.map(|name| [beside(name, ending), system.join(format!("{name}.{ending}"))]);
+            [beside(&own, ending)].into_iter().chain(named.into_iter().flatten())
+        });
+        places.chain(named.map(PathBuf::from)).find(|path| path.is_absolute() && path.is_file())
+    }
 }
 
 /// The folders of the plugins in the order of their weight.
@@ -232,5 +246,19 @@ mod tests {
         assert!(has("a/Games/DOOM.WAD") && has("a/games/doom.wad") && has("{b/none,a/games}/doom.wad"));
         assert!(!has("a/games/doom2.wad") && !has("{b,c}/games/doom.wad"));
         assert!(Found::alone(&dir.0.join("a/x.sh"), "english").has_data());
+    }
+
+    #[test]
+    fn icon_beside_it_or_of_the_system() {
+        let dir = Folders::new("icon", &[("a/x_hint.png", ""), ("a/own.svg", ""), ("b/theirs.svg", "")]);
+        let icon = |name: &str| {
+            let mut found = Found::alone(&dir.0.join("a/x.sh"), "english");
+            found.about.icon = name.into();
+            found.icon(&dir.0.join("b")).map(|path| path.strip_prefix(&dir.0).unwrap().to_owned())
+        };
+        assert_eq!(icon("own"), Some("a/own.svg".into()));
+        assert_eq!(icon("theirs"), Some("b/theirs.svg".into()));
+        assert_eq!(icon(&dir.0.join("b/theirs.svg").display().to_string()), Some("a/x_hint.png".into()));
+        assert_eq!(icon(""), Some("a/x_hint.png".into()));
     }
 }

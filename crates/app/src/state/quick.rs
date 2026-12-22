@@ -165,12 +165,6 @@ impl State {
         self.show_list("plugins.title", entries, "plugins.none", 0)
     }
 
-    /// Those that have their files.
-    fn show_games(&mut self) -> Vec<Effect> {
-        let entries = self.games().filter(|p| p.has_data()).map(plugin_entry).collect();
-        self.show_list("mainmenu.games", entries, "plugins.none", 0)
-    }
-
     /// The entries, or a text that there are none.
     pub(super) fn show_list(
         &mut self,
@@ -216,6 +210,7 @@ impl State {
             Some(Content::Channels) => self.list.commands(),
             Some(Content::Events(events)) => events.screen.commands(),
             Some(Content::Films(list)) => list.screen.commands(),
+            Some(Content::Games(wall)) => wall.screen.commands(),
             Some(Content::About(about)) => about.screen.commands(),
             Some(Content::Teletext(_)) => return self.show_teletext_menu(0),
             Some(Content::Terminal(_)) => return self.show_terminal_menu(),
@@ -342,6 +337,9 @@ impl State {
             (Some(Content::Films(_)), "sort") => self.sort_films(),
             (Some(Content::Films(_)), "delete") => self.delete_selected(),
             (Some(Content::Films(_)), "about") => self.show_selected_film(),
+            (Some(Content::Games(_)), "covers") => self.fetch_covers(),
+            (Some(Content::Games(_)), "sort") => self.sort_games(),
+            (Some(Content::Games(_)), "about") => self.show_selected_game(),
             (Some(Content::Events(_)), "sort") => self.sort_events(),
             (Some(Content::Events(_)), "timers") => self.show_timers(),
             (Some(Content::Events(_) | Content::About(_)), "timer" | "record") => self.timer_for_shown(true),

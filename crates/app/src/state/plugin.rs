@@ -122,26 +122,29 @@ impl State {
     }
 
     pub(super) fn has_games(&self) -> bool {
-        self.games().next().is_some()
+        self.games().next().is_some() || self.wall.has_systems()
     }
 
     /// The menus come back afterwards, as far as the plugin wants that.
     pub(super) fn start_from_menu(&mut self, name: &str) -> Vec<Effect> {
         let Some(found) = self.plugin(name).cloned() else { return self.close_menus() };
-        let mut effects = Vec::new();
-        self.kept = self.take_menus();
-        if self.kept.iter().any(|layer| matches!(layer.content, Content::Page { .. })) {
-            effects.push(Effect::SaveSettings);
-        }
+        let mut effects = self.keep_menus();
         match found.about.after {
             After::Menu => {}
             After::Above => drop(self.kept.pop()),
             After::Live => self.kept.clear(),
         }
-        self.rearranged = true;
         effects.extend(self.refresh());
         effects.push(Effect::StartPlugin(Box::new(found)));
         effects
+    }
+
+    /// They are gone from the screen until `show_kept`.
+    pub(super) fn keep_menus(&mut self) -> Vec<Effect> {
+        self.kept = self.take_menus();
+        self.rearranged = true;
+        let saves = self.kept.iter().any(|layer| matches!(layer.content, Content::Page { .. }));
+        saves.then_some(Effect::SaveSettings).into_iter().collect()
     }
 
     /// Once nothing runs any more that was started from them.
@@ -152,6 +155,7 @@ impl State {
         // what came meanwhile lies above
         self.layers.splice(0..0, std::mem::take(&mut self.kept));
         self.renew_pages();
+        self.renew_wall();
         self.stay();
     }
 

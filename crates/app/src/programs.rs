@@ -1,6 +1,7 @@
 //! A program that has the whole display, a game for instance.
 
 use nn_hal::{ExitKey, child};
+use std::ffi::OsString;
 use std::io;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
@@ -16,6 +17,7 @@ const STEP: Duration = Duration::from_millis(100);
 pub enum Order {
     Start {
         script: PathBuf,
+        args: Vec<OsString>,
         /// The viewer ends it with the exit key, which it does not know itself.
         exit_key: bool,
     },
@@ -40,10 +42,16 @@ impl Programs {
         Self { running: None }
     }
 
-    pub fn start(&mut self, script: PathBuf, exit_key: bool, tell: impl Fn(News) + Send + 'static) -> io::Result<()> {
+    pub fn start(
+        &mut self,
+        script: PathBuf,
+        args: Vec<OsString>,
+        exit_key: bool,
+        tell: impl Fn(News) + Send + 'static,
+    ) -> io::Result<()> {
         self.finish();
         let mut command = Command::new("/bin/sh");
-        command.arg(script).stdin(Stdio::null());
+        command.arg(script).args(args).stdin(Stdio::null());
         child::in_own_session(&mut command);
         let child = command.spawn()?;
         let (sender, orders) = mpsc::channel();
@@ -114,7 +122,7 @@ mod tests {
         let tell = move |n| {
             let _ = sender.send(n);
         };
-        programs.start(file.clone(), false, tell).unwrap();
+        programs.start(file.clone(), vec!["a b".into()], false, tell).unwrap();
         (programs, news, file)
     }
 
@@ -124,7 +132,7 @@ mod tests {
 
     #[test]
     fn ends_by_itself_and_with_what_it_started() {
-        let (_programs, news, file) = start("itself", "exit 3");
+        let (_programs, news, file) = start("itself", "test \"$1\" = 'a b' && exit 3");
         assert_eq!(next(&news), News::Ended(Some(3)));
         std::fs::remove_file(file).unwrap();
 

@@ -20,6 +20,8 @@ pub(super) enum Later {
 
 pub(super) struct Away {
     name: String,
+    /// The game it is, by its name among those played last.
+    game: Option<String>,
     /// When the exit key has told it to end.
     asked: Option<Instant>,
     ending: bool,
@@ -40,17 +42,22 @@ impl State {
         if !found.has_data() {
             return self.tell_of_missing_data(&found.about.name);
         }
+        // only the games of the list do not know the exit key
+        let exit_key = found.about.kind == nn_script::Kind::Game && found.is_listed();
+        let start = programs::Order::Start { script: found.script.clone(), args: Vec::new(), exit_key };
+        self.go_away(&found.about.name, None, start)
+    }
+
+    pub(super) fn go_away(&mut self, name: &str, game: Option<String>, start: programs::Order) -> Vec<Effect> {
         let mut effects = self.drop_page("a program was started");
         effects.extend(self.end_film());
         self.drop_info();
         self.forget_playing();
         effects.extend(self.forget_teletext());
         self.zaps += 1;
-        self.away = Some(Away { name: found.about.name.clone(), asked: None, ending: false, later: None });
+        self.away = Some(Away { name: name.to_owned(), game, asked: None, ending: false, later: None });
         effects.push(Effect::LeaveLive);
-        // only the games of the list do not know the exit key
-        let exit_key = found.about.kind == nn_script::Kind::Game && found.is_listed();
-        effects.push(Effect::Program(programs::Order::Start { script: found.script.clone(), exit_key }));
+        effects.push(Effect::Program(start));
         effects
     }
 
@@ -88,14 +95,21 @@ impl State {
         }
     }
 
-    /// The display is ours again.
-    pub fn program_ended(&mut self) -> Vec<Effect> {
+    /// The display is ours again. Without a code a signal has ended it.
+    pub fn program_ended(&mut self, code: Option<i32>) -> Vec<Effect> {
         let Some(away) = self.away.take() else { return Vec::new() };
         self.rearranged = true;
-        let mut effects = Vec::new();
+        let failed = away.game.is_some() && code.is_some_and(|code| code > 0);
+        let mut effects: Vec<_> = away.game.filter(|_| !failed).map(|game| self.played(game)).into_iter().collect();
         match away.later {
-            Some(Later::Standby { cec }) => return self.go_to_standby(cec),
-            Some(Later::Exit(exit)) => return vec![Effect::Exit(exit)],
+            Some(Later::Standby { cec }) => {
+                effects.extend(self.go_to_standby(cec));
+                return effects;
+            }
+            Some(Later::Exit(exit)) => {
+                effects.push(Effect::Exit(exit));
+                return effects;
+            }
             Some(Later::Zap(channel)) => {
                 self.kept.clear();
                 effects.extend(self.end_plugins());
@@ -108,6 +122,9 @@ impl State {
                 effects.extend(self.tune_in_again());
                 if self.depth > 0 {
                     effects.push(Effect::Answer(Answer::Ended));
+                }
+                if failed {
+                    effects.extend(self.tell_of("gamewall.failed"));
                 }
             }
         }

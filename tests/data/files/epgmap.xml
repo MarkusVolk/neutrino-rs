@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<zapit>
+	<filter channel_id="ffffffff01234567" new_epg_id="c0040003f0283d"/>
+	<filter channel_id="ffffffff01234568">one.example</filter>
+	<filter new_epg_id="1"/>
+	<other channel_id="ffffffff01234569" new_epg_id="2">two.example</other>
+</zapit>

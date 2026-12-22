@@ -1,0 +1,1 @@
+{"clients":{"client-one":{"name":"Example","created":1700000000,"redirect_uris":["http://localhost/cb"]}},"refresh_tokens":{"aGFzaC1vbmU":{"client":"client-one","expires":4000000000},"aGFzaC10d28":{"client":"client-one","expires":1}},"access_tokens":{"aGFzaC10aHJlZQ":{"client":"nobody","expires":4000000000}}}

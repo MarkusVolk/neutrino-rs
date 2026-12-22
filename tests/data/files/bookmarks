@@ -1,0 +1,8 @@
+bookmarkcount=3
+bookmark0.name=First
+bookmark0.url=/media/record/movies/a.ts
+bookmark0.time=60
+bookmark1.name=Ampersand & #hash
+bookmark1.url=http://example.org/a?b=c
+bookmark1.time=0
+bookmark2.name=Third

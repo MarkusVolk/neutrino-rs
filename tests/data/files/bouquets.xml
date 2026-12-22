@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<zapit api="4">
+	<Bouquet name="Zeta &amp; Sons" bqID="00ff" hidden="0" locked="true" epg="1">
+		<S i="283e" t="3f0" on="1" s="192" frq="11493" n="ignored here"/>
+		<S i="283d" t="3f0" on="1" s="192" frq="11493" l="2"/>
+		<S i="283d" t="3f0" on="1" s="192" frq="11493"/>
+		<S i="ffff" t="3f0" on="1" s="192" frq="11493" n="Gone"/>
+	</Bouquet>
+	<Bouquet name="Alpha" hidden="1" ci="1"/>
+	<Bouquet/>
+</zapit>

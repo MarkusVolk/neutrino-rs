@@ -1,0 +1,4 @@
+kernel-module
+^neutrino
+-dbg$
+

@@ -1,0 +1,7 @@
+#EXTM3U
+#EXTINF:0,Film: "One"
+movies/one.mkv
+
+two.mkv
+#EXTINF:12,Stream: x
+https://example.org/s.m3u8

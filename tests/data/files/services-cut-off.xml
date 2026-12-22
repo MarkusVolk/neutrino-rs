@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<zapit api="4">
+	<sat name="Testsat &amp; Co" position="192" diseqc="-1" uncommited="-1">
+		<TS id="03f0" on="0001" frq="11493000" inv="2" sr="22000000" fec="3" pol="0" mod="9" sys="1">
+			<S i="283d" n="Example &quot;One&quot; &lt;HD&gt;" v="13ed" a="13ee" p="13ed" pmt="13ec" tx="13f2" t="1" vt="1" s="0" num="5" f="4"/>
+			<S i="283e" n="Second" t="1" s="1" num="5" f="0"/>
+			<S i="283e" n="Second again" t="1" s="0" num="0" f="4"/>
+			<S i="283f" t="2" s="0" num="1" f="2"/>
+		</TS>
+		<TS id="0404" on="0001" frq="11953" inv="2" sr="27500" fec="3" pol="1">
+			<S i="6d66" n="Old units" v="6e" a="78" p="6e" t="1" s="0"/>
+		</TS>
+	</sat>
+	<sat name="West" position="-8">
+		<TS id="0010" on="0020" frq="12564999" sr="27500000" fec="0" pol="1" mod="0" sys="1" pli="5" plc="0" plm="0"/>
+	</sat>
+	<cable name="Testkabel" position="-255">
+		<TS id="0011" on="f00

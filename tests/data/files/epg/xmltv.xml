@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<tv>
+	<channel id="one.example"><display-name>One</display-name></channel>
+	<programme start="20330518033320 +0200" stop="20330518043320 +0200" channel="one.example">
+		<title lang="de">Titel</title><sub-title>Unter</sub-title><desc>Eins</desc><desc>Zwei</desc><category>x</category>
+	</programme>
+	<programme start="20330518033320" stop="20330518043320" channel="one.example"><title>UTC</title></programme>
+	<programme start="20200101000000 +0000" stop="20200101010000 +0000" channel="one.example"><title>Past</title></programme>
+	<programme start="20330518033320 +0000" channel="one.example"><title>No end</title></programme>
+	<programme start="203305180333" stop="203305180433" channel="one.example"><title>No seconds</title></programme>
+	<programme start="20330518033320 +0000" stop="20330518043320 +0000" channel="one"><title>Prefix</title></programme>
+</tv>

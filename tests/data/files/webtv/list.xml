@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<webtvs name="Example">
+	<webtv title="A &amp; B" url="http://example.org/a.m3u8" description="First" genre="News" xmltv="http://example.org/guide.xml.gz" epgmap="a.example" logo="http://example.org/a.png"/>
+	<webtv title="By id" url="http://example.org/b.m3u8" epgid="c004000100010aaa" logo="" urlkey="7"/>
+	<webtv title="No address"/>
+	<webtv title="Resolver" url="http://example.org/c" script="example.lua"/>
+	<webtv title="Path" url="http://example.org/d" script="/tmp/x.lua" genre=""/>
+</webtvs>

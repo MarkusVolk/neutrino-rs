@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<neutrino commandversion="1">
+	<record command="record">
+		<channelname>Example &lt;HD&gt;</channelname>
+		<epgtitle>Tom &amp; Jerry&apos;s &quot;Show&quot;</epgtitle>
+		<id>13835902053662265917</id>
+		<info1>Line one&#x0a;Line two &#8211; dash</info1>
+		<info2></info2>
+		<epgid>3476778913792</epgid>
+		<mode>1</mode>
+		<videopid>5101</videopid>
+		<videotype>1</videotype>
+		<audiopids>
+			<audio pid="5102" audiotype="0" selected="0" name="deutsch"/>
+			<audio pid="5106" audiotype="1" selected="1" name="AC3/5.1"/>
+			<audio pid="5102" audiotype="4" selected="0" name="again"/>
+		</audiopids>
+		<vtxtpid>5104</vtxtpid>
+		<genremajor>21</genremajor>
+		<genreminor>0</genreminor>
+		<seriename>Series</seriename>
+		<length>95</length>
+		<productioncountry>DEU</productioncountry>
+		<productiondate>87</productiondate>
+		<rating>75</rating>
+		<quality>2</quality>
+		<parentallockage>12</parentallockage>
+		<dateoflastplay>1700000000</dateoflastplay>
+		<bookmark>
+			<bookmarkstart>120</bookmarkstart>
+			<bookmarkend>5600</bookmarkend>
+			<bookmarklast>1800</bookmarklast>
+			<bookmarkuser bookmarkuserpos="0" bookmarkusertype="0" bookmarkusername=""/>
+			<bookmarkuser bookmarkuserpos="1500" bookmarkusertype="420" bookmarkusername="Break &amp; so"/>
+			<bookmarkuser bookmarkuserpos="3000" bookmarkusertype="-30" bookmarkusername="a/b"/>
+		</bookmark>
+	</record>
+</neutrino>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<zapit api="4">
+	<cable>
+		<TS id="0001" on="0001" frq="346000"/>
+	</cable>
+</zapit>

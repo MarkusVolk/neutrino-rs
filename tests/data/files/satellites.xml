@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+<satellites>
+	<sat name="Wöst" flags="1" position="-8">
+		<transponder frequency="11493250" symbol_rate="22000000" polarization="0" fec_inner="3" system="1" modulation="2"/>
+		<transponder frequency="0x00B71B00" symbol_rate="27500000" polarization="9" fec_inner="0"/>
+		<transponder centre_frequency="12564000" symbol_rate="27500000" polarization="1" system="1" modulation="1" is_id="5" pls_mode="1" pls_code="8"/>
+	</sat>
+	<other name="skipped"/>
+</satellites>

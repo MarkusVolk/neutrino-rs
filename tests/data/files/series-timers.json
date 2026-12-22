@@ -1,0 +1,9 @@
+{
+	"rules": [
+		{"id": "a1", "title": "Example \u00c4", "channel_id": "c004000100010aaa", "created": 1700000000, "set": [2000000000, "x"], "made": [], "generic": ["Folge", 5]},
+		{"id": "a2", "title": "", "channel_id": "1"},
+		{"id": "a3", "title": "Number as id", "channel_id": 5},
+		{"id": "a4", "title": "Minimal", "channel_id": "ffffffff01234567", "future": true},
+		"text"
+	]
+}

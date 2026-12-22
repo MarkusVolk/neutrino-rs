@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<zapit api="4">
+	<Bouquet name="favorites" locked="1">
+		<S i="283d" t="3f0" on="1" s="192" frq="11494" un="My own name"/>
+		<S i="ffff" t="3f0" on="1" s="192" frq="11493000" n="Gone" l="1"/>
+		<S u="http://example.org/live.m3u8?a=1&amp;b=2" n="Web"/>
+		<S u="http://example.org/radio" r="1" n="Radio" l="0"/>
+	</Bouquet>
+</zapit>

@@ -1,0 +1,496 @@
+#!/usr/bin/env python3
+"""Records what the web server of a Neutrino box answers.
+
+Sends the GET requests of docs/contracts/web.md that only read, and stores each
+answer as one JSON file, to compare another implementation with it. Tokens,
+passwords, addresses, host names, user names and serial numbers are replaced
+before anything is written; the same value gets the same replacement within a
+run. Titles of programmes, channels and recordings stay.
+
+    record-api --dry-run
+    record-api 192.0.2.10 answers/
+    NEUTRINO_API_TOKEN=... record-api https://box.lan --ca ca.crt answers/
+
+Every request is in the table below with the place in the source of Neutrino
+(src/nhttpd, api = api/apiserver.cpp, ctl = tuxboxapi/controlapi.cpp) that was
+read to see that it changes nothing. Left out on purpose: whatever starts or
+changes something, /pair/wait (it ends a pairing), the screenshots, build_playlist
+and build_live_url (they write files on the box), the contents of recordings.
+"""
+
+import argparse
+import base64
+import hashlib
+import http.client
+import ipaddress
+import json
+import os
+import re
+import ssl
+import sys
+import time
+import urllib.parse
+
+MAX_BODY = 64 * 1024 * 1024
+TIMEOUT = 60
+
+# name, path, source. {name} is filled from an answer that came before; without
+# it the request is left out.
+REQUESTS = [
+    # /api/v1
+    ("info", "/api/v1/system/info", "api:1285"),
+    ("standby", "/api/v1/system/standby", "api:1176"),
+    ("ca", "/api/v1/system/ca", "api:2702"),
+    ("theme", "/api/v1/theme", "api:2691"),
+    ("texts", "/api/v1/texts", "api:2680"),
+    ("session", "/api/v1/session", "api:2042"),
+    ("channels", "/api/v1/channels", "api:867"),
+    ("channels-page", "/api/v1/channels?limit=5", "api:867"),
+    ("channels-next", "/api/v1/channels?limit=5&cursor={cursor}", "api:867"),
+    ("channels-radio", "/api/v1/channels?mode=radio&limit=20", "api:867"),
+    ("channels-bouquet", "/api/v1/channels?bouquet={bouquet}&limit=500", "api:867"),
+    ("channels-webtv", "/api/v1/channels?bouquet=webtv&limit=20", "api:867"),
+    ("channel-current", "/api/v1/channels/current", "api:961"),
+    ("channel", "/api/v1/channels/{channel}", "api:1006"),
+    ("channel-logo", "/api/v1/channels/{channel}/logo", "api:1048"),
+    ("bouquets", "/api/v1/bouquets", "api:1064"),
+    ("bouquets-holds", "/api/v1/bouquets?holds={channel}", "api:1064"),
+    ("remote-keys", "/api/v1/osd/remote/keys", "api:1341"),
+    ("remote-layout", "/api/v1/osd/remote/layout", "api:1328"),
+    ("stream", "/api/v1/stream/{channel}", "api:1926"),
+    ("epg-current", "/api/v1/epg/current?channel={channel}", "api:1488"),
+    ("epg-grid", "/api/v1/epg/grid?bouquet={bouquet}&from={from}&to={to}&limit=20", "api:1519"),
+    ("epg-grid-channel", "/api/v1/epg/grid?channels={channel}&from={from}&to={to}", "api:1519"),
+    ("epg-event", "/api/v1/epg/events/{event}?start={event_start}", "api:1461"),
+    ("timers", "/api/v1/timers", "api:1650"),
+    ("timers-series", "/api/v1/timers/series", "api:1857"),
+    ("recordings", "/api/v1/recordings", "api:3371"),
+    ("recording-cover", "/api/v1/recordings/{recording}/cover", "api:3410"),
+    ("mounts", "/api/v1/mounts", "api:2915"),
+    ("pair-devices", "/api/v1/pair/devices", "api:2155"),
+    ("ext", "/api/v1/ext", "api:2223"),
+    ("mcp", "/api/v1/mcp", "api:2501"),
+    ("tools", "/api/v1/tools", "api:2613"),
+    # the form of the errors
+    ("error-route", "/api/v1/no/such/route", "api:3878"),
+    ("error-method", "/api/v1/login", "api:3878"),
+    ("error-channel", "/api/v1/channels/1", "api:1006"),
+    ("error-channel-id", "/api/v1/channels/xyz", "api:1006"),
+    ("error-limit", "/api/v1/channels?limit=0", "api:867"),
+    ("error-mode", "/api/v1/channels?mode=none", "api:867"),
+    ("error-missing", "/api/v1/epg/current", "api:1488"),
+    ("error-event", "/api/v1/epg/events/1", "api:1461"),
+    ("error-recording", "/api/v1/recordings/00/cover", "api:3363"),
+    # /control: channels
+    ("c-getservicesxml", "/control/getservicesxml", "ctl:730"),
+    ("c-getbouquetsxml", "/control/getbouquetsxml", "ctl:730"),
+    ("c-getubouquetsxml", "/control/getubouquetsxml", "ctl:730"),
+    ("c-channellist", "/control/channellist", "ctl:2619"),
+    ("c-currenttpchannels", "/control/currenttpchannels", "ctl:888"),
+    ("c-logolist", "/control/logolist", "ctl:1267"),
+    ("c-logolist-json", "/control/logolist?format=json", "ctl:1267"),
+    ("c-getbouquet", "/control/getbouquet?bouquet={bouquet}", "ctl:1581"),
+    ("c-getbouquet-json", "/control/getbouquet?bouquet={bouquet}&format=json&epg=true&epginfo=false", "ctl:1581"),
+    ("c-getbouquet-xml", "/control/getbouquet?bouquet={bouquet}&format=xml", "ctl:1581"),
+    ("c-getchannel", "/control/getchannel", "ctl:1701"),
+    ("c-getchannel-json", "/control/getchannel?format=json&id={channel}", "ctl:1701"),
+    ("c-getbouquets", "/control/getbouquets", "ctl:1741"),
+    ("c-getbouquets-json", "/control/getbouquets?format=json", "ctl:1741"),
+    ("c-getmode", "/control/getmode", "ctl:527"),
+    ("c-getmode-json", "/control/getmode?format=json", "ctl:527"),
+    ("c-getonidsid", "/control/getonidsid", "ctl:785"),
+    ("c-getchannelid", "/control/getchannelid", "ctl:791"),
+    ("c-getchannelid-json", "/control/getchannelid?format=json", "ctl:791"),
+    ("c-getchannelinfo", "/control/getchannelinfo", "ctl:800"),
+    ("c-getchannelinfo-json", "/control/getchannelinfo?format=json", "ctl:800"),
+    ("c-getepgid", "/control/getepgid", "ctl:868"),
+    ("c-getepgid-json", "/control/getepgid?format=json", "ctl:868"),
+    ("c-zapto", "/control/zapto", "ctl:2463"),
+    # /control: guide
+    ("c-epg", "/control/epg", "ctl:2281"),
+    ("c-epg-ext", "/control/epg?ext", "ctl:2281"),
+    ("c-epg-channel", "/control/epg?{channel}", "ctl:2608"),
+    ("c-epg-id", "/control/epg?id={channel}", "ctl:2281"),
+    ("c-epg-event", "/control/epg?eventid={event_decimal}", "ctl:2281"),
+    ("c-epg-json", "/control/epg?format=json&channelid={channel}&details=true&max=5", "ctl:1881"),
+    ("c-epg-xml", "/control/epg?format=xml&channelid={channel}&details=true&max=5", "ctl:1881"),
+    ("c-epgsearch", "/control/epgsearch?search={word}", "ctl:2091"),
+    ("c-epgsearch-json", "/control/epgsearch?search={word}&format=json", "ctl:2091"),
+    ("c-epgsearchxml", "/control/epgsearchxml?search={word}", "ctl:2068"),
+    ("c-xmltv-xml", "/control/xmltv.xml", "ctl:3477"),
+    ("c-xmltv-m3u", "/control/xmltv.m3u", "ctl:3583"),
+    # /control: timers; no other parameter than format
+    ("c-timer", "/control/timer", "ctl:2780"),
+    ("c-timer-json", "/control/timer?format=json", "ctl:2871"),
+    ("c-timer-xml", "/control/timer?format=xml", "ctl:2871"),
+    # /control: box; those that act on a parameter are asked without one
+    ("c-standby", "/control/standby", "ctl:610"),
+    ("c-setmode", "/control/setmode?status", "ctl:457"),
+    ("c-volume", "/control/volume", "ctl:1220"),
+    ("c-aspectratio", "/control/aspectratio", "ctl:1171"),
+    ("c-videoformat", "/control/videoformat", "ctl:1176"),
+    ("c-audio", "/control/audio", "ctl:1210"),
+    ("c-crypt", "/control/crypt", "ctl:1252"),
+    ("c-signal", "/control/signal", "ctl:2650"),
+    ("c-info", "/control/info", "ctl:935"),
+    ("c-info-streaminfo", "/control/info?streaminfo", "ctl:935"),
+    ("c-info-version", "/control/info?version", "ctl:935"),
+    ("c-info-httpdversion", "/control/info?httpdversion", "ctl:935"),
+    ("c-info-nhttpd", "/control/info?nhttpd_version", "ctl:935"),
+    ("c-info-hwinfo", "/control/info?hwinfo", "ctl:988"),
+    ("c-version", "/control/version", "ctl:2376"),
+    ("c-boxinfo", "/control/boxinfo", "ctl:956"),
+    ("c-osinfo", "/control/osinfo", "ctl:1006"),
+    ("c-getdate", "/control/getdate", "ctl:699"),
+    ("c-gettime", "/control/gettime", "ctl:699"),
+    ("c-gettime-raw", "/control/gettime?rawtime", "ctl:699"),
+    # /control: streams, files, shares
+    ("c-streamurl", "/control/streamurl?id={channel}", "ctl:3725"),
+    ("c-get-logo", "/control/get_logo?{channel}", "ctl:3908"),
+    ("c-statfs", "/control/statfs", "ctl:3954"),
+    ("c-statfs-json", "/control/statfs?format=json", "ctl:3954"),
+    ("c-getdir", "/control/getdir?dir=recordingdir", "ctl:4014"),
+    ("c-getdir-json", "/control/getdir?dir=allmoviedirs&format=json", "ctl:4014"),
+    ("c-getmovies-json", "/control/getmovies?dir=recordingdir&subdirs=false&format=json", "ctl:4138"),
+    ("c-netmount", "/control/netmount", "ctl:3742"),
+    ("c-unknown", "/control/nosuchcall", "ctl:314"),
+]
+
+KEPT_HEADERS = ("content-type", "cache-control", "vary", "x-content-type-options", "accept-ranges",
+                "content-disposition", "www-authenticate", "location", "allow", "access-control-allow-origin")
+
+# members whose value is replaced whatever it looks like
+SECRET_KEYS = {"token", "new_token", "csrf", "password", "passwd", "pass", "secret", "key", "cookie"}
+NAME_KEYS = {"user", "username", "hostname", "serial", "serialnumber", "uuid", "options", "f_fsid"}
+# members of single answers: the names of people's devices, their servers
+ANSWER_KEYS = {
+    "mcp": {"address", "public_url", "id", "name", "host"},
+    "pair-devices": {"id", "name"},
+    "session": {"device"},
+    "mounts": {"host", "share", "label"},
+}
+
+
+class Redactor:
+    MAC = re.compile(r"(?<![0-9A-Za-z])(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}(?![0-9A-Fa-f])")
+    IPV4 = re.compile(r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])")
+    IPV6 = re.compile(r"(?<![0-9A-Fa-f:.])[0-9A-Fa-f:]*:[0-9A-Fa-f:]*:[0-9A-Fa-f:.]*(?![0-9A-Za-z:])")
+    URL = re.compile(r"\b([a-zA-Z][a-zA-Z0-9+.-]*)://([^\s\"'<>|\\]+)")
+    BEARER = re.compile(r"(?i)\b(bearer|basic)\s+[A-Za-z0-9+/=._~-]{8,}")
+    # name=value and name: value outside of JSON
+    PAIR = re.compile(r"(?i)\b([\w-]*(?:token|passw(?:or)?d|secret|serial(?:no|number|_number)?|api_?key|uuid))"
+                      r"(\"?\s*[=:]\s*\"?)([^\s\"'<>&,;]+)")
+    HOME = re.compile(r"/home/([^/\s\"'<>]+)")
+    PEM = re.compile(r"-----BEGIN ([A-Z ]+)-----.*?-----END \1-----", re.S)
+    # where addresses belong to no one: schemas and name spaces
+    PUBLIC = {"www.w3.org", "schemas.xmlsoap.org"}
+
+    def __init__(self, box):
+        self.seen = {}
+        self.names = {}
+        self.box = box
+        self.learn(box, "box.invalid")
+
+    def replacement(self, kind, value):
+        values = self.seen.setdefault(kind, {})
+        return values.setdefault(value, len(values) + 1)
+
+    def learn(self, name, instead):
+        """from now on name is replaced wherever it stands as a word"""
+        if name and len(name) > 2 and name.lower() not in ("localhost", "neutrino", "(none)"):
+            self.names.setdefault(name.lower(), instead)
+
+    def secret(self, value):
+        return "<secret-%d>" % self.replacement("secret", value)
+
+    def named(self, value):
+        return "<name-%d>" % self.replacement("name", value)
+
+    def host(self, host):
+        """what stands for a host in an address; the port stays"""
+        name, port = host, ""
+        m = re.match(r"^(\[[^\]]*\]|[^:]*)(:\d+)?$", host)
+        if m:
+            name, port = m.group(1), m.group(2) or ""
+        bare = name.strip("[]").lower()
+        if bare == "box.invalid" or bare in self.PUBLIC:
+            return bare + port
+        if bare == self.box.strip("[]").lower() or bare in self.names:
+            return "box.invalid" + port
+        return "host-%d.invalid%s" % (self.replacement("host", bare), port)
+
+    def url(self, m):
+        scheme, rest = m.group(1), m.group(2)
+        authority, slash, path = re.match(r"^([^/?#]*)([/?#]?)(.*)$", rest, re.S).groups()
+        user, at, host = authority.rpartition("@")
+        host = self.host(host)
+        out = scheme + "://" + ("<credentials>@" if at else "") + host
+        if host.startswith("box.invalid") or host in self.PUBLIC:
+            return out + slash + path
+        # paths and queries of web channels carry accounts and keys
+        if path:
+            end = re.search(r"\.[A-Za-z0-9]{1,5}(?=$|[?#])", path)
+            out += "/<path-%d>%s" % (self.replacement("path", slash + path), end.group(0) if end else "")
+        else:
+            out += slash
+        return out
+
+    def ipv4(self, m):
+        try:
+            address = ipaddress.ip_address(m.group(0))
+        except ValueError:
+            return m.group(0)
+        if address.is_unspecified or address.is_loopback:
+            return m.group(0)
+        n = self.replacement("ip", m.group(0))
+        return "192.0.2.%d" % n if n < 255 else "198.51.100.%d" % (n % 255)
+
+    def ipv6(self, m):
+        text, colon = m.group(0), ""
+        if re.match(r":[^:]", text):
+            text, colon = text[1:], ":"
+        try:
+            address = ipaddress.ip_address(text)
+        except ValueError:
+            return m.group(0)
+        if address.is_unspecified or address.is_loopback:
+            return m.group(0)
+        return colon + "2001:db8::%x" % self.replacement("ip6", address.compressed)
+
+    def text(self, s):
+        s = self.PEM.sub(lambda m: "-----BEGIN %s-----\n<removed>\n-----END %s-----" % (m.group(1), m.group(1)), s)
+        s = self.BEARER.sub(lambda m: m.group(1) + " <secret>", s)
+        s = self.URL.sub(self.url, s)
+        s = self.PAIR.sub(lambda m: m.group(1) + m.group(2) + (m.group(3) if m.group(3).startswith("<") else self.secret(m.group(3))), s)
+        s = self.MAC.sub(lambda m: "02:00:00:00:00:%02x" % (self.replacement("mac", m.group(0).lower()) & 255), s)
+        for name, instead in self.names.items():
+            s = re.sub(r"(?i)(?<![\w.-])" + re.escape(name) + r"(?![\w-])", instead, s)
+        s = self.IPV6.sub(self.ipv6, s)
+        s = self.IPV4.sub(self.ipv4, s)
+        return self.HOME.sub(lambda m: "/home/<user-%d>" % self.replacement("user", m.group(1)), s)
+
+    def value(self, v, own=frozenset(), key=""):
+        if isinstance(v, dict):
+            return {self.text(k): self.value(x, own, k.lower()) for k, x in v.items()}
+        if isinstance(v, list):
+            return [self.value(x, own, key) for x in v]
+        if v in ("", None) or isinstance(v, bool):
+            return v
+        if key in SECRET_KEYS:
+            return self.secret(str(v))
+        if key in NAME_KEYS or key in own:
+            return self.named(str(v))
+        return self.text(v) if isinstance(v, str) else v
+
+    def answer(self, name, v):
+        return self.value(v, ANSWER_KEYS.get(name, frozenset()))
+
+
+def netmount(text, redactor):
+    """tab-separated: 2 server, 3 share, 4 directory, 7 user, 8 and 9 options, 10 MAC"""
+    lines = []
+    for line in text.split("\n"):
+        f = line.split("\t")
+        if len(f) > 10:
+            for i in (2, 3, 7, 8, 9):
+                if f[i]:
+                    f[i] = redactor.named(f[i])
+        lines.append("\t".join(f))
+    return "\n".join(lines)
+
+
+def no_duplicates(pairs):
+    d = dict(pairs)
+    if len(d) != len(pairs):
+        raise ValueError("a member twice")
+    return d
+
+
+def as_json(text):
+    try:
+        v = json.loads(text, object_pairs_hook=no_duplicates)
+    except ValueError:
+        return None
+    return v if isinstance(v, (dict, list)) else None
+
+
+class Recorder:
+    def __init__(self, base, token, ca):
+        self.base = base
+        self.token = token
+        self.context = ssl.create_default_context(cafile=ca) if base.scheme == "https" else None
+
+    def get(self, path):
+        """GET only, follows no redirect, sends no cookie"""
+        if self.context:
+            con = http.client.HTTPSConnection(self.base.hostname, self.base.port, timeout=TIMEOUT, context=self.context)
+        else:
+            con = http.client.HTTPConnection(self.base.hostname, self.base.port, timeout=TIMEOUT)
+        headers = {"User-Agent": "record-api"}
+        if self.token:
+            headers["Authorization"] = "Bearer " + self.token
+        try:
+            con.request("GET", path, headers=headers)
+            r = con.getresponse()
+            body = r.read(MAX_BODY + 1)
+            return r.status, r.getheaders(), body
+        finally:
+            con.close()
+
+
+def learn_ids(name, v, ids):
+    """what later requests need, from the answers as the box sent them"""
+    if not isinstance(v, dict):
+        return
+    items = v.get("items")
+    first = items[0] if isinstance(items, list) and items and isinstance(items[0], dict) else {}
+    if name == "channels" and "id" in first:
+        ids.setdefault("channel", str(first["id"]))
+    elif name == "channels-page" and v.get("next_cursor"):
+        ids["cursor"] = str(v["next_cursor"])
+    elif name == "channel-current" and "id" in v:
+        ids["channel"] = str(v["id"])
+    elif name == "recordings":
+        for r in items or []:
+            if isinstance(r, dict) and r.get("cover") and "id" in r:
+                ids["recording"] = str(r["id"])
+                break
+    elif name == "epg-grid-channel":
+        events = first.get("events") or []
+        if events and "id" in events[0]:
+            e = events[0]
+            ids["event"] = str(e["id"])
+            ids["event_start"] = str(e.get("start", 0))
+            ids["event_decimal"] = str(int(str(e["id"]), 16))
+            words = [w for w in re.findall(r"\w+", str(e.get("title", ""))) if len(w) > 3]
+            if words:
+                ids["word"] = words[0]
+
+
+def fill(path, ids):
+    """the path with its ids, or None while one is missing"""
+    missing = []
+
+    def one(m):
+        if m.group(1) not in ids:
+            missing.append(m.group(1))
+            return ""
+        return urllib.parse.quote(ids[m.group(1)], safe="")
+    path = re.sub(r"\{(\w+)\}", one, path)
+    return None if missing else path
+
+
+def record(name, path, source, recorder, redactor, ids):
+    status, headers, body = recorder.get(path)
+    out = {"request": "GET " + redactor.text(path), "source": source, "status": status,
+           "headers": {k.lower(): redactor.text(v) for k, v in headers if k.lower() in KEPT_HEADERS}}
+    if any(k.lower() == "set-cookie" for k, _ in headers):
+        out["sets_cookie"] = True
+    if len(body) > MAX_BODY:
+        body = body[:MAX_BODY]
+        out["cut"] = True
+    kind = out["headers"].get("content-type", "").lower()
+    if kind.startswith(("image/", "video/", "audio/", "application/octet-stream")):
+        out["binary"] = {"size": len(body), "sha256": hashlib.sha256(body).hexdigest(),
+                         "begin": base64.b16encode(body[:8]).decode()}
+        return out
+    try:
+        text = body.decode("utf-8")
+    except UnicodeDecodeError:
+        text = body.decode("utf-8", "replace")
+        out["invalid_utf8"] = True
+    v = as_json(text)
+    if v is not None:
+        if name == "info":
+            redactor.learn(v.get("hostname", "") if isinstance(v, dict) else "", "box.invalid")
+        learn_ids(name, v, ids)
+        out["json"] = redactor.answer(name, v)
+        return out
+    if "json" in kind or "json" in path.partition("?")[2]:
+        out["invalid_json"] = True
+    if name == "c-netmount":
+        text = netmount(text, redactor)
+    out["text"] = redactor.text(text)
+    return out
+
+
+def box_address(text):
+    if "://" not in text:
+        text = "http://" + text
+    u = urllib.parse.urlsplit(text)
+    if u.scheme not in ("http", "https") or not u.hostname or u.username or u.path not in ("", "/") or u.query:
+        raise argparse.ArgumentTypeError("a host, host:port, or http(s)://host[:port]")
+    try:
+        u.port
+    except ValueError as e:
+        raise argparse.ArgumentTypeError(str(e))
+    return u
+
+
+def main():
+    p = argparse.ArgumentParser(description="Records the answers of a Neutrino box to requests that only read.",
+                                epilog="A bearer token is taken from NEUTRINO_API_TOKEN or --token-file.")
+    p.add_argument("box", nargs="?", type=box_address, help="host, host:port or http(s)://host[:port]")
+    p.add_argument("directory", nargs="?", help="where the answers go; must be new or empty")
+    p.add_argument("--dry-run", action="store_true", help="list the requests and contact nothing")
+    p.add_argument("--only", metavar="REGEX", help="only requests whose name matches; ids come from info, channels, epg")
+    p.add_argument("--token-file", help="a file with the bearer token")
+    p.add_argument("--ca", help="the CA certificate of the box for https (from /api/v1/system/ca)")
+    a = p.parse_args()
+
+    wanted = re.compile(a.only) if a.only else None
+    if a.dry_run:
+        for name, path, source in REQUESTS:
+            if not wanted or wanted.search(name):
+                print("%-22s GET %-88s %s" % (name, path, source))
+        return 0
+    if not a.box or not a.directory:
+        p.error("the box and a directory are needed")
+    token = os.environ.get("NEUTRINO_API_TOKEN", "")
+    if a.token_file:
+        with open(a.token_file) as f:
+            token = f.read().strip()
+    os.makedirs(a.directory, exist_ok=True)
+    if os.listdir(a.directory):
+        p.error(a.directory + " is not empty")
+
+    recorder = Recorder(a.box, token, a.ca)
+    redactor = Redactor(a.box.hostname)
+    if token:
+        redactor.learn(token, "<secret-token>")
+    hour = int(time.time()) // 3600 * 3600
+    ids = {"from": str(hour), "to": str(hour + 6 * 3600), "bouquet": "1"}
+    needed = {"info", "channels", "channels-page", "channel-current", "recordings", "epg-grid-channel"}
+    stored = left_out = failed = 0
+    for name, path, source in REQUESTS:
+        chosen = not wanted or bool(wanted.search(name))
+        if not chosen and name not in needed:
+            continue
+        full = fill(path, ids)
+        if full is None:
+            if chosen:
+                print("left out  %s: the box has nothing for it" % name)
+                left_out += 1
+            continue
+        try:
+            out = record(name, full, source, recorder, redactor, ids)
+        except (OSError, http.client.HTTPException) as e:
+            print("failed    %s: %s" % (name, redactor.text(str(e))))
+            failed += 1
+            if name == "info":
+                print("the box does not answer")
+                return 1
+            continue
+        if not chosen:
+            continue
+        with open(os.path.join(a.directory, name + ".json"), "w", encoding="utf-8") as f:
+            json.dump(out, f, ensure_ascii=False, indent=1)
+            f.write("\n")
+        print("%-9d %s" % (out["status"], name))
+        stored += 1
+    print("%d stored, %d left out, %d failed" % (stored, left_out, failed))
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

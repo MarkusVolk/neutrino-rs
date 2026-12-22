@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<zapit>
+	<TS id="03F0" on="0001" name="First Provider"/>
+	<TS id="0404" on="0001" name="OLD" newname="New"/>
+	<TS name="ard" />
+	<TS name="ZDFvision" newname="ZDF"/>
+</zapit>

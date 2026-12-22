@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<zapit api="4">
+	<sat name="Testsat &amp; Co" position="192">
+		<TS id="03f0" on="0001" frq="11493000" inv="2" sr="22000000" fec="3" pol="0" mod="9" sys="1">
+			<S action="add" i="0aaa" n="Added" t="1"/>
+			<S action="remove" i="283e"/>
+			<S action="replace" i="283d" n="Replaced" t="1"/>
+			<S action="replace" i="0bbb" n="Never there" t="1"/>
+			<S i="0ccc" n="No action" t="1"/>
+		</TS>
+	</sat>
+</zapit>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<terrestrial>
+	<terrestrial name="T">
+		<transponder centre_frequency="490000000"/>
+		<transponder centre_frequency="506000" system="0" bandwidth="0"/>
+	</terrestrial>
+</terrestrial>

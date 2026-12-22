@@ -1,0 +1,8 @@
+#EXTM3U
+#EXTINF:215,Artist - Song
+music\song.mp3
+/abs/other.mp3
+#EXTINF:-1,Radio, the station
+http://example.org/stream
+https://example.org/secure
+icy://example.org/icy

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- example -->
+<dvbepg>
+	<service original_network_id="0001" transport_stream_id="03f0" service_id="283d">
+		<event id="00a1" tid="50">
+			<name lang="deu" string="Titel &amp; mehr"/>
+			<name lang="eng" string="Title"/>
+			<text lang="deu" string="Kurz"/>
+			<extended_text lang="deu" string="Erster Teil. "/>
+			<extended_text lang="deu" string="Zweiter Teil."/>
+			<extended_text string="no language"/>
+			<time start_time="2000000000" duration="3600"/>
+			<content class="15" user="00"/>
+			<content class="20" user="00"/>
+			<component tag="01" type="03" stream_content="05" text="HD"/>
+			<parental_rating country="DEU" rating="9"/>
+			<linkage type="b0" linkage_descriptor="Option" transport_stream_id="03f0" original_network_id="0001" service_id="283e" />
+			<item string="old"/>
+			<future a="1"/>
+		</event>
+		<event id="00a2"><time start_time="2000003600" duration="60"/></event>
+	</service>
+	<service original_network_id="0000" transport_stream_id="03f0" service_id="283d"><event id="00a3" tid="50"/></service>
+</dvbepg>

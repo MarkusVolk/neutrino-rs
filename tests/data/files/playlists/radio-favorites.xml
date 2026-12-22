@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<list>
+	<station url="http://example.org/r1" name="One" logo="http://example.org/r1.png"/>
+	<station url="http://example.org/list.pls" name="Two"/>
+	<station name="No address"/>
+	<anything url="http://example.org/r3"/>
+</list>

@@ -1,0 +1,3 @@
+debug=1
+cachesize=16
+logfile=/tmp/example.log

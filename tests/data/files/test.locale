@@ -1,0 +1,9 @@
+menu.back Zurück
+menu.next  two blanks
+menu.next second one loses
+linebreak.key one\ntwo
+crlf.key text
+key-without-text
+empty.key 
+hash.key #1
+last.key no newline

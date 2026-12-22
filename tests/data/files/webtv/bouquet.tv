@@ -1,0 +1,11 @@
+#NAME Example group
+#SERVICE 4097:0:1:283D:3F0:1:C00000:0:0:0:http%3a//example.org/one.m3u8:One
+#DESCRIPTION: One
+#SERVICE 4097:0:1:0:0:0:0:0:0:0:http%3a//example.org/two.m3u8
+#DESCRIPTION Two
+#SERVICE 4097:0:1:0:0:0:0:0:0:0:http%3a//example.org/three
+#DESCRIPTION:Three
+#SERVICE 1:0:1:283D:3F0:1:C00000:0:0:0:
+#DESCRIPTION: No address
+#SERVICE 4097:0:1:0:0:0:0:0:0:0:http%3a//example.org/four
+#DESCRIPTION: Four

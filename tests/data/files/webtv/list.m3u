@@ -1,0 +1,14 @@
+http://example.org/before-any-title
+#EXTM3U x-tvg-url="http://example.org/g1.xml,http://example.org/g2.xml.gz"
+#EXTINF:-1 tvg-id="one.example" tvg-name="One" tvg-logo="http://example.org/1.png" group-title="News, World",One, the first
+http://example.org/1.m3u8
+http://example.org/1b.m3u8
+
+#EXTINF:0 group-prefix="none" group-title="Own", Leading blank
+#EXTVLCOPT:network-caching=1000
+text before https://example.org/2.m3u8
+#EXTINF:-1 group-prefix="Pre" group-title="Film",A "quoted" title
+rtsp://192.0.2.40/3
+#EXTINF:-1 tvg-id=unquoted,Four
+udp://@192.0.2.41:1234
+http://example.org/4

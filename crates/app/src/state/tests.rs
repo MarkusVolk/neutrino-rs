@@ -1,9 +1,9 @@
 use super::*;
 use nn_dvb::TunerId;
-use nn_dvb::psi::{Audio, AudioCodec, Pmt, VideoCodec};
+use nn_dvb::psi::{Audio, AudioCodec, Pmt, Subtitle, VideoCodec};
 use nn_epg::read::Notice;
 use nn_script::Item;
-use nn_ui::{Fonts, Icons, InfoData, Theme};
+use nn_ui::{CellFont, Fonts, Icons, InfoData, Theme};
 use std::path::Path;
 use std::time::Duration;
 
@@ -35,7 +35,7 @@ pub(crate) fn texts(language: &str) -> Rc<Texts> {
 /// None where the font of the old program is not at hand.
 pub(crate) fn state(name: &str) -> Option<State> {
     let font = Path::new(&std::env::var_os("HOME")?).join("git/neutrino/data/fonts/neutrino.ttf");
-    let fonts = Fonts::load(font, &[]).ok()?;
+    let fonts = Fonts::load(&font, &[]).ok()?;
     let dir = std::env::temp_dir().join(format!("nn-state-{}-{name}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("services.xml"), SERVICES).unwrap();
@@ -45,8 +45,9 @@ pub(crate) fn state(name: &str) -> Option<State> {
     let skin = Skin { theme: Theme::parse(""), fonts, icons: Icons::default() };
     let profile = Profile::parse(Profile::DPAD).unwrap();
     let viewing = Viewing::default();
+    let teletext = Teletext::load(None, Rc::new(CellFont::load(&[font]).ok()?), true);
     let look = Look { skin: Rc::new(skin), profile: Rc::new(profile), size: (1280, 720), texts: texts("english") };
-    Some(State::new(Arc::new(lists), None, look, SOUND, viewing, voices))
+    Some(State::new(Arc::new(lists), None, look, SOUND, viewing, voices, teletext))
 }
 
 fn zapped(effects: &[Effect]) -> Option<ChannelId> {
@@ -649,4 +650,75 @@ fn the_clock_draws_only_the_list() {
     assert_eq!(s.tick(NOW), []);
     s.act(Action::Confirm);
     assert_eq!(s.tick(Moment { now: NOW.now + 60, ..NOW }), [Effect::Draw]);
+}
+
+fn with_texts(name: &str) -> Option<State> {
+    let mut s = state(name)?;
+    let german = Subtitle::Dvb { pid: 0x110, language: "deu".into(), kind: 0x10, composition: 1, ancillary: 1 };
+    let teletext = Subtitle::Teletext { pid: 0x120, language: "deu".into(), page: 0x150, hearing_impaired: true };
+    let pmt = Pmt {
+        subtitles: vec![german, teletext],
+        teletext: Some(0x120),
+        teletext_language: "deu".into(),
+        ..pmt(&[(0x102, AudioCodec::Mpeg, false)])
+    };
+    let effects = s.found(s.current().unwrap(), TUNER, pmt);
+    assert_eq!(effects[1..], [Effect::Teletext(Some((TUNER, 0x120)))]);
+    Some(s)
+}
+
+#[test]
+fn subtitles_are_chosen() {
+    let Some(mut s) = with_texts("subtitles") else { return };
+    let list = s.playing.as_ref().unwrap().pmt.subtitles.clone();
+    s.act(Action::Command("subtitles".into()));
+    s.act(Action::Down);
+    assert_eq!(s.act(Action::Confirm), [Effect::Clear, Effect::Subtitles(Some((TUNER, list[0].clone())))]);
+    // the tracks change, but not this one
+    let same = s.playing.as_ref().unwrap().pmt.clone();
+    assert_eq!(s.tables_changed(Pmt { version: 2, ..same.clone() }), []);
+    assert_eq!(s.tables_changed(Pmt { subtitles: Vec::new(), ..same.clone() }), [Effect::Subtitles(None)]);
+    // back again they stay away, as the viewer has not asked for them since
+    assert_eq!(s.tables_changed(same.clone()), []);
+    // the next time the channel is on they come by themselves
+    let channel = s.current().unwrap();
+    s.zap(channel);
+    let effects = s.found(channel, TUNER, same);
+    assert_eq!(effects[1], Effect::Subtitles(Some((TUNER, list[0].clone()))));
+    s.act(Action::Command("subtitles".into()));
+    s.act(Action::Up);
+    assert_eq!(s.act(Action::Confirm), [Effect::Clear, Effect::Subtitles(None)]);
+}
+
+#[test]
+fn teletext_opens_and_closes() {
+    let Some(mut s) = with_texts("teletext") else { return };
+    let mut px = vec![0; SIZE.0 * SIZE.1];
+    assert_eq!(quick(&mut s, Order::Teletext), [Effect::Clear, Effect::Draw]);
+    assert_fresh(&mut s, &mut px);
+    for digit in [2, 3, 4] {
+        s.act(Action::Digit(digit));
+    }
+    assert_fresh(&mut s, &mut px);
+    assert_eq!(s.window(), None);
+    // the picture of the TV beside the text, which stays behind the menu
+    s.act(Action::Context);
+    let Some(Content::Choice { orders, .. }) = s.top() else { panic!("no menu") };
+    let split = orders.iter().position(|o| *o == Some(Order::Page(nn_text::teletext::Action::Split))).unwrap();
+    s.choose(split);
+    assert_fresh(&mut s, &mut px);
+    assert!(s.window().is_some_and(|r| r.x > 640));
+    // the volume goes on, the channel does not change
+    assert_eq!(s.act(Action::VolumeUp), [Effect::Volume(65)]);
+    assert_eq!(zapped(&s.act(Action::ChannelUp)), None);
+    assert_eq!(s.act(Action::Back), [Effect::Clear, Effect::SaveTeletext]);
+    assert_eq!(s.window(), None);
+    // it opens where it was left
+    s.show_teletext();
+    let Some(Content::Teletext(_)) = s.top() else { panic!("no teletext") };
+    // another channel takes it away
+    let effects = s.zap(s.channels[1]);
+    assert!(s.layers.is_empty() && effects.contains(&Effect::Clear));
+    s.act(Action::Command("teletext".into()));
+    assert!(matches!(s.top(), Some(Content::Told(_))));
 }

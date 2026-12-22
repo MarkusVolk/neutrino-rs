@@ -116,10 +116,9 @@ pub fn subtitle<'a>(pmt: &'a Pmt, wishes: &Wishes, languages: &Languages, kept: 
     let wanted = wishes.subtitles.iter().filter(|name| wishes.auto_subtitles && !name.is_empty() && *name != "none");
     let by_language = wanted.filter_map(|name| {
         let speaks = |subtitle: &&Subtitle| languages.is(subtitle.language(), name);
-        // pictures look better than teletext
-        let pictures = |subtitle: &&Subtitle| matches!(subtitle, Subtitle::Dvb { .. });
-        let mut fitting = pmt.subtitles.iter().filter(speaks);
-        fitting.clone().find(pictures).or_else(|| fitting.next())
+        // pictures look better than teletext; the hard of hearing come last
+        let rank = |subtitle: &&Subtitle| (matches!(subtitle, Subtitle::Teletext { .. }), subtitle.hearing_impaired());
+        pmt.subtitles.iter().filter(speaks).min_by_key(rank)
     });
     let was_on = |subtitle: &&Subtitle| {
         kept.is_some_and(|kept| match **subtitle {

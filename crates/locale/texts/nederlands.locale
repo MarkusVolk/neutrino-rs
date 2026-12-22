@@ -6,3 +6,39 @@ input.title Tekstinvoer
 plugins.title Plug-ins
 action.large_text Grote letters
 quick.title Snelmenu
+teletext.open Ga naar
+teletext.choose Paginanummer op de pagina kiezen
+teletext.before Vorige getoonde pagina
+teletext.next_subpage Volgende subpagina
+teletext.previous_subpage Vorige subpagina
+teletext.hold Subpagina vasthouden
+teletext.reveal Verborgen tekst tonen
+teletext.zoom Vergroten
+teletext.zoom_whole hele pagina
+teletext.zoom_upper bovenste helft
+teletext.zoom_lower onderste helft
+teletext.split Scherm
+teletext.split_none alleen tekst
+teletext.split_overview overzicht en beeld
+teletext.split_half half tekst, half beeld
+teletext.transparent Over het beeld
+teletext.search Zoeken
+teletext.search_on Verder zoeken
+teletext.not_found Niets gevonden.
+teletext.none Deze zender heeft geen teletekst.
+teletext.favourite Favoriet
+teletext.favourite_add Aan favorieten toevoegen
+teletext.favourite_remove Uit favorieten verwijderen
+teletext.brighter Helderder
+teletext.darker Donkerder
+teletext.more_transparent Doorzichtiger
+teletext.less_transparent Minder doorzichtig
+teletext.characters Tekens
+teletext.characters_auto volgens de zender
+teletext.wide Breed scherm vullen
+teletext.level Meer kleuren en tekens (level 2.5)
+teletext.links Verwijzingen in de laatste regel
+teletext.first_column Lege eerste kolom weglaten
+teletext.swap Omhoog en omlaag wisselen
+subtitles.hearing_impaired voor slechthorenden
+subtitles.none Momenteel geen ondertitels

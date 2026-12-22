@@ -232,10 +232,8 @@ impl State {
         match self.programmes.now_next(id, self.moment.now).current {
             Some(entry) => self.show_about(id, entry),
             None => {
-                let (title, text) = (self.text("messagebox.info"), self.text("epgviewer.notfound"));
-                let answer = nn_ui::Answer::new(self.text("messagebox.ok")).leaving();
-                let screen = self.dialog(title, text, vec![answer], 0);
-                self.push(Content::Told(screen))
+                let text = self.text("epgviewer.notfound").to_owned();
+                self.tell(&text)
             }
         }
     }

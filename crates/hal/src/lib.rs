@@ -23,6 +23,8 @@ mod ffi {
         ) -> bool;
         pub fn nn_live_stop(blank: bool);
         pub fn nn_video_size(width: *mut c_int, height: *mut c_int);
+        pub fn nn_live_pts() -> i64;
+        pub fn nn_video_window(x: c_int, y: c_int, w: c_int, h: c_int, osd_w: c_int, osd_h: c_int);
         pub fn nn_set_volume(percent: c_int);
         pub fn nn_set_mute(on: bool);
         pub fn nn_screenshot(width: *mut c_int, height: *mut c_int) -> *mut u8;
@@ -136,6 +138,18 @@ impl Hal {
         let (mut w, mut h) = (0, 0);
         unsafe { ffi::nn_video_size(&mut w, &mut h) };
         (w > 0 && h > 0).then_some((w, h))
+    }
+
+    /// The time stamp of the picture that is shown, in ticks of 90 kHz.
+    pub fn live_pts(&self) -> Option<u64> {
+        u64::try_from(unsafe { ffi::nn_live_pts() }).ok().filter(|pts| *pts > 0)
+    }
+
+    /// Shows the video in this part of the OSD, or on the whole screen again.
+    pub fn video_window(&mut self, part: Option<Rect>) {
+        let (_, w, h, _) = self.osd();
+        let [x, y, pw, ph] = part.map_or([-1; 4], |r| [r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0]);
+        unsafe { ffi::nn_video_window(x, y, pw, ph, w as i32, h as i32) }
     }
 
     pub fn set_volume(&mut self, percent: u8) {

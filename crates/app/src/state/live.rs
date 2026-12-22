@@ -3,7 +3,7 @@
 use super::{Content, Effect, State};
 use nn_config::{Settings, table};
 use nn_dvb::memory::{AudioMap, Kept};
-use nn_dvb::psi::{Audio, AudioCodec, Pmt, VideoCodec};
+use nn_dvb::psi::{Audio, AudioCodec, Pmt, Subtitle, VideoCodec};
 use nn_dvb::tracks::{self, Languages, Wishes};
 use nn_dvb::watch::{Change, change};
 use nn_dvb::{ChannelId, TunerId, zap};
@@ -109,10 +109,10 @@ impl Viewing {
 
 /// Which sound the viewer wants.
 pub struct Voices {
-    wishes: Wishes,
-    languages: Languages,
-    kept: AudioMap,
-    changed: bool,
+    pub(super) wishes: Wishes,
+    pub(super) languages: Languages,
+    pub(super) kept: AudioMap,
+    pub(super) changed: bool,
 }
 
 impl Voices {
@@ -133,6 +133,12 @@ impl Voices {
     /// Writes what the viewer has chosen.
     pub fn save(&mut self, zapit: &Path) -> nn_dvb::Result<()> {
         if std::mem::take(&mut self.changed) { self.kept.save(zapit) } else { Ok(()) }
+    }
+
+    /// What is known of the channel, with the sound that is on now where nothing is.
+    pub(super) fn kept_or(&self, channel: ChannelId, audio: u16, volume: u8) -> Kept {
+        let new = || Kept { audio, volume: volume.into(), ..Kept::default() };
+        self.kept.get(channel).copied().unwrap_or_else(new)
     }
 
     fn choose(&self, channel: ChannelId, pmt: &Pmt) -> Option<(u16, nn_hal::AudioCodec)> {
@@ -157,10 +163,13 @@ fn codec(codec: AudioCodec) -> Option<nn_hal::AudioCodec> {
 
 /// The channel whose picture is on.
 pub(super) struct Playing {
-    channel: ChannelId,
-    tuner: TunerId,
-    pmt: Pmt,
-    audio: Option<u16>,
+    pub(super) channel: ChannelId,
+    pub(super) tuner: TunerId,
+    pub(super) pmt: Pmt,
+    pub(super) audio: Option<u16>,
+    pub(super) subtitle: Option<Subtitle>,
+    /// The viewer has said which subtitles, or none.
+    pub(super) chosen: bool,
 }
 
 /// The time as the program knows it.
@@ -352,11 +361,26 @@ impl State {
 
     /// When to call `timeout`.
     pub fn deadline(&self) -> Option<Instant> {
+        [self.closing(), self.flash()].into_iter().flatten().min()
+    }
+
+    /// When letters on the screen change by themselves.
+    fn flash(&self) -> Option<Instant> {
+        match &self.layers.last()?.content {
+            Content::Teletext(reader) => reader.flash(),
+            _ => None,
+        }
+    }
+
+    fn closing(&self) -> Option<Instant> {
         self.close_at.filter(|_| self.info_shown() || self.time_of_top().is_some())
     }
 
     pub fn timeout(&mut self, now: Instant) -> Vec<Effect> {
-        if self.deadline().is_none_or(|end| end > now) {
+        if self.flash().is_some_and(|at| at <= now) {
+            return vec![Effect::Draw];
+        }
+        if self.closing().is_none_or(|end| end > now) {
             return Vec::new();
         }
         let typed = self.picked_number().is_some();
@@ -376,7 +400,11 @@ impl State {
     /// The tuner has found the channel.
     pub fn found(&mut self, channel: ChannelId, tuner: TunerId, pmt: Pmt) -> Vec<Effect> {
         let audio = self.voices.choose(channel, &pmt).map(|(pid, _)| pid);
-        self.play(Playing { channel, tuner, pmt, audio })
+        let before = self.playing.take();
+        let (subtitle, chosen) = before.map_or((None, false), |before| (before.subtitle, before.chosen));
+        let mut effects = self.play(Playing { channel, tuner, pmt, audio, subtitle, chosen });
+        effects.extend(self.follow_texts());
+        effects
     }
 
     fn play(&mut self, playing: Playing) -> Vec<Effect> {
@@ -429,8 +457,7 @@ impl State {
     pub(super) fn choose_sound(&mut self, pid: u16) -> Vec<Effect> {
         let Some(mut playing) = self.playing.take_if(|playing| playing.audio != Some(pid)) else { return Vec::new() };
         playing.audio = Some(pid);
-        let volume = i32::from(self.volume);
-        let kept = self.voices.kept.get(playing.channel).copied().unwrap_or(Kept { volume, ..Kept::default() });
+        let kept = self.voices.kept_or(playing.channel, pid, self.volume);
         self.voices.changed |= self.voices.kept.set(playing.channel, Kept { audio: pid, ..kept });
         self.play(playing)
     }
@@ -445,7 +472,7 @@ impl State {
         match change(playing.pmt.video, playing.audio, &pmt) {
             Change::Inform => {
                 playing.pmt = pmt;
-                Vec::new()
+                self.follow_texts()
             }
             Change::Restart => {
                 let (channel, tuner) = (playing.channel, playing.tuner);

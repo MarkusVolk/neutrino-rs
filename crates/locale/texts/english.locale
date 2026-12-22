@@ -6,3 +6,39 @@ input.title Text input
 plugins.title Plugins
 action.large_text Large text
 quick.title Quick menu
+teletext.open Go to
+teletext.choose Choose a page number on the page
+teletext.before Previously shown page
+teletext.next_subpage Next subpage
+teletext.previous_subpage Previous subpage
+teletext.hold Hold the subpage
+teletext.reveal Show hidden text
+teletext.zoom Zoom
+teletext.zoom_whole whole page
+teletext.zoom_upper upper half
+teletext.zoom_lower lower half
+teletext.split Screen
+teletext.split_none text only
+teletext.split_overview overview and picture
+teletext.split_half half text, half picture
+teletext.transparent Over the picture
+teletext.search Search
+teletext.search_on Search on
+teletext.not_found Nothing found.
+teletext.none This channel has no teletext.
+teletext.favourite Favourite
+teletext.favourite_add Add to the favourites
+teletext.favourite_remove Remove from the favourites
+teletext.brighter Brighter
+teletext.darker Darker
+teletext.more_transparent More transparent
+teletext.less_transparent Less transparent
+teletext.characters Characters
+teletext.characters_auto by the channel
+teletext.wide Fill the wide screen
+teletext.level More colours and characters (level 2.5)
+teletext.links Links of the page in the last line
+teletext.first_column Leave out an empty first column
+teletext.swap Swap up and down
+subtitles.hearing_impaired for the hard of hearing
+subtitles.none No subtitles at the moment

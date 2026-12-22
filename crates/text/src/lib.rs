@@ -10,8 +10,6 @@ pub mod dvb;
 pub mod pes;
 mod schedule;
 pub mod teletext;
-mod tracks;
 
 pub use pes::Pts;
 pub use schedule::{Change, Cue, Schedule};
-pub use tracks::{Kind, Track, choose, teletext, tracks};

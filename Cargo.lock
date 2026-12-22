@@ -308,6 +308,7 @@ dependencies = [
  "nn-hal",
  "nn-locale",
  "nn-script",
+ "nn-text",
  "nn-ui",
  "signal-hook",
 ]
@@ -395,7 +396,6 @@ name = "nn-text"
 version = "0.0.1"
 dependencies = [
  "nn-config",
- "nn-dvb",
 ]
 
 [[package]]

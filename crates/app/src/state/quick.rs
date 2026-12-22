@@ -2,7 +2,9 @@
 
 use super::{Content, Effect, State};
 use nn_dvb::ChannelId;
+use nn_dvb::psi::Subtitle;
 use nn_epg::{Entry, NowNext};
+use nn_text::teletext;
 use nn_ui::{Action, Colour, Command, MenuItem, Shortcut};
 use std::path::PathBuf;
 use std::time::Duration;
@@ -17,6 +19,12 @@ pub(crate) enum Order {
     Sound(u16),
     History,
     Zap(ChannelId),
+    Teletext,
+    /// Something on the page of the teletext.
+    Page(teletext::Action),
+    Search,
+    Subtitles,
+    Subtitle(Option<Subtitle>),
     Plugins,
     Plugin(PathBuf),
     /// A command of the screen below.
@@ -45,7 +53,12 @@ fn colour(name: &str) -> Option<Colour> {
 impl State {
     // --- menus ---
 
-    fn show_choice(&mut self, title: &str, entries: Vec<(MenuItem, Option<Order>)>, selected: usize) -> Vec<Effect> {
+    pub(super) fn show_choice(
+        &mut self,
+        title: &str,
+        entries: Vec<(MenuItem, Option<Order>)>,
+        selected: usize,
+    ) -> Vec<Effect> {
         let mut items = vec![MenuItem::back(), MenuItem::separator()];
         let mut orders = vec![None, None];
         for (item, order) in entries {
@@ -59,10 +72,14 @@ impl State {
 
     pub(super) fn show_quick(&mut self) -> Vec<Effect> {
         let entry = |key: &str, order| (MenuItem::entry(self.text(key)), Some(order));
+        let mut text = entry("web.key.text", Order::Teletext);
+        text.1.take_if(|_| !self.has_teletext());
         let entries = vec![
             entry("eventlist.name", Order::Events),
             entry("EPGMenu.eventinfo", Order::About),
             entry("AUDIOSelectMenue.head", Order::Sounds),
+            entry("subtitles.head", Order::Subtitles),
+            text,
             entry("channellist.history", Order::History),
             entry("plugins.title", Order::Plugins),
         ];
@@ -80,7 +97,7 @@ impl State {
     }
 
     /// The entries, or a text that there are none.
-    fn show_list(
+    pub(super) fn show_list(
         &mut self,
         title: &str,
         mut entries: Vec<(MenuItem, Option<Order>)>,
@@ -124,6 +141,7 @@ impl State {
             Some(Content::Channels) => self.list.commands(),
             Some(Content::Events(events)) => events.screen.commands(),
             Some(Content::About(about)) => about.screen.commands(),
+            Some(Content::Teletext(_)) => return self.show_teletext_menu(0),
             _ => return Vec::new(),
         };
         let entry = |c: &Command| {
@@ -145,6 +163,7 @@ impl State {
             Order::Sounds => return self.show_sounds(),
             Order::History => return self.show_history(),
             Order::Plugins => return self.show_plugins(),
+            Order::Subtitles => return self.show_subtitles(),
             Order::Command(name) => {
                 let mut effects = self.pop();
                 effects.extend(self.command(&name));
@@ -163,6 +182,11 @@ impl State {
                 let at = self.channels.iter().position(|c| *c == id);
                 at.map(|at| self.zap_to(at)).unwrap_or_default()
             }
+            Order::Subtitle(subtitle) => self.choose_subtitle(subtitle),
+            Order::Teletext => self.show_teletext(),
+            // the first two entries lead back
+            Order::Page(action) => self.act_on_page(action, index.saturating_sub(2)),
+            Order::Search => self.ask_search(),
             Order::Plugin(script) => vec![Effect::StartPlugin(script)],
             _ => Vec::new(),
         });
@@ -173,6 +197,8 @@ impl State {
     pub(super) fn command(&mut self, name: &str) -> Vec<Effect> {
         match (self.layers.last().map(|l| &l.content), name) {
             (None, "epg") => self.show_events(self.current),
+            (None, "teletext") => self.show_teletext(),
+            (None, "subtitles") => self.show_subtitles(),
             (None, _) if colour(name) == Some(Colour::Green) => self.show_sounds(),
             (None, _) if colour(name) == Some(Colour::Blue) => self.show_plugins(),
             (Some(Content::Channels), "epg") => self.show_events(self.list.selected()),

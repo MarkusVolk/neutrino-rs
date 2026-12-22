@@ -10,19 +10,20 @@ struct Point {
 
 /// Collects an outline as straight lines in pixels, y downwards from the baseline.
 pub(crate) struct Outline {
-    scale: f32,
+    /// Across and up.
+    scale: (f32, f32),
     start: Point,
     pen: Point,
     lines: Vec<(Point, Point)>,
 }
 
 impl Outline {
-    pub fn new(scale: f32) -> Self {
+    pub fn new(scale: (f32, f32)) -> Self {
         Self { scale, start: Point::default(), pen: Point::default(), lines: Vec::new() }
     }
 
     fn point(&self, x: f32, y: f32) -> Point {
-        Point { x: x * self.scale, y: -y * self.scale }
+        Point { x: x * self.scale.0, y: -y * self.scale.1 }
     }
 
     fn line(&mut self, to: Point) {
@@ -153,7 +154,7 @@ mod tests {
     use ttf_parser::OutlineBuilder;
 
     fn shape(points: &[(f32, f32)]) -> (Mask, i32, i32) {
-        let mut o = Outline::new(1.0);
+        let mut o = Outline::new((1.0, 1.0));
         o.move_to(points[0].0, points[0].1);
         for p in &points[1..] {
             o.line_to(p.0, p.1);
@@ -194,7 +195,7 @@ mod tests {
     #[test]
     fn curves_and_holes() {
         // a disc of radius 8 by four quadratic curves, with a square cut out
-        let mut o = Outline::new(1.0);
+        let mut o = Outline::new((1.0, 1.0));
         let r = 8.0;
         o.move_to(r, 0.0);
         for (cx, cy, x, y) in [(r, r, 0.0, r), (-r, r, -r, 0.0), (-r, -r, 0.0, -r), (r, -r, r, 0.0)] {
@@ -215,7 +216,7 @@ mod tests {
 
     #[test]
     fn nothing() {
-        assert_eq!(Outline::new(1.0).mask().0.w, 0);
+        assert_eq!(Outline::new((1.0, 1.0)).mask().0.w, 0);
         let (m, ..) = shape(&[(0.0, 0.0), (5.0, 0.0)]);
         assert_eq!(m.cover.len(), 0);
     }

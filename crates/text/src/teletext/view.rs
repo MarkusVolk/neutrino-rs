@@ -90,11 +90,20 @@ pub enum Look {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MenuEntry {
     pub action: Action,
+    /// The key of its text.
     pub label: &'static str,
     /// What is behind it or how it is set now.
-    pub value: String,
+    pub value: Value,
     pub enabled: bool,
     pub shortcut: Option<Shortcut>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Value {
+    None,
+    Text(String),
+    /// The key of a text.
+    Key(&'static str),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -644,8 +653,9 @@ impl View {
 
     /// The context menu, in the order in which it is to be shown.
     pub fn menu(&self, store: &Store) -> Vec<MenuEntry> {
-        let entry = |action, label, value: String, enabled| MenuEntry { action, label, value, enabled, shortcut: None };
-        let toggle = |action, label, on: bool| entry(action, label, if on { "on" } else { "off" }.into(), true);
+        let switch = |on| Value::Key(if on { "options.on" } else { "options.off" });
+        let entry = |action, label, value: Value, enabled| MenuEntry { action, label, value, enabled, shortcut: None };
+        let toggle = |action, label, on: bool| entry(action, label, switch(on), true);
         let there = self.is_there();
         let mut menu = Vec::new();
         for (key, link) in self.links(store).into_iter().enumerate() {
@@ -653,67 +663,99 @@ impl View {
             let title = title.trim_matches(['<', '>']);
             let value = if title == page.to_string() { title.into() } else { format!("{page} {title}") };
             let shortcut = Some(Shortcut::Color(key as u8));
-            menu.push(MenuEntry { shortcut, ..entry(Action::Open(page), "Go to", value, true) });
+            menu.push(MenuEntry { shortcut, ..entry(Action::Open(page), "teletext.open", Value::Text(value), true) });
         }
-        menu.push(entry(
-            Action::Ok,
-            "Choose a page number on the page",
-            String::new(),
-            there && !self.screen.numbers().is_empty(),
-        ));
+        menu.push(entry(Action::Ok, "teletext.choose", Value::None, there && !self.screen.numbers().is_empty()));
         let before = self.history.back().map(PageNumber::to_string);
         menu.push(MenuEntry {
             shortcut: Some(Shortcut::Digit(0)),
-            ..entry(Action::PageBefore, "Previously shown page", before.clone().unwrap_or_default(), before.is_some())
+            ..entry(
+                Action::PageBefore,
+                "teletext.before",
+                before.clone().map_or(Value::None, Value::Text),
+                before.is_some(),
+            )
         });
         let subpages: Vec<_> = store.subpages(self.page).collect();
         let several = subpages.len() > 1;
         let count = |sub: Option<u8>| {
             let at = subpages.iter().position(|known| Some(*known) == sub);
-            at.filter(|_| several).map(|at| format!("{} of {}", at + 1, subpages.len())).unwrap_or_default()
+            at.filter(|_| several)
+                .map(|at| Value::Text(format!("{}/{}", at + 1, subpages.len())))
+                .unwrap_or(Value::None)
         };
-        menu.push(entry(Action::NextSubpage, "Next subpage", count(self.sub), several));
-        menu.push(entry(Action::PreviousSubpage, "Previous subpage", String::new(), several));
-        menu.push(toggle(Action::Hold, "Hold the subpage", self.hold));
-        menu.push(entry(Action::Reveal, "Show hidden text", if self.reveal { "on" } else { "off" }.into(), there));
+        menu.push(entry(Action::NextSubpage, "teletext.next_subpage", count(self.sub), several));
+        menu.push(entry(Action::PreviousSubpage, "teletext.previous_subpage", Value::None, several));
+        menu.push(toggle(Action::Hold, "teletext.hold", self.hold));
+        menu.push(entry(Action::Reveal, "teletext.reveal", switch(self.reveal), there));
         let zoom = match self.zoom {
-            Zoom::Whole => "whole page",
-            Zoom::Upper => "upper half",
-            Zoom::Lower => "lower half",
+            Zoom::Whole => "teletext.zoom_whole",
+            Zoom::Upper => "teletext.zoom_upper",
+            Zoom::Lower => "teletext.zoom_lower",
         };
-        menu.push(entry(Action::Zoom, "Zoom", zoom.into(), true));
+        menu.push(entry(Action::Zoom, "teletext.zoom", Value::Key(zoom), true));
         let split = match self.settings.split {
-            Split::None => "text only",
-            Split::Overview => "overview and picture",
-            Split::Half => "half text, half picture",
+            Split::None => "teletext.split_none",
+            Split::Overview => "teletext.split_overview",
+            Split::Half => "teletext.split_half",
         };
-        menu.push(entry(Action::Split, "Screen", split.into(), true));
-        menu.push(toggle(Action::Transparency, "Over the picture", self.look == Look::Transparent));
-        menu.push(entry(Action::SearchOn, "Search on", self.search.clone(), !self.search.is_empty()));
+        menu.push(entry(Action::Split, "teletext.split", Value::Key(split), true));
+        menu.push(toggle(Action::Transparency, "teletext.transparent", self.look == Look::Transparent));
+        menu.push(entry(
+            Action::SearchOn,
+            "teletext.search_on",
+            Value::Text(self.search.clone()),
+            !self.search.is_empty(),
+        ));
         for &page in self.favourites.pages().iter().filter(|page| page.is_decimal()) {
-            menu.push(entry(Action::Open(page), "Favourite", page.to_string(), page != self.page));
+            menu.push(entry(
+                Action::Open(page),
+                "teletext.favourite",
+                Value::Text(page.to_string()),
+                page != self.page,
+            ));
         }
         let known = self.favourites.pages().contains(&self.page);
         let (label, enabled) = match known {
-            true => ("Remove from the favourites", self.favourites.pages().len() > 1),
-            false => ("Add to the favourites", self.favourites.has_room()),
+            true => ("teletext.favourite_remove", self.favourites.pages().len() > 1),
+            false => ("teletext.favourite_add", self.favourites.has_room()),
         };
-        menu.push(entry(Action::Favourite, label, self.page.to_string(), enabled));
+        menu.push(entry(Action::Favourite, label, Value::Text(self.page.to_string()), enabled));
         let (brightness, transparency) = (self.settings.brightness, self.settings.transparency);
-        menu.push(entry(Action::Brightness(1), "Brighter", brightness.to_string(), brightness < 24));
-        menu.push(entry(Action::Brightness(-1), "Darker", brightness.to_string(), brightness > 1));
-        menu.push(entry(Action::Transparent(1), "More transparent", transparency.to_string(), transparency < 24));
-        menu.push(entry(Action::Transparent(-1), "Less transparent", transparency.to_string(), transparency > 1));
+        menu.push(entry(
+            Action::Brightness(1),
+            "teletext.brighter",
+            Value::Text(brightness.to_string()),
+            brightness < 24,
+        ));
+        menu.push(entry(
+            Action::Brightness(-1),
+            "teletext.darker",
+            Value::Text(brightness.to_string()),
+            brightness > 1,
+        ));
+        menu.push(entry(
+            Action::Transparent(1),
+            "teletext.more_transparent",
+            Value::Text(transparency.to_string()),
+            transparency < 24,
+        ));
+        menu.push(entry(
+            Action::Transparent(-1),
+            "teletext.less_transparent",
+            Value::Text(transparency.to_string()),
+            transparency > 1,
+        ));
         let charset = match self.settings.auto_charset {
-            true => "by the channel",
-            false => self.settings.charset.name(),
+            true => Value::Key("teletext.characters_auto"),
+            false => Value::Text(self.settings.charset.name().to_owned()),
         };
-        menu.push(entry(Action::Charset, "Characters", charset.into(), true));
-        menu.push(toggle(Action::Wide, "Fill the wide screen", self.settings.wide));
-        menu.push(toggle(Action::Level, "More colours and characters (level 2.5)", self.settings.level_2_5));
-        menu.push(toggle(Action::Links, "Links of the page in the last line", self.settings.links));
-        menu.push(toggle(Action::FirstColumn, "Leave out an empty first column", self.settings.hide_first));
-        menu.push(toggle(Action::Swap, "Swap up and down", self.settings.swap));
+        menu.push(entry(Action::Charset, "teletext.characters", charset, true));
+        menu.push(toggle(Action::Wide, "teletext.wide", self.settings.wide));
+        menu.push(toggle(Action::Level, "teletext.level", self.settings.level_2_5));
+        menu.push(toggle(Action::Links, "teletext.links", self.settings.links));
+        menu.push(toggle(Action::FirstColumn, "teletext.first_column", self.settings.hide_first));
+        menu.push(toggle(Action::Swap, "teletext.swap", self.settings.swap));
         menu
     }
 }
@@ -989,7 +1031,9 @@ mod tests {
         ];
         assert!(wanted.iter().all(has));
         assert_eq!(menu.iter().filter(|entry| matches!(entry.shortcut, Some(Shortcut::Color(_)))).count(), 4);
-        assert!(menu.iter().any(|entry| entry.label == "Next subpage" && entry.value == "3 of 3" && entry.enabled));
+        assert!(menu.iter().any(|entry| entry.label == "teletext.next_subpage"
+            && entry.value == Value::Text("3/3".into())
+            && entry.enabled));
         assert!(menu.iter().any(|entry| entry.action == Action::PageBefore && !entry.enabled));
         // and all of it works
         for entry in menu {

@@ -23,7 +23,7 @@ impl Font {
         let face = ttf_parser::Face::parse(&self.0, 0).ok()?;
         let id = face.glyph_index(c)?;
         let scale = size / face.units_per_em() as f32;
-        let mut outline = Outline::new(scale);
+        let mut outline = Outline::new((scale, scale));
         // none for a space
         face.outline_glyph(id, &mut outline);
         let (mask, left, top) = outline.mask();
@@ -73,6 +73,50 @@ impl Fonts {
         let mut faces = self.faces.borrow_mut();
         let new = || Rc::new(Face::new(self.source.clone(), size, bold));
         faces.entry((size, bold)).or_insert_with(new).clone()
+    }
+}
+
+/// Letters that fill cells of equal size, as teletext has them.
+pub struct CellFont(Vec<Font>);
+
+impl CellFont {
+    /// The first font should have letters of equal width; the others help out.
+    pub fn load(paths: &[PathBuf]) -> io::Result<Self> {
+        let mut fonts = Vec::new();
+        for path in paths {
+            match std::fs::read(path).and_then(Font::new) {
+                Ok(font) => fonts.push(font),
+                Err(e) if path == &paths[paths.len() - 1] && fonts.is_empty() => return Err(e),
+                Err(_) => {}
+            }
+        }
+        Ok(Self(fonts))
+    }
+
+    /// Fills `cover`, `width` by `height` bytes in rows, with the share of the letter in each pixel.
+    pub fn draw(&self, letter: char, width: usize, height: usize, cover: &mut [u8]) -> bool {
+        let draw = |font: &Font| {
+            let face = ttf_parser::Face::parse(&font.0, 0).ok()?;
+            let id = face.glyph_index(letter)?;
+            let advance = |id| face.glyph_hor_advance(id).filter(|a| *a > 0).map(f32::from);
+            let usual = face.glyph_index('0').and_then(advance)?;
+            // a wider one is made to fit
+            let across = width as f32 / advance(id).unwrap_or(usual).max(usual);
+            let up = height as f32 / f32::from(face.height().max(1));
+            let mut outline = Outline::new((across, up));
+            face.outline_glyph(id, &mut outline);
+            let (mask, left, top) = outline.mask();
+            let top = top + (f32::from(face.ascender()) * up).round() as i32;
+            for (y, line) in (top..).zip(mask.cover.chunks_exact(mask.w.max(1) as usize)) {
+                for (x, &share) in (left..).zip(line) {
+                    if (0..width as i32).contains(&x) && (0..height as i32).contains(&y) {
+                        cover[y as usize * width + x as usize] = share;
+                    }
+                }
+            }
+            Some(())
+        };
+        self.0.iter().find_map(draw).is_some()
     }
 }
 

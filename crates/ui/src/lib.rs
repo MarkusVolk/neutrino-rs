@@ -38,5 +38,5 @@ pub use menu::{MenuItem, MenuItemKind, MenuScreen, Shortcut};
 pub use profile::Profile;
 pub use rect::Rect;
 pub use screen::{Command, Reply, Screen, Skin};
-pub use text::{Face, Fonts};
+pub use text::{CellFont, Face, Fonts};
 pub use theme::Theme;

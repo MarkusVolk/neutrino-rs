@@ -24,7 +24,7 @@ pub struct Bitmap {
     pub y: u32,
     pub width: u32,
     pub height: u32,
-    /// Premultiplied, 0xAARRGGBB.
+    /// 0xAARRGGBB, not premultiplied.
     pub pixels: Vec<u32>,
 }
 
@@ -501,7 +501,7 @@ fn rgb(y: u8, cr: u8, cb: u8) -> [u32; 3] {
 }
 
 fn color(rgb: [u32; 3], alpha: u32) -> u32 {
-    let [r, g, b] = rgb.map(|c| (c * alpha + 127) / 255);
+    let [r, g, b] = rgb;
     alpha << 24 | r << 16 | g << 8 | b
 }
 
@@ -637,7 +637,7 @@ mod tests {
         };
         assert_eq!(color(&[6, 0x5f, 235, 128, 128, 0]), Some(0xffff_ffff));
         assert_eq!(color(&[6, 0x5f, 81, 240, 90, 0]), Some(0xfffe_0000));
-        assert_eq!(color(&[6, 0x5f, 235, 128, 128, 127]), Some(0x8080_8080));
+        assert_eq!(color(&[6, 0x5f, 235, 128, 128, 127]), Some(0x80ff_ffff));
         // Y 0 is transparent whatever the rest says
         assert_eq!(color(&[6, 0x5f, 0, 128, 128, 0]), None);
         // the short form: Y 57, Cr 8, Cb 8, T 0

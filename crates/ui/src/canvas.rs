@@ -202,6 +202,16 @@ impl<'a> Canvas<'a> {
         (!d.is_empty()).then_some(d)
     }
 
+    /// All pixels and how many of them are from one line to the next, for those who draw by themselves and `note` it.
+    pub fn pixels(&mut self) -> (&mut [u32], usize) {
+        (self.pixels, self.stride)
+    }
+
+    /// Something was drawn there.
+    pub fn note(&mut self, r: Rect) {
+        self.touch(r);
+    }
+
     /// The visible part of `r`, noted as changed.
     fn touch(&mut self, r: Rect) -> Option<Rect> {
         let c = r.intersect(&self.clip);

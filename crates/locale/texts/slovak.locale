@@ -6,3 +6,39 @@ input.title Zadanie textu
 plugins.title Doplnky
 action.large_text Veľké písmo
 quick.title Rýchla ponuka
+teletext.open Prejsť na
+teletext.choose Vybrať číslo strany na strane
+teletext.before Naposledy zobrazená strana
+teletext.next_subpage Ďalšia podstrana
+teletext.previous_subpage Predchádzajúca podstrana
+teletext.hold Podržať podstranu
+teletext.reveal Zobraziť skrytý text
+teletext.zoom Zväčšenie
+teletext.zoom_whole celá strana
+teletext.zoom_upper horná polovica
+teletext.zoom_lower dolná polovica
+teletext.split Obrazovka
+teletext.split_none iba text
+teletext.split_overview prehľad a obraz
+teletext.split_half polovica text, polovica obraz
+teletext.transparent Cez obraz
+teletext.search Hľadať
+teletext.search_on Hľadať ďalej
+teletext.not_found Nič sa nenašlo.
+teletext.none Tento kanál nemá teletext.
+teletext.favourite Obľúbená strana
+teletext.favourite_add Pridať k obľúbeným
+teletext.favourite_remove Odobrať z obľúbených
+teletext.brighter Svetlejšie
+teletext.darker Tmavšie
+teletext.more_transparent Priehľadnejšie
+teletext.less_transparent Menej priehľadné
+teletext.characters Znaky
+teletext.characters_auto podľa kanála
+teletext.wide Vyplniť širokú obrazovku
+teletext.level Viac farieb a znakov (úroveň 2.5)
+teletext.links Odkazy strany v poslednom riadku
+teletext.first_column Vynechať prázdny prvý stĺpec
+teletext.swap Vymeniť hore a dole
+subtitles.hearing_impaired pre nepočujúcich
+subtitles.none Momentálne žiadne titulky

@@ -105,6 +105,18 @@ void nn_video_size(int *width, int *height)
 	videoDecoder->getPictureInfo(*width, *height, rate);
 }
 
+int64_t nn_live_pts(void)
+{
+	int64_t pts;
+	video_dmx->getSTC(&pts);
+	return pts;
+}
+
+void nn_video_window(int x, int y, int w, int h, int osd_w, int osd_h)
+{
+	videoDecoder->Pig(x, y, w, h, osd_w, osd_h);
+}
+
 void nn_set_volume(int percent)
 {
 	audioDecoder->setVolume(percent, percent);

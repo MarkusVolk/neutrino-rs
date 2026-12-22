@@ -9,4 +9,3 @@ workspace = true
 
 [dependencies]
 nn-config = { path = "../config" }
-nn-dvb = { path = "../dvb" }

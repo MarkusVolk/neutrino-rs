@@ -281,6 +281,19 @@ impl Subtitle {
             Self::Dvb { language, .. } | Self::Teletext { language, .. } => language,
         }
     }
+
+    pub fn hearing_impaired(&self) -> bool {
+        match self {
+            Self::Dvb { kind, .. } => (0x20..0x30).contains(kind),
+            Self::Teletext { hearing_impaired, .. } => *hearing_impaired,
+        }
+    }
+
+    pub fn pid(&self) -> u16 {
+        match self {
+            Self::Dvb { pid, .. } | Self::Teletext { pid, .. } => *pid,
+        }
+    }
 }
 
 /// The program map table of one service.

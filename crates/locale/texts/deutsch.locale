@@ -6,3 +6,39 @@ input.title Texteingabe
 plugins.title Plugins
 action.large_text Große Schrift
 quick.title Schnellmenü
+teletext.open Gehe zu
+teletext.choose Seitenzahl auf der Seite wählen
+teletext.before Zuletzt gezeigte Seite
+teletext.next_subpage Nächste Unterseite
+teletext.previous_subpage Vorige Unterseite
+teletext.hold Unterseite anhalten
+teletext.reveal Verdeckten Text zeigen
+teletext.zoom Vergrößern
+teletext.zoom_whole ganze Seite
+teletext.zoom_upper obere Hälfte
+teletext.zoom_lower untere Hälfte
+teletext.split Bildschirm
+teletext.split_none nur Text
+teletext.split_overview Übersicht und Bild
+teletext.split_half halb Text, halb Bild
+teletext.transparent Über dem Bild
+teletext.search Suchen
+teletext.search_on Weitersuchen
+teletext.not_found Nichts gefunden.
+teletext.none Dieser Sender hat keinen Teletext.
+teletext.favourite Lieblingsseite
+teletext.favourite_add Zu den Lieblingsseiten
+teletext.favourite_remove Aus den Lieblingsseiten nehmen
+teletext.brighter Heller
+teletext.darker Dunkler
+teletext.more_transparent Durchsichtiger
+teletext.less_transparent Weniger durchsichtig
+teletext.characters Schriftzeichen
+teletext.characters_auto nach dem Sender
+teletext.wide Breites Bild füllen
+teletext.level Mehr Farben und Zeichen (Level 2.5)
+teletext.links Verweise der Seite in der letzten Zeile
+teletext.first_column Leere erste Spalte weglassen
+teletext.swap Hoch und runter tauschen
+subtitles.hearing_impaired für Hörgeschädigte
+subtitles.none Zurzeit keine Untertitel

@@ -100,7 +100,7 @@ pub trait Glyphs {
     fn draw(&mut self, letter: char, width: usize, height: usize, cover: &mut [u8]) -> bool;
 }
 
-/// Premultiplied pixels, 0xAARRGGBB.
+/// Pixels as 0xAARRGGBB, not premultiplied.
 #[derive(Debug)]
 pub struct Target<'a> {
     pub pixels: &'a mut [u32],
@@ -300,20 +300,16 @@ fn cover(glyph: &Glyph, width: usize, height: usize, glyphs: &mut dyn Glyphs) ->
     cover
 }
 
+/// A part of one colour over the other, neither of them premultiplied.
 fn mix(fg: u32, bg: u32, cover: u8) -> u32 {
-    match cover {
-        0 => bg,
-        0xff => fg,
-        _ => {
-            let cover = u32::from(cover);
-            // two channels at once
-            let part = |fg: u32, bg: u32| {
-                let sum = (fg & 0xff_00ff) * cover + (bg & 0xff_00ff) * (255 - cover) + 0x80_0080;
-                (sum + (sum >> 8 & 0xff_00ff)) >> 8 & 0xff_00ff
-            };
-            part(fg >> 8, bg >> 8) << 8 | part(fg, bg)
-        }
+    let cover = u32::from(cover);
+    let (front, back) = ((fg >> 24) * cover, (bg >> 24) * (255 - cover));
+    let sum = front + back;
+    if cover == 0 || sum == 0 {
+        return bg;
     }
+    let part = |shift: u32| (((fg >> shift & 0xff) * front + (bg >> shift & 0xff) * back + sum / 2) / sum) << shift;
+    ((sum + 127) / 255) << 24 | part(16) | part(8) | part(0)
 }
 
 struct Colors {
@@ -673,7 +669,7 @@ mod tests {
 
     #[test]
     fn mixing() {
-        assert_eq!((mix(0xffff_ffff, 0xff00_0000, 128), mix(0xffff_0000, 0, 64)), (0xff80_8080, 0x4040_0000));
-        assert_eq!((mix(1, 2, 0), mix(1, 2, 255)), (2, 1));
+        assert_eq!((mix(0xffff_ffff, 0xff00_0000, 128), mix(0xffff_0000, 0, 64)), (0xff80_8080, 0x40ff_0000));
+        assert_eq!((mix(0xff00_0001, 2, 0), mix(0xff00_0001, 2, 255)), (2, 0xff00_0001));
     }
 }

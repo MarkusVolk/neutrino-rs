@@ -3,13 +3,14 @@
 mod live;
 mod programmes;
 mod quick;
+pub mod teletext;
 
 pub use live::{Moment, Programmes, Viewing, Voices};
 
 use live::Sides;
 use nn_config::{Settings, table};
 use nn_dvb::memory::History;
-use nn_dvb::{ChannelId, Lists};
+use nn_dvb::{ChannelId, Lists, TunerId};
 use nn_locale::Texts;
 use nn_script::{Button, Hint, Input, ItemKind, Key, Menu, MessageBox};
 use nn_ui::{
@@ -23,6 +24,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Instant;
+use teletext::{Reader, Teletext};
 
 /// What the viewer has answered to the plugin that asks.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -43,6 +45,12 @@ pub enum Effect {
     Mute(bool),
     /// The viewer wants large letters, or no longer.
     LargeText(bool),
+    /// Read these subtitles from now on.
+    Subtitles(teletext::Subtitles),
+    /// Read the teletext of this PID from now on.
+    Teletext(Option<(TunerId, u16)>),
+    /// The viewer has left the teletext, and may have changed its settings.
+    SaveTeletext,
     /// Something on the screen is to be drawn.
     Draw,
     /// Nothing covers the video any more.
@@ -75,6 +83,9 @@ pub(crate) enum Content {
     Events(Box<Events>),
     /// One programme.
     About(Box<About>),
+    Teletext(Box<Reader>),
+    /// What to look for in the teletext.
+    Search(InputScreen),
     /// A short word to the viewer.
     Told(DialogScreen),
     /// `id` as the plugin counts; `face` tells it from other menus to the viewer.
@@ -146,6 +157,7 @@ pub struct State {
     silent: bool,
     voices: Voices,
     playing: Option<live::Playing>,
+    teletext: Teletext,
 }
 
 /// What all screens are made with.
@@ -181,7 +193,8 @@ impl Content {
             Self::Choice { screen, .. } | Self::Menu { screen, .. } => screen,
             Self::Events(events) => &mut events.screen,
             Self::About(about) => &mut about.screen,
-            Self::Input(screen) => screen,
+            Self::Input(screen) | Self::Search(screen) => screen,
+            Self::Teletext(reader) => &mut **reader,
             Self::Message { screen, .. }
             | Self::Discard(screen)
             | Self::Hint { screen, .. }
@@ -244,6 +257,7 @@ impl State {
         sound: Sound,
         viewing: Viewing,
         voices: Voices,
+        teletext: Teletext,
     ) -> Self {
         let Look { skin, profile, size, texts } = look;
         // a favourite is in its provider's bouquet, too
@@ -293,6 +307,7 @@ impl State {
             silent: false,
             voices,
             playing: None,
+            teletext,
         };
         state.list.set_rows((0..state.channels.len()).map(|i| state.row(i)).collect());
         state.list.select(current);
@@ -508,8 +523,14 @@ impl State {
                 let effects = self.pop();
                 if index == 0 { self.answer(Answer::Cancel, false) } else { effects }
             }
+            Content::Search(input) => {
+                let action = nn_text::teletext::Action::Search(input.text());
+                let mut effects = self.pop();
+                effects.extend(self.act_on_page(action, 0));
+                effects
+            }
             Content::Told(_) => self.pop(),
-            Content::Hint { .. } | Content::Info(_) | Content::About(_) => Vec::new(),
+            Content::Hint { .. } | Content::Info(_) | Content::About(_) | Content::Teletext(_) => Vec::new(),
             Content::Notice(_) => self.answer(Answer::Cancel, false),
         }
     }
@@ -530,6 +551,18 @@ impl State {
         effects
     }
 
+    /// A short word to the viewer, over what is there.
+    fn tell(&mut self, text: &str) -> Vec<Effect> {
+        let answer = Choice::new(self.text("messagebox.ok")).leaving();
+        let screen = self.dialog(self.text("messagebox.info"), text, vec![answer], 0);
+        self.push(Content::Told(screen))
+    }
+
+    /// Nothing covers the picture.
+    pub fn is_bare(&self) -> bool {
+        self.layers.is_empty()
+    }
+
     fn push(&mut self, content: Content) -> Vec<Effect> {
         self.drop_info();
         self.layers.push(Layer { depth: self.depth, content });
@@ -546,10 +579,14 @@ impl State {
     }
 
     fn pop(&mut self) -> Vec<Effect> {
-        self.layers.pop();
+        let gone = self.layers.pop();
         self.pick = None;
         self.rearranged = true;
-        self.refresh()
+        let mut effects = self.refresh();
+        if let Some(Layer { content: Content::Teletext(reader), .. }) = gone {
+            effects.extend(self.left_teletext(*reader));
+        }
+        effects
     }
 
     /// What it takes to show the layers as they are now.
@@ -708,9 +745,11 @@ impl State {
 
     fn zap(&mut self, channel: ChannelId) -> Vec<Effect> {
         self.forget_playing();
+        let closed = self.forget_teletext();
         self.pick = None;
         self.history.store(channel, false, Instant::now());
         let mut effects = vec![Effect::Zap(channel)];
+        effects.extend(closed);
         effects.extend(self.offer_info());
         effects
     }

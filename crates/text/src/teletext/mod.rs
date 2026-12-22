@@ -22,4 +22,4 @@ pub use screen::{Cell, Flash, Glyph, LINES, NOTICE, Options, Screen, TRANSPARENT
 pub use settings::{Favourites, Settings};
 pub use store::{Received, Store};
 pub use subtitles::Subtitles;
-pub use view::{Action, Frame, Link, Look, MenuEntry, Outcome, OverviewLine, Shortcut, View, Zoom};
+pub use view::{Action, Frame, Link, Look, MenuEntry, Outcome, OverviewLine, Shortcut, Value, View, Zoom};

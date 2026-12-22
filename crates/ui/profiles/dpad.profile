@@ -22,3 +22,5 @@ KEY_VOLUMEUP = volume-up
 KEY_VOLUMEDOWN = volume-down
 KEY_MUTE = mute
 KEY_PLAYPAUSE = play-pause
+KEY_TEXT = command teletext
+KEY_SUBTITLE = command subtitles

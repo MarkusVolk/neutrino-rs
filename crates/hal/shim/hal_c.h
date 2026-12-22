@@ -20,6 +20,11 @@ void nn_live_stop(bool blank);
 /* 0x0 before the first picture */
 void nn_video_size(int *width, int *height);
 
+/* the PTS of the picture that is shown, 0 without one */
+int64_t nn_live_pts(void);
+/* where the video goes on an OSD of the given size; all of the first four -1 for the whole screen */
+void nn_video_window(int x, int y, int w, int h, int osd_w, int osd_h);
+
 void nn_set_volume(int percent);
 void nn_set_mute(bool on);
 

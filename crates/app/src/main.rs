@@ -7,6 +7,7 @@
 mod guide;
 mod keys;
 mod plugins;
+mod reading;
 mod state;
 mod tuner;
 
@@ -19,9 +20,13 @@ use nn_dvb::{Lists, zap};
 use nn_hal::{Hal, Input, KeyEvent};
 use nn_locale::Texts;
 use nn_script::{Plugin, Shell};
-use nn_ui::{Canvas, Fonts, Icons, Profile, Skin, Theme};
+use nn_text::teletext::Received;
+use nn_text::{Cue, Pts};
+use nn_ui::{Canvas, CellFont, Fonts, Icons, Profile, Skin, Theme};
 use plugins::Plugins;
+use reading::{Caption, Reading, Subtitles};
 use signal_hook::consts::{SIGINT, SIGTERM, SIGUSR1};
+use state::teletext::Teletext;
 use state::{Effect, Look, Moment, Sound, State, Viewing, Voices};
 use std::error::Error;
 use std::path::PathBuf;
@@ -39,6 +44,10 @@ enum Event {
     /// The zap with this number has other tracks now.
     Tables(u64, Pmt),
     News(News),
+    /// Subtitles, with the number of their track.
+    Caption(u64, Cue<Caption>),
+    /// What is new in the teletext of this PID.
+    Pages(u16, Vec<Received>),
     /// A plugin wants something.
     Plugin,
     Screenshot,
@@ -100,6 +109,10 @@ struct Program {
     sender: Sender<Event>,
     /// The zap that is on, and who looks for changes of its tracks.
     on: Option<(u64, PmtWatch)>,
+    subtitles: Subtitles,
+    teletext: Option<(u16, Reading)>,
+    /// The part of the screen with the picture of the TV, if it is not all of it.
+    window: Option<nn_ui::Rect>,
     /// The zap whose picture is not there yet, and whether the old picture has gone.
     pending: Option<(Zap, bool)>,
 }
@@ -110,6 +123,8 @@ impl Program {
             match effect {
                 Effect::Zap(channel) => {
                     self.on = None;
+                    self.subtitles.stop();
+                    self.teletext = None;
                     self.guide.leave();
                     let zap = self.tuner.zap(channel)?;
                     self.hal.live_stop(true);
@@ -128,8 +143,19 @@ impl Program {
                 }
                 Effect::Mute(on) => self.hal.set_mute(on),
                 Effect::LargeText(on) => self.settings.set(table::BIG_FONTS, on),
-                Effect::Draw => self.draw(),
+                Effect::Subtitles(track) => self.read_subtitles(track),
+                Effect::Teletext(source) => self.read_teletext(source),
+                Effect::SaveTeletext => {
+                    if let Err(e) = self.state.teletext().save() {
+                        eprintln!("[teletext] {e}");
+                    }
+                }
+                Effect::Draw => {
+                    self.draw();
+                    self.subtitles.overdrawn();
+                }
                 Effect::Clear => {
+                    self.subtitles.overdrawn();
                     let (pixels, w, h, _) = self.hal.osd();
                     pixels.fill(0);
                     self.hal.blit(nn_hal::Rect { x0: 0, y0: 0, x1: w as i32, y1: h as i32 });
@@ -139,7 +165,47 @@ impl Program {
                 Effect::AbortPlugin => self.plugins.abort(),
             }
         }
+        let window = self.state.window();
+        if std::mem::replace(&mut self.window, window) != window {
+            self.hal.video_window(window.map(hal_rect));
+        }
         Ok(())
+    }
+
+    fn read_subtitles(&mut self, track: state::teletext::Subtitles) {
+        let Some((tuner, track)) = track else { return self.subtitles.stop() };
+        let sender = self.sender.clone();
+        let tell = move |serial, cue| {
+            let _ = sender.send(Event::Caption(serial, cue));
+        };
+        if let Err(e) = self.subtitles.start(tuner::demux(tuner), &track, tell) {
+            eprintln!("[subtitles] {e}");
+        }
+    }
+
+    fn read_teletext(&mut self, source: Option<(nn_dvb::TunerId, u16)>) {
+        self.teletext = None;
+        let Some((tuner, pid)) = source else { return };
+        let Some(pages) = self.state.teletext().pages(pid) else { return };
+        let sender = self.sender.clone();
+        let tell = move |news| {
+            let _ = sender.send(Event::Pages(pid, news));
+        };
+        match reading::teletext(tuner::demux(tuner), pid, pages, tell) {
+            Ok(reading) => self.teletext = Some((pid, reading)),
+            Err(e) => eprintln!("[teletext] {e}"),
+        }
+    }
+
+    /// What the subtitles need while nothing covers them; the answer is when they change next.
+    fn show_subtitles(&mut self) -> Option<Duration> {
+        let now = Pts::new(self.hal.live_pts()?);
+        self.subtitles.tick(now);
+        if self.state.is_bare() {
+            let subtitles = &mut self.subtitles;
+            paint(&mut self.hal, |canvas| subtitles.draw(canvas));
+        }
+        self.subtitles.next(now)
     }
 
     fn start_plugin(&mut self, script: &std::path::Path) -> Result<(), Box<dyn Error>> {
@@ -148,12 +214,8 @@ impl Program {
     }
 
     fn draw(&mut self) {
-        let (pixels, w, h, stride) = self.hal.osd();
-        let mut canvas = Canvas::new(pixels, w, h, stride);
-        self.state.draw(&mut canvas);
-        if let Some(r) = canvas.take_damage() {
-            self.hal.blit(nn_hal::Rect { x0: r.x, y0: r.y, x1: r.x + r.w, y1: r.y + r.h });
-        }
+        let state = &mut self.state;
+        paint(&mut self.hal, |canvas| state.draw(canvas));
     }
 
     fn screenshot(&mut self, path: &std::path::Path) -> std::io::Result<()> {
@@ -220,6 +282,20 @@ impl Program {
     }
 }
 
+fn hal_rect(r: nn_ui::Rect) -> nn_hal::Rect {
+    nn_hal::Rect { x0: r.x, y0: r.y, x1: r.right(), y1: r.bottom() }
+}
+
+/// Draws on the OSD and shows what has changed.
+fn paint(hal: &mut Hal, draw: impl FnOnce(&mut Canvas)) {
+    let (pixels, w, h, stride) = hal.osd();
+    let mut canvas = Canvas::new(pixels, w, h, stride);
+    draw(&mut canvas);
+    if let Some(damage) = canvas.take_damage() {
+        hal.blit(hal_rect(damage));
+    }
+}
+
 fn main() -> Result<(), Box<dyn Error>> {
     let started = Instant::now();
     let options = Options::parse()?;
@@ -257,8 +333,12 @@ fn main() -> Result<(), Box<dyn Error>> {
     let sound = Sound::new(&settings);
     let voices = Voices::load(&settings, &options.data, &zapit);
     let viewing = Viewing::new(&settings);
+    let fonts = [PathBuf::from(settings.get(table::FONT_FILE_MONOSPACE)), options.data.join("fonts/tuxtxt.ttf")];
+    let font = Rc::new(CellFont::load(&[&fonts[..], &[options.data.join("fonts/neutrino.ttf")]].concat())?);
+    let teletext = Teletext::load(Some(options.config.join("tuxtxt")), font.clone(), settings.get(table::CACHE_TXT));
+    let subtitles = Subtitles::new(font, teletext.settings().clone());
     let look = Look { skin, profile: profile.clone(), size, texts };
-    let mut state = State::new(lists.clone(), first, look, sound, viewing, voices);
+    let mut state = State::new(lists.clone(), first, look, sound, viewing, voices, teletext);
     state.set_large(settings.get(table::BIG_FONTS));
 
     let (sender, events) = mpsc::channel();
@@ -305,8 +385,23 @@ fn main() -> Result<(), Box<dyn Error>> {
         }
     });
 
-    let mut program =
-        Program { hal, settings, state, plugins, tuner, lists, guide, last, zapit, sender, on: None, pending: None };
+    let mut program = Program {
+        hal,
+        settings,
+        state,
+        plugins,
+        tuner,
+        lists,
+        guide,
+        last,
+        zapit,
+        sender,
+        on: None,
+        subtitles,
+        teletext: None,
+        window: None,
+        pending: None,
+    };
     println!("[start] ready after {} ms", started.elapsed().as_millis());
     let moment = program.moment();
     program.state.tick(moment);
@@ -332,6 +427,9 @@ fn main() -> Result<(), Box<dyn Error>> {
         if program.pending.is_some() {
             wait = wait.min(Duration::from_millis(10));
         }
+        if let Some(time) = program.show_subtitles() {
+            wait = wait.min(time);
+        }
         match events.recv_timeout(wait) {
             Ok(Event::Key(key)) => {
                 if let Some(action) = keys.action(key, Instant::now(), &profile) {
@@ -350,6 +448,16 @@ fn main() -> Result<(), Box<dyn Error>> {
                 let notice = if let News::Guide(notice) = news { Some(notice) } else { None };
                 let effects = program.state.guide_changed(notice);
                 program.run(effects)?;
+            }
+            Ok(Event::Caption(serial, cue)) => {
+                let now = program.hal.live_pts().map(Pts::new);
+                program.subtitles.push(serial, cue, now);
+            }
+            Ok(Event::Pages(pid, news)) => {
+                if program.teletext.as_ref().is_some_and(|(on, _)| *on == pid) {
+                    let effects = program.state.pages_received(&news);
+                    program.run(effects)?;
+                }
             }
             Ok(Event::Plugin) => {
                 let effects = program.plugins.pump(&mut program.state);

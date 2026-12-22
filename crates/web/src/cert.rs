@@ -136,6 +136,8 @@ impl Certificates {
         ];
         let der = certificate(&key, &subject, CA_DAYS, now, &extensions, &SigningKey::from(&key), &subject)?;
         let (key_pem, pem) = (pem_of_key(&key)?, pem("CERTIFICATE", &der));
+        // the certificate of the server ends with the old one, also if this is broken off
+        self.write("server.names", "")?;
         self.write("ca.key", &key_pem)?;
         self.write("ca.crt", &pem)?;
         Ok(Authority { key: key.into(), subject, key_id: key_id.to_vec(), pem })
@@ -368,6 +370,11 @@ mod tests {
                 crate::tls::server_config(&pair.key, &pair.chain).unwrap();
             }
         }
+        // broken off between the authority and the server
+        let old = certs.server(&names(), NOW).unwrap();
+        certs.make_authority(&names(), NOW).unwrap();
+        let new = certs.server(&names(), NOW).unwrap();
+        assert!(new.key != old.key && new.chain.ends_with(&certs.authority().unwrap()));
         // a key of another authority
         let other = pem_of_key(&crate::tls::new_key().unwrap()).unwrap();
         let before = certs.authority();

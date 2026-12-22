@@ -6,6 +6,7 @@ input.title Zadanie textu
 plugins.title Doplnky
 action.large_text Veľké písmo
 quick.title Rýchla ponuka
+quick.hint Program, zvuk, titulky, teletext a nahrávanie bežiacej stanice
 teletext.open Prejsť na
 teletext.choose Vybrať číslo strany na strane
 teletext.before Naposledy zobrazená strana

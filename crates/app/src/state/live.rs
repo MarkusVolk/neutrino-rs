@@ -361,7 +361,7 @@ impl State {
         match self.layers.last()?.content {
             Content::Channels => self.viewing.list_time,
             Content::Events(_) | Content::About(_) => self.viewing.guide_time,
-            Content::Choice { .. } => self.viewing.menu_time,
+            Content::Choice { .. } | Content::Page { .. } => self.viewing.menu_time,
             _ => None,
         }
     }

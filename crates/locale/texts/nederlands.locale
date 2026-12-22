@@ -6,6 +6,7 @@ input.title Tekstinvoer
 plugins.title Plug-ins
 action.large_text Grote letters
 quick.title Snelmenu
+quick.hint Gids, geluid, ondertitels, teletekst en opname van de huidige zender
 teletext.open Ga naar
 teletext.choose Paginanummer op de pagina kiezen
 teletext.before Vorige getoonde pagina

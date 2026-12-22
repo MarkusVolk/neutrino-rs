@@ -37,7 +37,7 @@ use recorder::Recorder;
 use remote::picture::{Capture, shown};
 use signal_hook::consts::{SIGINT, SIGTERM, SIGUSR1};
 use state::teletext::Teletext;
-use state::{Effect, Exit, Look, Moment, Schedule, Sound, State, Viewing, Voices};
+use state::{Effect, Exit, Look, Moment, Schedule, State, Voices};
 use std::collections::HashMap;
 use std::error::Error;
 use std::path::PathBuf;
@@ -136,7 +136,8 @@ struct Program {
     film_dirs: Vec<PathBuf>,
     finding: bool,
     hal: Hal,
-    settings: Settings,
+    /// Where the texts are.
+    locales: [PathBuf; 2],
     state: State,
     plugins: Plugins,
     tuner: Tuner,
@@ -190,14 +191,13 @@ impl remote::Host for Program {
     }
 
     fn settings(&mut self) -> &mut Settings {
-        &mut self.settings
+        &mut self.state.settings
     }
 
     fn settings_changed(&mut self) -> bool {
-        self.film_dirs = film_dirs(&self.settings);
-        self.state.set_recording_options(&self.settings);
-        self.state.set_power_options(&self.settings, self.hal.can_shutdown());
-        self.settings.save().inspect_err(|e| eprintln!("[remote] {e}")).is_ok()
+        self.film_dirs = film_dirs(&self.state.settings);
+        self.state.settings_changed();
+        self.state.settings.save().inspect_err(|e| eprintln!("[remote] {e}")).is_ok()
     }
 
     fn capture(&mut self, shot: Shot) -> Option<Capture> {
@@ -266,10 +266,10 @@ impl Program {
                 }
                 Effect::Volume(percent) => {
                     self.hal.set_volume(percent);
-                    self.settings.set(table::CURRENT_VOLUME, percent.into());
+                    self.state.settings.set(table::CURRENT_VOLUME, percent.into());
                 }
                 Effect::Mute(on) => self.hal.set_mute(on),
-                Effect::LargeText(on) => self.settings.set(table::BIG_FONTS, on),
+                Effect::LargeText(on) => self.state.settings.set(table::BIG_FONTS, on),
                 Effect::Subtitles(track) => self.read_subtitles(track),
                 Effect::Teletext(source) => self.read_teletext(source),
                 Effect::SaveTeletext => {
@@ -296,6 +296,12 @@ impl Program {
                         eprintln!("[timer] {e}");
                     }
                 }
+                Effect::Setting(key) => self.setting_changed(&key)?,
+                Effect::SaveSettings => {
+                    if let Err(e) = self.state.settings.save() {
+                        eprintln!("[settings] {e}");
+                    }
+                }
                 Effect::StartPlugin(script) => self.start_plugin(&script)?,
                 Effect::Answer(answer) => self.plugins.answer(answer),
                 Effect::AbortPlugin => self.plugins.abort(),
@@ -304,6 +310,23 @@ impl Program {
         let window = self.state.window();
         if std::mem::replace(&mut self.window, window) != window {
             self.hal.video_window(window.map(hal_rect));
+        }
+        Ok(())
+    }
+
+    /// What the state does not see to itself.
+    fn setting_changed(&mut self, key: &str) -> Result<(), Box<dyn Error>> {
+        if key == table::LANGUAGE.info().key {
+            let texts = Texts::load(&self.locales, &self.state.settings.get(table::LANGUAGE))?;
+            let effects = self.state.set_texts(Arc::new(texts));
+            return self.run(effects);
+        }
+        self.film_dirs = film_dirs(&self.state.settings);
+        if key.starts_with("hdmi_cec") {
+            self.hal.set_cec(&cec(&self.state.settings));
+        }
+        if key.starts_with("epg_") {
+            self.guide.settings_changed(&self.state.settings);
         }
         Ok(())
     }
@@ -318,7 +341,7 @@ impl Program {
     fn standby(&mut self, on: bool, with_cec: bool) {
         println!("[power] standby {}", if on { "on" } else { "off" });
         system::mark_standby(on);
-        let set = cec(&self.settings);
+        let set = cec(&self.state.settings);
         if on {
             self.leave_live();
             self.clear();
@@ -334,10 +357,10 @@ impl Program {
         }
         self.scripts.run(if on { "standby.on" } else { "standby.off" });
         if on {
-            if let Err(e) = self.settings.save() {
+            if let Err(e) = self.state.settings.save() {
                 eprintln!("[power] {e}");
             }
-            if self.settings.get(table::EPG_SAVE_STANDBY) && !self.state.is_recording() {
+            if self.state.settings.get(table::EPG_SAVE_STANDBY) && !self.state.is_recording() {
                 self.guide.save_aside();
             }
         }
@@ -346,7 +369,7 @@ impl Program {
     /// What the TV set wants, if the settings allow it.
     fn cec_request(&mut self, request: CecRequest) -> Result<(), Box<dyn Error>> {
         let setting = if request == CecRequest::Sleep { table::HDMI_CEC_SLEEP } else { table::HDMI_CEC_WAKEUP };
-        if cec(&self.settings).mode == 0 || !self.settings.get(setting) || !self.hal.cec_holds(request) {
+        if cec(&self.state.settings).mode == 0 || !self.state.settings.get(setting) || !self.hal.cec_holds(request) {
             return Ok(());
         }
         println!("[power] CEC: {request:?}");
@@ -364,8 +387,8 @@ impl Program {
         // what is due now is not to wait for the next start
         self.state.tick(moment);
         let next = self.state.next_start();
-        self.settings.set(table::SHUTDOWN_TIMER_RECORD_TYPE, next.is_some_and(|wake| wake.for_recording));
-        self.settings.save()?;
+        self.state.settings.set(table::SHUTDOWN_TIMER_RECORD_TYPE, next.is_some_and(|wake| wake.for_recording));
+        self.state.settings.save()?;
         self.state.save_timers(&self.config)?;
         self.last.save(&self.zapit)?;
         self.state.voices().save(&self.zapit)?;
@@ -600,7 +623,7 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
     let mut secrets = remote::secrets(&options.config);
     secrets.adopt(&mut settings);
     settings.save()?;
-    let locales = ["/var/tuxbox/locale".into(), options.data.join("neutrino/locale")];
+    let locales: [PathBuf; 2] = ["/var/tuxbox/locale".into(), options.data.join("neutrino/locale")];
     let texts = Arc::new(Texts::load(&locales, &settings.get(table::LANGUAGE))?);
     let zapit = options.config.join("zapit");
     let lists = Arc::new(nn_dvb::lists::load(&zapit)?);
@@ -627,17 +650,16 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
     let mut hal = Hal::open()?;
     let (_, w, h, _) = hal.osd();
     let size = (w as i32, h as i32);
-    let sound = Sound::new(&settings);
     let voices = Voices::load(&settings, &options.data, &zapit);
-    let viewing = Viewing::new(&settings);
     let fonts = [PathBuf::from(settings.get(table::FONT_FILE_MONOSPACE)), options.data.join("fonts/tuxtxt.ttf")];
     let font = Rc::new(CellFont::load(&[&fonts[..], &[options.data.join("fonts/neutrino.ttf")]].concat())?);
     let teletext = Teletext::load(Some(options.config.join("tuxtxt")), font.clone(), settings.get(table::CACHE_TXT));
     let subtitles = Subtitles::new(font, teletext.settings().clone());
     let theme = remote::theme(&skin);
     let look = Look { skin, profile: profile.clone(), size, texts: texts.clone() };
-    let mut state = State::new(lists.clone(), first, look, sound, viewing, voices, teletext);
-    state.set_large(settings.get(table::BIG_FONTS));
+    let mut state = State::new(lists.clone(), first, look, settings, voices, teletext);
+    state.set_can_shutdown(hal.can_shutdown());
+    state.set_languages(nn_locale::languages(&locales));
 
     let (sender, events) = mpsc::channel();
     let found = match &options.plugins {
@@ -656,19 +678,18 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
     let tuner = Tuner::start(lists.clone(), &zapit, move |t| {
         let _ = tuned.send(Event::Tuned(t));
     })?;
-    state.set_schedule(Schedule::new(&settings, &options.config, tuner.reach())?);
-    state.set_power_options(&settings, hal.can_shutdown());
+    state.set_schedule(Schedule::new(&state.settings, &options.config, tuner.reach())?);
     let recording = sender.clone();
-    let recorder = Recorder::new(settings.get(table::RECORDING_SLOW_WARNING), move |news| {
+    let recorder = Recorder::new(state.settings.get(table::RECORDING_SLOW_WARNING), move |news| {
         let _ = recording.send(Event::Recording(news));
     })?;
     let news = sender.clone();
-    let guide = Guide::start(&settings, &options.config, move |n| {
+    let guide = Guide::start(&state.settings, &options.config, move |n| {
         let _ = news.send(Event::News(n));
     })?;
     state.set_programmes(guide.programmes(&options.config));
     let news = sender.clone();
-    let films = Films::new(hal.player(), settings.get(table::SUBS_CHARSET), move |n| {
+    let films = Films::new(hal.player(), state.settings.get(table::SUBS_CHARSET), move |n| {
         let _ = news.send(Event::Film(n));
     })?;
     let mut input = Input::open()?;
@@ -700,10 +721,10 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
         films,
         film: None,
         after_film: None,
-        film_dirs: film_dirs(&settings),
+        film_dirs: film_dirs(&state.settings),
         finding: false,
         hal,
-        settings,
+        locales,
         state,
         plugins,
         tuner,
@@ -730,7 +751,7 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
             programmes: program.guide.programmes(&options.config),
             theme,
             logo_dirs: vec![
-                program.settings.get(table::LOGO_HDD_DIR).into(),
+                program.state.settings.get(table::LOGO_HDD_DIR).into(),
                 "/var/tuxbox/icons/logo".into(),
                 options.data.join("neutrino/icons/logo"),
             ],
@@ -739,7 +760,7 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
         };
         let asked = program.sender.clone();
         let send = move |job| asked.send(Event::Ask(job)).is_ok();
-        let remote = remote::Remote::new(fixed, &program.settings, secrets, send);
+        let remote = remote::Remote::new(fixed, &program.state.settings, secrets, send);
         let places = remote::Places { config: &options.config, data: &options.data, run: "/run/neutrino".as_ref() };
         // the TV works without it
         remote::config(&places)
@@ -754,8 +775,8 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
     program.state.tick(moment);
     let by_clock = system::woken_by_clock();
     let for_recording =
-        nn_timer::woken_for_recording(by_clock, program.settings.get(table::SHUTDOWN_TIMER_RECORD_TYPE));
-    program.settings.set(table::SHUTDOWN_TIMER_RECORD_TYPE, false);
+        nn_timer::woken_for_recording(by_clock, program.state.settings.get(table::SHUTDOWN_TIMER_RECORD_TYPE));
+    program.state.settings.set(table::SHUTDOWN_TIMER_RECORD_TYPE, false);
     if for_recording {
         program.state.set_woken();
     }
@@ -768,9 +789,9 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
     })));
     program.without_cec = for_recording;
     if !for_recording {
-        program.hal.set_cec(&cec(&program.settings));
+        program.hal.set_cec(&cec(&program.state.settings));
     }
-    let always = program.settings.get(table::POWER_STANDBY);
+    let always = program.state.settings.get(table::POWER_STANDBY);
     let effects = if nn_timer::start_in_standby(always, for_recording, system::standby_wanted()) {
         let mut effects = vec![Effect::Volume(program.state.volume())];
         effects.extend(program.state.go_to_standby(true));

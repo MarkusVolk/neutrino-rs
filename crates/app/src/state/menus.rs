@@ -1,0 +1,285 @@
+//! The main menu and the pages of the settings.
+
+use super::pages::{Entry, MAIN, Page, Setting, Value};
+use super::quick::Order;
+use super::{Content, Effect, State, Viewing};
+use nn_config::{Kind, table};
+use nn_dvb::tracks::Wishes;
+use nn_ui::{InputScreen, MenuItem, MenuScreen, Shortcut};
+
+/// Above the entries: the way back and a line.
+const HEAD: usize = 2;
+
+/// Instead of a language, as the old program has it.
+const NONE: &str = "none";
+
+/// A language is named as its file is.
+fn titled(name: &str) -> String {
+    let mut letters = name.chars();
+    letters.next().map(|first| first.to_uppercase().chain(letters).collect()).unwrap_or_default()
+}
+
+impl State {
+    // --- showing ---
+
+    pub(super) fn show_main(&mut self) -> Vec<Effect> {
+        self.show_page(&MAIN)
+    }
+
+    fn show_page(&mut self, page: &'static Page) -> Vec<Effect> {
+        let screen = self.page_screen(page, HEAD);
+        self.push(Content::Page { screen, page })
+    }
+
+    fn page_screen(&self, page: &Page, selected: usize) -> MenuScreen {
+        self.menu(self.text(page.title), page.icon, self.page_items(page), selected)
+    }
+
+    fn page_items(&self, page: &Page) -> Vec<MenuItem> {
+        let mut items = vec![MenuItem::back(), MenuItem::separator()];
+        items[0].name = self.text("menu.back").to_owned();
+        items.extend(page.entries.iter().map(|entry| self.page_item(entry)));
+        items
+    }
+
+    fn page_item(&self, entry: &Entry) -> MenuItem {
+        let named =
+            |name: &str, hint: &str| MenuItem { hint: self.text(hint).to_owned(), ..MenuItem::entry(self.text(name)) };
+        match entry {
+            Entry::Order(name, hint, colour, _) => MenuItem { key: colour.map(Shortcut::Colour), ..named(name, hint) },
+            Entry::Page(page, hint) => named(page.title, hint),
+            Entry::Line => MenuItem::separator(),
+            Entry::Heading(name) => MenuItem { name: self.text(name).to_owned(), ..MenuItem::separator() },
+            Entry::Value(value) => MenuItem {
+                value: self.shown(value),
+                longest: self.longest(value),
+                disabled: !(value.active)(&self.settings),
+                ..named(value.setting.label.unwrap_or(value.setting.key), value.hint)
+            },
+            Entry::Language => {
+                MenuItem { value: titled(self.language()), ..named("languagesetup.osd", "menu.hint_osd_language") }
+            }
+            Entry::Dear(kind, name, at) => MenuItem {
+                name: format!("{} {}", self.text(name), at + 1),
+                value: match self.dear(kind, *at) {
+                    "" | NONE => self.text("options.off").to_owned(),
+                    language => language.to_owned(),
+                },
+                ..named(name, if *kind == "pref_subs" { "menu.hint_pref_subs" } else { "menu.hint_pref_lang" })
+            },
+        }
+    }
+
+    /// A number of a setting as the viewer reads it.
+    fn number_text(&self, value: &Value, number: i64) -> String {
+        if let Some((_, name)) = value.names.iter().find(|(special, _)| *special == number) {
+            return self.text(name).to_owned();
+        }
+        match value.setting.kind {
+            Kind::Bool { .. } => {
+                self.text(if (number != 0) != value.inverted { "options.on" } else { "options.off" }).to_owned()
+            }
+            Kind::Choice { values, .. } => {
+                let name = values.iter().find(|(known, _)| *known == number).map_or("", |(_, name)| name);
+                self.text(name).to_owned()
+            }
+            _ if value.unit.is_empty() => number.to_string(),
+            _ => format!("{number} {}", self.text(value.unit)),
+        }
+    }
+
+    fn shown(&self, value: &Value) -> String {
+        let number = self.settings.number_of(value.setting);
+        number.map_or_else(|| self.settings.text_of(value.setting), |number| self.number_text(value, number))
+    }
+
+    fn longest(&self, value: &Value) -> String {
+        let numbers = match value.setting.kind {
+            Kind::Bool { .. } => vec![0, 1],
+            Kind::Int { min, max, .. } => vec![min, max],
+            Kind::Choice { values, .. } => values.iter().map(|(number, _)| *number).collect(),
+            Kind::Text { .. } => return String::new(),
+        };
+        let special = value.names.iter().map(|(number, _)| *number);
+        let texts = numbers.into_iter().chain(special).map(|number| self.number_text(value, number));
+        texts.max_by_key(|text| text.chars().count()).unwrap_or_default()
+    }
+
+    /// The language in this place, by its English name.
+    fn dear(&self, kind: &str, at: usize) -> &str {
+        let wishes = &self.voices.wishes;
+        &(if kind == "pref_subs" { &wishes.subtitles } else { &wishes.audio })[at]
+    }
+
+    // --- choosing ---
+
+    fn page_entry(&self, index: usize) -> Option<&'static Entry> {
+        let Content::Page { page, .. } = &self.layers.last()?.content else { return None };
+        page.entries.get(index.checked_sub(HEAD)?)
+    }
+
+    pub(super) fn choose_on_page(&mut self, index: usize) -> Vec<Effect> {
+        match self.page_entry(index) {
+            None => self.pop(),
+            Some(Entry::Order(_, _, _, order)) => self.obey(order.clone(), index),
+            Some(Entry::Page(page, _)) => self.show_page(page),
+            Some(Entry::Value(value)) => self.open_value(value),
+            Some(Entry::Language) => {
+                let own = self.language().to_owned();
+                let names = self.languages.iter().map(|name| (titled(name), name.clone())).collect();
+                self.show_texts("languagesetup.osd", table::LANGUAGE.info().key.to_owned(), names, &own)
+            }
+            Some(Entry::Dear(kind, name, at)) => {
+                let own = self.dear(kind, *at).to_owned();
+                let mut names: Vec<_> = self.voices.languages.names().map(str::to_owned).collect();
+                names.sort_unstable();
+                names.dedup();
+                let none = (self.text("options.off").to_owned(), NONE.to_owned());
+                let names = std::iter::once(none).chain(names.into_iter().map(|name| (name.clone(), name))).collect();
+                self.show_texts(name, format!("{kind}_{at}"), names, &own)
+            }
+            Some(Entry::Line | Entry::Heading(_)) => Vec::new(),
+        }
+    }
+
+    /// Texts to choose from, as shown and as kept under the key.
+    fn show_texts(&mut self, title: &str, key: String, texts: Vec<(String, String)>, own: &str) -> Vec<Effect> {
+        let selected = texts.iter().position(|(_, text)| text == own).unwrap_or(0);
+        let entry = |(name, text)| (MenuItem::entry(name), Some(Order::SetText(key.clone(), text)));
+        let entries = texts.into_iter().map(entry).collect();
+        let title = self.text(title).to_owned();
+        self.show_choice(&title, entries, selected)
+    }
+
+    fn open_value(&mut self, value: &'static Value) -> Vec<Effect> {
+        let setting = value.setting;
+        match (&setting.kind, self.settings.number_of(setting)) {
+            (Kind::Choice { values, .. }, Some(number)) if values.len() > 2 => {
+                let selected = values.iter().position(|(known, _)| *known == number).unwrap_or(0);
+                let entry = |(number, name): &(i64, &str)| {
+                    (MenuItem::entry(self.text(name)), Some(Order::Set(setting, *number)))
+                };
+                let entries = values.iter().map(entry).collect();
+                let title = self.text(setting.label.unwrap_or(setting.key)).to_owned();
+                self.show_choice(&title, entries, selected)
+            }
+            (Kind::Int { .. } | Kind::Text { .. }, _) => {
+                let (skin, profile) = (self.skin.clone(), self.profile.clone());
+                let title = self.text(setting.label.unwrap_or(setting.key)).to_owned();
+                let text = self.settings.text_of(setting);
+                let screen = InputScreen::new(skin, profile, self.size, title, text, self.texts.language());
+                self.push(Content::Value { screen, setting })
+            }
+            _ => self.step_value(1),
+        }
+    }
+
+    /// What was typed for a setting. What is no number for one that needs it changes nothing.
+    pub(super) fn take_typed(&mut self, setting: &'static Setting, text: &str) -> Vec<Effect> {
+        let mut effects = self.pop();
+        match (&setting.kind, text.trim().parse()) {
+            (Kind::Text { .. }, _) => self.settings.set_raw(setting.key, text.trim()),
+            (_, Ok(number)) => self.settings.set_number(setting, number),
+            _ => return effects,
+        }
+        effects.extend(self.setting_changed(setting.key));
+        effects
+    }
+
+    /// Left and Right on an entry with a value; around the ends.
+    pub(super) fn step_value(&mut self, by: i64) -> Vec<Effect> {
+        let Some(Content::Page { screen, .. }) = self.layers.last().map(|layer| &layer.content) else {
+            return Vec::new();
+        };
+        let Some(index) = screen.selected() else { return Vec::new() };
+        let Some(Entry::Value(value)) = self.page_entry(index) else {
+            // Right goes where OK goes
+            return if by > 0 { self.choose_on_page(index) } else { Vec::new() };
+        };
+        let setting = value.setting;
+        let Some(number) = self.settings.number_of(setting) else { return Vec::new() };
+        let next = match setting.kind {
+            Kind::Int { min, max, .. } if number + by > max => min,
+            Kind::Int { min, max, .. } if number + by < min => max,
+            Kind::Int { .. } => number + by,
+            Kind::Choice { values, .. } => {
+                let at = values.iter().position(|(known, _)| *known == number).unwrap_or(0) as i64;
+                values[(at + by).rem_euclid(values.len() as i64) as usize].0
+            }
+            _ => i64::from(number == 0),
+        };
+        self.set_number(setting, next)
+    }
+
+    pub(super) fn set_number(&mut self, setting: &'static Setting, number: i64) -> Vec<Effect> {
+        self.settings.set_number(setting, number);
+        self.setting_changed(setting.key)
+    }
+
+    pub(super) fn set_text(&mut self, key: &str, text: &str) -> Vec<Effect> {
+        self.settings.set_raw(key, text);
+        self.setting_changed(key)
+    }
+
+    /// It works at once. What the state does not do itself is for the main loop.
+    fn setting_changed(&mut self, key: &str) -> Vec<Effect> {
+        self.settings_changed();
+        vec![Effect::Setting(key.to_owned()), Effect::Draw]
+    }
+
+    /// Takes over all settings the state goes by.
+    pub fn settings_changed(&mut self) {
+        self.viewing = Viewing::new(&self.settings);
+        self.step = super::Sound::new(&self.settings).step;
+        self.voices.wishes = Wishes::new(&self.settings);
+        self.take_recording_options();
+        self.take_power_options();
+        self.update_pages();
+    }
+
+    /// The pages say what is true now.
+    fn update_pages(&mut self) {
+        for at in 0..self.layers.len() {
+            let Content::Page { page, .. } = self.layers[at].content else { continue };
+            let items = self.page_items(page);
+            if let Content::Page { screen, .. } = &mut self.layers[at].content {
+                screen.update(items);
+            }
+        }
+    }
+
+    /// The languages there are, named as their files.
+    pub fn set_languages(&mut self, languages: Vec<String>) {
+        self.languages = languages;
+    }
+
+    /// Another language: all that is open is made anew.
+    pub fn set_texts(&mut self, texts: std::sync::Arc<nn_locale::Texts>) -> Vec<Effect> {
+        self.texts = texts;
+        self.name_list();
+        for at in 0..self.layers.len() {
+            let Content::Page { page, screen } = &self.layers[at].content else { continue };
+            let (page, selected) = (*page, screen.selected().unwrap_or(0));
+            let screen = self.page_screen(page, selected);
+            self.layers[at].content = Content::Page { page, screen };
+        }
+        self.rearranged = true;
+        self.refresh()
+    }
+
+    // --- leaving ---
+
+    /// Closes all menus that are on top.
+    pub(super) fn close_menus(&mut self) -> Vec<Effect> {
+        let mut saves = false;
+        while let Some(Content::Choice { .. } | Content::Page { .. }) = self.layers.last().map(|layer| &layer.content) {
+            saves |= matches!(self.layers.pop().map(|layer| layer.content), Some(Content::Page { .. }));
+        }
+        self.rearranged = true;
+        let mut effects = self.refresh();
+        if saves {
+            effects.push(Effect::SaveSettings);
+        }
+        effects
+    }
+}

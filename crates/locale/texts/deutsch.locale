@@ -6,6 +6,7 @@ input.title Texteingabe
 plugins.title Plugins
 action.large_text Große Schrift
 quick.title Schnellmenü
+quick.hint Programm, Ton, Untertitel, Teletext und Aufnahme des laufenden Senders
 teletext.open Gehe zu
 teletext.choose Seitenzahl auf der Seite wählen
 teletext.before Zuletzt gezeigte Seite

@@ -100,6 +100,13 @@ impl Schedule {
         })
     }
 
+    fn take(&mut self, settings: &Settings) {
+        self.options = Options::from_settings(settings);
+        self.hours = settings.get(table::RECORD_HOURS);
+        self.with_programme = settings.get(table::RECORDING_EPG_FOR_END) != 0;
+        self.zap_before = settings.get(table::ZAPTO_PRE_TIME) * 60;
+    }
+
     pub(super) fn timer(&self, id: u32) -> Option<&Timer> {
         self.timers.get(id)
     }
@@ -146,9 +153,9 @@ impl State {
     }
 
     /// For recordings from now on.
-    pub fn set_recording_options(&mut self, settings: &Settings) {
+    pub(super) fn take_recording_options(&mut self) {
         if let Some(schedule) = &mut self.schedule {
-            schedule.options = Options::from_settings(settings);
+            schedule.take(&self.settings);
         }
     }
 

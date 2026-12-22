@@ -429,7 +429,7 @@ impl State {
         };
         Some(match content {
             Content::Info(_) | Content::Player(_) => return None,
-            Content::Choice { screen, .. } | Content::Menu { screen, .. } => {
+            Content::Choice { screen, .. } | Content::Menu { screen, .. } | Content::Page { screen, .. } => {
                 menu_text(screen.title(), screen.items(), screen.selected())
             }
             Content::Channels | Content::Events(_) | Content::Films(_) => self.list_text(content)?,
@@ -440,7 +440,7 @@ impl State {
             Content::Teletext(_) => "Window: Teletext\nThe page can be seen with tv_screenshot; keys: 0 to 9 choose a \
                                      page, up and down turn pages.\nAnswers: back\n"
                 .into(),
-            Content::Input(screen) | Content::Search(screen) => {
+            Content::Input(screen) | Content::Search(screen) | Content::Value { screen, .. } => {
                 format!("Text input: {}\nCurrent text: {}\n", screen.title(), screen.text())
             }
             Content::Hint { screen, .. } => {
@@ -479,7 +479,7 @@ impl State {
                 let rows = screen.rows().iter().map(line).collect();
                 Entries { title, lines: lines(rows), selected: Some(screen.selected()) }
             }
-            Content::Choice { screen, .. } | Content::Menu { screen, .. } => {
+            Content::Choice { screen, .. } | Content::Menu { screen, .. } | Content::Page { screen, .. } => {
                 let name = |item: &MenuItem| (item.kind != MenuItemKind::Separator).then(|| item.name.clone());
                 let lines = screen.items().iter().map(name).collect();
                 Entries { title: screen.title().to_owned(), lines, selected: screen.selected() }
@@ -585,7 +585,9 @@ impl State {
         };
         let at = find(entries.lines.iter().map(Option::as_deref), what, "entry")?;
         let can = match self.layers.last_mut().map(|layer| &mut layer.content) {
-            Some(Content::Choice { screen, .. } | Content::Menu { screen, .. }) => screen.choose(at),
+            Some(Content::Choice { screen, .. } | Content::Menu { screen, .. } | Content::Page { screen, .. }) => {
+                screen.choose(at)
+            }
             Some(Content::Events(events)) => {
                 events.screen.select(at);
                 self.events_moved();
@@ -616,7 +618,9 @@ impl State {
             return Err("this dialog takes no text".into());
         }
         match self.layers.last_mut().map(|layer| &mut layer.content) {
-            Some(Content::Input(screen) | Content::Search(screen)) => screen.set_text(text),
+            Some(Content::Input(screen) | Content::Search(screen) | Content::Value { screen, .. }) => {
+                screen.set_text(text)
+            }
             None | Some(Content::Info(_) | Content::Player(_)) => return Err("no text input is open".into()),
             Some(_) => return Err("this dialog takes no text".into()),
         }

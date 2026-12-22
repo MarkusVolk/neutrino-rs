@@ -77,18 +77,30 @@ pub struct Guide {
     saved: Option<Duration>,
 }
 
+fn limits(settings: &Settings) -> Limits {
+    let number = |setting: nn_config::Int| settings.get(setting).max(0) as u32;
+    Limits::new(
+        number(table::EPG_CACHE_TIME),
+        number(table::EPG_EXTENDEDCACHE_TIME),
+        number(table::EPG_OLD_EVENTS),
+        number(table::EPG_MAX_EVENTS),
+    )
+}
+
+fn save_dir(settings: &Settings) -> Option<PathBuf> {
+    settings.get(table::EPG_SAVE).then(|| settings.get(table::EPG_DIR).into())
+}
+
 impl Guide {
+    pub fn settings_changed(&mut self, settings: &Settings) {
+        self.save = save_dir(settings);
+        self.store.write().set_limits(limits(settings));
+    }
+
     /// Begins with the saved guide. `config` is the CONFIGDIR.
     pub fn start(settings: &Settings, config: &Path, tell: impl Fn(News) + Send + Sync + 'static) -> io::Result<Self> {
-        let number = |setting: nn_config::Int| settings.get(setting).max(0) as u32;
-        let limits = Limits::new(
-            number(table::EPG_CACHE_TIME),
-            number(table::EPG_EXTENDEDCACHE_TIME),
-            number(table::EPG_OLD_EVENTS),
-            number(table::EPG_MAX_EVENTS),
-        );
         let zapit = config.join("zapit");
-        let store = shared(Store::new(limits, Filter::load(&zapit.join("epgfilter.xml"))));
+        let store = shared(Store::new(limits(settings), Filter::load(&zapit.join("epgfilter.xml"))));
         let encodings = std::fs::read(config.join("encoding.conf")).unwrap_or_default();
         let clock = Arc::new(BoxClock { right: AtomicBool::new(false), begun: Instant::now() });
         let dir = PathBuf::from(settings.get(table::EPG_DIR));
@@ -97,7 +109,7 @@ impl Guide {
             encodings: Arc::new(Encodings::parse(&encodings)),
             trust: Arc::new(TimeFilter::load(&zapit.join("dvbtimefilter.xml"))),
             tell: Arc::new(tell),
-            save: settings.get(table::EPG_SAVE).then(|| dir.clone()),
+            save: save_dir(settings),
             upkeep: Upkeep::new(Duration::ZERO),
             asked: Duration::ZERO,
             clock,

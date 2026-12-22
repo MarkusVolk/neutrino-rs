@@ -16,6 +16,15 @@ because scripts and plugins read it.
   the old directory is only read, so both programs can be used in turn without disturbing each other.
 - `cargo run -p nn-config --example check -- FILE` lists the values of a file that are not taken as they stand.
 
+## Menus
+
+- `state/pages.rs` in the app has the main menu and the pages of the settings as data; a page lists only settings that
+  do something. A setting that starts to work gets its line there.
+- A change works at once: `State::settings_changed` takes over what the state goes by, `Program::setting_changed` does
+  the rest (CEC, guide, language). The file is written when the last page closes, and at the end.
+- Still missing: video, network, front panel, storage, multimedia, themes, fonts, screen, start channel, key bindings,
+  personalization, managing the settings, the service page; choosing a directory from a list instead of typing it.
+
 ## Secrets
 
 `crates/secrets`: `Secrets` asks a list of stores, the best first; `SystemdCreds` and `SealedFile` read what the old

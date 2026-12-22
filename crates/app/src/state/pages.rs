@@ -1,0 +1,235 @@
+//! What is on the pages of the main menu and of the settings. Only settings that do something are here.
+
+use super::Exit;
+use super::quick::Order;
+use nn_config::{Settings, table};
+use nn_ui::Colour;
+
+pub(crate) use nn_config::Setting;
+
+pub(crate) struct Page {
+    pub title: &'static str,
+    pub icon: &'static str,
+    pub entries: &'static [Entry],
+}
+
+pub(crate) enum Entry {
+    /// Text and hint.
+    Order(&'static str, &'static str, Option<Colour>, Order),
+    Page(&'static Page, &'static str),
+    Heading(&'static str),
+    Line,
+    Value(Value),
+    Language,
+    /// One of the languages the viewer understands: beginning of the key, text, place in the list.
+    Dear(&'static str, &'static str, usize),
+}
+
+pub(crate) struct Value {
+    pub setting: &'static Setting,
+    pub hint: &'static str,
+    /// Texts for special numbers.
+    pub names: &'static [(i64, &'static str)],
+    pub unit: &'static str,
+    /// Shown as "on" while it is off.
+    pub inverted: bool,
+    /// Without a chance to change it, it is greyed out.
+    pub active: fn(&Settings) -> bool,
+}
+
+const fn value(setting: &'static Setting, hint: &'static str) -> Value {
+    Value { setting, hint, names: &[], unit: "", inverted: false, active: |_| true }
+}
+
+const fn time(setting: &'static Setting, hint: &'static str) -> Entry {
+    const OFF: &[(i64, &str)] = &[(-1, "timing.off_auto"), (0, "timing.off")];
+    Entry::Value(Value { names: OFF, unit: "unit.short.second", ..value(setting, hint) })
+}
+
+fn saves_guide(settings: &Settings) -> bool {
+    settings.get(table::EPG_SAVE)
+}
+
+fn has_cec(settings: &Settings) -> bool {
+    settings.get(table::HDMI_CEC_MODE) != 0
+}
+
+fn has_standby(settings: &Settings) -> bool {
+    !settings.get(table::SHUTDOWN_REAL)
+}
+
+pub(crate) static MAIN: Page = Page {
+    title: "mainmenu.head",
+    icon: "mainmenue",
+    entries: &[
+        Entry::Order("quick.title", "quick.hint", None, Order::Quick),
+        Entry::Order("timerlist.name", "menu.hint_timers", Some(Colour::Yellow), Order::Timers),
+        Entry::Order("moviebrowser.head", "menu.hint_movie", Some(Colour::Blue), Order::Films),
+        Entry::Order("mainmenu.lua", "menu.hint_lua", None, Order::Plugins),
+        Entry::Line,
+        Entry::Page(&SETTINGS, "menu.hint_settings"),
+        Entry::Line,
+        Entry::Order("mainmenu.poweroff_menu", "menu.hint_poweroff_menu", None, Order::Power),
+    ],
+};
+
+static SETTINGS: Page = Page {
+    title: "mainsettings.head",
+    icon: "settings",
+    entries: &[
+        Entry::Page(&AUDIO, "menu.hint_audio"),
+        Entry::Page(&RECORDING, "menu.hint_recording"),
+        Entry::Page(&LANGUAGE, "menu.hint_language"),
+        Entry::Page(&OSD, "menu.hint_osd"),
+        Entry::Page(&KEYS, "menu.hint_keys"),
+        Entry::Line,
+        Entry::Page(&GENERAL, "menu.hint_misc_general"),
+        Entry::Page(&ENERGY, "menu.hint_misc_energy"),
+        Entry::Page(&GUIDE, "menu.hint_misc_epg"),
+        Entry::Page(&CEC, "menu.hint_misc_cec"),
+    ],
+};
+
+static AUDIO: Page = Page {
+    title: "mainsettings.audio",
+    icon: "settings",
+    entries: &[
+        Entry::Value(value(table::AUDIO_DOLBY_DIGITAL.info(), "menu.hint_audio_dd")),
+        Entry::Value(value(table::CURRENT_VOLUME_STEP.info(), "menu.hint_audio_volstep")),
+        Entry::Value(Value {
+            names: &[(-1, "audiomenu.volume_last_used")],
+            ..value(table::START_VOLUME.info(), "menu.hint_audio_volstart")
+        }),
+    ],
+};
+
+static RECORDING: Page = Page {
+    title: "mainsettings.recording",
+    icon: "settings",
+    entries: &[
+        Entry::Value(value(table::NETWORK_NFS_RECORDINGDIR.info(), "menu.hint_record_dir")),
+        Entry::Value(value(table::RECORDING_SAVE_IN_CHANNELDIR.info(), "menu.hint_record_chandir")),
+        Entry::Value(value(table::RECORDINGMENU_FILENAME_TEMPLATE.info(), "recordingmenu.filename_template_hint2")),
+        Entry::Value(Value { unit: "unit.short.hour", ..value(table::RECORD_HOURS.info(), "menu.hint_record_time") }),
+        Entry::Value(value(table::RECORDING_EPG_FOR_END.info(), "menu.hint_record_end")),
+        Entry::Value(value(table::RECORDING_SLOW_WARNING.info(), "menu.hint_record_slow_warn")),
+        Entry::Heading("timersettings.separator"),
+        Entry::Value(Value {
+            unit: "unit.short.minute",
+            ..value(table::ZAPTO_PRE_TIME.info(), "menu.hint_record_zap_pre_time")
+        }),
+        Entry::Heading("recordingmenu.data_pids"),
+        Entry::Value(value(table::RECORDINGMENU_STREAM_VTXT_PID.info(), "menu.hint_record_data_vtxt")),
+        Entry::Value(value(table::RECORDINGMENU_STREAM_SUBTITLE_PIDS.info(), "menu.hint_record_data_dvbsub")),
+    ],
+};
+
+static LANGUAGE: Page = Page {
+    title: "mainsettings.language",
+    icon: "settings",
+    entries: &[
+        Entry::Language,
+        Entry::Heading("audiomenu.pref_lang_head"),
+        Entry::Value(value(table::AUTO_LANG.info(), "menu.hint_auto_lang")),
+        Entry::Value(value(table::AUDIO_DESCRIPTION.info(), "menu.hint_audio_description")),
+        Entry::Dear("pref_lang", "audiomenu.pref_lang", 0),
+        Entry::Dear("pref_lang", "audiomenu.pref_lang", 1),
+        Entry::Dear("pref_lang", "audiomenu.pref_lang", 2),
+        Entry::Heading("audiomenu.pref_subs_head"),
+        Entry::Value(value(table::AUTO_SUBS.info(), "menu.hint_auto_subs")),
+        Entry::Dear("pref_subs", "audiomenu.pref_subs", 0),
+        Entry::Dear("pref_subs", "audiomenu.pref_subs", 1),
+        Entry::Dear("pref_subs", "audiomenu.pref_subs", 2),
+    ],
+};
+
+static OSD: Page = Page {
+    title: "mainsettings.osd",
+    icon: "settings",
+    entries: &[
+        Entry::Heading("miscsettings.infobar"),
+        Entry::Value(value(table::INFOBAR_SAT_DISPLAY.info(), "menu.hint_infobar_sat")),
+        time(table::TIMING_INFOBAR_TV.info(), "menu.hint_osd_behavior_infobar"),
+        time(table::TIMING_INFOBAR_MEDIA_VIDEO.info(), "menu.hint_osd_behavior_infobar"),
+        Entry::Heading("miscsettings.progressbar"),
+        Entry::Value(value(table::INFOBAR_PROGRESSBAR.info(), "menu.hint_progressbar_infobar_position")),
+        Entry::Heading("eventlist.name"),
+        Entry::Value(value(table::EVENTLIST_ADDITIONAL.info(), "menu.hint_eventlist_additional")),
+        Entry::Heading("colormenu.timing"),
+        time(table::TIMING_MENU.info(), "menu.hint_osd_timing"),
+        time(table::TIMING_CHANLIST.info(), "menu.hint_osd_timing"),
+        time(table::TIMING_EPG.info(), "menu.hint_osd_timing"),
+        time(table::TIMING_NUMERICZAP.info(), "menu.hint_osd_timing"),
+        time(table::TIMING_STATIC_MESSAGES.info(), "menu.hint_timeouts_static_messages"),
+    ],
+};
+
+static KEYS: Page = Page {
+    title: "mainsettings.keybinding",
+    icon: "settings",
+    entries: &[Entry::Value(value(table::MODE_LEFT_RIGHT_KEY_TV.info(), "menu.hint_key_right"))],
+};
+
+static GENERAL: Page = Page {
+    title: "miscsettings.general",
+    icon: "settings",
+    entries: &[
+        Entry::Value(value(table::POWER_STANDBY.info(), "menu.hint_start_tostandby")),
+        Entry::Order("servicemenu.restart", "menu.hint_soft_restart", None, Order::Exit(Exit::Restart, false)),
+    ],
+};
+
+static ENERGY: Page = Page {
+    title: "miscsettings.energy",
+    icon: "settings",
+    entries: &[
+        Entry::Value(Value { inverted: true, ..value(table::SHUTDOWN_REAL.info(), "menu.hint_shutdown_real") }),
+        Entry::Value(Value {
+            active: has_standby,
+            ..value(table::SHUTDOWN_REAL_RCDELAY.info(), "menu.hint_shutdown_rcdelay")
+        }),
+        Entry::Value(Value {
+            names: &[(0, "options.off")],
+            unit: "unit.short.minute",
+            active: has_standby,
+            ..value(table::SHUTDOWN_COUNT.info(), "menu.hint_shutdown_count")
+        }),
+        Entry::Value(value(table::SHUTDOWN_BLOCK_WHILE_RECORDING.info(), "menu.hint_shutdown_block_recording")),
+        Entry::Value(Value {
+            names: &[(0, "options.off")],
+            unit: "unit.short.minute",
+            ..value(table::SHUTDOWN_MIN.info(), "menu.hint_inact_timer")
+        }),
+    ],
+};
+
+static GUIDE: Page = Page {
+    title: "miscsettings.epg_head",
+    icon: "settings",
+    entries: &[
+        Entry::Value(value(table::EPG_SAVE.info(), "menu.hint_epg_save")),
+        Entry::Value(Value {
+            active: saves_guide,
+            ..value(table::EPG_SAVE_STANDBY.info(), "menu.hint_epg_save_standby")
+        }),
+        Entry::Value(value(table::EPG_READ.info(), "menu.hint_epg_read")),
+        Entry::Value(value(table::EPG_DIR.info(), "menu.hint_epg_dir")),
+        Entry::Line,
+        Entry::Value(value(table::EPG_CACHE_TIME.info(), "menu.hint_epg_cache")),
+        Entry::Value(value(table::EPG_EXTENDEDCACHE_TIME.info(), "menu.hint_epg_extendedcache")),
+        Entry::Value(value(table::EPG_OLD_EVENTS.info(), "menu.hint_epg_old_events")),
+        Entry::Value(value(table::EPG_MAX_EVENTS.info(), "menu.hint_epg_max_events")),
+    ],
+};
+
+static CEC: Page = Page {
+    title: "videomenu.hdmi_cec",
+    icon: "settings",
+    entries: &[
+        Entry::Value(value(table::HDMI_CEC_MODE.info(), "menu.hint_cec_mode")),
+        Entry::Value(Value { active: has_cec, ..value(table::HDMI_CEC_VIEW_ON.info(), "menu.hint_cec_view_on") }),
+        Entry::Value(Value { active: has_cec, ..value(table::HDMI_CEC_STANDBY.info(), "menu.hint_cec_standby") }),
+        Entry::Value(Value { active: has_cec, ..value(table::HDMI_CEC_WAKEUP.info(), "menu.hint_cec_wakeup") }),
+        Entry::Value(Value { active: has_cec, ..value(table::HDMI_CEC_SLEEP.info(), "menu.hint_cec_sleep") }),
+    ],
+};

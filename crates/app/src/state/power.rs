@@ -3,7 +3,7 @@
 use super::over::Asks;
 use super::quick::Order;
 use super::{Effect, State};
-use nn_config::{Settings, table};
+use nn_config::table;
 use nn_dvb::ChannelId;
 use nn_timer::{Power, PowerRules, Status, Step};
 use nn_ui::{Action, MenuItem};
@@ -51,7 +51,13 @@ impl Rest {
 }
 
 impl State {
-    pub fn set_power_options(&mut self, settings: &Settings, can_shutdown: bool) {
+    pub fn set_can_shutdown(&mut self, can_shutdown: bool) {
+        self.rest.power.rules.can_shutdown = can_shutdown;
+    }
+
+    pub(super) fn take_power_options(&mut self) {
+        let settings = &self.settings;
+        let can_shutdown = self.rest.power.rules.can_shutdown;
         self.rest.hold_is_off = settings.get(table::SHUTDOWN_REAL_RCDELAY);
         self.rest.power.rules = PowerRules {
             can_shutdown,

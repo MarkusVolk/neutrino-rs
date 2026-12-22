@@ -13,7 +13,9 @@ fn bench(name: &str, settings: &str) -> Option<State> {
     std::fs::write(dir.join("neutrino.conf"), settings).unwrap();
     let settings = Settings::load(dir.join("neutrino.conf")).unwrap();
     s.set_schedule(Schedule::new(&settings, &dir, reach(&s)).unwrap());
-    s.set_power_options(&settings, true);
+    s.set_can_shutdown(true);
+    s.settings = settings;
+    s.take_power_options();
     std::fs::remove_dir_all(dir).unwrap();
     s.tick(Moment { now: NOW, right: true });
     s.start();

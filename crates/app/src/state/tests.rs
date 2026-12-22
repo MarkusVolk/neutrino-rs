@@ -19,8 +19,6 @@ const SERVICES: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
   </sat>
 </zapit>"#;
 
-const SOUND: Sound = Sound { volume: 60, step: 5 };
-
 /// Only the texts the old program does not have.
 pub(crate) fn texts(language: &str) -> Arc<Texts> {
     let dir = std::env::temp_dir().join(format!("nn-texts-{}-{:?}", std::process::id(), std::thread::current().id()));
@@ -41,14 +39,20 @@ pub(crate) fn state(name: &str) -> Option<State> {
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("services.xml"), SERVICES).unwrap();
     let lists = nn_dvb::lists::load(&dir).unwrap();
-    let voices = Voices::load(&Settings::load(dir.join("none")).unwrap(), &dir, &dir);
+    let mut settings = Settings::load(dir.join("none")).unwrap();
+    settings.set(table::CURRENT_VOLUME, 60);
+    // nothing happens by itself
+    settings.set(table::SHUTDOWN_MIN, 0);
+    let voices = Voices::load(&settings, &dir, &dir);
     std::fs::remove_dir_all(&dir).unwrap();
     let skin = Skin { theme: Theme::parse(""), fonts, icons: Icons::default() };
     let profile = Profile::parse(Profile::DPAD).unwrap();
-    let viewing = Viewing::default();
     let teletext = Teletext::load(None, Rc::new(CellFont::load(&[font]).ok()?), true);
     let look = Look { skin: Rc::new(skin), profile: Rc::new(profile), size: (1280, 720), texts: texts("english") };
-    Some(State::new(Arc::new(lists), None, look, SOUND, viewing, voices, teletext))
+    let mut state = State::new(Arc::new(lists), None, look, settings, voices, teletext);
+    state.viewing = Viewing::default();
+    state.large = false;
+    Some(state)
 }
 
 fn zapped(effects: &[Effect]) -> Option<ChannelId> {

@@ -6,6 +6,7 @@ input.title Text input
 plugins.title Plugins
 action.large_text Large text
 quick.title Quick menu
+quick.hint Guide, sound, subtitles, teletext and recording of the running channel
 teletext.open Go to
 teletext.choose Choose a page number on the page
 teletext.before Previously shown page

@@ -14,6 +14,12 @@ use std::time::Duration;
 /// What an entry of a menu does.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum Order {
+    Quick,
+    Power,
+    /// The setting gets this number.
+    Set(&'static nn_config::Setting, i64),
+    /// The same for the key of a text.
+    SetText(String, String),
     Events,
     About,
     Sounds,
@@ -193,8 +199,27 @@ impl State {
 
     pub(super) fn order(&mut self, index: usize) -> Vec<Effect> {
         let Some(Content::Choice { orders, .. }) = self.layers.last().map(|l| &l.content) else { return Vec::new() };
-        let Some(order) = orders.get(index).cloned().flatten() else { return self.pop() };
+        match orders.get(index).cloned().flatten() {
+            Some(order) => self.obey(order, index),
+            None => self.pop(),
+        }
+    }
+
+    /// An entry of a menu was chosen; `index` is its place.
+    pub(super) fn obey(&mut self, order: Order, index: usize) -> Vec<Effect> {
         match order {
+            Order::Quick => return self.show_quick(),
+            Order::Power => return self.show_power(),
+            Order::Set(setting, number) => {
+                let mut effects = self.pop();
+                effects.extend(self.set_number(setting, number));
+                return effects;
+            }
+            Order::SetText(key, text) => {
+                let mut effects = self.pop();
+                effects.extend(self.set_text(&key, &text));
+                return effects;
+            }
             // these open above the menu
             Order::Events => return self.show_events(self.current),
             Order::About => return self.show_running(self.current),
@@ -212,11 +237,7 @@ impl State {
             }
             _ => {}
         }
-        while matches!(self.layers.last().map(|l| &l.content), Some(Content::Choice { .. })) {
-            self.layers.pop();
-        }
-        self.rearranged = true;
-        let mut effects = self.refresh();
+        let mut effects = self.close_menus();
         effects.extend(self.follow(order, index));
         effects
     }

@@ -2,7 +2,9 @@
 
 mod films;
 mod live;
+mod menus;
 mod over;
+mod pages;
 mod player;
 mod power;
 pub mod programmes;
@@ -27,6 +29,7 @@ use nn_ui::{
     Action, Answer as Choice, Canvas, Colour, Command, DetailsScreen, DialogScreen, InfoBar, InputScreen, ListScreen,
     MenuItem, MenuItemKind, MenuScreen, PlayerBar, Profile, Reply, Row, Screen, Shortcut, Skin,
 };
+use pages::Page;
 use programmes::{About, Events};
 use quick::{Order, Pick};
 use std::collections::HashSet;
@@ -69,6 +72,9 @@ pub enum Effect {
     Record(u32, ChannelId),
     StopRecording(u32),
     SaveTimers,
+    /// The viewer has changed the setting with this key.
+    Setting(String),
+    SaveSettings,
     /// Something for the player.
     Film(FilmOrder),
     /// Look for films; these are known.
@@ -106,6 +112,16 @@ pub(crate) enum Content {
     Choice {
         screen: MenuScreen,
         orders: Vec<Option<Order>>,
+    },
+    /// A page of the main menu or of the settings.
+    Page {
+        screen: MenuScreen,
+        page: &'static Page,
+    },
+    /// What a setting is to be.
+    Value {
+        screen: InputScreen,
+        setting: &'static nn_config::Setting,
     },
     Events(Box<Events>),
     /// One programme.
@@ -154,6 +170,9 @@ struct Layer {
 }
 
 pub struct State {
+    pub settings: Settings,
+    /// Those the viewer can choose, named as their files.
+    languages: Vec<String>,
     lists: Arc<Lists>,
     channels: Vec<ChannelId>,
     current: usize,
@@ -247,13 +266,13 @@ impl Content {
         match self {
             Self::Channels => list,
             Self::Info(bar) => &mut **bar,
-            Self::Choice { screen, .. } | Self::Menu { screen, .. } => screen,
+            Self::Choice { screen, .. } | Self::Menu { screen, .. } | Self::Page { screen, .. } => screen,
             Self::Events(events) => &mut events.screen,
             Self::About(about) => &mut about.screen,
             Self::Player(bar) => &mut **bar,
             Self::Films(list) => &mut list.screen,
             Self::FilmAbout(screen) => &mut **screen,
-            Self::Input(screen) | Self::Search(screen) => screen,
+            Self::Input(screen) | Self::Search(screen) | Self::Value { screen, .. } => screen,
             Self::Teletext(reader) => &mut **reader,
             Self::Message { screen, .. }
             | Self::Ask { screen, .. }
@@ -266,7 +285,7 @@ impl Content {
 
     /// Whether it stands in the place of menus below it.
     fn hides_menus(&self) -> bool {
-        matches!(self, Self::Menu { .. } | Self::Choice { .. })
+        matches!(self, Self::Menu { .. } | Self::Choice { .. } | Self::Page { .. })
     }
 
     fn is_menu(&self) -> bool {
@@ -295,6 +314,7 @@ fn menu_item(item: &nn_script::Item) -> MenuItem {
         hint: item.hint.clone(),
         key,
         disabled: !item.enabled,
+        ..MenuItem::default()
     }
 }
 
@@ -324,22 +344,20 @@ impl State {
         lists: Arc<Lists>,
         first: Option<ChannelId>,
         look: Look,
-        sound: Sound,
-        viewing: Viewing,
+        settings: Settings,
         voices: Voices,
         teletext: Teletext,
     ) -> Self {
         let Look { skin, profile, size, texts } = look;
         let channels = tv_channels(&lists);
         let current = first.and_then(|id| channels.iter().position(|c| *c == id)).unwrap_or(0);
-        let mut list = ListScreen::new(skin.clone(), profile.clone(), size.0, size.1);
-        list.set_title(texts.get("channellist.head"));
-        let commands = vec![
-            Command::new("epg", texts.get("eventlist.name")).on(Colour::Red),
-            Command::new("about", texts.get("EPGMenu.eventinfo")),
-        ];
-        list.set_commands(texts.get("action.watch"), texts.get("action.options"), commands);
+        let list = ListScreen::new(skin.clone(), profile.clone(), size.0, size.1);
+        let sound = Sound::new(&settings);
         let mut state = Self {
+            viewing: Viewing::new(&settings),
+            large: settings.get(table::BIG_FONTS),
+            settings,
+            languages: Vec::new(),
             lists,
             channels,
             current,
@@ -364,10 +382,8 @@ impl State {
             history: History::default(),
             programmes: Programmes::default(),
             moment: Moment::default(),
-            viewing,
             close_at: None,
             pick: None,
-            large: false,
             trouble: None,
             silent: false,
             voices,
@@ -382,9 +398,22 @@ impl State {
             searching: false,
             last_film: None,
         };
+        state.name_list();
+        state.take_power_options();
         state.list.set_rows((0..state.channels.len()).map(|i| state.row(i)).collect());
         state.list.select(current);
         state
+    }
+
+    /// The texts of the channel list.
+    fn name_list(&mut self) {
+        let texts = &self.texts;
+        self.list.set_title(texts.get("channellist.head"));
+        let commands = vec![
+            Command::new("epg", texts.get("eventlist.name")).on(Colour::Red),
+            Command::new("about", texts.get("EPGMenu.eventinfo")),
+        ];
+        self.list.set_commands(texts.get("action.watch"), texts.get("action.options"), commands);
     }
 
     fn row(&self, index: usize) -> Row {
@@ -422,10 +451,6 @@ impl State {
         let mut effects = vec![Effect::Volume(self.volume)];
         effects.extend(self.current().map(|channel| self.zap(channel)).unwrap_or_default());
         effects
-    }
-
-    pub fn set_large(&mut self, large: bool) {
-        self.large = large;
     }
 
     pub fn act(&mut self, action: Action) -> Vec<Effect> {
@@ -473,6 +498,9 @@ impl State {
                 (Content::Channels, Action::Info) => self.command("about"),
                 (Content::Events(_) | Content::About(_), Action::Left) => self.turn_page(-1),
                 (Content::Events(_) | Content::About(_), Action::Right) => self.turn_page(1),
+                (Content::Page { .. }, Action::Left) => self.step_value(-1),
+                (Content::Page { .. }, Action::Right) => self.step_value(1),
+                (Content::Page { .. } | Content::Choice { .. }, Action::MainMenu) => self.close_menus(),
                 (_, action) => self.act_on_sound(action),
             },
         }
@@ -530,7 +558,8 @@ impl State {
                 self.fill_rows();
                 self.push(Content::Channels)
             }
-            Action::Context | Action::MainMenu if self.depth == 0 => self.show_quick(),
+            Action::Context if self.depth == 0 => self.show_quick(),
+            Action::MainMenu if self.depth == 0 => self.show_main(),
             Action::PlayPause if self.depth == 0 => self.show_films(),
             Action::Stop if self.depth == 0 => self.show_recordings(),
             Action::Command(name) if self.depth == 0 => self.command(&name),
@@ -603,6 +632,11 @@ impl State {
                 effects
             }
             Content::Choice { .. } => self.order(index),
+            Content::Page { .. } => self.choose_on_page(index),
+            Content::Value { screen, setting } => {
+                let (setting, text) = (*setting, screen.text());
+                self.take_typed(setting, &text)
+            }
             Content::Events(_) => self.show_selected(index),
             Content::Films(_) => self.choose_film(),
             // it stays until the plugin closes it, as its action may take some time
@@ -689,8 +723,14 @@ impl State {
         self.pick = None;
         self.rearranged = true;
         let mut effects = self.refresh();
-        if let Some(Layer { content: Content::Teletext(reader), .. }) = gone {
-            effects.extend(self.left_teletext(*reader));
+        match gone.map(|layer| layer.content) {
+            Some(Content::Teletext(reader)) => effects.extend(self.left_teletext(*reader)),
+            Some(Content::Page { .. })
+                if !self.layers.iter().any(|layer| matches!(layer.content, Content::Page { .. })) =>
+            {
+                effects.push(Effect::SaveSettings);
+            }
+            _ => {}
         }
         effects
     }
@@ -889,3 +929,6 @@ pub(crate) mod tests;
 
 #[cfg(test)]
 mod power_tests;
+
+#[cfg(test)]
+mod menu_tests;

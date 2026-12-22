@@ -8,6 +8,8 @@ mod id;
 pub mod lists;
 pub mod psi;
 mod sys;
+pub mod text;
+pub mod time;
 pub mod zap;
 
 pub use cancel::Cancel;

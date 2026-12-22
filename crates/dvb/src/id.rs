@@ -39,7 +39,7 @@ impl ChannelId {
     }
 
     /// The part that stays when the transponder moves to another frequency.
-    pub(crate) fn without_place(self) -> u64 {
+    pub fn without_place(self) -> u64 {
         self.0 & 0xffff_ffff_ffff
     }
 }

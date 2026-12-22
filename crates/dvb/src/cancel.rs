@@ -3,7 +3,7 @@ use rustix::event::{EventfdFlags, PollFd, PollFlags, Timespec, eventfd, poll};
 use rustix::fd::{AsFd, OwnedFd};
 use std::io;
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 /// Ends the waiting of one zap from another thread, at once. It stays cancelled: every zap gets its own.
 #[derive(Clone, Debug)]
@@ -22,6 +22,11 @@ impl Cancel {
     pub fn is_cancelled(&self) -> bool {
         let mut fds = [PollFd::new(&*self.0, PollFlags::IN)];
         matches!(poll(&mut fds, Some(&Timespec { tv_sec: 0, tv_nsec: 0 })), Ok(1))
+    }
+
+    /// Does nothing for a while; false when it was cancelled.
+    pub fn sleep(&self, time: Duration) -> bool {
+        matches!(self.wait(&*self.0, Instant::now() + time, "sleep"), Err(Error::Timeout(_)))
     }
 
     /// Waits until the device has something to read.
@@ -49,7 +54,6 @@ impl Cancel {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::time::Duration;
 
     #[test]
     fn wait_ends_by_data_cancel_and_time() {
@@ -60,8 +64,10 @@ mod tests {
         device.cancel();
         assert!(cancel.wait(&*device.0, soon(), "x").is_ok());
         assert!(!cancel.is_cancelled());
+        assert!(cancel.sleep(Duration::from_millis(1)));
         cancel.clone().cancel();
         assert!(cancel.is_cancelled());
+        assert!(!cancel.sleep(Duration::from_secs(60)));
         let far = Instant::now() + Duration::from_secs(60);
         assert!(matches!(cancel.wait(&*device.0, far, "x"), Err(Error::Cancelled)));
     }

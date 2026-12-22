@@ -1,0 +1,13 @@
+[package]
+name = "nn-scan"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+nn-config = { path = "../config" }
+nn-dvb = { path = "../dvb" }
+roxmltree = "0.21.3"

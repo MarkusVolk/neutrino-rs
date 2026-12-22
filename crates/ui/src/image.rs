@@ -1,0 +1,192 @@
+//! Pictures in memory, PNG files and the icons.
+
+use crate::Rect;
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::io::{self, BufRead, Seek, Write};
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+
+/// An ARGB picture with straight alpha.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Image {
+    w: usize,
+    h: usize,
+    pixels: Vec<u32>,
+}
+
+impl Image {
+    /// Panics if the number of pixels is not `w * h`.
+    pub fn new(w: usize, h: usize, pixels: Vec<u32>) -> Self {
+        assert_eq!(pixels.len(), w * h);
+        Self { w, h, pixels }
+    }
+
+    pub fn width(&self) -> i32 {
+        self.w as i32
+    }
+
+    pub fn height(&self) -> i32 {
+        self.h as i32
+    }
+
+    pub fn bounds(&self) -> Rect {
+        Rect::new(0, 0, self.w as i32, self.h as i32)
+    }
+
+    pub(crate) fn line(&self, y: i32) -> &[u32] {
+        let y = y as usize * self.w;
+        &self.pixels[y..y + self.w]
+    }
+
+    pub fn load_png(path: impl AsRef<Path>) -> io::Result<Self> {
+        Self::read_png(io::BufReader::new(std::fs::File::open(path)?))
+    }
+
+    pub fn read_png(from: impl BufRead + Seek) -> io::Result<Self> {
+        let mut decoder = png::Decoder::new(from);
+        decoder.set_transformations(png::Transformations::normalize_to_color8());
+        let mut reader = decoder.read_info()?;
+        let size = reader.output_buffer_size();
+        let mut buf = vec![0; size.ok_or(io::ErrorKind::FileTooLarge)?];
+        let info = reader.next_frame(&mut buf)?;
+        let bytes = &buf[..info.buffer_size()];
+        let argb = |a: u8, r: u8, g: u8, b: u8| u32::from_be_bytes([a, r, g, b]);
+        let n = info.color_type.samples();
+        let pixels = bytes.chunks_exact(n).map(|p| match *p {
+            [v] => argb(255, v, v, v),
+            [v, a] => argb(a, v, v, v),
+            [r, g, b] => argb(255, r, g, b),
+            [r, g, b, a] => argb(a, r, g, b),
+            _ => 0,
+        });
+        Ok(Self::new(info.width as usize, info.height as usize, pixels.collect()))
+    }
+
+    pub fn write_png(&self, to: impl Write) -> io::Result<()> {
+        let mut encoder = png::Encoder::new(to, self.w as u32, self.h as u32);
+        encoder.set_color(png::ColorType::Rgba);
+        let bytes: Vec<u8> = self.pixels.iter().flat_map(|p| p.rotate_left(8).to_be_bytes()).collect();
+        encoder.write_header()?.write_image_data(&bytes)?;
+        Ok(())
+    }
+
+    /// Scaled to another size, each pixel the mean of the area it stands for.
+    pub fn scaled(&self, w: usize, h: usize) -> Self {
+        if (w, h) == (self.w, self.h) || self.pixels.is_empty() {
+            return self.clone();
+        }
+        let area = |i: usize, to: usize, from: usize| {
+            let start = i * from / to;
+            start..((i + 1) * from).div_ceil(to).max(start + 1)
+        };
+        // the share of a source pixel in the area, in 1/to
+        let share =
+            |s: usize, i: usize, to: usize, from: usize| ((s + 1) * to).min((i + 1) * from) - (s * to).max(i * from);
+        let mut pixels = Vec::with_capacity(w * h);
+        for y in 0..h {
+            for x in 0..w {
+                let (mut sum, mut all) = ([0u64; 4], 0);
+                for sy in area(y, h, self.h) {
+                    for sx in area(x, w, self.w) {
+                        let part = (share(sx, x, w, self.w) * share(sy, y, h, self.h)) as u64;
+                        let p = self.pixels[sy * self.w + sx].to_be_bytes().map(u64::from);
+                        all += part;
+                        sum[0] += p[0] * part;
+                        for i in 1..4 {
+                            sum[i] += p[i] * p[0] * part;
+                        }
+                    }
+                }
+                let a = sum[0].max(1);
+                let ch = |i: usize| ((sum[i] + a / 2) / a) as u8;
+                let alpha = ((sum[0] + all / 2) / all) as u8;
+                pixels.push(u32::from_be_bytes([alpha, ch(1), ch(2), ch(3)]));
+            }
+        }
+        Self::new(w, h, pixels)
+    }
+}
+
+macro_rules! built_in {
+    ($($name:literal),*) => {
+        &[$(($name, include_bytes!(concat!("../assets/", $name, ".png")))),*]
+    };
+}
+
+const BUILT_IN: &[(&str, &[u8])] =
+    built_in!("btn_blue", "btn_green", "btn_red", "btn_yellow", "down", "info", "longpress", "menu", "ok", "up");
+
+/// Name and height, and `None` for an icon that is not there.
+type Loaded = HashMap<(String, usize), Option<Rc<Image>>>;
+
+/// Icons by name: `<name>.png` of a folder, else the built-in ones. Each is
+/// kept in the sizes it was asked for.
+#[derive(Default)]
+pub struct Icons {
+    dir: Option<PathBuf>,
+    cache: RefCell<Loaded>,
+}
+
+impl Icons {
+    pub fn new(dir: Option<PathBuf>) -> Self {
+        Self { dir, ..Self::default() }
+    }
+
+    /// The icon scaled to a height, its proportions kept.
+    pub fn get(&self, name: &str, height: i32) -> Option<Rc<Image>> {
+        let h = usize::try_from(height).ok().filter(|&h| h > 0)?;
+        let mut cache = self.cache.borrow_mut();
+        cache
+            .entry((name.to_owned(), h))
+            .or_insert_with(|| {
+                let image = self.read(name)?;
+                let w = (image.w * h + image.h / 2) / image.h.max(1);
+                Some(Rc::new(image.scaled(w.max(1), h)))
+            })
+            .clone()
+    }
+
+    fn read(&self, name: &str) -> Option<Image> {
+        let file = self.dir.as_ref().map(|d| d.join(name.to_owned() + ".png"));
+        file.and_then(|f| Image::load_png(f).ok()).or_else(|| {
+            let (_, bytes) = BUILT_IN.iter().find(|(n, _)| *n == name)?;
+            Image::read_png(io::Cursor::new(bytes)).ok()
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn png_there_and_back() {
+        let img = Image::new(2, 2, vec![0xff01_0203, 0x8004_0506, 0, 0x7fff_ffff]);
+        let mut file = Vec::new();
+        img.write_png(&mut file).unwrap();
+        assert_eq!(Image::read_png(io::Cursor::new(&file)).unwrap(), img);
+        file.truncate(40);
+        assert!(Image::read_png(io::Cursor::new(&file)).is_err());
+    }
+
+    #[test]
+    fn scaling_weighs_by_alpha() {
+        let img = Image::new(2, 1, vec![0xff40_4040, 0x00ff_ffff]);
+        assert_eq!(img.scaled(1, 1).pixels, [0x8040_4040]);
+        assert_eq!(img.scaled(4, 2).pixels[..2], [0xff40_4040; 2]);
+        let even = Image::new(5, 5, vec![0xff11_2233; 25]);
+        assert!(even.scaled(3, 7).pixels.iter().all(|&p| p == 0xff11_2233));
+    }
+
+    #[test]
+    fn built_in_icons() {
+        let icons = Icons::default();
+        for (name, _) in BUILT_IN {
+            assert_eq!(icons.get(name, 20).unwrap().height(), 20, "{name}");
+        }
+        assert!(icons.get("nope", 20).is_none());
+        assert!(icons.get("ok", 0).is_none());
+        assert!(Rc::ptr_eq(&icons.get("ok", 20).unwrap(), &icons.get("ok", 20).unwrap()));
+    }
+}

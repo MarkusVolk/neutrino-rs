@@ -1,0 +1,60 @@
+//! What all screens share.
+
+use crate::{Action, Canvas, Colour, Fonts, Icons, Theme};
+
+/// What became of an action.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Reply {
+    /// Not meant for this screen; the caller may use it.
+    Ignored,
+    Handled,
+    Close,
+    /// The entry with this index was chosen.
+    Chosen(usize),
+    /// Show the commands of the screen in a menu.
+    Options,
+    /// Run the command of this name.
+    Run(String),
+}
+
+/// A screen draws only what changed since it last drew, so it has to be given
+/// the same picture again; after anything else was drawn there, `invalidate`.
+pub trait Screen {
+    fn on_action(&mut self, action: Action) -> Reply;
+    fn draw(&mut self, canvas: &mut Canvas);
+    fn invalidate(&mut self);
+}
+
+/// Something a screen can do besides moving and choosing. Screens name their
+/// commands; which key brings one is the profile's business.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Command {
+    pub name: String,
+    /// As shown, in the language of the viewer.
+    pub label: String,
+    /// The coloured key it would like where there are any.
+    pub colour: Option<Colour>,
+}
+
+impl Command {
+    pub fn new(name: impl Into<String>, label: impl Into<String>) -> Self {
+        Self { name: name.into(), label: label.into(), colour: None }
+    }
+
+    pub fn on(mut self, colour: Colour) -> Self {
+        self.colour = Some(colour);
+        self
+    }
+
+    /// The command goes by this name or colour.
+    pub fn answers_to(&self, name: &str) -> bool {
+        self.name == name || self.colour.is_some_and(|c| c.name() == name)
+    }
+}
+
+/// What screens draw with; shared by all of them.
+pub struct Skin {
+    pub theme: Theme,
+    pub fonts: Fonts,
+    pub icons: Icons,
+}

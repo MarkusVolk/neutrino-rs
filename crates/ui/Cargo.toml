@@ -4,5 +4,9 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 
+[dependencies]
+png = "0.18.1"
+ttf-parser = { version = "0.25.1", default-features = false, features = ["std"] }
+
 [lints]
 workspace = true

@@ -231,8 +231,12 @@ mod tests {
     use crate::{Colour, Icons, Theme, text::tests::fonts};
 
     fn list(profile: &str, theme: &str, n: u32) -> Option<ListScreen> {
-        let skin =
-            Skin { theme: Theme::parse(theme), fonts: fonts()?, icons: Icons::default(), pictures: Default::default() };
+        let skin = Skin {
+            theme: Theme::parse(theme).into(),
+            fonts: fonts()?,
+            icons: Icons::default(),
+            pictures: Default::default(),
+        };
         let profile = Rc::new(Profile::parse(profile).unwrap());
         let mut l = ListScreen::new(Rc::new(skin), profile, 1280, 720);
         l.set_rows((1..=n).map(row).collect());
@@ -381,8 +385,12 @@ mod tests {
     #[test]
     fn other_sizes() {
         let Some(fonts) = fonts() else { return };
-        let skin =
-            Rc::new(Skin { theme: Theme::default(), fonts, icons: Icons::default(), pictures: Default::default() });
+        let skin = Rc::new(Skin {
+            theme: Theme::default().into(),
+            fonts,
+            icons: Icons::default(),
+            pictures: Default::default(),
+        });
         let profile = Rc::new(Profile::default());
         for (w, h) in [(1920, 1080), (720, 576), (100, 50), (1, 1)] {
             let mut l = ListScreen::new(skin.clone(), profile.clone(), w, h);

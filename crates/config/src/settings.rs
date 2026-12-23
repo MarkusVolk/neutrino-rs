@@ -85,6 +85,21 @@ impl Settings {
         self.changed |= self.file.remove(key);
     }
 
+    /// As if there had never been a file.
+    pub fn clear(&mut self) {
+        self.file = KeyValues::default();
+        self.changed = true;
+    }
+
+    /// Takes those of another file instead. None: there is no such file.
+    pub fn replace(&mut self, path: &Path) -> Result<Option<()>> {
+        let Some(mut file) = KeyValues::load(path)? else { return Ok(None) };
+        migrate::migrate(&mut file);
+        self.file = file;
+        self.changed = true;
+        Ok(Some(()))
+    }
+
     /// Writes the file if anything changed.
     pub fn save(&mut self) -> Result<()> {
         if self.changed {

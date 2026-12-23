@@ -121,3 +121,10 @@ volume.login The server refused the login.
 volume.no_share The server does not share this directory.
 volume.clear Clear this entry
 volume.clear_ask Clear this entry and its password?
+theme.current in use
+unit.percent %
+colorchooser.hint Left and right change the value, OK types it.
+manage.name Name of the file
+manage.load_ask All settings are replaced by those of this file, and the program starts again. Continue?
+manage.saved Saved.
+manage.no_backup The file has no settings of this program.

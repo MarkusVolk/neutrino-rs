@@ -5,6 +5,7 @@ mod atomic;
 mod import;
 mod keyvalues;
 pub mod lists;
+pub mod look;
 mod migrate;
 mod setting;
 mod settings;

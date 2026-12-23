@@ -74,7 +74,7 @@ fn main() -> Result<(), Box<dyn Error>> {
 
     let start = Instant::now();
     let skin = Rc::new(Skin {
-        theme: Theme::load(theme)?,
+        theme: Theme::load(theme)?.into(),
         fonts: Fonts::load(font, &[fallback])?,
         icons: Icons::default(),
         pictures: Default::default(),

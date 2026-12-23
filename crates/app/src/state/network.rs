@@ -628,7 +628,7 @@ impl State {
                 let job = WlanJob::Connect(network, Hidden(text));
                 return self.net_busy("networkmenu.wlan_connecting", Job::Wlan(job));
             }
-            Words::Secret(..) => return Vec::new(),
+            Words::Secret(..) | Words::ThemeName | Words::SaveAs(..) => return Vec::new(),
         }
         self.renew_forms(false);
         vec![Effect::Draw]

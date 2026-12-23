@@ -10,6 +10,7 @@ mod films;
 mod games;
 pub mod hbbtv;
 mod live;
+pub mod manage;
 mod menus;
 mod network;
 mod over;
@@ -135,6 +136,8 @@ pub enum Effect {
     PairingAnswer(crate::network::Answer),
     Web(crate::webserver::WebJob),
     /// Keep it where passwords are.
+    Theme(manage::ThemeOrder),
+    Manage(manage::ManageJob),
     Secret(String, crate::network::Hidden),
     /// Show what is in this directory.
     Browse(browse::Aim, PathBuf),
@@ -562,6 +565,14 @@ impl State {
         state
     }
 
+    /// With the look of now.
+    fn renew_list(&mut self) {
+        let selected = self.list.selected();
+        self.list = ListScreen::new(self.skin.clone(), self.profile.clone(), self.size.0, self.size.1);
+        self.name_list();
+        self.fill_list(selected);
+    }
+
     fn fill_list(&mut self, selected: usize) {
         self.list.set_rows((0..self.channels.len()).map(|i| self.row(i)).collect());
         self.list.select(selected);
@@ -958,7 +969,7 @@ impl State {
     }
 
     /// A short word to the viewer, over what is there.
-    fn tell(&mut self, text: &str) -> Vec<Effect> {
+    pub fn tell(&mut self, text: &str) -> Vec<Effect> {
         let answer = Choice::new(self.text("messagebox.ok")).leaving();
         let screen = self.dialog(self.text("messagebox.info"), text, vec![answer], 0);
         self.push(Content::Told(screen))
@@ -1153,6 +1164,8 @@ mod power_tests;
 #[cfg(test)]
 mod bouquet_tests;
 
+#[cfg(test)]
+mod manage_tests;
 #[cfg(test)]
 mod network_tests;
 #[cfg(test)]

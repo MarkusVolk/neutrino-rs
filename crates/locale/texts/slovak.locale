@@ -121,3 +121,10 @@ volume.login Server odmietol prihlásenie.
 volume.no_share Server tento priečinok nezdieľa.
 volume.clear Vymazať túto položku
 volume.clear_ask Vymazať túto položku a jej heslo?
+theme.current používa sa
+unit.percent %
+colorchooser.hint Vľavo a vpravo menia hodnotu, OK ju zadá.
+manage.name Názov súboru
+manage.load_ask Všetky nastavenia sa nahradia nastaveniami z tohto súboru a program sa spustí znova. Pokračovať?
+manage.saved Uložené.
+manage.no_backup Súbor neobsahuje nastavenia tohto programu.

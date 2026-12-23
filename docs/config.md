@@ -11,7 +11,9 @@ because scripts and plugins read it.
 - `migrate.rs` takes files of all versions of the old program.
 - `lists.rs` has what comes in numbers: shares, other boxes, channel lists, guides, searches. A slot keeps its number,
   the password of a share or box is stored under it.
-- Not here yet: key bindings, theme, user menus.
+- `look.rs` has what the theme files have. All of it stands in the settings from the first start on, as plugins read it
+  there; choosing a theme copies its file into them, with what the file leaves open.
+- Not here yet: key bindings, user menus.
 - The program has a directory of its own (`--config`). At the first start `import` copies there what the old program has;
   the old directory is only read, so both programs can be used in turn without disturbing each other.
 - `cargo run -p nn-config --example check -- FILE` lists the values of a file that are not taken as they stand.
@@ -22,8 +24,13 @@ because scripts and plugins read it.
   do something. A setting that starts to work gets its line there.
 - A change works at once: `State::settings_changed` takes over what the state goes by, `Program::setting_changed` does
   the rest (CEC, guide, language). The file is written when the last page closes, and at the end.
-- Still missing: video, front panel, storage, multimedia, themes, fonts, screen, start channel, key bindings,
-  personalization, managing the settings.
+- Still missing: video, front panel, storage, multimedia, fonts, screen, start channel, key bindings, personalization.
+- Themes (`state/manage.rs`): all screens draw with `Skin::theme`, which can change while they are open. A theme is seen
+  at once and stays; the old program asked on leaving whether to keep it. Colours have a page of their own, in percent.
+  Those of the old program that nothing here is painted with are missing: subtitle, hint box, CA display, frames.
+- Copies (`state/manage.rs`, `copies.rs`): loaded or reset settings make the program start again, as much is only read
+  then. A copy of the whole directory is made by `tar`; `tobackup.conf` names what else belongs to it. Only a copy of this
+  program is taken back, not one of the old program, whose directory is another one.
 - A directory or a file is chosen from a list (`state/browse.rs`); it can still be typed there.
 - The network (`network.rs`, `state/network.rs`, `crates/net`): one thread does what is asked for and answers with
   `News`. Addresses go to a file of networkd or into the profile of iwd, whichever gives the interface its addresses;

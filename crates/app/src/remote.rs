@@ -20,7 +20,6 @@ use nn_dvb::ChannelId;
 use nn_epg::{Entry, EventId, Field, NowNext, Search};
 use nn_locale::Texts;
 use nn_secrets::{Secrets, Store};
-use nn_ui::Skin;
 use nn_web::access::Access;
 use nn_web::cert::Certificates;
 use nn_web::config::{Config, Directories};
@@ -71,7 +70,7 @@ pub struct Fixed {
     pub shown: Shown,
     pub texts: Arc<Texts>,
     pub programmes: Programmes,
-    pub theme: Theme,
+    pub theme: Arc<Mutex<Theme>>,
     pub logo_dirs: Vec<PathBuf>,
     /// Where `services.xml` and the bouquets are.
     pub channel_dir: PathBuf,
@@ -134,9 +133,8 @@ pub fn language_code(table: &Path, name: &str) -> String {
     code.unwrap_or_else(|| "en".into())
 }
 
-pub fn theme(skin: &Skin) -> Theme {
+pub fn theme(theme: &nn_ui::Theme) -> Theme {
     let colour = |c: u32| Colour((c >> 16) as u8, (c >> 8) as u8, c as u8);
-    let theme = &skin.theme;
     Theme {
         accent: colour(theme.selected[0]),
         accent_text: colour(theme.selected_text),
@@ -234,7 +232,7 @@ impl Look for Remote {
     }
 
     fn theme(&self) -> Theme {
-        self.fixed.theme
+        *lock(&self.fixed.theme)
     }
 }
 

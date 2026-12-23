@@ -121,3 +121,10 @@ volume.login Der Server hat die Anmeldung abgelehnt.
 volume.no_share Der Server gibt dieses Verzeichnis nicht frei.
 volume.clear Eintrag leeren
 volume.clear_ask Diesen Eintrag und sein Passwort löschen?
+theme.current in Gebrauch
+unit.percent %
+colorchooser.hint Links und rechts ändern den Wert, OK gibt ihn ein.
+manage.name Name der Datei
+manage.load_ask Alle Einstellungen werden durch die dieser Datei ersetzt, und das Programm startet neu. Fortfahren?
+manage.saved Gespeichert.
+manage.no_backup Die Datei enthält keine Einstellungen dieses Programms.

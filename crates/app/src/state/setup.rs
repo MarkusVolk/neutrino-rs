@@ -1,5 +1,6 @@
 //! Pages of settings that are not in neutrino.conf. What is on them is made anew after each change.
 
+use super::manage::What;
 use super::menus::HEAD;
 use super::quick::Order;
 use super::{Content, Effect, State};
@@ -46,6 +47,9 @@ pub(crate) enum Words {
     Volume(super::volumes::Text),
     /// Kept where passwords are, under this key; and its name.
     Secret(String, &'static str),
+    ThemeName,
+    /// In this directory.
+    SaveAs(What, std::path::PathBuf),
 }
 
 /// What a value can be.
@@ -305,10 +309,15 @@ impl State {
             Words::Pin => ("bluetooth.pin", false),
             Words::Web(text) => (text.name(), *text == super::web::Text::Password),
             Words::Volume(text) => (text.name(), false),
+            Words::ThemeName => ("colorthememenu.name", false),
+            Words::SaveAs(..) => ("manage.name", false),
             Words::Secret(_, name) => (*name, true),
         };
         let (skin, profile, title) = (self.skin.clone(), self.profile.clone(), self.text(title).to_owned());
-        let text = self.net_words(&words);
+        let text = match &words {
+            Words::SaveAs(what, _) => self.copy_name(*what),
+            words => self.net_words(words),
+        };
         let mut screen = InputScreen::new(skin, profile, self.size, title, text, self.texts.language());
         if masked {
             screen.mask();
@@ -323,6 +332,11 @@ impl State {
         let mut effects = self.refresh();
         effects.extend(match words {
             Words::Secret(key, _) => vec![Effect::Secret(key, crate::network::Hidden(text))],
+            Words::ThemeName => {
+                let name = super::manage::file_name(&text, ".theme");
+                if name.is_empty() { Vec::new() } else { vec![Effect::Theme(super::manage::ThemeOrder::Save(name))] }
+            }
+            Words::SaveAs(what, dir) => self.save_copy(what, &dir, &text),
             words => self.take_net_words(words, text),
         });
         effects

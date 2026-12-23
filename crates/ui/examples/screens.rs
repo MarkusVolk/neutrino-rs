@@ -73,7 +73,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let profile = Rc::new(Profile::parse(profile)?);
     let name = Path::new(theme).file_stem().unwrap_or_default().display().to_string();
     let skin = Rc::new(Skin {
-        theme: Theme::load(theme)?,
+        theme: Theme::load(theme)?.into(),
         fonts: Fonts::load(font, &[])?,
         icons: Icons::default(),
         pictures: Default::default(),

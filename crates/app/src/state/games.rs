@@ -343,6 +343,10 @@ impl State {
         })
     }
 
+    pub fn theme(&self) -> &nn_ui::Theme {
+        &self.skin.theme
+    }
+
     pub fn pictures(&self) -> &nn_ui::Pictures {
         &self.skin.pictures
     }

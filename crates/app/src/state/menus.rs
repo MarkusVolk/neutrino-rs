@@ -277,6 +277,7 @@ impl State {
         };
         let setting = value.setting;
         let Some(number) = self.settings.number_of(setting) else { return Vec::new() };
+        let by = by * value.step;
         let next = match setting.kind {
             Kind::Int { min, max, .. } if number + by > max => min,
             Kind::Int { min, max, .. } if number + by < min => max,
@@ -301,7 +302,7 @@ impl State {
     }
 
     /// It works at once. What the state does not do itself is for the main loop.
-    fn setting_changed(&mut self, key: &str) -> Vec<Effect> {
+    pub(super) fn setting_changed(&mut self, key: &str) -> Vec<Effect> {
         self.settings_changed();
         vec![Effect::Setting(key.to_owned()), Effect::Draw]
     }
@@ -313,6 +314,7 @@ impl State {
         self.voices.wishes = Wishes::new(&self.settings);
         self.take_recording_options();
         self.take_power_options();
+        self.renew_look();
         self.update_pages();
     }
 

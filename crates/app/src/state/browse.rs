@@ -1,5 +1,6 @@
 //! Choosing a directory or a file from the disks.
 
+use super::manage::What;
 use super::pages::Setting;
 use super::quick::Order;
 use super::{Content, Effect, State};
@@ -15,12 +16,18 @@ pub(crate) enum Aim {
     File(&'static Setting, &'static [&'static str]),
     /// An image to be written.
     Image,
+    /// A directory for a copy of the settings.
+    SaveTo(What),
+    /// Such a copy.
+    Saved(What),
 }
 
 impl Aim {
     fn endings(self) -> &'static [&'static str] {
         match self {
-            Self::Folder(_) => &[],
+            Self::Folder(_) | Self::SaveTo(_) => &[],
+            Self::Saved(What::Settings) => &["conf"],
+            Self::Saved(What::System) => &["tar", "gz"],
             Self::File(_, endings) => endings,
             Self::Image => &["zip"],
         }
@@ -64,7 +71,7 @@ impl State {
     pub fn show_listing(&mut self, aim: Aim, listing: &Listing) -> Vec<Effect> {
         let go = |to: PathBuf| Some(Order::Browse(aim, to));
         let mut entries = Vec::new();
-        if let Aim::Folder(_) = aim {
+        if let Aim::Folder(_) | Aim::SaveTo(_) = aim {
             entries.push((MenuItem::entry(self.text("browse.this")), Some(Order::Picked(aim, listing.dir.clone()))));
         }
         if let Some(above) = listing.dir.parent() {
@@ -99,6 +106,7 @@ impl State {
         effects.extend(match aim {
             Aim::Folder(setting) | Aim::File(setting, _) => self.set_text(setting.key, &path.display().to_string()),
             Aim::Image => self.zip_chosen(path),
+            Aim::SaveTo(_) | Aim::Saved(_) => self.copy_picked(aim, path),
         });
         effects
     }

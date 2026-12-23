@@ -6,6 +6,7 @@
 //! SIGUSR1 writes what the TV shows to /tmp/neutrino-rs.ppm.
 
 mod browser;
+mod copies;
 mod films;
 mod games;
 mod guide;
@@ -27,7 +28,7 @@ mod webserver;
 use browser::Browser;
 use films::Films;
 use guide::{Guide, News};
-use nn_config::{Settings, table};
+use nn_config::{Settings, look, table};
 use nn_dvb::ait::{AitWatch, App};
 use nn_dvb::allocate::Use;
 use nn_dvb::edit::Bouquets;
@@ -43,7 +44,7 @@ use nn_terminal::{Keyboard, Press};
 use nn_text::teletext::Received;
 use nn_text::{Cue, Pts};
 use nn_ui::pictures::Wanted;
-use nn_ui::{Canvas, CellFont, Fonts, Icons, Profile, Skin, Theme};
+use nn_ui::{Canvas, CellFont, Fonts, Icons, Profile, Skin};
 use nn_web::tv::Shot;
 use plugins::Plugins;
 use programs::Programs;
@@ -54,6 +55,7 @@ use resolver::Resolver;
 use signal_hook::consts::{SIGINT, SIGTERM, SIGUSR1};
 use state::about;
 use state::hbbtv::{self, BrowserOrder};
+use state::manage::{self, ManageJob, ManageNews, ThemeOrder};
 use state::scan::{Changed, ScanOrder};
 use state::teletext::Teletext;
 use state::{Effect, Exit, Look, Moment, Schedule, State, Voices};
@@ -68,6 +70,9 @@ use std::time::{Duration, Instant};
 use system::Scripts;
 use tuner::{Failure, Tuned, Tuner, Zap};
 
+const DEFAULT_THEME: &str = "Tuxbox";
+/// Those the viewer has made.
+const OWN_THEMES: &str = "/var/tuxbox/themes";
 const SCREENSHOT: &str = "/tmp/neutrino-rs.ppm";
 
 enum Event {
@@ -109,6 +114,10 @@ enum Event {
     /// None if it cannot be read.
     Picture(Wanted, Option<nn_ui::Image>),
     Update(update::News),
+    /// About copies of the settings.
+    Managed(ManageNews),
+    /// The files are those of a copy now.
+    Restored,
     Network(network::News),
     /// The web server has ended, to start anew.
     WebStopped,
@@ -120,7 +129,8 @@ struct Options {
     config: PathBuf,
     import: PathBuf,
     data: PathBuf,
-    theme: String,
+    /// Instead of the one of the settings.
+    theme: Option<String>,
     profile: String,
     channel: Option<String>,
     plugins: Option<PathBuf>,
@@ -134,7 +144,7 @@ impl Options {
             config: "/etc/neutrino/config-rs".into(),
             import: "/etc/neutrino/config".into(),
             data: "/usr/share/tuxbox".into(),
-            theme: "Tuxbox".into(),
+            theme: None,
             profile: "infrared".into(),
             channel: None,
             plugins: None,
@@ -148,7 +158,7 @@ impl Options {
                 "--config" => o.config = value()?.into(),
                 "--import" => o.import = value()?.into(),
                 "--data" => o.data = value()?.into(),
-                "--theme" => o.theme = value()?,
+                "--theme" => o.theme = Some(value()?),
                 "--profile" => o.profile = value()?,
                 "--channel" => o.channel = Some(value()?),
                 "--plugins" => o.plugins = Some(value()?.into()),
@@ -233,6 +243,10 @@ struct Program {
     networker: network::Networker,
     web: Option<webserver::WebServer>,
     secrets: Arc<Mutex<nn_secrets::Secrets>>,
+    /// What the web interface is painted with.
+    theme: Arc<Mutex<nn_web::tv::Theme>>,
+    /// The files are to stay as they are: they were taken from a copy, or deleted.
+    keeps_files: bool,
     /// CEC stays off until the box leaves standby, as the TV set is to stay off.
     without_cec: bool,
     exit: Option<Exit>,
@@ -565,6 +579,14 @@ impl Program {
                         self.run(effects)?;
                     }
                 }
+                Effect::Theme(order) => {
+                    let effects = self.work_on_theme(order);
+                    self.run(effects)?;
+                }
+                Effect::Manage(job) => {
+                    let effects = self.manage(job);
+                    self.run(effects)?;
+                }
                 Effect::Browse(aim, dir) => {
                     let effects = self.state.show_listing(aim, &state::browse::Listing::read(&dir, aim));
                     self.run(effects)?;
@@ -632,6 +654,9 @@ impl Program {
             let effects = self.state.set_texts(Arc::new(texts));
             self.run(effects)?;
             return self.find_plugins();
+        }
+        if look::is_of_theme(key) {
+            *self.theme.lock().unwrap_or_else(PoisonError::into_inner) = remote::theme(self.state.theme());
         }
         self.film_dirs = film_dirs(&self.state.settings);
         if key.starts_with("hdmi_cec") {
@@ -751,10 +776,12 @@ impl Program {
         self.state.tick(moment);
         let next = self.state.next_start();
         self.state.settings.set(table::SHUTDOWN_TIMER_RECORD_TYPE, next.is_some_and(|wake| wake.for_recording));
-        self.state.settings.save()?;
-        self.state.save_timers(&self.config)?;
-        self.last.save(&self.zapit)?;
-        self.state.voices().save(&self.zapit)?;
+        if !self.keeps_files {
+            self.state.settings.save()?;
+            self.state.save_timers(&self.config)?;
+            self.last.save(&self.zapit)?;
+            self.state.voices().save(&self.zapit)?;
+        }
         self.guide.leave();
         self.guide.save();
         if exit == Exit::PowerOff {
@@ -1102,6 +1129,89 @@ fn paint(hal: &mut Hal, draw: impl FnOnce(&mut Canvas)) {
 }
 
 impl Program {
+    fn work_on_theme(&mut self, order: ThemeOrder) -> Vec<Effect> {
+        let done = match &order {
+            ThemeOrder::List => Ok(Vec::new()),
+            ThemeOrder::Take(found) => {
+                std::fs::read_to_string(&found.path).map(|file| self.state.take_theme(&found.name, &file))
+            }
+            ThemeOrder::Save(name) => std::fs::create_dir_all(OWN_THEMES).and_then(|()| {
+                nn_config::write(&Path::new(OWN_THEMES).join(name), self.state.theme_file().as_bytes(), 0o644)?;
+                Ok(Vec::new())
+            }),
+        };
+        let mut effects = done.unwrap_or_else(|e| {
+            eprintln!("[theme] {e}");
+            self.state.tell(&e.to_string())
+        });
+        if effects.iter().any(|effect| matches!(effect, Effect::Setting(_))) || effects.is_empty() {
+            let mut themes = Vec::new();
+            for (dir, own) in [(self.data.join("themes"), false), (OWN_THEMES.into(), true)] {
+                for path in std::fs::read_dir(dir).into_iter().flatten().flatten().map(|entry| entry.path()) {
+                    if path.extension().is_some_and(|ending| ending == "theme") {
+                        let name = path.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+                        themes.push(manage::Found { name, path, own });
+                    }
+                }
+            }
+            themes.sort_by_cached_key(|theme| theme.name.to_lowercase());
+            effects.extend(self.state.show_themes(themes));
+        }
+        effects
+    }
+
+    fn manage(&mut self, job: ManageJob) -> Vec<Effect> {
+        let (config, sender) = (self.config.clone(), self.sender.clone());
+        let done = match job {
+            ManageJob::Export(path) => match self.state.settings.export(&path) {
+                Ok(()) => return self.state.manage_news(ManageNews::BackedUp),
+                Err(e) => Err(e),
+            },
+            ManageJob::Load(path) => match self.state.settings.replace(&path) {
+                Ok(Some(())) => return self.state.start_anew(),
+                Ok(None) => return self.state.manage_news(ManageNews::NoBackup),
+                Err(e) => Err(e),
+            },
+            ManageJob::Forget => copies::forget(&config).map(|()| {
+                self.keeps_files = true;
+                self.exit = Some(Exit::Reboot);
+            }),
+            ManageJob::Backup(path) => {
+                let saved = self.state.settings.save().and_then(|()| self.state.save_timers(&config));
+                saved.and_then(|()| {
+                    std::thread::Builder::new().name("backup".into()).spawn(move || {
+                        let news = match copies::save(&config, &path) {
+                            Ok(()) => ManageNews::BackedUp,
+                            Err(e) => {
+                                eprintln!("[backup] {}: {e}", path.display());
+                                ManageNews::BackupFailed
+                            }
+                        };
+                        let _ = sender.send(Event::Managed(news));
+                    })?;
+                    Ok(())
+                })
+            }
+            ManageJob::Restore(path) => std::thread::Builder::new()
+                .name("restore".into())
+                .spawn(move || {
+                    let event = if !copies::is_ours(&config, &path) {
+                        Event::Managed(ManageNews::NoBackup)
+                    } else if let Err(e) = copies::restore(&path) {
+                        eprintln!("[backup] {}: {e}", path.display());
+                        Event::Managed(ManageNews::NoBackup)
+                    } else {
+                        Event::Restored
+                    };
+                    let _ = sender.send(event);
+                })
+                .map(drop),
+        };
+        let Err(e) = done else { return Vec::new() };
+        eprintln!("[backup] {e}");
+        self.state.manage_news(ManageNews::BackupFailed)
+    }
+
     fn start_web(&mut self) {
         let asked = self.sender.clone();
         if let Some(web) = &mut self.web {
@@ -1178,6 +1288,11 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
         Some(name) => Some(lists.find(name).ok_or(format!("no channel {name}"))?.id),
         None => last.start(&lists, false, None),
     };
+    if options.theme.is_some() || !settings.file().contains(look::FIRST) {
+        let name = options.theme.as_deref().unwrap_or(DEFAULT_THEME);
+        let file = std::fs::read_to_string(options.data.join(format!("neutrino/themes/{name}.theme")))?;
+        manage::put_theme(&mut settings, name, &file);
+    }
     let profile = Rc::new(match options.profile.as_str() {
         "infrared" => Profile::parse(Profile::INFRARED)?,
         "dpad" => Profile::parse(Profile::DPAD)?,
@@ -1185,7 +1300,7 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
         file => Profile::load(file)?,
     });
     let skin = Rc::new(Skin {
-        theme: Theme::load(options.data.join(format!("neutrino/themes/{}.theme", options.theme)))?,
+        theme: manage::theme_of(&settings).into(),
         fonts: Fonts::load(options.data.join("fonts/neutrino.ttf"), &[options.data.join("fonts/UnDotum.ttf")])?,
         icons: Icons::default(),
         pictures: Default::default(),
@@ -1199,7 +1314,7 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
     let font = Rc::new(CellFont::load(&[&fonts[..], &[options.data.join("fonts/neutrino.ttf")]].concat())?);
     let teletext = Teletext::load(Some(options.config.join("tuxtxt")), font.clone(), settings.get(table::CACHE_TXT));
     let subtitles = Subtitles::new(font, teletext.settings().clone());
-    let theme = remote::theme(&skin);
+    let theme = Arc::new(Mutex::new(remote::theme(&skin.theme)));
     let look = Look { skin, profile: profile.clone(), size, texts: texts.clone() };
     let mut state = State::new(lists.clone(), first, look, settings, voices, teletext);
     state.set_config_dir(options.config.clone());
@@ -1312,6 +1427,8 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
         networker: Default::default(),
         web: None,
         secrets: secrets.clone(),
+        theme: theme.clone(),
+        keeps_files: false,
         without_cec: false,
         exit: None,
     };
@@ -1516,6 +1633,14 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
             Ok(Event::Network(news)) => {
                 let effects = program.state.network_news(news);
                 program.run(effects)?;
+            }
+            Ok(Event::Managed(news)) => {
+                let effects = program.state.manage_news(news);
+                program.run(effects)?;
+            }
+            Ok(Event::Restored) => {
+                program.keeps_files = true;
+                program.exit = Some(Exit::Reboot);
             }
             Ok(Event::Update(news)) => {
                 let effects = program.state.update_news(news);

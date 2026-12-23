@@ -1,5 +1,6 @@
 //! The menus of the program itself, and choosing a channel in the infobar.
 
+use super::manage::{ManageOrder, ThemeOrder};
 use super::{Content, Effect, Exit, State};
 use crate::films;
 use crate::plugins::Found;
@@ -120,6 +121,9 @@ pub(crate) enum Order {
     Picked(super::browse::Aim, PathBuf),
     Type(&'static nn_config::Setting),
     ReloadPlugins,
+    Theme(ThemeOrder),
+    SaveTheme,
+    Manage(ManageOrder),
     /// What is known about the box or about the software.
     Tell(super::about::Kind),
 }
@@ -322,6 +326,9 @@ impl State {
             Order::Browse(aim, dir) => return vec![Effect::Browse(aim, dir)],
             Order::Picked(aim, path) => return self.picked(aim, path),
             Order::Type(setting) => return self.type_path(setting),
+            Order::Theme(order) => return vec![Effect::Theme(order)],
+            Order::SaveTheme => return self.write(super::setup::Words::ThemeName),
+            Order::Manage(order) => return self.manage_order(order),
             Order::Put(place, number) => {
                 let mut effects = self.pop();
                 effects.extend(self.put(place, number));
@@ -393,6 +400,7 @@ impl State {
             Order::AskToBoot(zip, slot) => self.ask_to_boot(zip, slot),
             Order::UpdateNow(job) => self.update_now(job),
             Order::Net(order) => self.net_order(order),
+            Order::Manage(order) => self.manage_order(order),
             Order::AbortScan => self.end_scan(None),
             Order::ShutDown => self.shut_down(),
             Order::Exit(exit, sure) => self.exit(exit, sure),

@@ -7,7 +7,7 @@ use std::rc::Rc;
 pub(crate) fn skins() -> impl Iterator<Item = Rc<Skin>> {
     ["", "rounded_corners=1\nmenu_Head_gradient=1"].into_iter().filter_map(|theme| {
         Some(Rc::new(Skin {
-            theme: Theme::parse(theme),
+            theme: Theme::parse(theme).into(),
             fonts: fonts()?,
             icons: Icons::default(),
             pictures: Default::default(),

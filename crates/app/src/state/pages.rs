@@ -2,11 +2,12 @@
 
 use super::Exit;
 use super::about::Kind;
+use super::manage::{ManageOrder, ThemeOrder, What};
 use super::network::NetOrder;
 use super::quick::Order;
 use super::volumes::VolumeOrder;
 use super::web::WebOrder;
-use nn_config::{Settings, table};
+use nn_config::{Settings, look, table};
 use nn_script::Integration;
 use nn_ui::Colour;
 
@@ -43,6 +44,8 @@ pub(crate) struct Value {
     /// Without a chance to change it, it is greyed out.
     pub active: fn(&Settings) -> bool,
     pub chosen: Chosen,
+    /// From one number to the next.
+    pub step: i64,
 }
 
 /// How the viewer says what a text is to be.
@@ -56,7 +59,7 @@ pub(crate) enum Chosen {
 }
 
 const fn value(setting: &'static Setting, hint: &'static str) -> Value {
-    Value { setting, hint, names: &[], unit: "", inverted: false, active: |_| true, chosen: Chosen::Typed }
+    Value { setting, hint, names: &[], unit: "", inverted: false, active: |_| true, chosen: Chosen::Typed, step: 1 }
 }
 
 const fn folder(setting: &'static Setting, hint: &'static str) -> Entry {
@@ -119,6 +122,8 @@ static SETTINGS: Page = Page {
         Entry::Page(&ENERGY, "menu.hint_misc_energy"),
         Entry::Page(&GUIDE, "menu.hint_misc_epg"),
         Entry::Page(&CEC, "menu.hint_misc_cec"),
+        Entry::Line,
+        Entry::Page(&MANAGE, "menu.hint_manage_settings"),
     ],
 };
 
@@ -288,6 +293,8 @@ static OSD: Page = Page {
     icon: "settings",
     plugins: Integration::List,
     entries: &[
+        Entry::Page(&THEMES, "menu.hint_colors"),
+        Entry::Page(&BARS, "menu.hint_progressbar"),
         Entry::Heading("miscsettings.infobar"),
         Entry::Value(value(table::INFOBAR_SAT_DISPLAY.info(), "menu.hint_infobar_sat")),
         time(table::TIMING_INFOBAR_TV.info(), "menu.hint_osd_behavior_infobar"),
@@ -302,6 +309,138 @@ static OSD: Page = Page {
         time(table::TIMING_EPG.info(), "menu.hint_osd_timing"),
         time(table::TIMING_NUMERICZAP.info(), "menu.hint_osd_timing"),
         time(table::TIMING_STATIC_MESSAGES.info(), "menu.hint_timeouts_static_messages"),
+    ],
+};
+
+/// Part of a colour.
+const fn part(setting: &'static Setting) -> Entry {
+    percent(setting, "colorchooser.hint")
+}
+
+macro_rules! colours {
+    ($($page:ident: $title:literal, $colour:ident [$($at:literal)*];)*) => {
+        $(static $page: Page = Page {
+            title: $title,
+            icon: "settings",
+            plugins: Integration::List,
+            entries: &[$(part(look::$colour.0[$at])),*],
+        };)*
+    };
+}
+
+// only surfaces let something shine through
+colours! {
+    HEAD: "colormenu.background", HEAD [0 1 2 3];
+    HEAD_TEXT: "colormenu.textcolor", HEAD_TEXT [0 1 2];
+    CONTENT: "colormenu.background", CONTENT [0 1 2 3];
+    CONTENT_TEXT: "colormenu.textcolor", CONTENT_TEXT [0 1 2];
+    INACTIVE: "colormenu.background", INACTIVE [0 1 2 3];
+    INACTIVE_TEXT: "colormenu.textcolor", INACTIVE_TEXT [0 1 2];
+    SELECTED: "colormenu.background", SELECTED [0 1 2 3];
+    SELECTED_TEXT: "colormenu.textcolor", SELECTED_TEXT [0 1 2];
+    FOOT: "colormenu.background", FOOT [0 1 2 3];
+    FOOT_TEXT: "colormenu.textcolor", FOOT_TEXT [0 1 2];
+    INFOBAR: "colormenu.background", INFOBAR [0 1 2 3];
+    INFOBAR_TEXT: "colormenu.textcolor", INFOBAR_TEXT [0 1 2];
+    DESCRIPTION: "colormenu.channellist_description_text", DESCRIPTION [0 1 2];
+    EVENTS: "miscsettings.colored_events", EVENTS [0 1 2];
+    CLOCK: "colormenu.clock_textcolor", CLOCK [0 1 2];
+    SHADOW: "colormenu.shadow_color", SHADOW [0 1 2 3];
+    BAR_ACTIVE: "colormenu.progressbar_active", BAR_ACTIVE [0 1 2];
+    BAR_PASSIVE: "colormenu.progressbar_passive", BAR_PASSIVE [0 1 2];
+}
+
+static THEMES: Page = Page {
+    title: "colormenu.menucolors",
+    icon: "settings",
+    plugins: Integration::List,
+    entries: &[
+        Entry::Order("colormenu.themeselect", "menu.hint_theme", Some(Colour::Red), Order::Theme(ThemeOrder::List)),
+        Entry::Heading("colormenusetup.menuhead"),
+        Entry::Page(&HEAD, "menu.hint_head_back"),
+        Entry::Page(&HEAD_TEXT, "menu.hint_head_textcolor"),
+        Entry::Value(value(look::HEAD_GRADIENT.info(), "menu.hint_color_gradient")),
+        Entry::Heading("colormenusetup.menucontent"),
+        Entry::Page(&CONTENT, "menu.hint_content_back"),
+        Entry::Page(&CONTENT_TEXT, "menu.hint_content_textcolor"),
+        Entry::Heading("colormenusetup.menucontent_inactive"),
+        Entry::Page(&INACTIVE, "menu.hint_inactive_back"),
+        Entry::Page(&INACTIVE_TEXT, "menu.hint_inactive_textcolor"),
+        Entry::Heading("colormenusetup.menucontent_selected"),
+        Entry::Page(&SELECTED, "menu.hint_selected_back"),
+        Entry::Page(&SELECTED_TEXT, "menu.hint_selected_text"),
+        Entry::Heading("colormenusetup.menufoot"),
+        Entry::Page(&FOOT, "menu.hint_foot_back"),
+        Entry::Page(&FOOT_TEXT, "menu.hint_foot_textcolor"),
+        Entry::Value(value(look::FOOT_GRADIENT.info(), "menu.hint_color_gradient")),
+        Entry::Heading("colorstatusbar.text"),
+        Entry::Page(&INFOBAR, "menu.hint_infobar_back"),
+        Entry::Page(&INFOBAR_TEXT, "menu.hint_infobar_textcolor"),
+        Entry::Heading("colorthememenu.misc"),
+        Entry::Page(&DESCRIPTION, "menu.hint_color_channellist_description_text"),
+        Entry::Page(&EVENTS, "menu.hint_colored_events_textcolor"),
+        Entry::Page(&CLOCK, "menu.hint_clock_textcolor"),
+        Entry::Page(&SHADOW, "menu.hint_colors_shadow"),
+        Entry::Value(value(look::ROUND.info(), "menu.hint_rounded_corners")),
+    ],
+};
+
+static BARS: Page = Page {
+    title: "miscsettings.progressbar",
+    icon: "settings",
+    plugins: Integration::List,
+    entries: &[
+        Entry::Value(value(look::BAR_DESIGN.info(), "menu.hint_progressbar_color")),
+        Entry::Value(value(look::BAR_DESIGN_LISTS.info(), "menu.hint_progressbar_color")),
+        Entry::Value(value(look::BAR_GRADIENT.info(), "menu.hint_progressbar_gradient")),
+        Entry::Heading("miscsettings.progressbar_timescale"),
+        percent(look::BAR_RED.info(), "menu.hint_progressbar_timescale_red"),
+        percent(look::BAR_YELLOW.info(), "menu.hint_progressbar_timescale_yellow"),
+        percent(look::BAR_GREEN.info(), "menu.hint_progressbar_timescale_green"),
+        Entry::Value(value(look::BAR_INVERTED.info(), "menu.hint_progressbar_timescale_invert")),
+        Entry::Heading("miscsettings.progressbar_design_4"),
+        Entry::Page(&BAR_ACTIVE, "menu.hint_progressbar_active"),
+        Entry::Page(&BAR_PASSIVE, "menu.hint_progressbar_passive"),
+    ],
+};
+
+const fn percent(setting: &'static Setting, hint: &'static str) -> Entry {
+    Entry::Value(Value { step: 5, unit: "unit.percent", ..value(setting, hint) })
+}
+
+static MANAGE: Page = Page {
+    title: "mainsettings.manage",
+    icon: "settings",
+    plugins: Integration::List,
+    entries: &[
+        Entry::Order(
+            "extra.saveconfig",
+            "menu.hint_saveas",
+            Some(Colour::Red),
+            Order::Manage(ManageOrder::Save(What::Settings)),
+        ),
+        Entry::Order(
+            "extra.loadconfig",
+            "menu.hint_load",
+            Some(Colour::Green),
+            Order::Manage(ManageOrder::Load(What::Settings)),
+        ),
+        Entry::Line,
+        Entry::Order(
+            "settings.backup",
+            "menu.hint_backup",
+            Some(Colour::Yellow),
+            Order::Manage(ManageOrder::Save(What::System)),
+        ),
+        Entry::Order(
+            "settings.restore",
+            "menu.hint_restore",
+            Some(Colour::Blue),
+            Order::Manage(ManageOrder::Load(What::System)),
+        ),
+        Entry::Line,
+        Entry::Order("reset_settings", "menu.hint_reset", None, Order::Manage(ManageOrder::Reset(false))),
+        Entry::Order("reset_all", "menu.hint_factory", None, Order::Manage(ManageOrder::Reset(true))),
     ],
 };
 

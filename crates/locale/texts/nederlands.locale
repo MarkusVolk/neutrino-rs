@@ -121,3 +121,10 @@ volume.login De server heeft de aanmelding geweigerd.
 volume.no_share De server deelt deze map niet.
 volume.clear Dit item wissen
 volume.clear_ask Dit item en het wachtwoord wissen?
+theme.current in gebruik
+unit.percent %
+colorchooser.hint Links en rechts wijzigen de waarde, OK voert hem in.
+manage.name Naam van het bestand
+manage.load_ask Alle instellingen worden door die van dit bestand vervangen en het programma start opnieuw. Doorgaan?
+manage.saved Opgeslagen.
+manage.no_backup Het bestand bevat geen instellingen van dit programma.

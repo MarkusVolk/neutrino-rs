@@ -44,7 +44,7 @@ pub(crate) fn state(name: &str) -> Option<State> {
     settings.set(table::SHUTDOWN_MIN, 0);
     let voices = Voices::load(&settings, &dir, &dir);
     std::fs::remove_dir_all(&dir).unwrap();
-    let skin = Skin { theme: Theme::parse(""), fonts, icons: Icons::default(), pictures: Default::default() };
+    let skin = Skin { theme: Theme::parse("").into(), fonts, icons: Icons::default(), pictures: Default::default() };
     let profile = Profile::parse(Profile::DPAD).unwrap();
     let teletext = Teletext::load(None, Rc::new(CellFont::load(&[font]).ok()?), true);
     let look = Look { skin: Rc::new(skin), profile: Rc::new(profile), size: (1280, 720), texts: texts("english") };

@@ -139,8 +139,12 @@ mod tests {
     #[test]
     fn scrolls_by_pages_and_stops_at_the_ends() {
         let Some(fonts) = fonts() else { return };
-        let skin =
-            Rc::new(Skin { theme: Theme::default(), fonts, icons: Icons::default(), pictures: Default::default() });
+        let skin = Rc::new(Skin {
+            theme: Theme::default().into(),
+            fonts,
+            icons: Icons::default(),
+            pictures: Default::default(),
+        });
         let mut d = DetailsScreen::new(skin, Rc::new(Profile::default()), (1280, 720), false);
         let text = "One line\n".repeat(d.page * 2);
         let details = Details { title: "Title".into(), summary: "Summary".into(), text, ..Details::default() };

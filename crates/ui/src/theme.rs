@@ -1,6 +1,7 @@
 //! Colours from the `.theme` files of the old Neutrino.
 
-use std::collections::HashMap;
+use std::cell::{Cell, RefCell};
+use std::collections::{BTreeMap, HashMap};
 use std::io;
 use std::path::Path;
 
@@ -141,15 +142,53 @@ impl Default for Theme {
     }
 }
 
-/// `name=number` lines; colours are given in percent, alpha as transparency.
-struct Values<'t>(HashMap<&'t str, i32>);
+/// Colours are given in percent, alpha as transparency.
+struct Values<G> {
+    get: G,
+    /// All that was asked for, with what it is or would be.
+    seen: RefCell<BTreeMap<String, i32>>,
+}
+
+/// The `name=number` lines.
+fn lines_of(file: &str) -> HashMap<&str, i32> {
+    let lines = file.lines().filter_map(|l| l.split_once('='));
+    lines.filter_map(|(k, v)| Some((k.trim(), v.trim().parse().ok()?))).collect()
+}
+
+/// The theme all screens draw with. It can change while they are open.
+///
+/// Each one that was in use stays in memory, a few hundred bytes: a change is the work of a viewer, and the screens
+/// need no lock for what they read with every line they draw.
+pub struct Current(Cell<&'static Theme>);
+
+impl From<Theme> for Current {
+    fn from(theme: Theme) -> Self {
+        Self(Cell::new(Box::leak(Box::new(theme))))
+    }
+}
+
+impl Current {
+    pub fn set(&self, theme: Theme) {
+        self.0.set(Box::leak(Box::new(theme)));
+    }
+}
+
+impl std::ops::Deref for Current {
+    type Target = Theme;
+
+    fn deref(&self) -> &Theme {
+        self.0.get()
+    }
+}
 
 /// Red, green, blue in percent and the transparency.
 type Percent = [i32; 4];
 
-impl Values<'_> {
+impl<G: Fn(&str) -> Option<i32>> Values<G> {
     fn int(&self, name: &str, default: i32) -> i32 {
-        self.0.get(name).copied().unwrap_or(default)
+        let value = (self.get)(name).unwrap_or(default);
+        self.seen.borrow_mut().insert(name.to_owned(), value);
+        value
     }
 
     fn colour(&self, name: &str, default: Percent) -> Percent {
@@ -199,8 +238,25 @@ impl Theme {
 
     /// Never fails: what is missing or no number gets the default.
     pub fn parse(file: &str) -> Self {
-        let lines = file.lines().filter_map(|l| l.split_once('='));
-        let v = Values(lines.filter_map(|(k, v)| Some((k.trim(), v.trim().parse().ok()?))).collect());
+        let lines = lines_of(file);
+        Self::of(|name| lines.get(name).copied())
+    }
+
+    pub fn of(get: impl Fn(&str) -> Option<i32>) -> Self {
+        Self::read(&Values { get, seen: RefCell::default() })
+    }
+
+    /// All values of a theme file, and those it leaves open.
+    pub fn values(file: &str) -> Vec<(String, i32)> {
+        let lines = lines_of(file);
+        let values = Values { get: |name: &str| lines.get(name).copied(), seen: RefCell::default() };
+        Self::read(&values);
+        let mut all = values.seen.into_inner();
+        all.extend(lines.iter().map(|(name, value)| ((*name).to_owned(), *value)));
+        all.into_iter().collect()
+    }
+
+    fn read<G: Fn(&str) -> Option<i32>>(v: &Values<G>) -> Self {
         let part = |p: Percent, f: f32, plus: i32| p.map(|c| (c as f32 * f) as i32 + plus);
 
         let head = v.colour("menu_Head", [0, 10, 25, 0]);
@@ -286,6 +342,18 @@ mod tests {
         assert_eq!(d.foot[0] >> 24, 204);
         assert_eq!(d.foot[0] >> 16 & 0xff, (14 * 255 / 100 * 255) >> 8);
         assert_eq!(d.bar_in_lists, BarDesign::Colour);
+    }
+
+    #[test]
+    fn values_say_the_same_as_the_file() {
+        let file = "infobar_red=50\nmenu_Head_gradient_direction=1\n";
+        let values = Theme::values(file);
+        let get = |name: &str| values.iter().find(|(known, _)| known == name).map(|(_, value)| *value);
+        assert_eq!((get("menu_Foot_red"), get("menu_Head_gradient_direction")), (Some(34), Some(1)));
+        assert_eq!(Theme::of(get), Theme::parse(file));
+        let current = Current::from(Theme::default());
+        current.set(Theme::parse(file));
+        assert_eq!(*current, Theme::parse(file));
     }
 
     #[test]

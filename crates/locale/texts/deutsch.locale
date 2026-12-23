@@ -287,3 +287,4 @@ assistant.clients Angemeldete Clients
 assistant.clients_hint Programme, denen am Fernseher erlaubt wurde, diese Box zu bedienen
 assistant.needs_https Die Adresse muss mit https:// beginnen.
 assistant.no_address Die Adresse muss mit http:// oder https:// beginnen.
+service.events Sendungen im Programmführer

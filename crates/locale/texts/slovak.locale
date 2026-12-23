@@ -287,3 +287,4 @@ assistant.clients Prihlásení klienti
 assistant.clients_hint Programy, ktorým bolo na televízore povolené ovládať tento box
 assistant.needs_https Adresa musí začínať na https://.
 assistant.no_address Adresa musí začínať na http:// alebo https://.
+service.events Relácie v programovom sprievodcovi

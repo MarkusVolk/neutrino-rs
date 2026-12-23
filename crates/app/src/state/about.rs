@@ -108,6 +108,7 @@ impl State {
             Fact::Line(label("extra.dboxinfo_uptime"), duration(info.up)),
             Fact::Line(label("service.running"), duration(info.running)),
             Fact::Line(label("extra.dboxinfo_load"), load),
+            Fact::Line(label("service.events"), self.programmes.store.read().len().to_string()),
         ]);
         if !info.loads.is_empty() {
             // the newest is at the right end, however short the program runs

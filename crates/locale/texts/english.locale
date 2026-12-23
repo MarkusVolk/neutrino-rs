@@ -287,3 +287,4 @@ assistant.clients Signed-in clients
 assistant.clients_hint Programs that were allowed on the TV to operate this box
 assistant.needs_https The address has to begin with https://.
 assistant.no_address The address has to begin with http:// or https://.
+service.events Events in the programme guide

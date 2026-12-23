@@ -557,6 +557,7 @@ impl State {
                 "subtitles" => self.show_film_subtitles(),
                 "record" => self.record_channel(false),
                 "playlist" => self.show_reel(),
+                "menu" => self.show_main(),
                 "timers" => self.show_timers(),
                 "epg" => self.show_film_about(),
                 _ => Vec::new(),
@@ -638,8 +639,9 @@ impl State {
             entry("mpkey.bookmark", Order::Command("yellow".into())),
             entry("timerlist.name", Order::Timers),
             entry("mpkey.stop", Order::LeaveFilm),
+            entry("mainmenu.head", Order::Command("menu".into())),
         ];
-        let before = entries.len() - 1;
+        let before = entries.len() - 2;
         entries.splice(before..before, self.reel_entries());
         let title = self.text("quick.title").to_owned();
         self.show_choice(&title, entries, 0)

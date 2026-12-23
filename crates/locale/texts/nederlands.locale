@@ -287,3 +287,4 @@ assistant.clients Aangemelde clients
 assistant.clients_hint Programma's die op de tv toestemming kregen om deze box te bedienen
 assistant.needs_https Het adres moet met https:// beginnen.
 assistant.no_address Het adres moet met http:// of https:// beginnen.
+service.events Uitzendingen in de programmagids

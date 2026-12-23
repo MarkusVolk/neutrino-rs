@@ -22,6 +22,10 @@ impl Image {
         Self { w, h, pixels }
     }
 
+    pub fn pixels(&self) -> &[u32] {
+        &self.pixels
+    }
+
     pub fn width(&self) -> i32 {
         self.w as i32
     }

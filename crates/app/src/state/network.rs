@@ -632,6 +632,7 @@ impl State {
             | Words::Source(..)
             | Words::Secret(..)
             | Words::ThemeName
+            | Words::Playlist
             | Words::Reminder
             | Words::SaveAs(..) => {
                 return Vec::new();

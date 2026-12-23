@@ -39,11 +39,13 @@ pub struct ListLook {
     pub numbers: bool,
     /// The programme ends at the right, instead of following the name.
     pub event_right: bool,
+    /// Icons stand in the place of the bars.
+    pub icons: bool,
 }
 
 impl Default for ListLook {
     fn default() -> Self {
-        Self { beside: false, video: false, below: false, numbers: true, event_right: false }
+        Self { beside: false, video: false, below: false, numbers: true, event_right: false, icons: false }
     }
 }
 
@@ -83,7 +85,6 @@ pub struct ListScreen {
     faces: Faces,
     row_height: i32,
     bar: Option<Bar>,
-    is_plain: bool,
     look: ListLook,
     panel: Option<Panel>,
     below: Option<BelowBox>,
@@ -101,7 +102,9 @@ impl ListScreen {
             Faces { name: face(20, true), event: face(20, false), number: face(14, true), small: face(17, false) };
         let row_height = faces.name.height().max(faces.event.height());
         let number = &faces.number;
-        let bar = Bar::new(&skin.theme, skin.theme.bar_in_lists, number.width("00:00"), number.digit_height());
+        let width = number.width("00:00");
+        let bar = Bar::new(&skin.theme, skin.theme.bar_in_lists, width, number.digit_height());
+        let bar = bar.filter(|_| !look.icons);
         let (gap, below_h) = (s.px(6), 2 * faces.name.height() + faces.event.height() + s.px(8));
         let room = if look.below { gap + below_h } else { 0 };
         let mut frame = Frame::above(skin, profile, size, row_height, 0, room);
@@ -120,24 +123,12 @@ impl ListScreen {
         // what is left is for the rows
         frame.body.w -= panel.as_ref().map_or(0, |panel| panel.place.w);
         let cursor = Cursor::new((frame.body.h / row_height) as usize);
-        Self {
-            frame,
-            faces,
-            row_height,
-            bar,
-            is_plain: false,
-            look,
-            panel,
-            below,
-            rows: Vec::new(),
-            cursor,
-            number_width: 0,
-        }
+        Self { frame, faces, row_height, bar, look, panel, below, rows: Vec::new(), cursor, number_width: 0 }
     }
 
     /// One without programmes: an icon has the place of the bar.
     pub fn plain(skin: Rc<Skin>, profile: Rc<Profile>, size: (i32, i32)) -> Self {
-        Self { bar: None, is_plain: true, ..Self::new(skin, profile, size, ListLook::default()) }
+        Self::new(skin, profile, size, ListLook { icons: true, ..ListLook::default() })
     }
 
     pub fn set_title(&mut self, title: impl Into<String>) {
@@ -291,7 +282,7 @@ impl ListScreen {
             x += bar.width() + m.gap;
         }
         let icons = &self.frame.skin.icons;
-        if self.is_plain {
+        if self.look.icons {
             if let Some(icon) = row.lead.and_then(|name| icons.get(name, m.icon)) {
                 canvas.blit(&icon, x, y + (r.h - icon.height()) / 2);
             }
@@ -365,6 +356,9 @@ impl ListScreen {
 
     /// From the marked row to the box.
     fn draw_link(&self, canvas: &mut Canvas, below: &BelowBox) {
+        if self.look.icons {
+            return;
+        }
         let (b, to) = (self.frame.body, below.place);
         let width = Scale(canvas.height() as i32).px(LINK);
         canvas.fill(Rect::new(b.x - width, b.y, width, to.bottom() - b.y), 0);
@@ -433,7 +427,8 @@ mod tests {
     use super::*;
     use crate::{Colour, Icons, Theme, text::tests::fonts};
 
-    const FULL: ListLook = ListLook { beside: true, video: true, below: true, numbers: true, event_right: true };
+    const FULL: ListLook =
+        ListLook { beside: true, video: true, below: true, numbers: true, event_right: true, icons: false };
 
     #[test]
     fn what_is_about_the_marked_row_follows_it() {

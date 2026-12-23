@@ -73,6 +73,8 @@ impl State {
         match order {
             Order::OnlineImages => !self.is_taken() && self.addresses().is_some(),
             Order::LocalImage => !self.is_taken(),
+            // a film would end without being asked for
+            Order::Media(_) => self.film.as_ref().is_none_or(|film| film.tape().is_some()),
             _ => true,
         }
     }

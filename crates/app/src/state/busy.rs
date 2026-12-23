@@ -7,6 +7,7 @@ use nn_ui::{Action, Fact, FactsScreen};
 pub(crate) enum With {
     Update,
     Network,
+    Media,
 }
 
 impl State {
@@ -45,6 +46,7 @@ impl State {
             (With::Update, Action::Back) => self.stop_update(),
             // it goes on, and what it finds is on its page then
             (With::Network, Action::Back) => self.close_busy(With::Network),
+            (With::Media, Action::Back) => self.stop_waiting(),
             (_, action) => self.act_on_sound(action),
         }
     }

@@ -101,6 +101,8 @@ pub(crate) enum Order {
     /// From this place on.
     Film(PathBuf, Duration),
     DeleteFilm(PathBuf),
+    /// Something about the films, the music and the pictures of the viewer.
+    Media(super::media::MediaOrder),
     // --- of the film that is on ---
     LeaveFilm,
     FilmSound(i32),
@@ -328,6 +330,8 @@ impl State {
             Some(Content::Films(list)) => list.screen.commands(),
             Some(Content::FilmWall(wall)) => wall.screen.commands(),
             Some(Content::Games(wall)) => wall.screen.commands(),
+            Some(Content::Disk(disk)) => disk.screen.commands(),
+            Some(Content::Music(screen) | Content::Pictures(screen)) => screen.commands(),
             Some(Content::About(about)) => about.screen.commands(),
             Some(Content::Teletext(_)) => return self.show_teletext_menu(0),
             Some(Content::Terminal(_)) => return self.show_terminal_menu(),
@@ -459,6 +463,7 @@ impl State {
             Order::Page(action) => self.act_on_page(action, index.saturating_sub(2)),
             Order::Search => self.ask_search(),
             Order::Favourite => self.current().map(Effect::AddFavourite).into_iter().collect(),
+            Order::Media(order) => self.media_order(order),
             Order::Films => self.show_films(),
             Order::Film(path, at) => self.start_film(&path, at),
             Order::DeleteFilm(path) => self.delete_film(path),
@@ -545,6 +550,10 @@ impl State {
             (Some(Content::Games(_)), "covers") => self.fetch_covers(),
             (Some(Content::Games(_)), "sort") => self.sort_games(),
             (Some(Content::Games(_)), "about") => self.show_selected_game(),
+            (Some(Content::Disk(_)), name) => self.disk_command(name),
+            (Some(Content::Music(_)), name) => self.music_command(name),
+            (Some(Content::Pictures(_)), name) => self.gallery_command(name),
+            (Some(Content::Photo(_)), name) => self.photo_command(name),
             (Some(Content::Events(_)), "sort") => self.sort_events(),
             (Some(Content::Events(_)), "timers") => self.show_timers(),
             (Some(Content::Events(_) | Content::About(_)), "timer" | "record") => self.timer_for_shown(true),

@@ -121,7 +121,7 @@ fn plugins_are_where_they_want_to_be() {
     let Some(mut s) = state("away-menus") else { return };
     s.act(Action::MainMenu);
     let without = names(&s);
-    assert!(!without.contains(&"mainmenu.media".into()) && !without.contains(&"mainmenu.games".into()));
+    assert!(!without.contains(&"mainmenu.games".into()));
     // the menu is open meanwhile
     s.set_plugins(vec![
         plugin("first", "type=4\nintegration=1"),
@@ -131,7 +131,7 @@ fn plugins_are_where_they_want_to_be() {
         plugin("doom", GAME),
     ]);
     let with = names(&s);
-    assert_eq!(with.len(), without.len() + 3);
+    assert_eq!(with.len(), without.len() + 2);
     assert_eq!(with.last().unwrap(), "first");
     s.command("blue");
     s.close_menus();

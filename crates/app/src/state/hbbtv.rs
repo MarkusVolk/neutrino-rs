@@ -587,7 +587,7 @@ impl State {
                 effects.extend(self.stop_for_page());
                 effects
             }
-            News::Closed(_) => Vec::new(),
+            News::About(..) | News::Closed(_) => Vec::new(),
         };
         Some(effects)
     }

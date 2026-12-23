@@ -26,6 +26,7 @@ nn-timer = { path = "../timer" }
 nn-secrets = { path = "../secrets" }
 nn-ui = { path = "../ui" }
 nn-web = { path = "../web" }
+roxmltree = "0.21.3"
 png = "0.18.1"
 rustix = { version = "1.1.7", default-features = false, features = ["std", "fs"] }
 serde_json = { version = "1", default-features = false, features = ["std"] }

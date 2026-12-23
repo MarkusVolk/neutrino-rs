@@ -205,6 +205,7 @@ impl State {
             return None;
         }
         self.drop_info();
+        let mut effects = self.end_media();
         self.films += 1;
         let mut about = video.about.into_iter();
         let info = MovieInfo {
@@ -215,7 +216,7 @@ impl State {
         };
         let film = Film { address: video.address, sound: video.sound, ..Film::default() };
         let asker = Asker { layers: std::mem::take(&mut self.layers), played: Played::LeaveAll };
-        let effects = self.begin_film(video.title, None, info, film);
+        effects.extend(self.begin_film(video.title, None, info, film));
         if let Some(film) = &mut self.film {
             film.asker = Some(asker);
             film.skips = Skips::new(video.skips);
@@ -263,9 +264,11 @@ impl State {
 
     /// The film goes; what comes next is up to the caller.
     pub(super) fn end_film(&mut self) -> Vec<Effect> {
-        let Some(film) = self.film.take() else { return Vec::new() };
+        let mut effects = self.end_media();
+        let Some(film) = self.film.take() else { return effects };
+        self.media.reel = None;
         self.drop_bar();
-        let mut effects = vec![Effect::Film(films::Order::Close)];
+        effects.push(Effect::Film(films::Order::Close));
         if let Some(tape) = film.tape {
             effects.extend(tape.is_left_over.then_some(Effect::DeleteFilm(tape.path)));
         } else if let Some(path) = film.path.filter(|_| film.open) {
@@ -297,12 +300,20 @@ impl State {
         // whatever lies over the film belongs to it
         self.layers.clear();
         self.rearranged = true;
+        if played == Played::ToTheEnd
+            && let Some(effects) = self.go_on_with_reel()
+        {
+            return effects;
+        }
         let asker = self.film.as_mut().and_then(|film| film.asker.as_mut());
         let is_asked_for = asker.map(|asker| asker.played = played).is_some();
         let was_live = self.film.as_ref().is_some_and(|film| film.tape.is_some());
+        let reel = self.media.reel.take();
         let mut effects = self.end_film();
+        self.media.reel = reel;
+        let is_listed = self.leave_reel();
         effects.extend(self.current().map(|channel| self.tune_in(channel)).unwrap_or_default());
-        if is_asked_for || was_live {
+        if is_listed || is_asked_for || was_live {
             return effects;
         }
         effects.extend(self.show_films());
@@ -314,9 +325,18 @@ impl State {
 
     pub fn film_news(&mut self, news: News) -> Vec<Effect> {
         let id = match &news {
-            News::Opened(id, _) | News::Failed(id, _) | News::At(id, ..) | News::Ended(id) | News::Closed(id) => *id,
+            News::Opened(id, _)
+            | News::Failed(id, _)
+            | News::At(id, ..)
+            | News::About(id, _)
+            | News::Ended(id)
+            | News::Closed(id) => *id,
         };
-        if let Some(effects) = self.page_film_news(id, &news).or_else(|| self.stream_news(id, &news)) {
+        if let Some(effects) = self
+            .page_film_news(id, &news)
+            .or_else(|| self.stream_news(id, &news))
+            .or_else(|| self.music_news(id, &news))
+        {
             return effects;
         }
         let Some(film) = self.film.as_mut().filter(|film| film.id == id) else { return Vec::new() };
@@ -362,7 +382,7 @@ impl State {
                 film.at = film.length;
                 self.leave_film_as(Played::ToTheEnd)
             }
-            News::Closed(_) => Vec::new(),
+            News::Closed(_) | News::About(..) => Vec::new(),
         }
     }
 
@@ -479,6 +499,8 @@ impl State {
             }
         }
         match action {
+            Action::ChannelUp => self.play_beside_reel(1).unwrap_or_default(),
+            Action::ChannelDown => self.play_beside_reel(-1).unwrap_or_default(),
             Action::Stop => self.leave_film(),
             Action::Back if self.bar_shown() => {
                 if let Some(film) = &mut self.film {
@@ -516,6 +538,7 @@ impl State {
                 "yellow" => self.show_marks(),
                 "subtitles" => self.show_film_subtitles(),
                 "record" => self.record_channel(false),
+                "playlist" => self.show_reel(),
                 "timers" => self.show_timers(),
                 "epg" => self.show_film_about(),
                 _ => Vec::new(),
@@ -590,7 +613,7 @@ impl State {
 
     fn show_film_menu(&mut self) -> Vec<Effect> {
         let entry = |key: &str, order| (MenuItem::entry(self.text(key)), Some(order));
-        let entries = vec![
+        let mut entries = vec![
             entry("EPGMenu.eventinfo", Order::Command("epg".into())),
             entry("AUDIOSelectMenue.head", Order::Command("green".into())),
             entry("subtitles.head", Order::Command("subtitles".into())),
@@ -598,6 +621,8 @@ impl State {
             entry("timerlist.name", Order::Timers),
             entry("mpkey.stop", Order::LeaveFilm),
         ];
+        let before = entries.len() - 1;
+        entries.splice(before..before, self.reel_entries());
         let title = self.text("quick.title").to_owned();
         self.show_choice(&title, entries, 0)
     }

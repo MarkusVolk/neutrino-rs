@@ -248,6 +248,8 @@ impl State {
             Content::Scanning(screen) | Content::Busy(_, screen) => screen.set_clock(clock),
             Content::Code(screen) => screen.set_clock(clock),
             Content::Games(wall) => wall.screen.set_clock(clock),
+            Content::Disk(disk) => disk.screen.set_clock(clock),
+            Content::Music(screen) | Content::Pictures(screen) => screen.set_clock(clock),
             Content::About(about) => {
                 about.screen.set_clock(clock);
                 let current = state.programmes.now_next(about.channel, state.moment.now).current;

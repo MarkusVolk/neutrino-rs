@@ -190,7 +190,7 @@ impl State {
                 self.trouble = None;
                 return Some(if self.info_shown() { self.show_info() } else { Vec::new() });
             }
-            News::At(..) | News::Closed(_) => return Some(Vec::new()),
+            News::At(..) | News::About(..) | News::Closed(_) => return Some(Vec::new()),
             News::Failed(..) | News::Ended(_) => {}
         }
         if stream.since.take().is_some_and(|since| since.elapsed() > GOOD) {

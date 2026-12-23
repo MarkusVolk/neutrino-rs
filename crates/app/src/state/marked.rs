@@ -16,6 +16,7 @@ pub(super) fn list_look(settings: &Settings) -> ListLook {
         video: beside == 2,
         below: settings.get(table::CHANNELLIST_SHOW_INFOBOX),
         numbers: settings.get(table::CHANNELLIST_SHOW_NUMBERS),
+        icons: false,
         event_right: settings.get(table::CHANNELLIST_EPGTEXT_ALIGNMENT) >= 2,
     }
 }

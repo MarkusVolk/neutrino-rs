@@ -51,8 +51,9 @@ pub struct Listing {
 impl Listing {
     /// Of the directory, or of the next one above that is there. Hidden ones are left out.
     pub fn read(dir: &Path, aim: Aim) -> Self {
-        let there = dir.ancestors().find_map(|dir| Some((dir, std::fs::read_dir(dir).ok()?)));
-        let Some((dir, entries)) = there else { return Self { dir: "/".into(), ..Self::default() } };
+        let Some((dir, entries)) = crate::media::nearest(dir) else {
+            return Self { dir: "/".into(), ..Self::default() };
+        };
         let mut listing = Self { dir: dir.to_owned(), ..Self::default() };
         for entry in entries.flatten() {
             let Ok(name) = entry.file_name().into_string() else { continue };

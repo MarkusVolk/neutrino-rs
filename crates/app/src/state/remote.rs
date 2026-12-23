@@ -496,6 +496,9 @@ impl State {
             | Content::Events(_)
             | Content::Films(_)
             | Content::FilmWall(_)
+            | Content::Disk(_)
+            | Content::Music(_)
+            | Content::Pictures(_)
             | Content::Games(_) => self.list_text(content)?,
             Content::About(about_one) => {
                 format!("{}Keys: left and right turn to other programmes\n", about(about_one.screen.details()))
@@ -504,6 +507,10 @@ impl State {
             Content::Facts(told) => format!("Window: {}\n{}\nAnswers: back\n", told.screen.title(), told.screen.text()),
             Content::Scanning(screen) | Content::Busy(_, screen) => {
                 format!("Window: {}\n{}\nAnswers: back\n", screen.title(), screen.text())
+            }
+            Content::Photo(screen) => {
+                let name = screen.path().map(|path| path.display().to_string()).unwrap_or_default();
+                format!("Window: a picture on the whole screen\n{name}\nAnswers: back\n")
             }
             Content::Code(screen) => format!("Window: {}\nAnswers: back\n", screen.title()),
             Content::Teletext(_) => "Window: Teletext\nThe page can be seen with tv_screenshot; keys: 0 to 9 choose a \
@@ -598,6 +605,25 @@ impl State {
                 lines: lines(wall.screen.tiles().map(|(_, t)| format!("{}  {}", t.caption, t.line)).collect()),
                 selected: wall.screen.selected(),
             },
+            Content::Disk(_) | Content::Music(_) | Content::Pictures(_) => {
+                let screen = match content {
+                    Content::Disk(disk) => &disk.screen,
+                    Content::Music(screen) | Content::Pictures(screen) => &**screen,
+                    _ => return None,
+                };
+                let line = |row: &nn_ui::Row| {
+                    let words = match row.lead {
+                        Some("folder") => "  (folder)",
+                        Some("btn_checked") => "  (marked)",
+                        Some("mp_play") => "  (plays)",
+                        Some("mp_pause") => "  (stands)",
+                        _ => "",
+                    };
+                    format!("{}  {}", row.name, row.event).trim_end().to_owned() + words
+                };
+                let rows = screen.rows().iter().map(line).collect();
+                Entries { title: screen.title().to_owned(), lines: lines(rows), selected: Some(screen.selected()) }
+            }
             Content::Games(wall) => Entries {
                 title: self.text("mainmenu.games").to_owned(),
                 lines: lines(wall.screen.tiles().map(|(_, tile)| tile.caption.clone()).collect()),
@@ -656,6 +682,9 @@ impl State {
             Content::Films(list) => ("plays it", list.screen.commands()),
             Content::FilmWall(wall) => ("plays it or shows what is in it", wall.screen.commands()),
             Content::Games(wall) => ("starts the game", wall.screen.commands()),
+            Content::Disk(disk) => ("opens a folder or takes the file", disk.screen.commands()),
+            Content::Music(screen) => ("plays it", screen.commands()),
+            Content::Pictures(screen) => ("shows it", screen.commands()),
             _ => return None,
         };
         text.push_str(&format!("Choosing an entry: {does}\n"));
@@ -765,6 +794,14 @@ impl State {
             }
             Some(Content::Games(wall)) => {
                 wall.screen.select(at);
+                true
+            }
+            Some(Content::Disk(disk)) => {
+                disk.screen.select(at);
+                true
+            }
+            Some(Content::Music(screen) | Content::Pictures(screen)) => {
+                screen.select(at);
                 true
             }
             Some(Content::FilmWall(wall)) => {

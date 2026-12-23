@@ -12,6 +12,7 @@ mod games;
 mod guide;
 mod keys;
 mod logos;
+mod media;
 mod network;
 mod plugins;
 mod programs;
@@ -24,6 +25,7 @@ mod sysinfo;
 mod system;
 mod tuner;
 mod update;
+mod upnp;
 mod webchannels;
 mod webserver;
 
@@ -122,6 +124,7 @@ enum Event {
     /// None if it cannot be read.
     Picture(Wanted, Option<nn_ui::Image>),
     Update(update::News),
+    Media(media::News),
     /// About copies of the settings.
     Managed(ManageNews),
     /// The files are those of a copy now.
@@ -235,6 +238,7 @@ struct Program {
     /// None without a browser.
     browser_setup: Option<browser::Setup>,
     browser: Option<Browser>,
+    media: media::Worker,
     resolver: Resolver,
     /// The size of the OSD, from which an application may differ.
     osd_size: (usize, usize),
@@ -662,6 +666,12 @@ impl Program {
                 Effect::Manage(job) => {
                     let effects = self.manage(job);
                     self.run(effects)?;
+                }
+                Effect::Media(job) => {
+                    let sender = self.sender.clone();
+                    self.media.run(job, move |news| {
+                        let _ = sender.send(Event::Media(news));
+                    })?;
                 }
                 Effect::Browse(aim, dir) => {
                     let effects = self.state.show_listing(aim, &state::browse::Listing::read(&dir, aim));
@@ -1556,6 +1566,7 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
         apps: None,
         browser_setup,
         browser: None,
+        media: media::Worker::default(),
         resolver: Resolver::default(),
         osd_size: (size.0 as usize, size.1 as usize),
         iso_codes: options.data.join("iso-codes/iso-639.tab"),
@@ -1720,6 +1731,10 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
             Ok(Event::Found(found)) => {
                 program.finding &= !matches!(found, films::Found::All(_));
                 let effects = program.state.films_found(found);
+                program.run(effects)?;
+            }
+            Ok(Event::Media(news)) => {
+                let effects = program.state.media_news(news);
                 program.run(effects)?;
             }
             Ok(Event::Recorded(wants, recorded)) => {

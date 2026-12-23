@@ -8,6 +8,8 @@ license.workspace = true
 workspace = true
 
 [dependencies]
+gif = "0.14.2"
+image-webp = "0.2.5"
 nn-ui = { path = "../ui" }
 zune-jpeg = { version = "0.5.17", default-features = false, features = ["std", "neon", "x86"] }
 

@@ -5,14 +5,18 @@ mod away;
 mod bouquets;
 pub(crate) mod browse;
 mod busy;
+mod disk;
 mod film_wall;
 mod films;
+mod gallery;
 mod games;
 pub mod hbbtv;
+mod jukebox;
 mod live;
 pub mod manage;
 mod marked;
 mod marks;
+mod media;
 mod menus;
 mod network;
 mod over;
@@ -24,6 +28,7 @@ mod power;
 pub mod programmes;
 mod quick;
 pub mod reception;
+mod reel;
 pub mod remote;
 pub mod scan;
 pub(crate) mod series;
@@ -182,6 +187,8 @@ pub enum Effect {
     DeleteChannels {
         gone_only: bool,
     },
+    /// Something of the viewer's films, music and pictures.
+    Media(crate::media::Job),
     /// Find out what is known about the box or about the software.
     Inquire(about::Kind),
     Program(programs::Order),
@@ -279,6 +286,13 @@ pub(crate) enum Content {
     /// About the box or the software.
     Facts(Box<about::Told>),
     Games(Box<GameWall>),
+    /// Files to choose from.
+    Disk(Box<disk::Disk>),
+    /// Titles to listen to, or stations.
+    Music(Box<ListScreen>),
+    Pictures(Box<ListScreen>),
+    /// One of them.
+    Photo(Box<nn_ui::PhotoScreen>),
     Teletext(Box<Reader>),
     /// What to look for in the teletext.
     Search(InputScreen),
@@ -446,6 +460,7 @@ pub struct State {
     failed_zap: u64,
     // --- the channel search ---
     config: Option<PathBuf>,
+    media: media::Media,
     /// While its pages are open, and what was set there last.
     setup: Option<Box<scan::Setup>>,
     scanning: Option<Box<scan::Scanning>>,
@@ -502,6 +517,9 @@ impl Content {
             Self::Edit { screen, .. } => &mut **screen,
             Self::FilmWall(wall) => &mut wall.screen,
             Self::Games(wall) => &mut wall.screen,
+            Self::Disk(disk) => &mut disk.screen,
+            Self::Music(screen) | Self::Pictures(screen) => &mut **screen,
+            Self::Photo(screen) => &mut **screen,
             Self::Input(screen)
             | Self::Search(screen)
             | Self::Line(screen)
@@ -638,6 +656,7 @@ impl State {
             before_web: None,
             failed_zap: 0,
             config: None,
+            media: Default::default(),
             setup: None,
             scanning: None,
             editor: None,
@@ -846,6 +865,10 @@ impl State {
                     Content::Page { .. } | Content::Form { .. } | Content::Choice { .. } | Content::Games(_),
                     Action::MainMenu,
                 ) => self.leave_form().unwrap_or_else(|| self.close_menus()),
+                (Content::Disk(_), action) => self.act_on_disk(action),
+                (Content::Music(_), action) => self.act_on_music(action),
+                (Content::Pictures(_), action) => self.act_on_gallery(action),
+                (Content::Photo(_), action) => self.act_on_photo(action),
                 (_, action) => self.act_on_sound(action),
             },
         }
@@ -993,6 +1016,9 @@ impl State {
             Content::Films(_) => self.choose_film(),
             Content::FilmWall(_) => self.choose_on_film_wall(),
             Content::Games(_) => self.start_tile(index),
+            Content::Disk(_) => self.choose_on_disk(index),
+            Content::Music(_) => self.choose_title(index),
+            Content::Pictures(_) => self.show_photo(index, false),
             // it stays until the plugin closes it, as its action may take some time
             Content::Menu { .. } => self.answer(Answer::Item(index), true),
             Content::Message { buttons, .. } => self.answer(Answer::Button(buttons[index]), false),
@@ -1030,6 +1056,7 @@ impl State {
             | Content::Facts(_)
             | Content::Scanning(_)
             | Content::Busy(..)
+            | Content::Photo(_)
             | Content::Code(_)
             | Content::Terminal(_)
             | Content::Teletext(_) => Vec::new(),
@@ -1114,6 +1141,7 @@ impl State {
             Some(Content::Shelves { before, .. }) => self.put_shelf_back(before),
             _ => {}
         }
+        effects.extend(self.left_media());
         effects
     }
 
@@ -1220,6 +1248,7 @@ impl State {
             return self.after_program(Later::Zap(channel)).unwrap_or_default();
         }
         let plays = !self.has_lost_stream() && self.film.is_none() && !self.has_own_page() && self.scanning.is_none();
+        let plays = plays && !self.media.is_tv_gone;
         self.close_scan_window();
         // from a film it is the way back
         if index == self.current && plays || index >= self.channels.len() {
@@ -1250,13 +1279,15 @@ impl State {
 
     /// Live TV, with nothing else that plays.
     fn tune_in(&mut self, channel: ChannelId) -> Vec<Effect> {
+        let gone = self.end_media();
         let page = self.drop_page("the channel or the mode changed");
         self.zaps += 1;
         let ended = self.forget_playing();
         let closed = self.forget_teletext();
         self.pick = None;
         self.history.store(channel, self.radio, Instant::now());
-        let mut effects = page;
+        let mut effects = gone;
+        effects.extend(page);
         effects.extend(ended);
         effects.extend(self.bring_on(channel));
         effects.extend(closed);
@@ -1302,6 +1333,8 @@ mod away_tests;
 mod film_wall_tests;
 #[cfg(test)]
 mod game_tests;
+#[cfg(test)]
+mod media_tests;
 #[cfg(test)]
 mod scan_tests;
 #[cfg(test)]

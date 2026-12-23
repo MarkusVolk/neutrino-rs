@@ -13,6 +13,8 @@ use std::time::Duration;
 
 /// How often it is asked where the film is.
 const LOOK: Duration = Duration::from_millis(250);
+/// After so many looks it is asked what the film says about itself.
+const ABOUT: u8 = 4;
 
 /// What to play.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -29,6 +31,8 @@ pub struct Film {
     /// The PID of the sound that was chosen when it was recorded.
     pub audio: Option<u16>,
     pub drm: Option<Drm>,
+    /// What it says about itself is wanted, as soon as it changes.
+    pub tells: bool,
 }
 
 /// What is to be kept about a recording.
@@ -69,6 +73,8 @@ pub enum News {
     Failed(u64, String),
     /// Where it is, and how long it is, 0 if nobody knows.
     At(u64, Duration, Duration),
+    /// What it says about itself: names and values.
+    About(u64, Vec<(String, String)>),
     /// At its end. It has to be closed nevertheless.
     Ended(u64),
     /// The video and the sound are free for live TV.
@@ -88,6 +94,8 @@ struct Worker {
     film: u64,
     open: bool,
     last: Option<(Duration, Duration)>,
+    /// What the film has said about itself, if that is wanted, and how many looks ago.
+    about: Option<(Vec<(String, String)>, u8)>,
 }
 
 impl Worker {
@@ -125,6 +133,7 @@ impl Worker {
 
     fn open(&mut self, id: u64, film: &Film, cancel: &Cancel) {
         (self.film, self.last) = (id, None);
+        self.about = film.tells.then(|| (Vec::new(), ABOUT));
         let more = (film.headers.as_str(), film.sound.as_str());
         if let Err(why) = self.player.open(&film.address, film.start, film.growing, more, film.drm.as_ref(), cancel) {
             println!("[film] {}: {why}", film.address);
@@ -186,6 +195,17 @@ impl Worker {
             (self.tell)(News::At(self.film, at, length));
         }
         self.last = place;
+        let Some((before, looks)) = self.about.as_mut().filter(|_| self.open) else { return };
+        *looks += 1;
+        if *looks < ABOUT {
+            return;
+        }
+        *looks = 0;
+        let about = self.player.metadata();
+        if about != *before {
+            before.clone_from(&about);
+            (self.tell)(News::About(self.film, about));
+        }
     }
 }
 
@@ -211,7 +231,7 @@ impl Films {
     pub fn new(player: Player, charset: String, tell: impl Fn(News) + Send + 'static) -> io::Result<Self> {
         let (commands, inbox) = mpsc::channel();
         let cancel = player.cancel();
-        let worker = Worker { player, charset, tell: Box::new(tell), film: 0, open: false, last: None };
+        let worker = Worker { player, charset, tell: Box::new(tell), film: 0, open: false, last: None, about: None };
         let thread = std::thread::Builder::new().name("films".into()).spawn(move || worker.run(inbox))?;
         Ok(Self { commands: Some(commands), thread: Some(thread), cancel })
     }

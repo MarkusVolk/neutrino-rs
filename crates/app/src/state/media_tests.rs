@@ -1,0 +1,325 @@
+use super::media::MediaOrder;
+use super::quick::Order;
+use super::tests::state;
+use super::*;
+use crate::films::{News, Tracks};
+use crate::media::{Filter, Found, Goes, Item, Job, Kind, News as MediaNews, Place, Track};
+use std::path::Path;
+use std::time::Duration;
+
+fn order(s: &mut State, order: MediaOrder) -> Vec<Effect> {
+    s.follow(Order::Media(order), 0)
+}
+
+fn track(name: &str) -> Track {
+    Track { address: format!("/m/{name}"), name: name.into(), ..Track::default() }
+}
+
+fn item(name: &str, goes: Goes) -> Item {
+    Item { name: name.into(), goes, size: 1, time: 0 }
+}
+
+fn plays(name: &str, kind: Kind) -> Item {
+    item(name, Goes::Plays(kind, track(name)))
+}
+
+/// The number of the last job, and the job.
+fn job(effects: &[Effect]) -> Option<(u64, &Job)> {
+    effects.iter().rev().find_map(|effect| match effect {
+        Effect::Media(job @ (Job::Look(id, ..) | Job::Collect(id, ..) | Job::Stations(id, _))) => Some((*id, job)),
+        _ => None,
+    })
+}
+
+fn opened(effects: &[Effect]) -> Option<(u64, &str)> {
+    effects.iter().rev().find_map(|effect| match effect {
+        Effect::Film(FilmOrder::Open(id, film)) => Some((*id, film.address.as_str())),
+        _ => None,
+    })
+}
+
+fn tuned(effects: &[Effect]) -> bool {
+    effects.iter().any(|effect| matches!(effect, Effect::Zap(_)))
+}
+
+fn shows(s: &mut State, asked: &[Effect], place: &str, items: Vec<Item>) {
+    let id = job(asked).unwrap().0;
+    let place = Place::Dir(place.into());
+    let above = Some(Place::Dir("/".into()));
+    s.media_news(MediaNews::Found(id, Found { place, title: "Here".into(), above, items, trouble: None }));
+}
+
+fn disk(s: &mut State) -> &mut ListScreen {
+    match &mut s.layers.last_mut().unwrap().content {
+        Content::Disk(disk) => &mut disk.screen,
+        _ => panic!("no files"),
+    }
+}
+
+fn list(s: &State) -> &ListScreen {
+    match &s.layers.last().unwrap().content {
+        Content::Music(screen) | Content::Pictures(screen) => screen,
+        _ => panic!("no list"),
+    }
+}
+
+fn with_channel(name: &str) -> Option<State> {
+    let mut s = state(name)?;
+    s.start();
+    Some(s)
+}
+
+/// Titles in the list, the first one plays.
+fn with_music(name: &str) -> Option<(State, u64)> {
+    let mut s = with_channel(name)?;
+    order(&mut s, MediaOrder::Music);
+    let effects = s.add_titles(vec![track("a.mp3"), track("b.mp3"), track("c.mp3")], true);
+    let (id, address) = opened(&effects).unwrap();
+    assert_eq!(address, "/m/a.mp3");
+    assert!(effects.contains(&Effect::LeaveLive));
+    Some((s, id))
+}
+
+/// GUI-FILE-02, 04, 07, 08, 09, 12
+#[test]
+fn looking_for_files() {
+    let Some(mut s) = with_channel("disk") else { return };
+    let asked = order(&mut s, MediaOrder::Files(Kind::Film));
+    let (_, wanted) = job(&asked).unwrap();
+    assert!(matches!(wanted, Job::Look(_, Place::Dir(_), Filter { kind: Some(Kind::Film), all: false })));
+    let folder = |name: &str| item(name, Goes::Into(Place::Dir(format!("/films/{name}").into())));
+    shows(&mut s, &asked, "/films", vec![plays("b.mkv", Kind::Film), folder("sub"), plays("a.mkv", Kind::Film)]);
+    // the news of an older question change nothing
+    let place = Place::Dir("/old".into());
+    s.media_news(MediaNews::Found(0, Found { place, title: String::new(), above: None, items: vec![], trouble: None }));
+    assert_eq!(disk(&mut s).rows().len(), 3);
+    assert_eq!(disk(&mut s).title(), "Here");
+    let at = |s: &mut State, name: &str| disk(s).rows().iter().position(|row| row.name == name).unwrap();
+    s.act(Action::Digit(7));
+    assert_eq!(disk(&mut s).selected(), at(&mut s, "sub"));
+    let into = s.act(Action::Right);
+    assert!(matches!(job(&into), Some((_, Job::Look(_, Place::Dir(dir), _))) if dir.ends_with("sub")));
+    shows(&mut s, &into, "/films/sub", vec![plays("c.mkv", Kind::Film)]);
+    let up = s.act(Action::Left);
+    shows(&mut s, &up, "/films", vec![plays("a.mkv", Kind::Film), folder("sub"), folder("zoo")]);
+    assert_eq!(disk(&mut s).selected(), at(&mut s, "sub"));
+    let all = s.act(Action::Command("blue".into()));
+    assert!(matches!(job(&all), Some((_, Job::Look(_, _, Filter { all: true, .. })))));
+    shows(&mut s, &all, "/films", vec![plays("a.mkv", Kind::Film), folder("sub"), folder("zoo")]);
+    let before = s.settings.get(table::FILEBROWSER_SORTMETHOD);
+    assert!(s.act(Action::Command("red".into())).contains(&Effect::SaveSettings));
+    assert_ne!(s.settings.get(table::FILEBROWSER_SORTMETHOD), before);
+    let (sub, zoo) = (at(&mut s, "sub"), at(&mut s, "zoo"));
+    for at in [sub, zoo] {
+        disk(&mut s).select(at);
+        s.act(Action::Command("yellow".into()));
+    }
+    let taken = s.act(Action::Confirm);
+    let (id, Job::Collect(_, chosen, Kind::Film, false)) = job(&taken).unwrap() else { panic!("nothing taken") };
+    assert_eq!(chosen.len(), 2);
+    // reading them can be ended
+    assert!(s.act(Action::Back).contains(&Effect::Media(Job::Stop)));
+    assert!(opened(&s.media_news(MediaNews::Collected(id, Kind::Film, vec![track("a.mkv")], false))).is_none());
+    assert_eq!(disk(&mut s).rows().len(), 3);
+}
+
+/// GUI-FILE-11
+#[test]
+fn deleting_a_file() {
+    let Some(mut s) = with_channel("disk-delete") else { return };
+    let asked = order(&mut s, MediaOrder::Files(Kind::Film));
+    shows(&mut s, &asked, "/films", vec![plays("a.mkv", Kind::Film)]);
+    let delete = Effect::Media(Job::Delete("/m/a.mkv".into()));
+    s.act(Action::Mute);
+    assert!(!s.act(Action::Back).contains(&delete));
+    s.act(Action::Mute);
+    assert!(s.act(Action::Command("green".into())).contains(&delete));
+    assert!(job(&s.media_news(MediaNews::Done(Ok(())))).is_some());
+}
+
+/// GUI-PLAY-01, 02, 03, 24, 26
+#[test]
+fn films_one_after_the_other() {
+    let Some(mut s) = with_channel("reel") else { return };
+    s.settings.set(table::MOVIEPLAYER_REPEAT_ON, 0);
+    let asked = order(&mut s, MediaOrder::Files(Kind::Film));
+    shows(&mut s, &asked, "/m", vec![plays("a.mkv", Kind::Film)]);
+    let taken = s.act(Action::Confirm);
+    let tracks = vec![track("a.mkv"), track("b.mkv")];
+    let effects = s.media_news(MediaNews::Collected(job(&taken).unwrap().0, Kind::Film, tracks, false));
+    assert!(s.layers.iter().all(|layer| !matches!(layer.content, Content::Disk(_))));
+    assert_eq!(s.settings.get(table::NETWORK_NFS_MOVIEDIR), "/m");
+    let (id, address) = opened(&effects).unwrap();
+    assert_eq!(address, "/m/a.mkv");
+    s.film_news(News::Opened(id, Box::<Tracks>::default()));
+    let next = s.act(Action::ChannelUp);
+    let (id, address) = opened(&next).unwrap();
+    assert_eq!(address, "/m/b.mkv");
+    s.film_news(News::Opened(id, Box::default()));
+    let back = s.act(Action::ChannelDown);
+    let (id, _) = opened(&back).unwrap();
+    s.film_news(News::Opened(id, Box::default()));
+    let next = s.film_news(News::Ended(id));
+    let (id, address) = opened(&next).unwrap();
+    assert_eq!(address, "/m/b.mkv");
+    assert!(!tuned(&next));
+    s.film_news(News::Opened(id, Box::default()));
+    // where it was started from comes back
+    let end = s.film_news(News::Ended(id));
+    assert!(tuned(&end) && opened(&end).is_none());
+    assert_eq!(disk(&mut s).rows().len(), 1);
+
+    s.start_reel(vec![track("a.mkv"), track("b.mkv")], 1);
+    s.set_repeat(2);
+    let next = s.film_news(News::Ended(s.films));
+    assert_eq!(opened(&next).unwrap().1, "/m/a.mkv");
+    s.set_repeat(1);
+    let next = s.film_news(News::Ended(s.films));
+    assert_eq!(opened(&next).unwrap().1, "/m/a.mkv");
+    // something else ends it all
+    s.zap_to(1);
+    assert!(s.media.reel.is_none() && s.film.is_none());
+}
+
+/// GUI-MUSIC-01, 05, 06, 09, 17, 18
+#[test]
+fn music_goes_from_title_to_title() {
+    let Some((mut s, id)) = with_music("music") else { return };
+    s.settings.set(table::AUDIOPLAYER_REPEAT_ON, false);
+    s.settings.set(table::AUDIOPLAYER_FOLLOW, true);
+    s.film_news(News::Opened(id, Box::default()));
+    s.film_news(News::At(id, Duration::from_secs(3), Duration::from_secs(63)));
+    s.film_news(News::About(id, vec![("TITLE".into(), "Song".into()), ("artist".into(), "Band".into())]));
+    assert_eq!(list(&s).rows()[0].name, "Band, Song");
+    assert_eq!(list(&s).below().unwrap()[0].0, "1. Band, Song");
+    assert!(!list(&s).rows()[0].event.is_empty());
+    assert!(s.act(Action::PlayPause).contains(&Effect::Film(FilmOrder::Speed(0))));
+    assert!(s.act(Action::Confirm).contains(&Effect::Film(FilmOrder::Speed(1))));
+    assert_eq!(opened(&s.film_news(News::Ended(id))).unwrap().1, "/m/b.mp3");
+    assert_eq!(list(&s).selected(), 1);
+    // news of the one before are late
+    assert!(s.film_news(News::Ended(id)).is_empty());
+    assert_eq!(opened(&s.act(Action::Right)).unwrap().1, "/m/c.mp3");
+    let end = s.film_news(News::Ended(s.films));
+    assert!(end.contains(&Effect::Film(FilmOrder::Close)) && !tuned(&end));
+    assert!(tuned(&s.act(Action::Back)));
+    assert!(s.layers.is_empty() && !s.media.is_tv_gone);
+    // the list is still there
+    order(&mut s, MediaOrder::Music);
+    assert_eq!(list(&s).rows().len(), 3);
+    assert!(!tuned(&s.act(Action::Back)));
+}
+
+/// GUI-MUSIC-08, 12, 13
+#[test]
+fn the_list_of_titles() {
+    let Some((mut s, _)) = with_music("titles") else { return };
+    s.act(Action::Digit(3));
+    assert_eq!(list(&s).selected(), 2);
+    s.media.jukebox = std::mem::take(&mut s.media.jukebox);
+    s.act(Action::Command("blue".into()));
+    assert_eq!(list(&s).rows()[0].name, "a.mp3");
+    assert!(list(&s).rows()[0].marked);
+    // without the title that plays, the next one is the first
+    s.act(Action::Command("red".into()));
+    assert_eq!(list(&s).rows().len(), 2);
+    let next = s.film_news(News::Ended(s.films));
+    assert!(opened(&next).is_some() && list(&s).rows()[0].marked);
+    assert!(s.act(Action::Command("yellow".into())).contains(&Effect::Film(FilmOrder::Close)));
+    assert!(s.titles().is_empty());
+}
+
+/// GUI-MUSIC-22: something else that is on ends the music and its screens.
+#[test]
+fn a_zap_ends_the_music() {
+    let Some((mut s, _)) = with_music("music-zap") else { return };
+    let effects = s.zap_to(1);
+    assert!(effects.contains(&Effect::Film(FilmOrder::Close)) && tuned(&effects));
+    assert!(s.layers.is_empty() && !s.jukebox_plays());
+}
+
+#[test]
+fn music_that_cannot_be_played() {
+    let Some((mut s, id)) = with_music("music-broken") else { return };
+    s.film_news(News::Failed(id, "broken".into()));
+    assert!(!s.jukebox_plays() && !matches!(s.layers.last().unwrap().content, Content::Music(_)));
+}
+
+/// GUI-MUSIC-23, 24
+#[test]
+fn stations_of_the_internet() {
+    let Some(mut s) = with_channel("stations") else { return };
+    order(&mut s, MediaOrder::Radio);
+    let asked = order(&mut s, MediaOrder::Stations(crate::media::Source::Icecast));
+    s.settings.set(table::INETRADIO_AUTOSTART, true);
+    let effects = s.media_news(MediaNews::Stations(job(&asked).unwrap().0, Ok(vec![track("x"), track("y")])));
+    let (id, _) = opened(&effects).unwrap();
+    s.settings.set(table::AUDIOPLAYER_ENABLE_SC_METADATA, true);
+    s.film_news(News::Opened(id, Box::default()));
+    s.film_news(News::About(id, vec![("icy-title".into(), "Now".into()), ("title".into(), "Other".into())]));
+    assert_eq!(list(&s).below().unwrap()[1].0, "Now");
+    assert_eq!(list(&s).rows()[0].name, "x");
+    // a station that ends is not followed by the next one
+    assert!(opened(&s.film_news(News::Ended(id))).is_none());
+}
+
+/// GUI-PIC-02, 04, 05, 06, 07, 11, 12
+#[test]
+fn pictures_and_a_slide_show() {
+    let Some(mut s) = with_channel("pictures") else { return };
+    order(&mut s, MediaOrder::Pictures);
+    let old = Track { time: 5, ..track("b.jpg") };
+    s.add_pictures(vec![Track { time: 9, ..track("a.jpg") }, old], false);
+    assert!(s.act(Action::Confirm).contains(&Effect::LeaveLive));
+    let shown = |s: &State| match &s.layers.last().unwrap().content {
+        Content::Photo(screen) => screen.path().unwrap().to_owned(),
+        _ => panic!("no picture"),
+    };
+    assert_eq!(shown(&s), Path::new("/m/a.jpg"));
+    s.act(Action::Right);
+    assert_eq!(shown(&s), Path::new("/m/b.jpg"));
+    s.act(Action::Digit(3));
+    // the arrows move it now
+    s.act(Action::Right);
+    assert_eq!(shown(&s), Path::new("/m/b.jpg"));
+    s.act(Action::Confirm);
+    assert!(s.slide_due().is_none());
+    s.act(Action::PlayPause);
+    let due = s.slide_due().unwrap();
+    s.timeout(due);
+    assert_eq!(shown(&s), Path::new("/m/a.jpg"));
+    s.act(Action::Mute);
+    assert!(s.slide_due().is_none());
+    let gone = s.act(Action::Command("green".into()));
+    assert!(gone.contains(&Effect::Media(Job::Delete("/m/a.jpg".into()))));
+    assert_eq!(shown(&s), Path::new("/m/b.jpg"));
+    assert!(!tuned(&s.act(Action::Back)));
+    assert_eq!(list(&s).rows().len(), 1);
+    s.add_pictures(vec![Track { time: 1, ..track("c.jpg") }], false);
+    s.gallery_command("sort");
+    assert_eq!(list(&s).rows()[0].name, "c.jpg");
+    assert!(tuned(&s.act(Action::Back)));
+}
+
+/// GUI-UPNP-06, 08, 13
+#[test]
+fn music_from_a_server() {
+    let Some(mut s) = with_channel("upnp") else { return };
+    let asked = order(&mut s, MediaOrder::Servers);
+    assert!(matches!(job(&asked), Some((_, Job::Look(_, Place::Servers, Filter { kind: None, .. })))));
+    shows(&mut s, &asked, "/server", vec![plays("a", Kind::Music), plays("b", Kind::Music), plays("c", Kind::Picture)]);
+    let b = disk(&mut s).rows().iter().position(|row| row.name == "b").unwrap();
+    disk(&mut s).select(b);
+    assert_eq!(opened(&s.act(Action::Confirm)).unwrap().1, "/m/b");
+    // it goes on beside the folder
+    assert!(s.act(Action::Back).iter().all(|effect| !matches!(effect, Effect::Film(_) | Effect::Zap(_))));
+    assert!(s.jukebox_plays());
+    // and with a picture on the screen
+    let c = disk(&mut s).rows().iter().position(|row| row.name == "c").unwrap();
+    disk(&mut s).select(c);
+    s.act(Action::Confirm);
+    s.act(Action::Back);
+    assert!(s.jukebox_plays());
+    let end = s.act(Action::Back);
+    assert!(end.contains(&Effect::Film(FilmOrder::Close)) && tuned(&end));
+}

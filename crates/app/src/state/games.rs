@@ -364,6 +364,17 @@ impl State {
         }
         let shows =
             self.layers.last().is_some_and(|layer| matches!(layer.content, Content::Games(_) | Content::FilmWall(_)));
+        let shows = match self.layers.last_mut().map(|layer| &mut layer.content) {
+            Some(Content::Photo(screen)) => {
+                screen.renew();
+                true
+            }
+            Some(Content::Music(screen)) => {
+                screen.renew_logo();
+                true
+            }
+            _ => shows,
+        };
         shows.then_some(Effect::Draw).into_iter().collect()
     }
 }

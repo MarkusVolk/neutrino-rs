@@ -56,6 +56,8 @@ pub(crate) enum Words {
     /// Kept where passwords are, under this key; and its name.
     Secret(String, &'static str),
     ThemeName,
+    /// Of a playlist.
+    Playlist,
     /// Of the menu of a coloured key.
     KeyTitle(usize),
     /// Of the timer that is edited.
@@ -360,6 +362,7 @@ impl State {
             Words::Web(text) => (text.name(), *text == super::web::Text::Password),
             Words::Volume(text) => (text.name(), false),
             Words::ThemeName => ("colorthememenu.name", false),
+            Words::Playlist => ("audioplayer.playlist_name", false),
             Words::KeyTitle(_) => ("usermenu.name", false),
             Words::Reminder => ("timerlist.message", false),
             Words::Source(..) => ("sources.address", false),
@@ -392,6 +395,7 @@ impl State {
                 let name = super::manage::file_name(&text, ".theme");
                 if name.is_empty() { Vec::new() } else { vec![Effect::Theme(super::manage::ThemeOrder::Save(name))] }
             }
+            Words::Playlist => self.save_titles(&text),
             Words::SaveAs(what, dir) => self.save_copy(what, &dir, &text),
             Words::Source(of, at) => self.take_source(of, at, &text),
             Words::KeyTitle(at) => self.set_key_title(at, &text),

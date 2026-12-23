@@ -7,6 +7,8 @@ use std::rc::Rc;
 
 /// A screen full of covers has about fourteen.
 const KEPT: usize = 48;
+/// How many pixels all of them may have; the two used last are kept in any case.
+const PIXELS: usize = 24 << 20;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Wanted {
@@ -68,7 +70,12 @@ impl Pictures {
         kept.missing = None;
         kept.known.retain(|(known, _)| *known != wanted);
         kept.known.push((wanted, image.map(Rc::new)));
-        if kept.known.len() > KEPT {
+        let pixels = |image: &Option<Rc<Image>>| {
+            image.as_ref().map_or(0, |image| image.width() as usize * image.height() as usize)
+        };
+        while kept.known.len() > KEPT
+            || kept.known.len() > 2 && kept.known.iter().map(|(_, image)| pixels(image)).sum::<usize>() > PIXELS
+        {
             kept.known.remove(0);
         }
     }
@@ -111,5 +118,15 @@ mod tests {
             assert_eq!(pictures.get(Path::new("0"), (1, 1)), Known::Unreadable);
         }
         assert_eq!(pictures.get(Path::new("1"), (1, 1)), Known::Not);
+    }
+
+    #[test]
+    fn large_ones_do_not_pile_up() {
+        let pictures = Pictures::default();
+        let big = Image::new(4096, 2048, vec![0; 4096 * 2048]);
+        for i in 0..5 {
+            pictures.put(Wanted { path: format!("{i}").into(), size: (1, 1) }, Some(big.clone()));
+        }
+        assert_eq!(pictures.0.borrow().known.len(), 3);
     }
 }

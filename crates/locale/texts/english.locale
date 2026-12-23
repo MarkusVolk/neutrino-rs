@@ -160,3 +160,11 @@ keymenu.add_hint A function or a plugin; a menu with one entry starts it at once
 reception.channel Channel
 reception.source Received from
 reception.ids Service, network, transponder
+media.nothing Nothing was found.
+media.empty The list is empty
+media.unreadable This picture cannot be shown
+media.playlist Playlist
+media.repeat Repeat
+media.repeat_off off
+media.repeat_one this one
+media.repeat_all all

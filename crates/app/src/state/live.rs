@@ -285,7 +285,10 @@ impl State {
                 | Content::Facts(_)
                 | Content::Scanning(_)
                 | Content::Busy(..)
-                | Content::Games(_),
+                | Content::Games(_)
+                | Content::Disk(_)
+                | Content::Music(_)
+                | Content::Pictures(_),
             ) => {
                 self.refresh_guide_screens();
                 vec![Effect::Draw]
@@ -421,6 +424,7 @@ impl State {
             Content::Choice { .. } | Content::Page { .. } | Content::Form { .. } => self.viewing.menu_time,
             Content::Facts(told) if told.kind == super::about::Kind::Box => self.viewing.menu_time,
             Content::Films(_) | Content::FilmWall(_) | Content::Games(_) => self.viewing.wall_time,
+            Content::Disk(_) if !self.jukebox_plays() => self.viewing.wall_time,
             Content::Message { time, .. } => *time,
             Content::Code(_) => Some(Duration::from_secs(300)),
             Content::Terminal(screen) => self.time_of_terminal(screen),
@@ -447,6 +451,7 @@ impl State {
             self.page_until(),
             self.ask_again_at(),
             self.stream_due(),
+            self.slide_due(),
             self.shift.wake_at(),
         ]
         .into_iter()
@@ -476,6 +481,9 @@ impl State {
         }
         if self.stream_due().is_some_and(|at| at <= now) {
             return self.reopen_stream();
+        }
+        if self.slide_due().is_some_and(|at| at <= now) {
+            return self.next_slide();
         }
         if self.shift.wake_at().is_some_and(|at| at <= now) {
             return self.shift_due();

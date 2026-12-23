@@ -129,6 +129,17 @@ pub fn channels_of(lists: &Lists, radio: bool) -> Vec<ChannelId> {
     good.map(|channel| channel.id).collect()
 }
 
+/// The next row whose name begins with a letter of this key of a phone.
+pub(super) fn next_with_letter(list: &ListScreen, digit: u8) -> Option<usize> {
+    const KEYS: [&str; 10] = ["0", "1", "abcä2", "def3", "ghi4", "jkl5", "mnoö6", "pqrsß7", "tuvü8", "wxyz9"];
+    let (rows, from) = (list.rows(), list.selected() + 1);
+    let begins = |at: &usize| {
+        let first = rows[at % rows.len()].name.to_lowercase().chars().next();
+        first.is_some_and(|letter| KEYS[usize::from(digit) % 10].contains(letter))
+    };
+    (from..from + rows.len()).find(begins).map(|at| at % rows.len())
+}
+
 impl State {
     // --- the bouquets ---
 
@@ -348,14 +359,7 @@ impl State {
 
     /// To the next channel that begins with a letter of this key.
     pub(super) fn jump_to_letter(&mut self, digit: u8) -> Vec<Effect> {
-        const KEYS: [&str; 10] = ["0", "1", "abcä2", "def3", "ghi4", "jkl5", "mnoö6", "pqrsß7", "tuvü8", "wxyz9"];
-        let rows = self.list.rows();
-        let from = self.list.selected() + 1;
-        let begins = |at: &usize| {
-            let first = rows[at % rows.len()].name.to_lowercase().chars().next();
-            first.is_some_and(|letter| KEYS[usize::from(digit) % 10].contains(letter))
-        };
-        let Some(at) = (from..from + rows.len()).find(begins).map(|at| at % rows.len()) else { return Vec::new() };
+        let Some(at) = next_with_letter(&self.list, digit) else { return Vec::new() };
         self.list.select(at);
         self.fill_rows();
         vec![Effect::Draw]

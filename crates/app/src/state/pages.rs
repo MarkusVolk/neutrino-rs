@@ -3,6 +3,7 @@
 use super::Exit;
 use super::about::Kind;
 use super::manage::{ManageOrder, ThemeOrder, What};
+use super::media::MediaOrder;
 use super::network::NetOrder;
 use super::quick::Order;
 use super::setup::Form;
@@ -125,9 +126,46 @@ pub(crate) static MAIN: Page = Page {
     ],
 };
 
-/// The media libraries, which are all plugins.
-static MULTIMEDIA: Page =
-    Page { title: "mainmenu.media", icon: "multimedia", plugins: Integration::Multimedia, entries: &[] };
+/// The media libraries follow, which are all plugins.
+static MULTIMEDIA: Page = Page {
+    title: "mainmenu.media",
+    icon: "multimedia",
+    plugins: Integration::Multimedia,
+    entries: &[
+        Entry::Order("mainmenu.audioplayer", "menu.hint_aplay", Some(Colour::Red), Order::Media(MediaOrder::Music)),
+        Entry::Order("inetradio.name", "menu.hint_inetradio", Some(Colour::Green), Order::Media(MediaOrder::Radio)),
+        Entry::Order(
+            "movieplayer.fileplayback_video",
+            "menu.hint_fileplay_video",
+            Some(Colour::Yellow),
+            Order::Media(MediaOrder::Files(crate::media::Kind::Film)),
+        ),
+        Entry::Order("moviebrowser.head", "menu.hint_mb", Some(Colour::Blue), Order::Films),
+        Entry::Order("mainmenu.pictureviewer", "menu.hint_picview", None, Order::Media(MediaOrder::Pictures)),
+        Entry::Order("upnpbrowser.head", "menu.hint_upnp", None, Order::Media(MediaOrder::Servers)),
+    ],
+};
+
+static MEDIA: Page = Page {
+    title: "mainsettings.multimedia",
+    icon: "multimedia",
+    plugins: Integration::List,
+    entries: &[
+        Entry::Heading("audioplayer.name"),
+        folder(table::NETWORK_NFS_AUDIOPLAYERDIR.info(), "menu.hint_audioplayer_defdir"),
+        Entry::Value(value(table::AUDIOPLAYER_DISPLAY.info(), "menu.hint_audioplayer_order")),
+        Entry::Value(value(table::AUDIOPLAYER_FOLLOW.info(), "menu.hint_audioplayer_follow")),
+        Entry::Value(value(table::AUDIOPLAYER_SELECT_TITLE_BY_NAME.info(), "menu.hint_audioplayer_title")),
+        Entry::Value(value(table::AUDIOPLAYER_REPEAT_ON.info(), "menu.hint_audioplayer_repeat")),
+        Entry::Value(value(table::INETRADIO_AUTOSTART.info(), "menu.hint_inetradio_autostart")),
+        Entry::Value(value(table::AUDIOPLAYER_ENABLE_SC_METADATA.info(), "menu.hint_audioplayer_sc_metadata")),
+        Entry::Heading("pictureviewer.head"),
+        folder(table::NETWORK_NFS_PICTUREDIR.info(), "menu.hint_pictureviewer_defdir"),
+        Entry::Value(value(table::PICVIEWER_SLIDE_TIME.info(), "menu.hint_pictureviewer_slide_time")),
+        Entry::Heading("filebrowser.head"),
+        Entry::Value(value(table::FILEBROWSER_DENYDIRECTORYLEAVE.info(), "menu.hint_filebrowser_denydirectoryleave")),
+    ],
+};
 
 static SETTINGS: Page = Page {
     title: "mainsettings.head",
@@ -149,6 +187,7 @@ static SETTINGS: Page = Page {
         Entry::Page(&WEB_TV, "menu.hint_webtv_setup"),
         Entry::Page(&WEB_RADIO, "menu.hint_webradio_setup"),
         Entry::Page(&GUIDE, "menu.hint_misc_epg"),
+        Entry::Page(&MEDIA, "menu.hint_media"),
         Entry::Page(&CEC, "menu.hint_misc_cec"),
         Entry::Line,
         Entry::Page(&MANAGE, "menu.hint_manage_settings"),

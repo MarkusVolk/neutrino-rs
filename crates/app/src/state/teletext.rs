@@ -270,6 +270,9 @@ impl State {
         if matches!(self.layers.last().map(|layer| &layer.content), Some(Content::Channels)) && !self.radio {
             return self.list.video();
         }
+        if let Some(Content::Music(screen)) = self.layers.last().map(|layer| &layer.content) {
+            return screen.video();
+        }
         self.layers.iter().find_map(|layer| match &layer.content {
             Content::Teletext(reader) => reader.video(),
             _ => None,

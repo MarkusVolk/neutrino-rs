@@ -1,7 +1,7 @@
 use super::pages::MAIN;
 use super::tests::state;
 use super::*;
-use nn_ui::MenuItemKind;
+use nn_ui::{Colour, MenuItemKind, Shortcut};
 
 /// Opens a page by the names of its entries, as the texts call them.
 pub(super) fn open(name: &str, path: &[&str]) -> Option<State> {
@@ -218,4 +218,21 @@ fn looking_for_a_programme() {
     assert_eq!(s.settings.searches(), ["news"]);
     s.obey(Order::Find(FindOrder::Take("other".into())), 0);
     assert_eq!(s.finder.text, "other");
+}
+
+#[test]
+fn coloured_keys_of_the_main_menu() {
+    let Some(mut s) = open("menu-colours", &[]) else { return };
+    let keys: Vec<_> =
+        screen(&s).items()[2..].iter().filter_map(|item| Some((item.name.as_str(), item.key?))).collect();
+    let own = [
+        ("mainmenu.tvradio_switch", Colour::Red),
+        ("moviebrowser.head", Colour::Green),
+        ("timerlist.name", Colour::Yellow),
+        ("mainmenu.media", Colour::Blue),
+    ];
+    assert_eq!(keys[..4], own.map(|(name, colour)| (name, Shortcut::Colour(colour))));
+    assert!(keys[4..].iter().all(|(_, key)| matches!(key, Shortcut::Digit(_))));
+    s.act(Action::Command("blue".into()));
+    assert!(matches!(s.top(), Some(Content::Page { page, .. }) if std::ptr::eq(*page, &super::pages::MULTIMEDIA)));
 }

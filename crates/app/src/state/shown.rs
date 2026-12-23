@@ -133,9 +133,14 @@ mod tests {
         let less = names(&s);
         assert!(less.len() == all.len() - 1 && !less.contains(&"moviebrowser.head".to_owned()));
         // a line with nothing behind it goes, too
-        s.put(Place::Shown(EntryName(MAIN.title, "mainmenu.poweroff_menu")), 0);
-        assert_eq!(names(&s).len(), less.len() - 2);
-        s.put(Place::Shown(EntryName(MAIN.title, "mainmenu.poweroff_menu")), 1);
+        let last = ["quick.title", "mainmenu.poweroff_menu"].map(|entry| Place::Shown(EntryName(MAIN.title, entry)));
+        for place in last {
+            s.put(place, 0);
+        }
+        assert_eq!(names(&s).len(), less.len() - 3);
+        for place in last {
+            s.put(place, 1);
+        }
         s.put(Place::Shown(films), 1);
         assert_eq!(names(&s), all);
         // the way to this page stays

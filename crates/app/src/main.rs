@@ -749,12 +749,21 @@ impl Program {
     }
 
     fn set_up_tuners(&mut self, changed: Changed) -> Result<(), Box<dyn Error>> {
-        let Changed { options, tuners, names } = changed;
+        let Changed { options, tuners, antenna, names } = changed;
         if let Err(e) = options.save(&self.zapit) {
             eprintln!("[scan] {e}");
         }
+        // a recording goes on as it is
+        let again = antenna && self.state.may_tune_again();
+        if again {
+            self.tuner.lend()?;
+        }
         self.tuner.set_up(tuners, options)?;
         self.state.set_reach(self.tuner.reach());
+        if again {
+            let effects = self.state.tune_again();
+            self.run(effects)?;
+        }
         if names {
             let saved = nn_dvb::edit::Bouquets::load(&self.zapit).and_then(|b| b.save(&self.zapit, &self.lists));
             saved.unwrap_or_else(|e| eprintln!("[scan] {e}"));

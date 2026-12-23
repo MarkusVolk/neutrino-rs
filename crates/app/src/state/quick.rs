@@ -82,6 +82,8 @@ pub(crate) enum Order {
     ReloadLists,
     /// The pages of the channel search.
     Scan,
+    /// The setup of the tuners.
+    Tuners,
     Put(super::setup::Place, i64),
     StartScan(super::scan::What),
     AbortScan,
@@ -274,6 +276,7 @@ impl State {
             Order::Programme(channel, entry) => return self.show_about(channel, *entry),
             Order::ReloadLists => return vec![Effect::ReloadLists],
             Order::Scan => return self.show_scan(),
+            Order::Tuners => return self.show_tuners(),
             Order::Put(place, number) => {
                 let mut effects = self.pop();
                 effects.extend(self.put(place, number));

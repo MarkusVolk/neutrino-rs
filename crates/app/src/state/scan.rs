@@ -3,14 +3,14 @@
 use super::away::Later;
 use super::live::Sides;
 use super::quick::Order;
-use super::setup::{Does, Line, Takes};
+use super::setup::{self, Does, Form, Line, Takes};
 use super::{Content, Effect, State};
 use nn_config::table;
 use nn_dvb::frontend::Signal;
 use nn_dvb::lists::{InputStream, System, Transponder, Tuning};
 use nn_dvb::sources::{self, Kind, Source};
 use nn_dvb::text::Encodings;
-use nn_dvb::tuners::Delivery;
+use nn_dvb::tuners::{Delivery, FrontendConfig};
 use nn_dvb::{Options, Tuners};
 use nn_scan::{Counts, End, Merge, Message, ProviderNames, Request, Settings, Target};
 use nn_ui::{Action, Colour, Fact, FactsScreen, MenuItem, Shortcut};
@@ -107,6 +107,8 @@ pub struct Setup {
 pub struct Changed {
     pub options: Options,
     pub tuners: Tuners,
+    /// What is on has to be tuned again.
+    pub antenna: bool,
     /// The bouquets get or lose the names of their channels.
     pub names: bool,
 }
@@ -135,6 +137,18 @@ impl Scanning {
     /// It has the tuners until it says that it is over.
     pub fn is_search(&self) -> bool {
         self.test.is_none() && !self.over
+    }
+}
+
+impl From<Page> for Form {
+    fn from(page: Page) -> Self {
+        Self::Scan(page)
+    }
+}
+
+impl From<Place> for setup::Place {
+    fn from(place: Place) -> Self {
+        Self::Scan(place)
     }
 }
 
@@ -263,8 +277,13 @@ impl Setup {
         Ok(Self { settings: Settings::load(&config.join("scan.conf"))?, options, tuners, sources: all })
     }
 
-    fn has(&self, kind: Kind) -> bool {
+    pub(super) fn has(&self, kind: Kind) -> bool {
         self.tuners.list.iter().any(|tuner| deliveries(kind).iter().any(|d| tuner.deliveries.contains(*d)))
+    }
+
+    /// All there are.
+    pub(super) fn satellites(&self) -> impl Iterator<Item = &Source> {
+        self.sources.iter().filter(|source| source.kind == Kind::Satellite)
     }
 
     /// All a tuner is set up for.
@@ -319,18 +338,23 @@ impl State {
         self.config = Some(config);
     }
 
-    pub(super) fn show_scan(&mut self) -> Vec<Effect> {
+    /// Has what the pages are about, or says why not.
+    pub(super) fn load_setup(&mut self) -> Result<(), Vec<Effect>> {
         let tuners = self.schedule.as_ref().map(|schedule| schedule.reach().setup().clone()).unwrap_or_default();
         let loaded = Setup::load(self.config.as_deref().unwrap_or(Path::new("")), tuners);
-        let mut setup = match loaded {
-            Ok(setup) => setup,
-            Err(e) => return self.tell(&e.to_string()),
-        };
+        let mut setup = loaded.map_err(|e| self.tell(&e.to_string()))?;
         let channel = self.current().and_then(|id| self.lists.channel(id));
         let on = channel.and_then(|channel| self.lists.transponders.get(&channel.transponder?));
         setup.begin_with(on);
         self.setup = Some(Box::new(setup));
-        self.show_form(Page::Main)
+        Ok(())
+    }
+
+    pub(super) fn show_scan(&mut self) -> Vec<Effect> {
+        match self.load_setup() {
+            Ok(()) => self.show_form(Page::Main),
+            Err(effects) => effects,
+        }
     }
 
     /// What the pages have changed. scan.conf is written here, the rest is for who has the tuners.
@@ -339,16 +363,25 @@ impl State {
         setup.settings.save(&config.join("scan.conf"))?;
         let before = Options::load(&config.join("zapit"))?;
         let known = self.schedule.as_ref().map(|schedule| schedule.reach().setup());
-        let marks = |tuners: &Tuners| -> Vec<_> { tuners.list.iter().map(|t| t.config.satellites.clone()).collect() };
-        let same = before == setup.options && known.is_some_and(|known| marks(known) == marks(&setup.tuners));
-        Ok((!same).then(|| Changed {
+        // where the motor stands is no setting, and what a scan goes through is nothing to the antenna
+        let parts = |tuners: &Tuners, marks: bool| -> Vec<FrontendConfig> {
+            let mut configs: Vec<_> = tuners.list.iter().map(|tuner| tuner.config.clone()).collect();
+            for config in &mut configs {
+                config.rotor_position = 0;
+                config.satellites.values_mut().filter(|_| !marks).for_each(|satellite| satellite.in_scan = 0);
+            }
+            configs
+        };
+        let same = |marks| known.is_some_and(|known| parts(known, marks) == parts(&setup.tuners, marks));
+        Ok((before != setup.options || !same(true)).then(|| Changed {
             options: setup.options,
             tuners: setup.tuners.clone(),
+            antenna: !same(false),
             names: before.write_names != setup.options.write_names,
         }))
     }
 
-    pub(super) fn form_title(&self, page: Page) -> String {
+    pub(super) fn scan_title(&self, page: Page) -> String {
         let auto = |kind| self.text("satsetup.auto_scan").replace("%s", self.source_label(kind));
         match page {
             Page::Main => self.text("servicemenu.scants").to_owned(),
@@ -369,7 +402,7 @@ impl State {
         })
     }
 
-    pub(super) fn lines_of(&self, page: Page) -> Vec<Line> {
+    pub(super) fn scan_lines(&self, page: Page) -> Vec<Line> {
         let Some(setup) = &self.setup else { return Vec::new() };
         match page {
             Page::Main => self.main_lines(setup),
@@ -387,7 +420,7 @@ impl State {
             Page::Several => {
                 let select = self.named("satsetup.select_sat", "menu.hint_scan_autoall_select");
                 let key = Some(Shortcut::Colour(Colour::Red));
-                let mut lines = vec![(MenuItem { key, ..select }, Does::Open(Page::Marked))];
+                let mut lines = vec![(MenuItem { key, ..select }, Does::Open(Page::Marked.into()))];
                 lines.push((MenuItem::separator(), Does::Nothing));
                 lines.extend(self.flag_lines(Place::Network));
                 lines.push((MenuItem::separator(), Does::Nothing));
@@ -443,9 +476,9 @@ impl State {
             |key: &str| (MenuItem { name: self.text(key).to_owned(), ..MenuItem::separator() }, Does::Nothing);
         let mut colours = [Colour::Red, Colour::Green, Colour::Yellow].into_iter();
         let mut open = |page, hint: &str| {
-            let name = self.form_title(page);
+            let name = self.scan_title(page);
             let key = colours.next().map(Shortcut::Colour);
-            (MenuItem { hint: self.text(hint).to_owned(), key, ..MenuItem::entry(name) }, Does::Open(page))
+            (MenuItem { hint: self.text(hint).to_owned(), key, ..MenuItem::entry(name) }, Does::Open(page.into()))
         };
         let mut lines = Vec::new();
         for kind in KINDS.into_iter().filter(|kind| setup.has(*kind)) {
@@ -477,13 +510,19 @@ impl State {
         ]);
         // with more tuners these are where the tuners are set up
         if setup.tuners.list.len() == 1 && !setup.has(Kind::Satellite) {
-            lines.extend([
-                line("extra.zapit_fe_timeout", "menu.hint_scan_fetimeout", Place::Timeout, Takes::Number(6, 100)),
-                line("extra.zapit_fe_retries", "menu.hint_scan_feretries", Place::Retries, Takes::Number(0, 9)),
-                line("extra.zapit_fe_no_same", "menu.hint_scan_fenosame", Place::NoSame, self.on_off()),
-            ]);
+            lines.extend(self.option_lines());
         }
         lines
+    }
+
+    /// What goes for all tuners.
+    pub(super) fn option_lines(&self) -> [Line; 3] {
+        let line = |name, hint, place, takes| self.value_line(self.named(name, hint), place, takes);
+        [
+            line("extra.zapit_fe_timeout", "menu.hint_scan_fetimeout", Place::Timeout, Takes::Number(6, 100)),
+            line("extra.zapit_fe_retries", "menu.hint_scan_feretries", Place::Retries, Takes::Number(0, 9)),
+            line("extra.zapit_fe_no_same", "menu.hint_scan_fenosame", Place::NoSame, self.on_off()),
+        ]
     }
 
     fn source_line(&self, setup: &Setup, kind: Kind) -> Line {
@@ -600,13 +639,13 @@ impl State {
     }
 
     /// A recording has a tuner.
-    fn is_taken(&self) -> bool {
+    pub(super) fn is_taken(&self) -> bool {
         self.schedule.as_ref().is_some_and(|schedule| !schedule.recorded_now().is_empty())
     }
 
     // --- the values ---
 
-    pub(super) fn number_at(&self, place: Place) -> i64 {
+    pub(super) fn scan_number(&self, place: Place) -> i64 {
         let Some(setup) = &self.setup else { return 0 };
         let (s, o) = (&setup.settings, &setup.options);
         let (sat, cable, terr) = (&s.satellite_tuning, &s.cable_tuning, &s.terrestrial_tuning);
@@ -658,7 +697,7 @@ impl State {
         }
     }
 
-    pub(super) fn set_number_at(&mut self, place: Place, value: i64) {
+    pub(super) fn set_scan_number(&mut self, place: Place, value: i64) {
         if let Place::Transponder(kind) = place {
             let known = self.setup.as_ref().map(|setup| self.known(setup, kind)).unwrap_or_default();
             if let (Some(transponder), Some(setup)) = (known.get(value as usize), &mut self.setup) {
@@ -736,6 +775,15 @@ impl State {
             Place::Guard => terr.guard = number,
             Place::Hierarchy => terr.hierarchy = number,
         }
+    }
+
+    /// Whether TV may be interrupted for other settings of the tuners.
+    pub fn may_tune_again(&self) -> bool {
+        self.scanning.is_none() && !self.is_taken() && !self.is_playing() && !self.is_in_standby()
+    }
+
+    pub fn tune_again(&mut self) -> Vec<Effect> {
+        self.tune_in_again()
     }
 
     // --- the search itself ---

@@ -90,6 +90,7 @@ impl Options {
     pub fn save(&self, dir: &Path) -> Result<()> {
         let path = dir.join(FILE);
         let mut file = KeyValues::load(&path).map_err(|e| Error::io(&path, e))?.unwrap_or_default();
+        let Site { latitude, longitude, repeats } = self.site;
         let mut changed = false;
         for (key, value) in [
             ("feTimeout", (self.lock_timeout.as_millis() / 100).to_string()),
@@ -97,6 +98,11 @@ impl Options {
             ("noSameFE", u32::from(self.one_channel_per_tuner).to_string()),
             ("writeChannelsNames", self.write_names.to_string()),
             ("scanPids", self.scan_pids.to_string()),
+            ("gotoXXLatitude", format!("{:.6}", latitude.abs())),
+            ("gotoXXLongitude", format!("{:.6}", longitude.abs())),
+            ("gotoXXLaDirection", u32::from(latitude.is_sign_positive()).to_string()),
+            ("gotoXXLoDirection", u32::from(longitude.is_sign_negative()).to_string()),
+            ("repeatUsals", repeats.to_string()),
         ] {
             changed |= file.set(key, &value);
         }
@@ -116,9 +122,12 @@ mod tests {
         let mut options = Options::load(&dir).unwrap();
         (options.lock_timeout, options.retries) = (Duration::from_millis(1500), 4);
         (options.scan_pids, options.one_channel_per_tuner, options.write_names) = (false, true, 1);
+        options.site = Site { latitude: 52.5, longitude: -0.0, repeats: 2 };
         options.save(&dir).unwrap();
         let text = std::fs::read_to_string(dir.join(FILE)).unwrap();
         assert_eq!((Options::load(&dir).unwrap(), text.contains("lastChannelTV=5")), (options, true));
+        // zero degrees have a side, too
+        assert!(text.contains("gotoXXLongitude=0.000000") && text.contains("gotoXXLoDirection=1"));
         std::fs::remove_dir_all(dir).unwrap();
     }
 

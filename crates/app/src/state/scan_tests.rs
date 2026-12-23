@@ -23,7 +23,7 @@ const SATELLITES: &str = r#"<?xml version="1.0"?>
 </satellites>"#;
 
 /// Gone at the end.
-struct Dir(PathBuf);
+pub(super) struct Dir(pub PathBuf);
 
 impl Drop for Dir {
     fn drop(&mut self) {
@@ -31,7 +31,7 @@ impl Drop for Dir {
     }
 }
 
-fn tuners(delivery: Delivery) -> Tuners {
+pub(super) fn tuners(delivery: Delivery) -> Tuners {
     let setup = SatelliteSetup { configured: true, ..Default::default() };
     let satellites = if delivery == Delivery::Dvbs { [(192, setup), (-300, setup)].into() } else { Default::default() };
     let config = FrontendConfig { satellites, ..Default::default() };
@@ -40,40 +40,53 @@ fn tuners(delivery: Delivery) -> Tuners {
 }
 
 /// On the first page of the search.
-fn bench(name: &str, delivery: Delivery) -> Option<(State, Dir)> {
+pub(super) fn bench(name: &str, delivery: Delivery) -> Option<(State, Dir)> {
+    let (mut s, dir) = service_page(name, tuners(delivery))?;
+    choose(&mut s, "servicemenu.scants");
+    Some((s, dir))
+}
+
+pub(super) fn service_page(name: &str, tuners: Tuners) -> Option<(State, Dir)> {
     let mut s = state(name)?;
     let dir = Dir(std::env::temp_dir().join(format!("nn-pages-{}-{name}", std::process::id())));
     std::fs::create_dir_all(dir.0.join("zapit")).unwrap();
     std::fs::write(dir.0.join("satellites.xml"), SATELLITES).unwrap();
     std::fs::write(dir.0.join("cables.xml"), "<cables><cable name=\"Net\" nid=\"7\"/></cables>").unwrap();
     s.set_config_dir(dir.0.clone());
-    let reach = Reach::new(tuners(delivery), s.lists.clone());
+    let reach = Reach::new(tuners, s.lists.clone());
     s.set_schedule(Schedule::new(&s.settings, &dir.0, reach).unwrap());
     s.tick(Moment { now: 1_000_000, right: true });
     s.start();
     s.act(Action::MainMenu);
     choose(&mut s, "servicemenu.head");
-    choose(&mut s, "servicemenu.scants");
     Some((s, dir))
 }
 
-fn place(s: &State, entry: &str) -> usize {
+pub(super) fn place(s: &State, entry: &str) -> usize {
     let items = menu_of(s.top().unwrap()).unwrap().items();
     items.iter().position(|item| item.name == entry).unwrap_or_else(|| panic!("no {entry} in {items:?}"))
 }
 
-fn mark(s: &mut State, entry: &str) -> bool {
+pub(super) fn mark(s: &mut State, entry: &str) -> bool {
     let at = place(s, entry);
     menu_of_mut(&mut s.layers.last_mut().unwrap().content).unwrap().choose(at)
 }
 
-fn choose(s: &mut State, entry: &str) -> Vec<Effect> {
+pub(super) fn choose(s: &mut State, entry: &str) -> Vec<Effect> {
     assert!(mark(s, entry), "{entry}");
     s.act(Action::Confirm)
 }
 
-fn value(s: &State, entry: &str) -> String {
+pub(super) fn value(s: &State, entry: &str) -> String {
     menu_of(s.top().unwrap()).unwrap().items()[place(s, entry)].value.clone()
+}
+
+pub(super) fn typed(s: &mut State, text: &str) {
+    let Some(Content::Number { screen, .. }) = s.layers.last_mut().map(|layer| &mut layer.content) else {
+        panic!("no input")
+    };
+    screen.set_text(text);
+    s.choose(0);
 }
 
 fn told(s: &State) -> (String, String) {
@@ -165,13 +178,6 @@ fn a_transponder_by_hand() {
         ("12000000", "extra.tp_pol_v")
     );
     choose(&mut s, "extra.tp_freq");
-    let typed = |s: &mut State, text: &str| {
-        let Some(Content::Number { screen, .. }) = s.layers.last_mut().map(|layer| &mut layer.content) else {
-            panic!("no input")
-        };
-        screen.set_text(text);
-        s.choose(0);
-    };
     typed(&mut s, "no number");
     assert_eq!(value(&s, "extra.tp_freq"), "12000000");
     choose(&mut s, "extra.tp_freq");

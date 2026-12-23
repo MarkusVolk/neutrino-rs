@@ -52,11 +52,11 @@ impl Deliveries {
         self.0 & Self::SATELLITE.0 != 0
     }
 
-    fn cable(self) -> bool {
+    pub fn cable(self) -> bool {
         self.contains(Delivery::Cable)
     }
 
-    fn terrestrial(self) -> bool {
+    pub fn terrestrial(self) -> bool {
         self.contains(Delivery::Terrestrial) || self.contains(Delivery::Terrestrial2)
     }
 

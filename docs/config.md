@@ -27,10 +27,12 @@ because scripts and plugins read it.
 - The service page reads the channel lists (`Program::reload_lists`) and the plugins again; whoever keeps a copy of the
   lists gets the new ones there. The running channel stays on, also on another frequency; if it is gone, the first one
   comes. Information (`state/about.rs`, `sysinfo.rs`) shows the image and the box; the program asks for the numbers of
-  the box again every five seconds. Still missing there: tuner setup, bouquet editor, deleting channels, update,
+  the box again every five seconds. Still missing there: bouquet editor, deleting channels, update,
   the technical data of the channel.
 - Settings that are not in neutrino.conf are on forms (`state/setup.rs`): lines made anew after each change, a `Place`
-  says where a value is kept. The channel search is the first of them, see docs/scan.md.
+  says where a value is kept. The channel search (docs/scan.md) and the setup of
+  the tuners (`state/tuners.rs`) use them and share `scan::Setup`; `Program::set_up_tuners` takes over what they changed.
+  Still missing: the satellite finder and driving the motor by hand.
 
 ## Secrets
 

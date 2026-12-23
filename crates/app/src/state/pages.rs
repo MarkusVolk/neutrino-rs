@@ -108,6 +108,7 @@ static SERVICE: Page = Page {
     icon: "settings",
     plugins: Integration::Service,
     entries: &[
+        Entry::Order("satsetup.fe_setup", "menu.hint_scan_fesetup", Some(Colour::Red), Order::Tuners),
         Entry::Order("servicemenu.scants", "menu.hint_service_scan", Some(Colour::Green), Order::Scan),
         Entry::Order("servicemenu.reload", "menu.hint_reload_channels", Some(Colour::Yellow), Order::ReloadLists),
         Entry::Line,

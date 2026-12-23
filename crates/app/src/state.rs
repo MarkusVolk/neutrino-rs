@@ -22,6 +22,7 @@ mod skips;
 pub mod teletext;
 mod terminal;
 mod timers;
+mod tuners;
 pub mod walk;
 
 pub use live::{Moment, Programmes, Viewing, Voices};
@@ -162,11 +163,11 @@ pub(crate) enum Content {
         form: setup::Form,
         does: Vec<setup::Does>,
     },
-    /// The number for one of them, and the least and the greatest.
+    /// The number for one of them.
     Number {
         screen: InputScreen,
         place: setup::Place,
-        range: (i64, i64),
+        takes: setup::Takes,
     },
     Scanning(Box<nn_ui::FactsScreen>),
     Events(Box<Events>),
@@ -781,9 +782,9 @@ impl State {
                 self.take_typed(setting, &text)
             }
             Content::Form { .. } => self.choose_on_form(index),
-            Content::Number { screen, place, range } => {
-                let (place, range, text) = (*place, *range, screen.text());
-                self.take_number(place, range, &text)
+            Content::Number { screen, place, takes } => {
+                let (place, takes, text) = (*place, takes.clone(), screen.text());
+                self.take_number(place, &takes, &text)
             }
             Content::Events(_) => self.show_selected(index),
             Content::Films(_) => self.choose_film(),
@@ -1048,6 +1049,9 @@ mod film_wall_tests;
 mod game_tests;
 #[cfg(test)]
 mod scan_tests;
+
+#[cfg(test)]
+mod tuner_tests;
 
 #[cfg(test)]
 mod terminal_tests;

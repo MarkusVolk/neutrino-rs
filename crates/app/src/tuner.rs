@@ -79,6 +79,9 @@ pub struct Tuner {
 pub struct Reach {
     setup: Tuners,
     lists: Arc<Lists>,
+    names: BTreeMap<TunerId, String>,
+    /// Held by another program.
+    busy: Vec<TunerId>,
 }
 
 impl Reach {
@@ -98,6 +101,14 @@ impl Reach {
         &self.setup
     }
 
+    pub fn name(&self, id: TunerId) -> Option<&str> {
+        self.names.get(&id).map(String::as_str)
+    }
+
+    pub fn busy(&self) -> &[TunerId] {
+        &self.busy
+    }
+
     /// Tuners switched on.
     pub fn count(&self) -> usize {
         self.setup.enabled()
@@ -105,7 +116,7 @@ impl Reach {
 
     #[cfg(test)]
     pub fn new(setup: Tuners, lists: Arc<Lists>) -> Self {
-        Self { setup, lists }
+        Self { setup, lists, names: BTreeMap::new(), busy: Vec::new() }
     }
 }
 
@@ -234,7 +245,9 @@ impl Tuner {
     /// `done` runs on the thread of the tuners; it hands the result to the main loop.
     pub fn start(lists: Arc<Lists>, zapit: &Path, done: impl Fn(Tuned) + Send + 'static) -> nn_dvb::Result<Self> {
         let mut worker = Worker::new(lists.clone(), zapit)?;
-        let reach = Reach { setup: worker.tuners.clone(), lists };
+        let ids = worker.tuners.list.iter().map(|tuner| tuner.id);
+        let names = ids.filter_map(|id| Some((id, frontend::name(id)?))).collect();
+        let reach = Reach { setup: worker.tuners.clone(), lists, names, busy: worker.busy.clone() };
         let (requests, inbox): (_, Receiver<Request>) = mpsc::channel();
         let thread = std::thread::spawn(move || {
             let mut waiting = VecDeque::new();

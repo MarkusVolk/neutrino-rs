@@ -3,9 +3,23 @@
 use super::menus::HEAD;
 use super::quick::Order;
 use super::{Content, Effect, State};
+use nn_dvb::tuners::TunerId;
 use nn_ui::{InputScreen, MenuItem, MenuScreen};
 
-pub(crate) use super::scan::{Page as Form, Place};
+/// A page.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Form {
+    Scan(super::scan::Page),
+    Tuner(super::tuners::Page),
+}
+
+/// Where a value is kept.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Place {
+    Scan(super::scan::Place),
+    Tuner(TunerId, super::tuners::TunerPlace),
+    Site(super::tuners::SitePlace),
+}
 
 /// What a value can be.
 #[derive(Clone, Debug)]
@@ -13,6 +27,8 @@ pub(crate) enum Takes {
     /// One of these, with their texts.
     One(Vec<(i64, String)>),
     Number(i64, i64),
+    /// Up to so many degrees, in millionths.
+    Degrees(i64),
 }
 
 #[derive(Clone, Debug)]
@@ -32,6 +48,7 @@ impl Takes {
                 list.iter().find(|(n, _)| *n == number).map(|(_, text)| text.clone()).unwrap_or_default()
             }
             Self::Number(..) => number.to_string(),
+            Self::Degrees(_) => format!("{}.{:06}", number / 1_000_000, number % 1_000_000),
         }
     }
 
@@ -39,6 +56,7 @@ impl Takes {
         match self {
             Self::One(list) => list.iter().map(|(_, text)| text).max_by_key(|text| text.chars().count()).cloned(),
             Self::Number(_, max) => Some(max.to_string()),
+            Self::Degrees(max) => Some(format!("{max}.000000")),
         }
         .unwrap_or_default()
     }
@@ -55,6 +73,20 @@ impl Takes {
             Self::Number(min, max) if number + by > *max => Some(*min),
             Self::Number(min, max) if number + by < *min => Some(*max),
             Self::Number(..) => Some(number + by),
+            Self::Degrees(max) => Some((number + by * 100_000).clamp(0, max * 1_000_000)),
+        }
+    }
+
+    /// What was typed. What is no number or out of range is none.
+    fn parse(&self, text: &str) -> Option<i64> {
+        let text = text.trim();
+        match self {
+            Self::One(_) => None,
+            Self::Number(min, max) => text.parse().ok().filter(|number| (min..=max).contains(&number)),
+            Self::Degrees(max) => {
+                let degrees: f64 = text.replace(',', ".").parse().ok()?;
+                (0.0..=*max as f64).contains(&degrees).then(|| (degrees * 1e6).round() as i64)
+            }
         }
     }
 
@@ -65,10 +97,7 @@ impl Takes {
                 let names = list.iter().map(|(_, text)| Some(text.as_str()));
                 super::remote::find(names, wanted, "value").map(|at| list[at].0)
             }
-            Self::Number(min, max) => {
-                let number = wanted.parse().ok().filter(|number| (min..=max).contains(&number));
-                number.ok_or_else(|| format!("no value \"{wanted}\"; it takes {}", self.words()))
-            }
+            _ => self.parse(wanted).ok_or_else(|| format!("no value \"{wanted}\"; it takes {}", self.words())),
         }
     }
 
@@ -78,6 +107,7 @@ impl Takes {
             Self::One(list) if list.len() > 40 => format!("one of {} texts", list.len()),
             Self::One(list) => list.iter().map(|(_, text)| text.as_str()).collect::<Vec<_>>().join(", "),
             Self::Number(min, max) => format!("{min} to {max}"),
+            Self::Degrees(max) => format!("0 to {max} degrees"),
         }
     }
 }
@@ -88,7 +118,8 @@ impl State {
         MenuItem { hint: self.text(hint).to_owned(), ..MenuItem::entry(self.text(name)) }
     }
 
-    pub(super) fn value_line(&self, item: MenuItem, place: Place, takes: Takes) -> Line {
+    pub(super) fn value_line(&self, item: MenuItem, place: impl Into<Place>, takes: Takes) -> Line {
+        let place = place.into();
         let value = takes.text(self.number_at(place));
         (MenuItem { value, longest: takes.longest(), ..item }, Does::Value(place, takes))
     }
@@ -114,7 +145,30 @@ impl State {
         head.into_iter().chain(self.lines_of(form)).unzip()
     }
 
-    pub(super) fn show_form(&mut self, form: Form) -> Vec<Effect> {
+    fn form_title(&self, form: Form) -> String {
+        match form {
+            Form::Scan(page) => self.scan_title(page),
+            Form::Tuner(page) => self.tuner_title(page),
+        }
+    }
+
+    fn lines_of(&self, form: Form) -> Vec<Line> {
+        match form {
+            Form::Scan(page) => self.scan_lines(page),
+            Form::Tuner(page) => self.tuner_lines(page),
+        }
+    }
+
+    pub(super) fn number_at(&self, place: Place) -> i64 {
+        match place {
+            Place::Scan(place) => self.scan_number(place),
+            Place::Tuner(id, place) => self.tuner_number(id, place),
+            Place::Site(place) => self.site_number(place),
+        }
+    }
+
+    pub(super) fn show_form(&mut self, form: impl Into<Form>) -> Vec<Effect> {
+        let form = form.into();
         let content = self.form(form, HEAD);
         self.push(content)
     }
@@ -155,11 +209,11 @@ impl State {
                 self.show_choice(&name, list.into_iter().map(entry).collect(), selected)
             }
             Does::Value(_, Takes::One(_)) => self.step_form(1),
-            Does::Value(place, Takes::Number(min, max)) => {
+            Does::Value(place, takes) => {
                 let (skin, profile, text) =
-                    (self.skin.clone(), self.profile.clone(), self.number_at(place).to_string());
+                    (self.skin.clone(), self.profile.clone(), takes.text(self.number_at(place)));
                 let screen = InputScreen::new(skin, profile, self.size, name, text, self.texts.language());
-                self.push(Content::Number { screen, place, range: (min, max) })
+                self.push(Content::Number { screen, place, takes })
             }
         }
     }
@@ -182,15 +236,19 @@ impl State {
     }
 
     pub(super) fn put(&mut self, place: Place, number: i64) -> Vec<Effect> {
-        self.set_number_at(place, number);
+        match place {
+            Place::Scan(place) => self.set_scan_number(place, number),
+            Place::Tuner(id, place) => self.set_tuner_number(id, place, number),
+            Place::Site(place) => self.set_site_number(place, number),
+        }
         self.renew_forms(false);
         vec![Effect::Draw]
     }
 
     /// What is no number or out of range changes nothing.
-    pub(super) fn take_number(&mut self, place: Place, (min, max): (i64, i64), text: &str) -> Vec<Effect> {
+    pub(super) fn take_number(&mut self, place: Place, takes: &Takes, text: &str) -> Vec<Effect> {
         let mut effects = self.pop();
-        if let Some(number) = text.trim().parse().ok().filter(|number| (min..=max).contains(number)) {
+        if let Some(number) = takes.parse(text) {
             effects.extend(self.put(place, number));
         }
         effects

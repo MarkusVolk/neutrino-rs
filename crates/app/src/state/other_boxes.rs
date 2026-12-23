@@ -43,8 +43,9 @@ pub(crate) enum OtherOrder {
 #[derive(Default)]
 pub(super) struct Others {
     timers: Vec<Other>,
-    /// Those that answered last time.
+    /// Those that answered last time, and those that did not.
     there: HashSet<usize>,
+    away: HashSet<usize>,
     /// The one on its page.
     slot: usize,
 }
@@ -69,10 +70,13 @@ impl State {
         match news {
             News::Has(slot, timers) => {
                 self.others.there.remove(&slot);
+                self.others.away.remove(&slot);
                 self.others.timers.retain(|timer| timer.slot != slot);
                 if let Some(timers) = timers {
                     self.others.there.insert(slot);
                     self.others.timers.extend(timers);
+                } else {
+                    self.others.away.insert(slot);
                 }
                 self.timers_changed();
                 self.redraw()
@@ -98,12 +102,11 @@ impl State {
         let is_known = |timer: &&Other| self.other_boxes().iter().any(|(slot, _)| *slot == timer.slot);
         let line = |timer: &Other| {
             let kind = self.text("timerlist.type.record");
-            let what = if timer.title.is_empty() { &timer.channel_name } else { &timer.title };
-            let day = format!("{}, {}", self.day(timer.alarm), self.date(timer.alarm));
-            let times = [timer.alarm, timer.stop].map(super::live::time_of_day);
+            let what: Vec<_> =
+                [&timer.channel_name, &timer.title].into_iter().filter(|t| !t.is_empty()).map(String::as_str).collect();
             let item = MenuItem {
-                value: format!("{}: {kind}: {what}", self.name_of_box(timer.slot)),
-                ..MenuItem::entry(format!("{day}, {} - {}", times[0], times[1]))
+                value: format!("{}: {kind}: {}", self.name_of_box(timer.slot), what.join(", ")),
+                ..MenuItem::entry(self.timer_time(timer.alarm, timer.stop))
             };
             (timer.alarm, (item, Does::Do(Order::Other(OtherOrder::Timer(timer.slot, timer.id)))))
         };
@@ -234,7 +237,8 @@ impl State {
             let value = match () {
                 () if !of.enabled => "options.off",
                 () if self.others.there.contains(&slot) => "boxes.there",
-                () => "boxes.away",
+                () if self.others.away.contains(&slot) => "boxes.away",
+                () => "plugins.wait",
             };
             let hint = format!("{}:{}", of.address, of.port);
             let item = MenuItem { value: self.text(value).to_owned(), hint, ..MenuItem::entry(of.name) };

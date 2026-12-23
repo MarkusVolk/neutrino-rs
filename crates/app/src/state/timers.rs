@@ -657,12 +657,18 @@ impl State {
         effects
     }
 
+    /// As the lists show it; 0 is no end.
+    pub(super) fn timer_time(&self, alarm: i64, stop: i64) -> String {
+        let mut when = format!("{} {} {}", self.day(alarm), self.date(alarm), time_of_day(alarm));
+        if stop > 0 {
+            when.push_str(&format!("-{}", time_of_day(stop)));
+        }
+        when
+    }
+
     /// When it is, and what it does.
     pub(super) fn timer_texts(&self, timer: &Timer) -> (String, String) {
-        let mut when = format!("{} {} {}", self.day(timer.alarm), self.date(timer.alarm), time_of_day(timer.alarm));
-        if timer.stop > 0 {
-            when.push_str(&format!("-{}", time_of_day(timer.stop)));
-        }
+        let when = self.timer_time(timer.alarm, timer.stop);
         let kind = self.text(match &timer.action {
             Action::Shutdown => "timerlist.type.shutdown",
             Action::Sleep => "timerlist.type.sleeptimer",

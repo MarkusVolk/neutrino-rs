@@ -181,6 +181,43 @@ fn films_one_after_the_other() {
     assert!(s.media.reel.is_none() && s.film.is_none());
 }
 
+/// GUI-PLAY-63, 64
+#[test]
+fn the_running_list_is_changed() {
+    let Some(mut s) = with_channel("reel-changed") else { return };
+    s.settings.set(table::MOVIEPLAYER_REPEAT_ON, 0);
+    let names = |s: &mut State| {
+        let Some(Content::Reel(screen)) = s.top() else { panic!("no list") };
+        screen.rows().iter().map(|row| row.name.clone() + if row.marked { "*" } else { "" }).collect::<Vec<_>>()
+    };
+    s.start_reel(vec![track("b.mkv"), track("a.mkv"), track("c.mkv")], 0);
+    s.film_news(News::Opened(s.films, Box::default()));
+    s.show_reel();
+    assert_eq!(names(&mut s), ["b.mkv*", "a.mkv", "c.mkv"]);
+    s.command("sort");
+    s.command("sort");
+    assert_eq!(names(&mut s), ["a.mkv", "b.mkv*", "c.mkv"]);
+    // the film goes on without its place, and what follows is the one after it
+    s.command("remove");
+    assert_eq!(names(&mut s), ["a.mkv", "c.mkv"]);
+    let asked = s.command("add");
+    shows(&mut s, &asked, "/m", vec![plays("d.mkv", Kind::Film)]);
+    let taken = s.act(Action::Confirm);
+    let added = MediaNews::Collected(job(&taken).unwrap().0, Kind::Film, vec![track("d.mkv")], false);
+    assert!(opened(&s.media_news(added)).is_none() && s.film.is_some());
+    assert_eq!(names(&mut s), ["a.mkv", "c.mkv", "d.mkv"]);
+    let next = s.film_news(News::Ended(s.films));
+    assert_eq!(opened(&next).unwrap().1, "/m/c.mkv");
+    s.show_reel();
+    s.command("shuffle");
+    assert!(names(&mut s).contains(&"c.mkv*".to_owned()));
+    for _ in 0..5 {
+        s.command("remove");
+    }
+    assert_eq!(names(&mut s).len(), 1);
+    assert!(opened(&s.act(Action::Confirm)).is_some() && !matches!(s.top(), Some(Content::Reel(_))));
+}
+
 /// GUI-MUSIC-01, 05, 06, 09, 17, 18
 #[test]
 fn music_goes_from_title_to_title() {

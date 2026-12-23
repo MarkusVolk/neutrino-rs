@@ -157,6 +157,16 @@ impl InputScreen {
         }
     }
 
+    /// Whether there are keys for this language.
+    pub fn has_keyboard(language: &str) -> bool {
+        LAYOUTS.iter().any(|layout| layout.language == language)
+    }
+
+    /// The language its keys are for.
+    pub fn keyboard(&self) -> &'static str {
+        LAYOUTS[self.layout].language
+    }
+
     pub fn text(&self) -> String {
         self.text.iter().collect()
     }

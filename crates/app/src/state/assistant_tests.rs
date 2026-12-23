@@ -156,3 +156,16 @@ fn this_box_as_a_server() {
     choose(&mut s, "assistant_setup.revoke");
     assert_eq!(change(&s.choose(0)), Some(&ServerChange::SignOut));
 }
+
+#[test]
+fn the_keyboard_stays_as_chosen() {
+    let Some(mut s) = state("keyboard") else { return };
+    s.settings.set(table::KEYBOARD_LAYOUT, "deutsch".into());
+    s.show_assistant();
+    s.act(Action::Confirm);
+    let effects = s.act(Action::MainMenu);
+    assert!(matches!(effects[..], [Effect::SaveSettings, Effect::Draw]), "{effects:?}");
+    assert_eq!(s.settings.get(table::KEYBOARD_LAYOUT), "english");
+    s.act(Action::MainMenu);
+    assert_eq!(s.settings.get(table::KEYBOARD_LAYOUT), "deutsch");
+}

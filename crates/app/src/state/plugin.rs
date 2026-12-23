@@ -344,7 +344,7 @@ impl State {
 
     pub fn show_input(&mut self, input: Input) {
         let (skin, profile) = (self.skin.clone(), self.profile.clone());
-        let screen = InputScreen::new(skin, profile, self.size, input.title, input.text, self.texts.language());
+        let screen = InputScreen::new(skin, profile, self.size, input.title, input.text, &self.keyboard());
         self.show(Content::Input(screen));
     }
 

@@ -307,7 +307,8 @@ impl State {
                 | Content::Games(_)
                 | Content::Disk(_)
                 | Content::Music(_)
-                | Content::Pictures(_),
+                | Content::Pictures(_)
+                | Content::Reel(_),
             ) => {
                 self.refresh_guide_screens();
                 vec![Effect::Draw]

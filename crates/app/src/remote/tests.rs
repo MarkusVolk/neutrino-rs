@@ -482,9 +482,16 @@ fn settings_are_kept() {
     assert_eq!(b.remote.shares()[1].host, "192.0.2.1");
     assert!(b.remote.set_record_dir(&b.dir));
     assert_eq!(b.remote.record_dir(), b.dir);
+    // others may write them, too
+    let file = b.dir.join("neutrino.conf");
+    let text = fs::read_to_string(&file).unwrap().replace("box.example.net", "box.example.org");
+    fs::write(&file, text).unwrap();
+    assert!(b.remote.reload_settings());
+    let url = b.remote.ask(|host| host.settings().get(table::ASSISTANT_BOX_SERVER_URL)).unwrap();
+    assert_eq!(url, "https://box.example.org");
     // no secret is in the settings
     let text = fs::read_to_string(b.dir.join("neutrino.conf")).unwrap();
-    assert!(text.contains("box.example.net") && !text.contains("invented") && !text.contains("hidden"));
+    assert!(text.contains("box.example.org") && !text.contains("invented") && !text.contains("hidden"));
 }
 
 #[test]

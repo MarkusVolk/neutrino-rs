@@ -500,6 +500,7 @@ impl State {
             | Content::Disk(_)
             | Content::Music(_)
             | Content::Pictures(_)
+            | Content::Reel(_)
             | Content::Games(_) => self.list_text(content)?,
             Content::About(about_one) => {
                 format!("{}Keys: left and right turn to other programmes\n", about(about_one.screen.details()))
@@ -618,10 +619,10 @@ impl State {
                 lines: lines(wall.screen.tiles().map(|(_, t)| format!("{}  {}", t.caption, t.line)).collect()),
                 selected: wall.screen.selected(),
             },
-            Content::Disk(_) | Content::Music(_) | Content::Pictures(_) => {
+            Content::Disk(_) | Content::Music(_) | Content::Pictures(_) | Content::Reel(_) => {
                 let screen = match content {
                     Content::Disk(disk) => &disk.screen,
-                    Content::Music(screen) | Content::Pictures(screen) => &**screen,
+                    Content::Music(screen) | Content::Pictures(screen) | Content::Reel(screen) => &**screen,
                     _ => return None,
                 };
                 let line = |row: &nn_ui::Row| {
@@ -701,6 +702,7 @@ impl State {
             Content::Disk(disk) => ("opens a folder or takes the file", disk.screen.commands()),
             Content::Music(screen) => ("plays it", screen.commands()),
             Content::Pictures(screen) => ("shows it", screen.commands()),
+            Content::Reel(screen) => ("plays it", screen.commands()),
             _ => return None,
         };
         text.push_str(&format!("Choosing an entry: {does}\n"));
@@ -824,7 +826,7 @@ impl State {
                 disk.screen.select(at);
                 true
             }
-            Some(Content::Music(screen) | Content::Pictures(screen)) => {
+            Some(Content::Music(screen) | Content::Pictures(screen) | Content::Reel(screen)) => {
                 screen.select(at);
                 true
             }

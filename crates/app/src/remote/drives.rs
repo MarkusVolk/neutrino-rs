@@ -263,7 +263,14 @@ impl Extras for Remote {
     }
 
     fn reload_settings(&self) -> bool {
-        false
+        let read = self.ask(|host| match host.settings().reload() {
+            Ok(()) => host.settings_changed(),
+            Err(e) => {
+                eprintln!("[settings] {e}");
+                false
+            }
+        });
+        read.unwrap_or(false)
     }
 
     fn reload_plugins(&self) -> bool {

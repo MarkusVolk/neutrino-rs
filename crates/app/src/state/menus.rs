@@ -356,7 +356,7 @@ impl State {
         let (skin, profile) = (self.skin.clone(), self.profile.clone());
         let title = self.text(setting.label.unwrap_or(setting.key)).to_owned();
         let text = self.settings.text_of(setting);
-        let screen = InputScreen::new(skin, profile, self.size, title, text, self.texts.language());
+        let screen = InputScreen::new(skin, profile, self.size, title, text, &self.keyboard());
         self.push(Content::Value { screen, setting })
     }
 
@@ -442,6 +442,22 @@ impl State {
     }
 
     /// Takes over all settings the state goes by.
+    /// The one the viewer has chosen, or that of the language.
+    pub(super) fn keyboard(&self) -> String {
+        let chosen = self.settings.get(table::KEYBOARD_LAYOUT);
+        if InputScreen::has_keyboard(&chosen) { chosen } else { self.texts.language().to_owned() }
+    }
+
+    pub(super) fn keep_keyboard(&mut self) -> Vec<Effect> {
+        let Some(input) = self.layers.last_mut().and_then(|layer| layer.content.input()) else { return Vec::new() };
+        let chosen = input.keyboard();
+        if chosen == self.keyboard() {
+            return Vec::new();
+        }
+        self.settings.set(table::KEYBOARD_LAYOUT, chosen.into());
+        vec![Effect::SaveSettings]
+    }
+
     pub fn settings_changed(&mut self) {
         self.viewing = Viewing::new(&self.settings);
         self.step = super::Sound::new(&self.settings).step;

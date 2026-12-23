@@ -87,7 +87,7 @@ impl State {
             "keyboard" => {
                 let (skin, profile) = (self.skin.clone(), self.profile.clone());
                 let title = self.text("terminal.keyboard").to_owned();
-                let screen = InputScreen::new(skin, profile, self.size, title, String::new(), self.texts.language());
+                let screen = InputScreen::new(skin, profile, self.size, title, String::new(), &self.keyboard());
                 return self.push(Content::Line(screen));
             }
             "end" => return self.abort(),

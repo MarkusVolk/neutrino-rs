@@ -363,7 +363,7 @@ impl State {
             Does::Value(place, takes) => {
                 let (skin, profile, text) =
                     (self.skin.clone(), self.profile.clone(), takes.text(self.number_at(place)));
-                let screen = InputScreen::new(skin, profile, self.size, name, text, self.texts.language());
+                let screen = InputScreen::new(skin, profile, self.size, name, text, &self.keyboard());
                 self.push(Content::Number { screen, place, takes })
             }
         }
@@ -475,7 +475,7 @@ impl State {
             Words::DriveLabel => self.drive_label(),
             words => self.net_words(words),
         };
-        let mut screen = InputScreen::new(skin, profile, self.size, title, text, self.texts.language());
+        let mut screen = InputScreen::new(skin, profile, self.size, title, text, &self.keyboard());
         if masked {
             screen.mask();
         }

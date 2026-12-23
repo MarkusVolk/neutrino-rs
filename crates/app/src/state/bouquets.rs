@@ -500,7 +500,7 @@ impl State {
             }
         };
         let (skin, profile, title) = (self.skin.clone(), self.profile.clone(), self.text(title).to_owned());
-        let screen = InputScreen::new(skin, profile, self.size, title, text, self.texts.language());
+        let screen = InputScreen::new(skin, profile, self.size, title, text, &self.keyboard());
         self.push(Content::Named { screen, named })
     }
 

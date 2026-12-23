@@ -228,9 +228,12 @@ impl State {
         }
         let list = match top {
             Some(Content::Channels) => Some(&self.list),
-            Some(Content::Shelves { screen, .. } | Content::Music(screen) | Content::Pictures(screen)) => {
-                Some(&**screen)
-            }
+            Some(
+                Content::Shelves { screen, .. }
+                | Content::Music(screen)
+                | Content::Pictures(screen)
+                | Content::Reel(screen),
+            ) => Some(&**screen),
             _ => None,
         };
         if let Some(row) = list.and_then(|list| list.rows().get(list.selected())) {

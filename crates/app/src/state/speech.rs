@@ -163,7 +163,7 @@ impl State {
                 let name = screen.rows().get(screen.selected()).map(|row| row.name.clone());
                 of_list(screen.title().to_owned(), name)
             }
-            Content::Music(screen) | Content::Pictures(screen) => {
+            Content::Music(screen) | Content::Pictures(screen) | Content::Reel(screen) => {
                 of_list(screen.title().to_owned(), screen.rows().get(screen.selected()).map(row))
             }
             Content::Disk(disk) => {

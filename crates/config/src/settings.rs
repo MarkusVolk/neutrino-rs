@@ -100,6 +100,12 @@ impl Settings {
         Ok(Some(()))
     }
 
+    /// Reads the file again after others have written it.
+    pub fn reload(&mut self) -> Result<()> {
+        let path = self.path.clone();
+        self.replace(&path).map(drop)
+    }
+
     /// Writes the file if anything changed.
     pub fn save(&mut self) -> Result<()> {
         if self.changed {

@@ -335,7 +335,7 @@ impl State {
     pub(super) fn ask_search(&mut self) -> Vec<Effect> {
         let (skin, profile) = (self.skin.clone(), self.profile.clone());
         let title = self.text("teletext.search").to_owned();
-        let screen = InputScreen::new(skin, profile, self.size, title, String::new(), self.texts.language());
+        let screen = InputScreen::new(skin, profile, self.size, title, String::new(), &self.keyboard());
         self.push(Content::Search(screen))
     }
 

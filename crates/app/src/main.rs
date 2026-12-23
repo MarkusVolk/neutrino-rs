@@ -363,6 +363,9 @@ impl remote::Host for Program {
     fn settings_changed(&mut self) -> bool {
         self.film_dirs = film_dirs(&self.state.settings);
         self.state.settings_changed();
+        if let Some(web) = &self.web {
+            web.settings_changed(&self.state.settings);
+        }
         self.state.settings.save().inspect_err(|e| eprintln!("[remote] {e}")).is_ok()
     }
 

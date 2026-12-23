@@ -71,7 +71,7 @@ pub(super) fn clock(time: Duration) -> String {
 }
 
 /// Puts them into another order; `seed` makes the difference.
-fn shuffle<T>(list: &mut [T], mut seed: u64) {
+pub(super) fn shuffle<T>(list: &mut [T], mut seed: u64) {
     for at in (1..list.len()).rev() {
         // splitmix64
         seed = seed.wrapping_add(0x9e37_79b9_7f4a_7c15);

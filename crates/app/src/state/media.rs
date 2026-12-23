@@ -20,8 +20,6 @@ pub(crate) enum MediaOrder {
     /// Other stations.
     Stations(Source),
     Delete(PathBuf),
-    /// The entry of the running list with this place.
-    Title(usize),
     /// What happens at the end of a film.
     Repeat(i64),
     /// The playlist is written over another one.
@@ -57,7 +55,6 @@ impl State {
             MediaOrder::Pictures => self.show_gallery(),
             MediaOrder::Stations(source) => self.load_stations(source),
             MediaOrder::Delete(path) => self.delete_file(path),
-            MediaOrder::Title(at) => self.play_from_reel(at),
             MediaOrder::Repeat(how) => self.set_repeat(how),
             MediaOrder::Save(path) => vec![Effect::Media(Job::Save(path, self.titles().to_vec()))],
         }
@@ -103,7 +100,7 @@ impl State {
             return self.tell(&text);
         }
         match kind {
-            Kind::Film => self.start_reel(tracks, 0),
+            Kind::Film => self.add_to_reel(tracks).unwrap_or_else(|tracks| self.start_reel(tracks, 0)),
             Kind::Music => self.add_titles(tracks, plays),
             Kind::Picture => self.add_pictures(tracks, plays),
         }

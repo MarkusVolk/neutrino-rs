@@ -332,6 +332,8 @@ pub(crate) enum Content {
     FilmWall(Box<FilmWall>),
     FilmAbout(Box<DetailsScreen>),
     Assistant(Box<DetailsScreen>),
+    /// The films that are played one after the other.
+    Reel(Box<ListScreen>),
     /// About the box or the software.
     Facts(Box<about::Told>),
     Games(Box<GameWall>),
@@ -602,7 +604,7 @@ impl Content {
             Self::FilmWall(wall) => &mut wall.screen,
             Self::Games(wall) => &mut wall.screen,
             Self::Disk(disk) => &mut disk.screen,
-            Self::Music(screen) | Self::Pictures(screen) => &mut **screen,
+            Self::Music(screen) | Self::Pictures(screen) | Self::Reel(screen) => &mut **screen,
             Self::Photo(screen) => &mut **screen,
             Self::Input(screen)
             | Self::Search(screen)
@@ -622,6 +624,19 @@ impl Content {
             | Self::Hint { screen, .. }
             | Self::Notice(screen)
             | Self::Told(screen) => screen,
+        }
+    }
+
+    /// Where text is entered with the keys on the screen.
+    fn input(&mut self) -> Option<&mut InputScreen> {
+        match self {
+            Self::Input(screen)
+            | Self::Search(screen)
+            | Self::Line(screen)
+            | Self::Value { screen, .. }
+            | Self::Write { screen, .. }
+            | Self::Named { screen, .. } => Some(screen),
+            _ => None,
         }
     }
 
@@ -959,7 +974,9 @@ impl State {
                     Content::FilmWall(_) => self.film_wall_moved(),
                     _ => {}
                 }
-                vec![Effect::Draw]
+                let mut effects = self.keep_keyboard();
+                effects.push(Effect::Draw);
+                effects
             }
             Reply::Close => self.leave(),
             Reply::Chosen(index) => self.choose(index),
@@ -1167,6 +1184,7 @@ impl State {
             Content::Disk(_) => self.choose_on_disk(index),
             Content::Music(_) => self.choose_title(index),
             Content::Pictures(_) => self.show_photo(index, false),
+            Content::Reel(_) => self.play_from_reel(index),
             // it stays until the plugin closes it, as its action may take some time
             Content::Menu { .. } => self.answer(Answer::Item(index), true),
             Content::Message { buttons, .. } => self.answer(Answer::Button(buttons[index]), false),

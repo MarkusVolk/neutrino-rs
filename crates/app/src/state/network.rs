@@ -635,6 +635,7 @@ impl State {
             | Words::Playlist
             | Words::Reminder
             | Words::Film(_)
+            | Words::Box(_)
             | Words::Find
             | Words::DriveLabel
             | Words::SaveAs(..) => {

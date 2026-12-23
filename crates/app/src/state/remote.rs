@@ -398,7 +398,7 @@ impl State {
 
     // --- the screen ---
 
-    fn redraw(&self) -> Vec<Effect> {
+    pub(super) fn redraw(&self) -> Vec<Effect> {
         if self.is_bare() { Vec::new() } else { vec![Effect::Draw] }
     }
 

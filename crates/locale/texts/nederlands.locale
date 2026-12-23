@@ -263,3 +263,9 @@ films.end_here De film eindigt hier
 films.skip_from Overslaan vanaf hier
 films.skip_to Overslaan tot hier
 films.skip_short De twee plaatsen moeten minstens 15 seconden uit elkaar liggen
+boxes.none Geen andere boxen
+boxes.there bereikbaar
+boxes.away niet bereikbaar
+boxes.fetch In plaats daarvan op deze box opnemen
+boxes.no_answer De andere box heeft het niet aangenomen
+boxes.no_address Dat is geen adres

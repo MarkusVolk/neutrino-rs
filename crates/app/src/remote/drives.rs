@@ -315,8 +315,22 @@ impl Extras for Remote {
         send().inspect_err(|e| eprintln!("[remote] {e}")).is_ok()
     }
 
-    fn send_timers(&self, _: &str, _: bool, _: bool) -> bool {
-        false
+    fn send_timers(&self, to: &str, by_name: bool, force: bool) -> bool {
+        let to = to.to_owned();
+        let Some(Some((mut login, timers, margins))) = self.ask(move |host| {
+            let state = host.state();
+            let login = state.box_named(&to, by_name)?;
+            Some((login, state.timers_to_send(), state.margins()))
+        }) else {
+            return false;
+        };
+        login.password.0 = lock(&self.secrets).get(&login.password.0).unwrap_or_default();
+        let there = timers.iter().filter(|timer| crate::others::send(&login, timer, margins).is_ok() || force);
+        let there: Vec<u32> = there.map(|timer| timer.id).collect();
+        for id in there {
+            self.act(move |state| ((), state.take_timer(id).unwrap_or_default()));
+        }
+        true
     }
 }
 

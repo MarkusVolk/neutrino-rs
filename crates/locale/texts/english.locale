@@ -263,3 +263,9 @@ films.end_here The film ends here
 films.skip_from Skip from here
 films.skip_to Skip up to here
 films.skip_short The two places must be at least 15 seconds apart
+boxes.none No other boxes
+boxes.there reachable
+boxes.away not reachable
+boxes.fetch Record on this box instead
+boxes.no_answer The other box did not take it
+boxes.no_address That is no address

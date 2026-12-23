@@ -263,3 +263,9 @@ films.end_here Film končí tu
 films.skip_from Preskočiť odtiaľto
 films.skip_to Preskočiť až sem
 films.skip_short Miesta musia byť od seba aspoň 15 sekúnd
+boxes.none Žiadne iné boxy
+boxes.there dostupný
+boxes.away nedostupný
+boxes.fetch Namiesto toho nahrávať na tomto boxe
+boxes.no_answer Druhý box to neprijal
+boxes.no_address To nie je adresa

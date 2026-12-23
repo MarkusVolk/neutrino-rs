@@ -51,6 +51,8 @@ pub(crate) enum Place {
     Find(super::finder::Place),
     Shown(super::shown::EntryName),
     Film(crate::films::Number),
+    /// Of another box at home.
+    Box(super::other_boxes::Number),
     /// For the next drive that is formatted.
     FileSystem,
     /// In neutrino.conf.
@@ -83,6 +85,7 @@ pub(crate) enum Words {
     /// To look for in the guide.
     Find,
     Film(crate::films::Text),
+    Box(super::other_boxes::Text),
     /// Of the timer that is edited.
     Reminder,
     /// Of the drive that is to be formatted.
@@ -289,6 +292,7 @@ impl State {
             Place::Find(place) => self.find_number(place),
             Place::Shown(name) => self.shown_number(name),
             Place::Film(of) => self.film_number(of),
+            Place::Box(of) => self.box_number(of),
             Place::FileSystem => self.file_system_number(),
         }
     }
@@ -385,6 +389,7 @@ impl State {
             Place::Find(place) => self.set_find_number(place, number),
             Place::Shown(name) => return self.set_shown(name, number),
             Place::Film(of) => return self.set_film_number(of, number),
+            Place::Box(of) => return self.set_box_number(of, number),
             Place::FileSystem => self.set_file_system(number),
             Place::Bits(setting, bits) => {
                 let others = self.settings.number_of(setting).unwrap_or(0) & !bits;
@@ -432,6 +437,9 @@ impl State {
             Words::Playlist => ("audioplayer.playlist_name", false),
             Words::KeyTitle(_) => ("usermenu.name", false),
             Words::Reminder => ("timerlist.message", false),
+            Words::Box(super::other_boxes::Text::Address) => ("remotebox_rbaddr", false),
+            Words::Box(super::other_boxes::Text::Name) => ("remotebox_rbname", false),
+            Words::Box(super::other_boxes::Text::User) => ("remotebox_user", false),
             Words::Film(crate::films::Text::Title) => ("moviebrowser.info_title", false),
             Words::Film(crate::films::Text::Subtitle) => ("moviebrowser.info_info1", false),
             Words::Film(crate::films::Text::Series) => ("moviebrowser.edit_serie", false),
@@ -449,6 +457,7 @@ impl State {
             Words::KeyTitle(at) => self.key_title(*at),
             Words::Reminder => self.reminder(),
             Words::Film(of) => self.film_words(*of),
+            Words::Box(of) => self.box_text(*of),
             Words::Find => self.finder.text.clone(),
             Words::DriveLabel => self.drive_label(),
             words => self.net_words(words),
@@ -481,6 +490,7 @@ impl State {
                 vec![Effect::Draw]
             }
             Words::Film(of) => self.set_film_words(of, &text),
+            Words::Box(of) => self.set_box_text(of, &text),
             Words::Reminder => {
                 self.set_reminder(&text);
                 vec![Effect::Draw]

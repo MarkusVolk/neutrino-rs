@@ -93,6 +93,8 @@ pub(crate) enum Order {
     StopAll(bool),
     Timers,
     Timer(u32),
+    /// Something with the other boxes at home.
+    Other(super::other_boxes::OtherOrder),
     NewTimer,
     EditTimer(u32),
     /// The one on its page.
@@ -430,6 +432,7 @@ impl State {
             Order::Drive(order) => return self.drive_order(order),
             Order::Timers => return self.show_timers(),
             Order::Timer(id) => return self.show_timer(id),
+            Order::Other(order) => return self.other_order(order),
             Order::NewTimer => return self.new_timer(),
             Order::EditTimer(id) => return self.edit_timer(id),
             Order::SaveTimer => return self.save_timer(),
@@ -554,6 +557,7 @@ impl State {
             Order::Bind(order) => self.bind_order(order),
             Order::Drive(order) => self.drive_order(order),
             Order::OfFilms(order) => self.films_order(order),
+            Order::Other(order) => self.other_order(order),
             Order::Dish(order) => self.dish_order(order),
             Order::Ads(order) => self.ad_order(order),
             Order::InitialChannels => self.take_initial_channels(),

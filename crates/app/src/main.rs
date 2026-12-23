@@ -19,6 +19,7 @@ mod keys;
 mod logos;
 mod media;
 mod network;
+mod others;
 mod plugins;
 mod programs;
 mod reading;
@@ -115,6 +116,7 @@ enum Event {
     /// It could not be deleted, and why.
     NotDeleted(String),
     Cut(films::Cut),
+    Others(others::News),
     /// Subtitles, with the number of their track.
     Caption(u64, Cue<Caption>),
     /// The addresses of the boxes that share their tuners.
@@ -500,6 +502,13 @@ impl Program {
                     })?;
                 }
                 Effect::StopCut => self.cutter.stop(),
+                Effect::Others(mut job) => {
+                    self.fill_in_passwords(&mut job);
+                    let sender = self.sender.clone();
+                    others::start(job, move |news| {
+                        let _ = sender.send(Event::Others(news));
+                    })?;
+                }
                 Effect::FindGames(search) => {
                     let sender = self.sender.clone();
                     games::find(search, self.icons.clone(), move |library| {
@@ -1189,6 +1198,17 @@ impl Program {
         match reading::teletext(tuner::demux(tuner), pid, pages, tell) {
             Ok(reading) => self.teletext = Some((pid, reading)),
             Err(e) => eprintln!("[teletext] {e}"),
+        }
+    }
+
+    fn fill_in_passwords(&self, job: &mut others::Job) {
+        let mut secrets = self.secrets.lock().unwrap_or_else(PoisonError::into_inner);
+        let logins = match job {
+            others::Job::Look(logins) => logins.as_mut_slice(),
+            others::Job::Send(login, ..) | others::Job::Remove(login, _) => std::slice::from_mut(login),
+        };
+        for login in logins {
+            login.password.0 = secrets.get(&login.password.0).unwrap_or_default();
         }
     }
 
@@ -2289,6 +2309,10 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
             }
             Ok(Event::Recorded(wants, recorded)) => {
                 let effects = program.state.recorded_found(wants, &recorded);
+                program.run(effects)?;
+            }
+            Ok(Event::Others(news)) => {
+                let effects = program.state.others_news(news);
                 program.run(effects)?;
             }
             Ok(Event::Cut(news)) => {

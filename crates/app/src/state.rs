@@ -28,6 +28,9 @@ mod marks;
 mod media;
 mod menus;
 mod network;
+#[cfg(test)]
+mod other_box_tests;
+mod other_boxes;
 mod over;
 mod own_menus;
 mod pages;
@@ -180,6 +183,8 @@ pub enum Effect {
     /// Makes new films of one, or a shorter one.
     Cut(PathBuf, nn_record::cut::Way),
     StopCut,
+    /// Asks the other boxes at home for something.
+    Others(crate::others::Job),
     FindGames(crate::games::Search),
     /// The games played last, the last one first.
     SavePlayed(Vec<String>),
@@ -504,6 +509,7 @@ pub struct State {
     last_film: Option<PathBuf>,
     /// The marked ones that are played after this one.
     next_films: Vec<PathBuf>,
+    others: other_boxes::Others,
     /// Those on the page about a film.
     edited_films: Vec<PathBuf>,
     /// What is being cut.
@@ -733,6 +739,7 @@ impl State {
             searching: false,
             last_film: None,
             next_films: Vec::new(),
+            others: other_boxes::Others::default(),
             edited_films: Vec::new(),
             cutting: None,
             last_group: None,

@@ -142,7 +142,7 @@ pub struct Timer {
 }
 
 impl Timer {
-    pub(crate) fn new(id: u32, new: NewTimer) -> Self {
+    pub fn new(id: u32, new: NewTimer) -> Self {
         let stop = if matches!(new.action, Action::Record(_)) { moment(new.stop) } else { 0 };
         Self {
             id,

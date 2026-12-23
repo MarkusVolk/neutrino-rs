@@ -263,3 +263,9 @@ films.end_here Film endet hier
 films.skip_from Überspringen ab hier
 films.skip_to Überspringen bis hier
 films.skip_short Die beiden Stellen müssen mindestens 15 Sekunden auseinanderliegen
+boxes.none Keine anderen Boxen
+boxes.there erreichbar
+boxes.away nicht erreichbar
+boxes.fetch Stattdessen auf dieser Box aufnehmen
+boxes.no_answer Die andere Box hat es nicht angenommen
+boxes.no_address Das ist keine Adresse

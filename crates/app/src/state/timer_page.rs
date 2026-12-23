@@ -1,6 +1,7 @@
 //! The list of the timers, the page of one, and the options for all of them.
 
 use super::browse::Aim;
+use super::other_boxes::OtherOrder;
 use super::quick::Order;
 use super::setup::{Does, Form, Line, Takes, Words};
 use super::{Content, Effect, Keeps, State};
@@ -34,6 +35,9 @@ pub(crate) enum Page {
     Series,
     /// The broadcasts of the programme the viewer wants to record.
     Screenings,
+    /// The other boxes at home, and one of them.
+    Boxes,
+    Box,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -246,7 +250,7 @@ impl State {
     /// The timers or the rules have changed.
     pub(super) fn timers_changed(&mut self) {
         self.refresh_guide_screens();
-        if [Page::List, Page::Series, Page::Screenings].into_iter().any(|page| self.has_timer_page(page)) {
+        if [Page::List, Page::Series, Page::Screenings, Page::Boxes].into_iter().any(|page| self.has_timer_page(page)) {
             self.renew_forms(true);
         }
     }
@@ -259,6 +263,8 @@ impl State {
             Page::Options => "timersettings.separator",
             Page::Series => "timer.series",
             Page::Screenings => "epgviewer.select_screening",
+            Page::Boxes => "remotebox_head",
+            Page::Box => return self.box_title(),
         };
         self.text(title).to_owned()
     }
@@ -270,6 +276,8 @@ impl State {
             Page::Options => self.timer_option_lines(),
             Page::Series => self.series_lines(),
             Page::Screenings => self.screening_lines(),
+            Page::Boxes => self.boxes_lines(),
+            Page::Box => self.box_lines(),
         }
     }
 
@@ -277,14 +285,14 @@ impl State {
 
     pub(super) fn show_timers(&mut self) -> Vec<Effect> {
         self.with_timers(|timers, world| timers.look_up(world));
-        self.show_form(Form::Timer(Page::List))
+        let mut effects = self.show_form(Form::Timer(Page::List));
+        effects.extend(self.ask_other_boxes());
+        effects
     }
 
     fn list_lines(&self) -> Vec<Line> {
-        let mut timers: Vec<&Timer> = self.all_timers().collect();
-        timers.sort_by_key(|timer| timer.alarm);
-        let mut lines: Vec<Line> = Vec::new();
-        for timer in timers {
+        let mut timed: Vec<(i64, Line)> = self.other_timer_lines();
+        for timer in self.all_timers() {
             let (when, mut what) = self.timer_texts(timer);
             let again = match timer.repeat {
                 _ if self.rule_of(timer).is_some() => self.text("timerlist.repeat.byeventdescription").to_owned(),
@@ -295,8 +303,11 @@ impl State {
             if !again.is_empty() {
                 what.push_str(&format!(" ({again})"));
             }
-            lines.push((MenuItem { value: what, ..MenuItem::entry(when) }, Does::Do(Order::Timer(timer.id))));
+            let line = (MenuItem { value: what, ..MenuItem::entry(when) }, Does::Do(Order::Timer(timer.id)));
+            timed.push((timer.alarm, line));
         }
+        timed.sort_by_key(|(alarm, _)| *alarm);
+        let mut lines: Vec<Line> = timed.into_iter().map(|(_, line)| line).collect();
         let has_timer = |rule: &Rule| self.all_timers().filter_map(|t| self.rule_of(t)).any(|of| of.id == rule.id);
         for rule in self.series_rules().iter().filter(|rule| !has_timer(rule)) {
             let channel = self.lists.channel(rule.channel).map_or("", |channel| channel.display_name());
@@ -317,6 +328,8 @@ impl State {
         let new =
             MenuItem { key: Some(Shortcut::Colour(Colour::Green)), ..MenuItem::entry(self.text("timerlist.new")) };
         lines.push((new, Does::Do(Order::NewTimer)));
+        let boxes = MenuItem::entry(self.text("remotebox_head"));
+        lines.push((boxes, Does::Do(Order::Other(OtherOrder::Boxes))));
         lines
     }
 
@@ -330,11 +343,16 @@ impl State {
         });
         let about = about.map(|(channel, entry)| Order::Programme(channel, Box::new(entry)));
         let red = Some(Shortcut::Colour(Colour::Red));
-        let entries = vec![
+        let can_go = timer.recording().is_some() && timer.state != Stage::Running && self.has_other_boxes();
+        let mut entries = vec![
             (MenuItem::entry(self.text("timerlist.modify")), Some(Order::EditTimer(id))),
             (MenuItem::entry(self.text("EPGMenu.eventinfo")), about),
             (MenuItem { key: red, ..MenuItem::entry(self.text("timerlist.delete")) }, Some(Order::RemoveTimer(id))),
         ];
+        if can_go {
+            let send = MenuItem::entry(self.text("timerlist.send.timer"));
+            entries.insert(2, (send, Some(Order::Other(OtherOrder::Send(id)))));
+        }
         self.show_choice(&title, entries, 0)
     }
 

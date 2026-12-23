@@ -41,6 +41,18 @@ impl Programmes {
         self.store.read().list(self.mapped(channel), &self.languages)
     }
 
+    /// Those of these channels that have the text, by their start.
+    pub(super) fn search(&self, text: &str, field: nn_epg::Field, ids: &[ChannelId]) -> Vec<(ChannelId, Entry)> {
+        let mut channels: HashMap<ChannelId, ChannelId> = HashMap::new();
+        for id in ids {
+            // several may share a guide; the first counts
+            channels.entry(nn_epg::EventId::new(self.mapped(*id), 0).channel()).or_insert(*id);
+        }
+        let guides: Vec<ChannelId> = channels.keys().copied().collect();
+        let found = self.store.read().search(&nn_epg::Search::new(text, field), Some(&guides), &self.languages);
+        found.into_iter().filter_map(|entry| Some((*channels.get(&entry.id.channel())?, entry))).collect()
+    }
+
     pub(super) fn event(&self, entry: &Entry) -> Option<Event> {
         self.store.read().event(entry.id)
     }
@@ -283,6 +295,7 @@ impl State {
             }
             Some(
                 Content::Events(_)
+                | Content::Timeline(_)
                 | Content::About(_)
                 | Content::Films(_)
                 | Content::FilmWall(_)
@@ -367,6 +380,9 @@ impl State {
             let web = channel.url.is_some().then(|| self.web_description(channel.id).unwrap_or_default());
             data.message = web.unwrap_or_else(|| self.text(missing)).to_owned();
         }
+        if let Some(entry) = current.as_ref().filter(|_| self.settings.get(table::CHANNELLIST_SHOW_EVENTLOGO)) {
+            data.logo = self.logos.of_programme(&entry.title).or(data.logo);
+        }
         data.current = current.map(|entry| self.programme(&entry, self.remaining(&entry)));
         data.next = next.map(|entry| {
             let length = format!("{} {}", entry.duration / 60, self.text("unit.short.minute"));
@@ -428,7 +444,7 @@ impl State {
         }
         match &self.layers.last()?.content {
             Content::Channels | Content::Shelves { .. } => self.viewing.list_time,
-            Content::Events(_) | Content::About(_) => self.viewing.guide_time,
+            Content::Events(_) | Content::Timeline(_) | Content::About(_) => self.viewing.guide_time,
             Content::Choice { .. } | Content::Page { .. } | Content::Form { .. } => self.viewing.menu_time,
             Content::Facts(told) if told.kind == super::about::Kind::Box => self.viewing.menu_time,
             Content::Films(_) | Content::FilmWall(_) | Content::Games(_) => self.viewing.wall_time,

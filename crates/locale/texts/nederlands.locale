@@ -214,3 +214,33 @@ dish.limits_off Grenzen uitschakelen
 dish.reference Naar de referentiepositie draaien
 dish.recount Alle posities opnieuw berekenen
 dish.taken Deze motorpositie hoort bij %s. Overschrijven?
+radio.text_hint Toont boven de infobalk wat een radiozender over zichzelf meldt
+radio.kind.1 Nieuws
+radio.kind.2 Actualiteiten
+radio.kind.3 Informatie
+radio.kind.4 Sport
+radio.kind.5 Educatie
+radio.kind.6 Hoorspel
+radio.kind.7 Cultuur
+radio.kind.8 Wetenschap
+radio.kind.9 Gevarieerd
+radio.kind.10 Popmuziek
+radio.kind.11 Rockmuziek
+radio.kind.12 Lichte muziek
+radio.kind.13 Licht klassiek
+radio.kind.14 Serieus klassiek
+radio.kind.15 Andere muziek
+radio.kind.31 Alarm
+stream.port_hint Via deze poort krijgen andere apparaten zenders, bijvoorbeeld een speler op de pc; 0 schakelt het uit
+lock.question De afstandsbediening is dan vergrendeld. De menutoets en daarna OK heffen de vergrendeling op.
+find.title Titel
+find.text Korte tekst
+find.extended Beschrijving
+find.anywhere Titel en teksten
+find.nothing Niets gevonden
+find.forget Lijst wissen
+timeline.before Vorig boeket
+timeline.after Volgend boeket
+timeline.hours Meer of minder uren
+timeline.zap Naar zender
+timeline.hint De programmalijst biedt in de opties de tijdlijn van alle zenders aan

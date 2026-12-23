@@ -214,3 +214,33 @@ dish.limits_off Switch the limits off
 dish.reference Turn to the reference position
 dish.recount Work out all positions anew
 dish.taken %s has this motor position. Overwrite it?
+radio.text_hint Show what a radio station says about itself above the infobar
+radio.kind.1 News
+radio.kind.2 Current affairs
+radio.kind.3 Information
+radio.kind.4 Sport
+radio.kind.5 Education
+radio.kind.6 Drama
+radio.kind.7 Culture
+radio.kind.8 Science
+radio.kind.9 Varied
+radio.kind.10 Pop music
+radio.kind.11 Rock music
+radio.kind.12 Easy listening
+radio.kind.13 Light classical
+radio.kind.14 Serious classical
+radio.kind.15 Other music
+radio.kind.31 Alarm
+stream.port_hint Other devices get channels from this port, for example a player on the PC; 0 switches it off
+lock.question The remote control is locked then. The menu key and OK after it unlock it.
+find.title Title
+find.text Short text
+find.extended Description
+find.anywhere Title and texts
+find.nothing Nothing was found
+find.forget Clear the list
+timeline.before Bouquet before
+timeline.after Next bouquet
+timeline.hours More or fewer hours
+timeline.zap Go to channel
+timeline.hint The list of programmes offers the timeline of all channels in its options

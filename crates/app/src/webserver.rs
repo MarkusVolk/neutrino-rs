@@ -66,6 +66,12 @@ impl WebServer {
         self.servers = servers.inspect_err(|e| eprintln!("[web] {e}")).ok();
     }
 
+    /// While it serves.
+    pub fn port(&self) -> Option<u16> {
+        self.servers.as_ref()?;
+        config(&self.places()).ok().map(|config| config.port)
+    }
+
     /// Ends the servers and says so then. Not here, as a client may wait for an answer of the main loop.
     pub fn stop(&mut self, stopped: impl FnOnce() + Send + 'static) -> io::Result<()> {
         let servers = self.servers.take();

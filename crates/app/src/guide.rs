@@ -57,6 +57,8 @@ const SAVE_AGAIN: Duration = Duration::from_secs(900);
 #[derive(Clone, Copy, Debug)]
 pub enum News {
     Guide(Notice),
+    /// The guide beside live TV was read; the number is the one that was given.
+    Scanned(u64),
     /// The saved guide was read, or the clock is right now.
     Changed,
 }
@@ -256,6 +258,23 @@ impl Guide {
         self.watched.clear();
     }
 
+    /// How texts from the air are to be read.
+    pub fn encodings(&self) -> Arc<Encodings> {
+        self.encodings.clone()
+    }
+
+    /// Reads the guide of a transponder nobody watches, once. It ends with what it gives.
+    pub fn read_beside(&self, serial: u64, channel: ChannelId, demux: Demux) -> io::Result<Task> {
+        let (store, encodings, clock) = (self.store.clone(), self.encodings.clone(), self.clock.clone());
+        let tell = self.tell.clone();
+        Task::start("epg-scan", move |cancel| {
+            let reader = Reader { sections: DemuxSections::new(demux), store, encodings, clock, cancel };
+            if reader.once(channel) {
+                tell(News::Scanned(serial));
+            }
+        })
+    }
+
     /// Reads what the transponder of a channel sends, which is on now.
     pub fn follow(&mut self, channel: ChannelId, demux: Demux) -> io::Result<()> {
         self.leave();
@@ -291,13 +310,13 @@ impl Guide {
     }
 
     /// Does what is due; to be called now and then.
-    pub fn keep(&mut self) {
+    pub fn keep(&mut self, standby: bool) {
         let passed = self.clock.passed();
         if passed.saturating_sub(self.asked) < PERIOD {
             return;
         }
         self.asked = passed;
-        let due = self.upkeep.due(passed, false);
+        let due = self.upkeep.due(passed, standby);
         if let (true, Some(now)) = (due.expire, self.clock.now()) {
             self.store.write().expire(now);
         }

@@ -5,13 +5,16 @@
 //! --no-web leaves the web server off, which otherwise is on as its nhttpd.conf says.
 //! SIGUSR1 writes what the TV shows to /tmp/neutrino-rs.ppm.
 
+mod boxes;
 mod browser;
 mod copies;
+mod covers;
 mod display;
 mod drives;
 mod films;
 mod games;
 mod guide;
+mod guide_scan;
 mod keys;
 mod logos;
 mod media;
@@ -23,6 +26,7 @@ mod recorder;
 mod remote;
 mod resolver;
 mod state;
+mod streaming;
 mod sysinfo;
 mod system;
 mod tuner;
@@ -44,12 +48,13 @@ use nn_dvb::memory::LastChannels;
 use nn_dvb::psi::{Demux, Pmt};
 use nn_dvb::watch::PmtWatch;
 use nn_dvb::webchannels::WebList;
-use nn_dvb::{ChannelId, Lists, zap};
+use nn_dvb::{ChannelId, Lists, TransponderId, zap};
 use nn_hal::{Cec, CecRequest, Hal, Input, KeyEvent, KeyState};
 use nn_locale::Texts;
 use nn_scan::BoxTuner;
 use nn_script::{Plugin, Shell};
 use nn_terminal::{Keyboard, Press};
+use nn_text::radiotext::RadioText;
 use nn_text::teletext::Received;
 use nn_text::{Cue, Pts};
 use nn_ui::pictures::Wanted;
@@ -95,6 +100,8 @@ enum Event {
     Tables(u64, Pmt),
     /// The applications of the zap with this number.
     Apps(u64, Vec<App>),
+    /// This transponder was compared with its stored channels, and whether they are others now.
+    Services(TransponderId, bool),
     /// From the application with this number.
     Browser(u64, browser::News),
     /// What the command with this number has found out for a page.
@@ -109,6 +116,12 @@ enum Event {
     NotDeleted(String),
     /// Subtitles, with the number of their track.
     Caption(u64, Cue<Caption>),
+    /// The addresses of the boxes that share their tuners.
+    Boxes(Vec<String>),
+    /// Somebody wants a channel, or no longer.
+    Stream(streaming::News),
+    /// From the radio station, with the number of the reading.
+    RadioText(u64, RadioText),
     /// What is new in the teletext of this PID.
     Pages(u16, Vec<Received>),
     /// A plugin wants something.
@@ -140,6 +153,16 @@ enum Event {
     WebStopped,
     Screenshot,
     Quit,
+}
+
+#[derive(Default)]
+struct RadioReading {
+    /// Tells its texts from those of the one before.
+    serial: u64,
+    /// Tuner, PID, and whether it is LATM.
+    source: Option<(nn_dvb::TunerId, u16, bool)>,
+    /// Ends with this.
+    reading: Option<Reading>,
 }
 
 struct Options {
@@ -226,6 +249,11 @@ struct Program {
     started: Instant,
     load: sysinfo::Load,
     covers: games::Covers,
+    covers_of_films: covers::Worker,
+    /// Looks for advertisements.
+    marker: covers::Marker,
+    /// The recordings that run, by their numbers.
+    covered: HashMap<u32, PathBuf>,
     pictures: nn_pictures::Reader,
     /// While text is wanted.
     keyboard: Option<Keyboard>,
@@ -245,6 +273,9 @@ struct Program {
     on: Option<(u64, PmtWatch)>,
     /// Who reads the applications of the channel.
     apps: Option<AitWatch>,
+    /// When to compare a transponder with its stored channels, and who does.
+    compared: nn_scan::running::Schedule,
+    comparing: Option<nn_epg::read::Task>,
     /// None without a browser.
     browser_setup: Option<browser::Setup>,
     browser: Option<Browser>,
@@ -255,8 +286,16 @@ struct Program {
     /// The languages of the world, for the code of ours.
     iso_codes: PathBuf,
     speaker: nn_speech::Speaker,
+    guide_scan: guide_scan::GuideScan,
     subtitles: Subtitles,
     teletext: Option<(u16, Reading)>,
+    radio_text: RadioReading,
+    boxes: boxes::Boxes,
+    /// How full the drives were when they were asked.
+    used: std::cell::Cell<Option<[Option<u8>; 2]>>,
+    /// Channels for other devices. The server is None without a port for it.
+    streams: streaming::Streams,
+    stream_server: Option<streaming::Server>,
     /// The part of the screen with the picture of the TV, if it is not all of it.
     window: Option<nn_ui::Rect>,
     /// The part of the screen that is used.
@@ -371,10 +410,13 @@ impl remote::Host for Program {
             size: self.hal.video_size(),
             is_wide: self.hal.video_is_wide(),
             signal: signal.map(|signal| [signal.strength, signal.snr].map(reception::percent)),
-            used: self
-                .state
-                .shows_used()
-                .then(|| sysinfo::used(self.state.settings.get(table::NETWORK_NFS_RECORDINGDIR).as_ref())),
+            used: self.state.shows_used().then(|| {
+                let ask = || sysinfo::used(self.state.settings.get(table::NETWORK_NFS_RECORDINGDIR).as_ref());
+                if self.used.get().is_none() || self.state.may_ask_drives() {
+                    self.used.set(Some(ask()));
+                }
+                self.used.get().unwrap_or_default()
+            }),
         }
     }
 }
@@ -405,13 +447,13 @@ fn read_lists(zapit: &Path, keep_numbers: bool, web: &[WebList]) -> nn_dvb::Resu
 
 impl Program {
     fn web_lists(&self) -> Vec<WebList> {
-        self.loaded.read(&webchannels::wanted(&self.state.settings))
+        self.loaded.read(&webchannels::wanted(&self.state.settings, self.boxes.hosts()))
     }
 
     /// Has those of the network loaded.
     fn load_web_lists(&mut self) -> std::io::Result<()> {
         let sender = self.sender.clone();
-        self.loaded.load(&webchannels::wanted(&self.state.settings), move |news| {
+        self.loaded.load(&webchannels::wanted(&self.state.settings, self.boxes.hosts()), move |news| {
             let _ = sender.send(Event::WebList(news));
         })
     }
@@ -428,6 +470,7 @@ impl Program {
                     self.films.order(order);
                 }
                 Effect::FindFilms(known) => self.find_films(known)?,
+                Effect::FetchCover(movie, begins) => self.fetch_cover(movie, begins),
                 Effect::FindRecorded(wants) => {
                     let dir = self.state.settings.get(table::NETWORK_NFS_RECORDINGDIR).into();
                     let sender = self.sender.clone();
@@ -804,6 +847,14 @@ impl Program {
         if key == table::AUDIO_OUTPUT.info().key {
             system::choose_output(&self.data, self.state.settings.get(table::AUDIO_OUTPUT));
         }
+        if key == table::WEBTV_BOX_TUNERS.info().key {
+            self.share_tuners();
+            self.load_web_lists()?;
+            remote::Host::reload_lists(self);
+        }
+        if key == table::STREAMING_PORT.info().key {
+            self.serve_streams();
+        }
         if key.starts_with("video_") {
             self.show_picture();
         }
@@ -956,6 +1007,7 @@ impl Program {
     /// The player and the tuner are free.
     fn leave_live(&mut self) {
         self.on = None;
+        self.comparing = None;
         self.apps = None;
         self.pending = None;
         self.after_film = None;
@@ -1006,7 +1058,7 @@ impl Program {
             ScanOrder::Watch => {
                 self.scanner.stop();
                 let Some(transponder) = self.state.watched() else { return Ok(()) };
-                let tuner = BoxTuner::new(self.tuner.lend()?, &nn_dvb::Options::load(&self.zapit)?);
+                let tuner = BoxTuner::new(self.lend_tuners()?, &nn_dvb::Options::load(&self.zapit)?);
                 self.scanner.watch(transponder, tuner, tell)?;
             }
             ScanOrder::Aim(aim) => self.scanner.aim(aim),
@@ -1015,9 +1067,15 @@ impl Program {
         Ok(())
     }
 
+    /// Whoever has one loses it.
+    fn lend_tuners(&mut self) -> std::io::Result<nn_dvb::Tuners> {
+        self.streams.end_tuned();
+        self.tuner.lend()
+    }
+
     fn start_scan(&mut self, tell: impl FnMut(nn_scan::Message) + Send + 'static) -> nn_dvb::Result<()> {
         let Some(mut request) = self.state.scan_request()? else { return Ok(()) };
-        let lent = self.tuner.lend().map_err(|source| nn_dvb::Error::Io { path: "tuner".into(), source })?;
+        let lent = self.lend_tuners().map_err(|source| nn_dvb::Error::Io { path: "tuner".into(), source })?;
         let tuner = BoxTuner::new(lent, &nn_dvb::Options::load(&self.zapit)?);
         request.web = self.web_lists();
         println!("[scan] {} satellites or providers", request.targets.len());
@@ -1074,7 +1132,7 @@ impl Program {
         // a recording goes on as it is
         let again = antenna && self.state.may_tune_again();
         if again {
-            self.tuner.lend()?;
+            self.lend_tuners()?;
         }
         self.tuner.set_up(tuners, options)?;
         self.state.set_reach(self.tuner.reach());
@@ -1123,6 +1181,108 @@ impl Program {
             Ok(reading) => self.teletext = Some((pid, reading)),
             Err(e) => eprintln!("[teletext] {e}"),
         }
+    }
+
+    /// Finds the other boxes and is found by them.
+    fn share_tuners(&mut self) {
+        self.boxes.stop();
+        let port = self.web.as_ref().and_then(webserver::WebServer::port);
+        let Some(port) = port.filter(|_| self.state.settings.get(table::WEBTV_BOX_TUNERS)) else { return };
+        let sender = self.sender.clone();
+        let started = self.boxes.start(port, move |hosts| drop(sender.send(Event::Boxes(hosts))));
+        started.unwrap_or_else(|e| eprintln!("[boxes] {e}"));
+    }
+
+    fn serve_streams(&mut self) {
+        self.stream_server = None;
+        let port = u16::try_from(self.state.settings.get(table::STREAMING_PORT)).unwrap_or(0);
+        if port == 0 {
+            return;
+        }
+        let server = streaming::Server::start(port, self.tell_of_streams());
+        self.stream_server = server.inspect_err(|e| eprintln!("[stream] port {port}: {e}")).ok();
+    }
+
+    fn tell_of_streams(&self) -> impl Fn(streaming::News) + Clone + Send + 'static {
+        let sender = self.sender.clone();
+        move |news| drop(sender.send(Event::Stream(news)))
+    }
+
+    fn stream(&mut self, news: streaming::News) -> std::io::Result<()> {
+        let (client, wanted) = match news {
+            streaming::News::Asked(client, wanted) => (client, wanted),
+            streaming::News::Empty(serial) => {
+                if let Some(serial) = self.streams.end_if_empty(serial) {
+                    println!("[stream] nobody reads it any more");
+                    self.tuner.release(serial);
+                }
+                return Ok(());
+            }
+        };
+        let current = self.state.current().filter(|_| !self.state.is_in_standby());
+        let Some(channel) = wanted.find(&self.lists, current).and_then(|id| self.lists.channel(id)) else {
+            streaming::refuse(client);
+            return Ok(());
+        };
+        println!("[stream] {}", channel.display_name());
+        let id = channel.id;
+        if let Some(address) = &channel.url {
+            // some scripts need the player for what they find
+            if self.lists.web.get(&id).is_some_and(|web| !web.script.is_empty()) {
+                streaming::refuse(client);
+                return Ok(());
+            }
+            return self.streams.relay(address, client);
+        }
+        if let Some(client) = self.streams.join(id, client) {
+            let serial = self.tuner.tune(Use::Stream, id)?;
+            self.streams.begin(id, serial, client);
+        }
+        Ok(())
+    }
+
+    fn stream_tuned(&mut self, tuned: Tuned) -> Result<(), Box<dyn Error>> {
+        self.tell_of_the_ended(&tuned)?;
+        if !self.streams.is_wanted(tuned.channel, tuned.serial) {
+            return Ok(());
+        }
+        let begun = match tuned.result {
+            Ok((tuner, on)) => {
+                println!("[stream] tuner {}, {}", tuner.number, on.timings);
+                let tell = self.tell_of_streams();
+                self.streams.tuned(tuned.channel, tuner, on, tell).map_err(|e| e.to_string())
+            }
+            Err(e) => Err(e.to_string()),
+        };
+        if let Err(e) = begun {
+            println!("[stream] {e}");
+            if let Some(serial) = self.streams.end(tuned.channel) {
+                self.tuner.release(serial);
+            }
+        }
+        Ok(())
+    }
+
+    /// Reads the text of the radio station that is on, and no other.
+    fn read_radio_text(&mut self) -> Result<(), Box<dyn Error>> {
+        let source = self.state.radio_text_source();
+        if self.radio_text.source == source {
+            return Ok(());
+        }
+        let serial = self.radio_text.serial + 1;
+        self.radio_text = RadioReading { serial, source, reading: None };
+        if let Some((tuner, pid, latm)) = source {
+            let sender = self.sender.clone();
+            let tell = move |text| {
+                let _ = sender.send(Event::RadioText(serial, text));
+            };
+            match reading::radio_text(tuner::demux(tuner), (pid, latm), tell) {
+                Ok(reading) => self.radio_text.reading = Some(reading),
+                Err(e) => eprintln!("[radio] {e}"),
+            }
+        }
+        let effects = self.state.set_radio_text(RadioText::default());
+        self.run(effects)
     }
 
     /// What the subtitles need while nothing covers them; the answer is when they change next.
@@ -1248,7 +1408,7 @@ impl Program {
 
     /// A tuner for a recording is there, or not.
     fn recording_tuned(&mut self, tuned: Tuned) -> Result<(), Box<dyn Error>> {
-        self.tell_of_lost_shift(&tuned)?;
+        self.tell_of_the_ended(&tuned)?;
         // stopped meanwhile
         let Some(id) = self.recorded.iter().find(|(_, serial)| **serial == tuned.serial).map(|(id, _)| *id) else {
             return Ok(());
@@ -1272,7 +1432,101 @@ impl Program {
         self.run(effects)
     }
 
-    fn tell_of_lost_shift(&mut self, tuned: &Tuned) -> Result<(), Box<dyn Error>> {
+    /// Channels come and go without a scan. A recording must not find them changed.
+    fn compare_services(&mut self, channel: ChannelId, demux: Demux) -> std::io::Result<()> {
+        self.comparing = None;
+        let transponder = self.lists.channel(channel).and_then(|channel| channel.transponder);
+        let is_wanted = self.state.settings.get(table::ENABLE_SDT) != 0 && !self.state.is_recording();
+        let Some(transponder) = transponder.filter(|_| is_wanted) else { return Ok(()) };
+        let Some(wait) = self.compared.due(transponder, self.started.elapsed()) else { return Ok(()) };
+        let (zapit, lists, sender) = (self.zapit.clone(), self.lists.clone(), self.sender.clone());
+        let encodings = self.guide.encodings();
+        let mut demux = demux;
+        self.comparing = Some(nn_epg::read::Task::start("services", move |cancel| {
+            if !cancel.sleep(wait) {
+                return;
+            }
+            let compare = |demux: &mut Demux| {
+                let options = nn_dvb::Options::load(&zapit)?;
+                nn_scan::running::check(&zapit, &lists, transponder, demux, &encodings, &options, &cancel)
+            };
+            match compare(&mut demux) {
+                Ok(changed) => {
+                    let _ = sender.send(Event::Services(transponder, changed));
+                }
+                Err(nn_dvb::Error::Cancelled) => {}
+                Err(e) => eprintln!("[lists] comparing the channels: {e}"),
+            }
+        })?);
+        Ok(())
+    }
+
+    /// Reads the guide of others while a tuner is free.
+    fn scan_guide(&mut self) -> Result<(), Box<dyn Error>> {
+        let (state, now) = (&self.state, Instant::now());
+        let may = state.may_scan_guide(self.tuner.reach().count());
+        let step = self.guide_scan.step(now, may, state.scan_guide_again(), &self.lists, || state.scanned_channels());
+        match step {
+            guide_scan::Step::Nothing => {}
+            guide_scan::Step::Release(serial) => self.tuner.release(serial),
+            guide_scan::Step::Tune(channel) => {
+                let serial = self.tuner.tune(Use::Guide, channel)?;
+                self.guide_scan.asked(serial, channel, &self.lists);
+            }
+            guide_scan::Step::Ended => {
+                println!("[guide] all transponders were read");
+                let settings = &self.state.settings;
+                if self.state.is_in_standby() && settings.get(table::EPG_SAVE_STANDBY) {
+                    self.guide.save_aside();
+                }
+            }
+        }
+        self.state.set_guide_scan(self.guide_scan.is_on());
+        Ok(())
+    }
+
+    fn guide_tuned(&mut self, tuned: Tuned) {
+        if !self.guide_scan.is_mine(tuned.serial) {
+            return;
+        }
+        let name = self.lists.channel(tuned.channel).map_or("?", |c| c.display_name());
+        let gone = match tuned.result {
+            Ok((tuner, zap::Tuned { timings, .. })) => {
+                println!("[guide] reads that of {name}, tuner {}, {timings}", tuner.number);
+                match self.guide.read_beside(tuned.serial, tuned.channel, tuner::demux(tuner)) {
+                    Ok(task) => {
+                        self.guide_scan.reads(task);
+                        None
+                    }
+                    Err(e) => {
+                        eprintln!("[guide] {e}");
+                        self.guide_scan.stop(Instant::now())
+                    }
+                }
+            }
+            Err(Failure::Refused(nn_dvb::allocate::Refusal::Busy)) => self.guide_scan.stop(Instant::now()),
+            Err(e) => {
+                println!("[guide] {name}: {e}");
+                self.guide_scan.read(tuned.serial)
+            }
+        };
+        if let Some(serial) = gone {
+            self.tuner.release(serial);
+        }
+    }
+
+    fn tell_of_the_ended(&mut self, tuned: &Tuned) -> Result<(), Box<dyn Error>> {
+        if tuned.ended.iter().any(|task| task.kind == Use::Guide)
+            && let Some(serial) = self.guide_scan.stop(Instant::now())
+        {
+            self.tuner.release(serial);
+        }
+        for task in tuned.ended.iter().filter(|task| task.kind == Use::Stream) {
+            println!("[stream] a recording needs its tuner");
+            if let Some(serial) = self.streams.end(task.demand.channel) {
+                self.tuner.release(serial);
+            }
+        }
         if tuned.ended.iter().any(|task| task.kind == Use::Timeshift) {
             let effects = self.state.shift_lost();
             self.run(effects)?;
@@ -1280,7 +1534,43 @@ impl Program {
         Ok(())
     }
 
+    fn fetch_cover(&self, movie: PathBuf, begins: bool) {
+        let settings = &self.state.settings;
+        // the key belongs to who builds the program
+        let key = option_env!("TMDB_API_KEY").filter(|key| !key.is_empty() && settings.get(table::TMDB_ENABLED));
+        let access = key.map(|key| nn_covers::Access {
+            key: key.into(),
+            language: remote::language_code(&self.iso_codes, &settings.get(table::LANGUAGE)),
+        });
+        self.covers_of_films.fetch(nn_covers::Job { movie, begins }, access);
+    }
+
+    /// The poster already while it is recorded, a frame of it only at the end.
+    fn cover_recording(&mut self, news: &recorder::News) {
+        let (ended, begun) = match news {
+            recorder::News::Started(id, path) if !state::is_shift(*id) => (None, Some((*id, path))),
+            recorder::News::Moved(id, path) if !state::is_shift(*id) => (self.covered.remove(id), Some((*id, path))),
+            recorder::News::Kept(_, id, Ok(path)) => (None, Some((*id, path))),
+            recorder::News::Ended(id) | recorder::News::Failed(id, _) => (self.covered.remove(id), None),
+            _ => return,
+        };
+        if let Some(path) = ended.as_ref().filter(|_| self.state.settings.get(table::RECORDING_MARK_ADS)) {
+            self.marker.mark(path.clone());
+        }
+        let is_wanted = self.state.settings.get(table::AUTO_COVER);
+        if let Some(path) = ended.filter(|_| is_wanted) {
+            self.fetch_cover(path, false);
+        }
+        if let Some((id, path)) = begun {
+            self.covered.insert(id, path.clone());
+            if is_wanted {
+                self.fetch_cover(path.clone(), true);
+            }
+        }
+    }
+
     fn recording_news(&mut self, news: recorder::News) -> Result<(), Box<dyn Error>> {
+        self.cover_recording(&news);
         if let recorder::News::Kept(from, to, Ok(_)) = &news
             && let Some(serial) = self.recorded.remove(from)
         {
@@ -1297,10 +1587,22 @@ impl Program {
     }
 
     fn tuned(&mut self, tuned: Tuned) -> Result<(), Box<dyn Error>> {
+        match &tuned.result {
+            Ok(_) => self.boxes.tuned(true, false),
+            Err(Failure::Dvb(nn_dvb::Error::Timeout("lock"))) => self.boxes.tuned(false, tuned.kind == Use::Live),
+            Err(_) => {}
+        }
         if matches!(tuned.kind, Use::Recording | Use::Timeshift) {
             return self.recording_tuned(tuned);
         }
-        self.tell_of_lost_shift(&tuned)?;
+        if tuned.kind == Use::Stream {
+            return self.stream_tuned(tuned);
+        }
+        if tuned.kind == Use::Guide {
+            self.guide_tuned(tuned);
+            return Ok(());
+        }
+        self.tell_of_the_ended(&tuned)?;
         // a zap that was overtaken
         if self.pending.is_none_or(|(zap, _)| zap.serial != tuned.serial) {
             return Ok(());
@@ -1324,6 +1626,9 @@ impl Program {
                 }
                 if let Err(e) = self.guide.follow(tuned.channel, demux) {
                     eprintln!("[guide] {e}");
+                }
+                if let Err(e) = self.compare_services(tuned.channel, demux) {
+                    eprintln!("[lists] {e}");
                 }
                 Ok(())
             }
@@ -1505,6 +1810,7 @@ impl Program {
         if let Some(web) = &mut self.web {
             web.start(&self.state.settings, move |job| asked.send(Event::Ask(job)).is_ok());
         }
+        self.share_tuners();
     }
 
     fn work_on_web(&mut self, job: webserver::WebJob) -> Vec<Effect> {
@@ -1583,7 +1889,8 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
     let zapit = options.config.join("zapit");
     std::fs::create_dir_all(&zapit)?;
     let loaded = webchannels::Loaded::default();
-    let web_lists = loaded.read(&webchannels::wanted(&settings));
+    let boxes = boxes::Boxes::new(&options.config);
+    let web_lists = loaded.read(&webchannels::wanted(&settings, boxes.hosts()));
     let lists = read_lists(&zapit, settings.get(table::KEEP_CHANNEL_NUMBERS), &web_lists)?;
     let last = LastChannels::load(&zapit)?;
     let first = match &options.channel {
@@ -1738,6 +2045,9 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
         started,
         load: sysinfo::Load::default(),
         covers: games::Covers::default(),
+        covers_of_films: covers::Worker::start(options.config.join("ard-posters"))?,
+        marker: covers::Marker::start(options.config.join("logos"))?,
+        covered: HashMap::new(),
         pictures,
         keyboard: None,
         scanner: nn_scan::Scanner::default(),
@@ -1752,6 +2062,11 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
         on: None,
         subtitles,
         teletext: None,
+        radio_text: RadioReading::default(),
+        boxes,
+        used: std::cell::Cell::default(),
+        streams: streaming::Streams::default(),
+        stream_server: None,
         apps: None,
         browser_setup,
         browser: None,
@@ -1760,6 +2075,9 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
         osd_size: (size.0 as usize, size.1 as usize),
         iso_codes: options.data.join("iso-codes/iso-639.tab"),
         speaker: Default::default(),
+        guide_scan: Default::default(),
+        compared: Default::default(),
+        comparing: None,
         window: None,
         area: nn_ui::Rect::new(0, 0, size.0, size.1),
         pending: None,
@@ -1789,6 +2107,7 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
         };
         program.web = Some(webserver::WebServer::new(fixed, options.config.clone(), options.data.clone(), secrets));
         program.start_web();
+        program.serve_streams();
     }
     let at_start = |(slot, share): (usize, nn_config::lists::Share)| {
         let mut secrets = program.secrets.lock().unwrap_or_else(PoisonError::into_inner);
@@ -1855,7 +2174,10 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
         if let Some(exit) = program.exit {
             return program.end(exit);
         }
-        program.guide.keep();
+        program.guide.keep(program.state.is_in_standby());
+        program.state.set_streaming(program.streams.is_on());
+        program.scan_guide()?;
+        program.read_radio_text()?;
         let minute = Duration::from_secs(60 - moment.now.rem_euclid(60) as u64);
         // the clock may become right at any time
         let mut wait = if moment.right { minute } else { Duration::from_secs(1) };
@@ -1902,7 +2224,7 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
                     continue;
                 }
                 if let Some(action) = keys.action(key, Instant::now(), program.state.profile(), times) {
-                    let effects = program.state.act(action);
+                    let effects = program.state.act_by_remote(action);
                     program.run(effects)?;
                 }
             }
@@ -1914,6 +2236,13 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
                     }
                     let effects = program.state.tables_changed(pmt);
                     program.run(effects)?;
+                }
+            }
+            Ok(Event::Services(transponder, changed)) => {
+                program.compared.done(transponder, program.started.elapsed());
+                println!("[lists] transponder {:x}: {}", transponder.0, if changed { "changed" } else { "as stored" });
+                if changed {
+                    remote::Host::reload_lists(&mut program);
                 }
             }
             Ok(Event::Apps(serial, apps)) => {
@@ -1956,7 +2285,16 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
                 let effects = program.state.film_not_deleted(&why);
                 program.run(effects)?;
             }
+            Ok(Event::News(guide::News::Scanned(serial))) => {
+                if let Some(serial) = program.guide_scan.read(serial) {
+                    println!("[guide] that transponder is read");
+                    program.tuner.release(serial);
+                }
+            }
             Ok(Event::News(news)) => {
+                if let guide::News::Guide(nn_epg::read::Notice::Complete(channel)) = news {
+                    program.guide_scan.is_known(channel, &program.lists);
+                }
                 let notice = if let News::Guide(notice) = news { Some(notice) } else { None };
                 let effects = program.state.guide_changed(notice);
                 program.run(effects)?;
@@ -1964,6 +2302,20 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
             Ok(Event::Caption(serial, cue)) => {
                 let now = program.hal.live_pts().map(Pts::new);
                 program.subtitles.push(serial, cue, now);
+            }
+            Ok(Event::Boxes(hosts)) => {
+                program.boxes.set_hosts(hosts);
+                program.load_web_lists()?;
+                remote::Host::reload_lists(&mut program);
+            }
+            Ok(Event::Stream(news)) => {
+                program.stream(news).unwrap_or_else(|e| eprintln!("[stream] {e}"));
+            }
+            Ok(Event::RadioText(serial, text)) => {
+                if program.radio_text.serial == serial {
+                    let effects = program.state.set_radio_text(text);
+                    program.run(effects)?;
+                }
             }
             Ok(Event::Pages(pid, news)) => {
                 if program.teletext.as_ref().is_some_and(|(on, _)| *on == pid) {

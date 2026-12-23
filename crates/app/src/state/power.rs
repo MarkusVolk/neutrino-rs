@@ -85,14 +85,18 @@ impl State {
         self.rest.is_standby
     }
 
+    pub fn set_streaming(&mut self, on: bool) {
+        self.is_streaming = on;
+    }
+
     fn power_status(&self) -> Status {
         let ahead = self.schedule.as_ref().filter(|_| self.moment.right);
         Status {
             standby: self.rest.is_standby,
             recording: self.schedule.as_ref().is_some_and(|s| !s.recorded_now().is_empty()),
             recording_ahead: ahead.is_some_and(|s| s.is_recording_ahead(self.moment.now)),
-            scanning: self.scanning.is_some() || self.is_writing(),
-            streaming: false,
+            scanning: self.scanning.is_some() || self.is_writing() || self.rest.is_standby && self.reads_guide,
+            streaming: self.is_streaming,
         }
     }
 
@@ -284,6 +288,7 @@ impl State {
             entries.push(entry("mainmenu.reboot", Order::Exit(Exit::Reboot, false)));
         }
         entries.push(entry("servicemenu.restart", Order::Exit(Exit::Restart, false)));
+        entries.push(entry("rclock.title", Order::Lock(false)));
         entries.extend(self.plugins_of(Integration::Power).map(super::quick::plugin_entry));
         let title = self.text("mainmenu.poweroff_menu").to_owned();
         let last = self.settings.get(table::POWER_OFF_SELECTED);

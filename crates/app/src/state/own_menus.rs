@@ -21,9 +21,10 @@ const PLUGINS: &str = "15";
 const LINE: &str = "1";
 
 /// What can be in them but plugins: the number in the file, and the name.
-const FUNCTIONS: [(&str, &str); 28] = [
+const FUNCTIONS: [(&str, &str); 30] = [
     (LINE, "usermenu.item_bar"),
     ("2", "eventlist.name"),
+    ("3", "EPGMenu.epgplus"),
     ("4", "EPGMenu.eventinfo"),
     ("6", "AUDIOSelectMenue.head"),
     ("8", "recordingmenu.multimenu.rec_akt"),
@@ -32,6 +33,7 @@ const FUNCTIONS: [(&str, &str); 28] = [
     ("11", "usermenu.item_vtxt"),
     ("12", "favorites.menueadd"),
     ("13", "EPGMenu.streaminfo"),
+    ("14", "rclock.title"),
     (PLUGINS, "usermenu.item_plugin_types"),
     ("16", "servicemenu.imageinfo"),
     ("17", "extra.dboxinfo"),
@@ -53,11 +55,9 @@ const FUNCTIONS: [(&str, &str); 28] = [
 ];
 
 /// What only the old program can do. A file from there may name them.
-const ELSEWHERE: [(&str, &str); 7] = [
-    ("3", "EPGMenu.epgplus"),
+const ELSEWHERE: [(&str, &str); 5] = [
     ("5", "usermenu.item_epg_misc"),
     ("7", "nvodselector.head"),
-    ("14", "rclock.title"),
     ("18", "ci.settings"),
     ("37", "testmenu"),
     ("38", "movieplayer.fileplayback_audio"),
@@ -123,11 +123,13 @@ impl State {
         let clock = self.settings.get(table::MODE_CLOCK);
         let order = match id {
             "2" => Order::Events,
+            "3" => Order::Timeline,
             "4" => Order::About,
             "6" => Order::Sounds,
             "8" => Order::Record(false),
             "9" => Order::Films,
             "10" => Order::Timers,
+            "14" => Order::Lock(false),
             "11" if self.has_teletext() => Order::Teletext,
             "12" => Order::Favourite,
             "13" => Order::Tell(about::Kind::Channel),

@@ -4,7 +4,7 @@
 use crate::logos;
 use crate::state::display::{Logo, On, Panel};
 use nn_config::{Settings, table};
-use nn_ui::{Image, Theme};
+use nn_ui::{Coloured, Image, Theme};
 use std::collections::HashMap;
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
@@ -81,6 +81,8 @@ impl Front {
 struct Look {
     clock: bool,
     scroll: bool,
+    /// Of a film, how far it is, instead of its title.
+    place: bool,
 }
 
 fn front_text(on: &On, chars: usize, colon: bool, volume: bool, look: Look) -> String {
@@ -102,6 +104,16 @@ fn front_text(on: &On, chars: usize, colon: bool, volume: bool, look: Look) -> S
             (true, false) => format!("{:chars$}", on.volume),
             (false, true) => "Vol:MUTE".into(),
             (false, false) => format!("Vol:{:3}%", on.volume),
+        };
+    }
+    if let Some(place) = on.place.filter(|_| on.menu.is_none() && (is_digits || look.place)) {
+        let minutes = place.as_secs() / 60;
+        let (hours, minutes, seconds) = (minutes / 60, minutes % 60, place.as_secs() % 60);
+        return match is_digits {
+            true if !colon => format!("{hours:02}{minutes:02}"),
+            true => format!("{hours:02}:{minutes:02}"),
+            false if chars < 7 => format!("{hours}:{minutes:02}"),
+            false => format!("{hours}:{minutes:02}:{seconds:02}"),
         };
     }
     if is_digits {
@@ -242,14 +254,15 @@ fn files(on: &On, settings: &Settings, theme: &Theme) -> Vec<(&'static str, Vec<
     put("bgcolor", colour(theme.infobar[0]));
     // here the last number is how much shines through
     put("fcolor1", colour(ink ^ 0xff00_0000));
-    put("fcolor2", colour(theme.coloured_event_text ^ 0xff00_0000));
+    let coloured = if theme.coloured_in_infobar == Coloured::None { ink } else { theme.coloured_event_text };
+    put("fcolor2", colour(coloured ^ 0xff00_0000));
     put("pbcolor", colour(theme.selected[0]));
     put("brightness", if on.standby { dark } else { bright }.to_string());
     put("brightness_standby", dark.to_string());
     put("resolution", size);
     put("aspectratio", aspect.into());
     put("videotext", yes(on.teletext).into());
-    put("radiotext", "no".into());
+    put("radiotext", yes(on.radio_text).into());
     put("dolbydigital", on.dolby.into());
     put("tuner", on.tuner.to_string());
     put("tuner_sig", strength.to_string());
@@ -471,7 +484,11 @@ impl Displays {
 
     pub fn show(&mut self, on: &On, settings: &Settings, theme: &Theme) {
         if let Some(front) = &mut self.front {
-            let look = Look { clock: settings.get(table::LCD_INFO_LINE) == 1, scroll: settings.get(table::LCD_SCROLL) };
+            let look = Look {
+                clock: settings.get(table::LCD_INFO_LINE) == 1,
+                scroll: settings.get(table::LCD_SCROLL),
+                place: settings.get(table::MOVIEPLAYER_DISPLAY_PLAYTIME),
+            };
             front.show(on, look, Instant::now());
         }
         if !wants_frame(settings) {
@@ -576,7 +593,7 @@ fn wants_frame(settings: &Settings) -> bool {
 mod tests {
     use super::*;
 
-    const LOOK: Look = Look { clock: false, scroll: true };
+    const LOOK: Look = Look { clock: false, scroll: true, place: false };
 
     fn channel_on() -> On {
         let title = "Löwen & Bären".to_owned();
@@ -606,6 +623,13 @@ mod tests {
         assert_eq!(front_text(&on, 8, false, false, LOOK), "Uber TV");
         assert_eq!(front_text(&on, 4 + 1, false, false, Look { scroll: false, ..LOOK }), "Uber ");
         assert_eq!(front_text(&on, 9, false, false, Look { clock: true, ..LOOK }), "  08:05");
+        let film =
+            On { panel: Panel::Film, title: "Film".into(), place: Some(Duration::from_secs(3725)), ..on.clone() };
+        let shown = |chars, place| front_text(&film, chars, false, false, Look { place, ..LOOK });
+        assert_eq!(
+            [shown(4, false), shown(6, true), shown(16, true), shown(16, false)],
+            ["0102", "1:02", "1:02:05", "Film"]
+        );
         on.panel = Panel::Film;
         assert_eq!(front_text(&on, 8, false, false, LOOK), "Lowen & Baren");
         on.menu = Some("Settings".into());

@@ -45,6 +45,8 @@ pub struct On {
     pub progress: u8,
     /// Passed and all, passed, left, all; each on a line.
     pub duration: String,
+    /// Of a film.
+    pub place: Option<Duration>,
     pub start: String,
     pub end: String,
     /// What is chosen in the menu that is open.
@@ -56,6 +58,7 @@ pub struct On {
     /// Something is to be recorded or switched to.
     pub timers: bool,
     pub teletext: bool,
+    pub radio_text: bool,
     pub dolby: &'static str,
     pub tuner: usize,
     pub size: Option<(i32, i32)>,
@@ -95,11 +98,12 @@ impl State {
             muted: self.muted,
             recordings: self.schedule.as_ref().map_or(0, |schedule| schedule.recorded_now().len()),
             timers: self.next_timer().is_some(),
+            radio_text: self.has_radio_text(),
             size: reception.size,
             is_wide: reception.is_wide,
             signal: reception.signal,
             tuner: self.tuner().map_or(0, |tuner| tuner.number as usize + 1),
-            menu: self.menu_line(),
+            menu: self.locked_line().or_else(|| self.menu_line()),
             dolby: "no",
             time_is_right: self.moment.right,
             ..On::default()
@@ -151,6 +155,7 @@ impl State {
         let (title, at, length, stands) = film.about();
         let info = film.info();
         on.panel = Panel::Film;
+        on.place = Some(at);
         on.title = title.to_owned();
         on.about.clone_from(&info.subtitle);
         on.description.clone_from(&info.description);
@@ -260,6 +265,8 @@ impl State {
             lines.push(line(table::LCD_INFO_LINE.info(), "menu.hint_vfd_infoline"));
             if chars > 4 {
                 lines.push(line(table::LCD_SCROLL.info(), "menu.hint_vfd_scroll"));
+                lines.push(line(table::MOVIEPLAYER_DISPLAY_PLAYTIME.info(), "menu.hint_movieplayer_display_playtime"));
+                lines.push(line(table::LCD_NOTIFY_RCLOCK.info(), "menu.hint_vfd_notify_rclock"));
             }
         }
         let can = crate::display::has_lcd4linux();

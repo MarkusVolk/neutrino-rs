@@ -21,6 +21,9 @@ pub(crate) enum Form {
     /// What the keys do.
     Bindings,
     Displays,
+    Finder,
+    /// The sound of recordings.
+    Tracks,
     Drives,
     /// One of the disks.
     Drive(usize),
@@ -41,10 +44,13 @@ pub(crate) enum Place {
     Site(super::tuners::SitePlace),
     Net(super::network::Place),
     Timer(super::timer_page::Place),
+    Find(super::finder::Place),
     /// For the next drive that is formatted.
     FileSystem,
     /// In neutrino.conf.
     Setting(&'static nn_config::Setting),
+    /// These bits of it.
+    Bits(&'static nn_config::Setting, i64),
 }
 
 /// A text to be typed.
@@ -68,6 +74,8 @@ pub(crate) enum Words {
     Playlist,
     /// Of the menu of a coloured key.
     KeyTitle(usize),
+    /// To look for in the guide.
+    Find,
     /// Of the timer that is edited.
     Reminder,
     /// Of the drive that is to be formatted.
@@ -234,6 +242,8 @@ impl State {
             Form::Keys(Some(at)) => self.key_title(at),
             Form::Bindings => self.text("keybindingmenu.edit").to_owned(),
             Form::Displays => self.text("mainsettings.lcd").to_owned(),
+            Form::Tracks => self.text("recordingmenu.apids").to_owned(),
+            Form::Finder => self.text("eventfinder.head").to_owned(),
             Form::Drives => self.text("hdd_settings").to_owned(),
             Form::Drive(at) => self.drive_title(at),
         }
@@ -249,6 +259,8 @@ impl State {
             Form::Keys(at) => self.key_lines(at),
             Form::Bindings => self.binding_lines(),
             Form::Displays => self.display_lines(),
+            Form::Tracks => self.track_lines(),
+            Form::Finder => self.finder_lines(),
             Form::Drives => self.drives_lines(),
             Form::Drive(at) => self.drive_lines(at),
         }
@@ -262,8 +274,23 @@ impl State {
             Place::Net(place) => self.net_number(place),
             Place::Timer(place) => self.timer_number(place),
             Place::Setting(setting) => self.settings.number_of(setting).unwrap_or(0),
+            Place::Bits(setting, bits) => (self.settings.number_of(setting).unwrap_or(0) & bits != 0).into(),
+            Place::Find(place) => self.find_number(place),
             Place::FileSystem => self.file_system_number(),
         }
+    }
+
+    fn track_lines(&self) -> Vec<Line> {
+        use nn_record::streams::{DOLBY, OTHERS, STANDARD};
+        let line = |name: &str, hint: &str, bit: u8| {
+            let place = Place::Bits(nn_config::table::RECORDING_AUDIO_PIDS_DEFAULT.info(), bit.into());
+            self.value_line(self.named(name, hint), place, self.on_off())
+        };
+        vec![
+            line("recordingmenu.apids_std", "menu.hint_record_apid_std", STANDARD),
+            line("recordingmenu.apids_alt", "menu.hint_record_apid_alt", OTHERS),
+            line("recordingmenu.apids_ac3", "menu.hint_record_apid_ac3", DOLBY),
+        ]
     }
 
     pub(super) fn show_form(&mut self, form: impl Into<Form>) -> Vec<Effect> {
@@ -342,7 +369,12 @@ impl State {
             Place::Site(place) => self.set_site_number(place, number),
             Place::Net(place) => self.set_net_number(place, number),
             Place::Timer(place) => self.set_timer_number(place, number),
+            Place::Find(place) => self.set_find_number(place, number),
             Place::FileSystem => self.set_file_system(number),
+            Place::Bits(setting, bits) => {
+                let others = self.settings.number_of(setting).unwrap_or(0) & !bits;
+                return self.put(Place::Setting(setting), if number == 0 { others } else { others | bits });
+            }
             Place::Setting(setting) => {
                 let mut effects = self.set_number(setting, number);
                 effects.push(Effect::SaveSettings);
@@ -385,6 +417,7 @@ impl State {
             Words::Playlist => ("audioplayer.playlist_name", false),
             Words::KeyTitle(_) => ("usermenu.name", false),
             Words::Reminder => ("timerlist.message", false),
+            Words::Find => ("eventfinder.keyword", false),
             Words::DriveLabel => ("hdd_label", false),
             Words::Source(..) => ("sources.address", false),
             Words::SaveAs(..) => ("manage.name", false),
@@ -396,6 +429,7 @@ impl State {
             Words::Source(of, at) => self.source_words(*of, *at),
             Words::KeyTitle(at) => self.key_title(*at),
             Words::Reminder => self.reminder(),
+            Words::Find => self.finder.text.clone(),
             Words::DriveLabel => self.drive_label(),
             words => self.net_words(words),
         };
@@ -422,6 +456,10 @@ impl State {
             Words::Source(of, at) => self.take_source(of, at, &text),
             Words::KeyTitle(at) => self.set_key_title(at, &text),
             Words::DriveLabel => self.set_drive_label(&text),
+            Words::Find => {
+                self.set_find_words(&text);
+                vec![Effect::Draw]
+            }
             Words::Reminder => {
                 self.set_reminder(&text);
                 vec![Effect::Draw]

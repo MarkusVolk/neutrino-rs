@@ -131,3 +131,25 @@ fn a_message_waits() {
     assert!(s.wake(true).contains(&Effect::Draw));
     assert!(matches!(s.top(), Some(Content::Told(_))));
 }
+
+#[test]
+fn a_locked_remote() {
+    let Some(mut s) = state("power-lock") else { return };
+    s.start();
+    s.obey(Order::Lock(false), 0);
+    s.act(Action::Confirm);
+    assert!(s.is_locked());
+    s.over.clear();
+    s.act_by_remote(Action::MainMenu);
+    assert!(s.layers.is_empty() && !s.over.is_empty(), "the note only");
+    // another key between the two
+    s.act_by_remote(Action::Up);
+    s.act_by_remote(Action::Confirm);
+    assert!(s.is_locked());
+    s.act_by_remote(Action::MainMenu);
+    s.act_by_remote(Action::Confirm);
+    assert!(!s.is_locked() && s.layers.is_empty());
+    s.over.clear();
+    s.act_by_remote(Action::MainMenu);
+    assert!(!s.layers.is_empty());
+}

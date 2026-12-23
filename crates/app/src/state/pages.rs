@@ -214,6 +214,7 @@ pub(super) static NETWORK: Page = Page {
         ),
         Entry::Order("networkmenu.httpd", "menu.hint_net_httpd", None, Order::Net(NetOrder::Web(WebOrder::Open))),
         Entry::Order("networkmenu.mount", "menu.hint_net_mount", None, Order::Net(NetOrder::Volume(VolumeOrder::Open))),
+        Entry::Value(value(table::STREAMING_PORT.info(), "stream.port_hint")),
         Entry::Page(&PROXY, "network.proxy_hint"),
         Entry::Line,
         Entry::Order("networkmenu.test", "menu.hint_net_test", Some(Colour::Blue), Order::Net(NetOrder::Check)),
@@ -353,6 +354,12 @@ static RECORDING: Page = Page {
         Entry::Value(value(table::RECORDING_SLOW_WARNING.info(), "menu.hint_record_slow_warn")),
         Entry::Value(value(table::RECORDING_ALREADY_FOUND_CHECK.info(), "menu.hint_record_already_found_check")),
         Entry::Value(value(table::RECORDING_STARTSTOP_MSG.info(), "menu.hint_record_startstop_msg")),
+        Entry::Value(value(table::RECORDING_MARK_ADS.info(), "menu.hint_record_mark_ads")),
+        Entry::Value(value(table::AUTO_COVER.info(), "menu.hint_record_auto_cover")),
+        Entry::Value(Value {
+            active: |s| s.get(table::AUTO_COVER),
+            ..value(table::TMDB_ENABLED.info(), "menu.hint_tmdb_enabled")
+        }),
         Entry::Page(&TIMESHIFT, "menu.hint_record_timeshift"),
         Entry::Order(
             "timersettings.separator",
@@ -360,6 +367,7 @@ static RECORDING: Page = Page {
             Some(Colour::Yellow),
             Order::Open(Form::Timer(super::timer_page::Page::Options)),
         ),
+        Entry::Order("recordingmenu.apids", "menu.hint_record_apids", None, Order::Open(Form::Tracks)),
         Entry::Heading("recordingmenu.data_pids"),
         Entry::Value(value(table::RECORDINGMENU_STREAM_VTXT_PID.info(), "menu.hint_record_data_vtxt")),
         Entry::Value(value(table::RECORDINGMENU_STREAM_SUBTITLE_PIDS.info(), "menu.hint_record_data_dvbsub")),
@@ -424,6 +432,7 @@ pub(super) static OSD: Page = Page {
         Entry::Page(&SCREENSHOT, "menu.hint_screenshot_setup"),
         Entry::Heading("eventlist.name"),
         Entry::Value(value(table::EVENTLIST_ADDITIONAL.info(), "menu.hint_eventlist_additional")),
+        Entry::Value(value(table::EVENTLIST_EPGPLUS.info(), "timeline.hint")),
         Entry::Heading("colormenu.timing"),
         time(table::TIMING_MENU.info(), "menu.hint_osd_timing"),
         time(table::TIMING_CHANLIST.info(), "menu.hint_osd_timing"),
@@ -458,9 +467,14 @@ static INFO: Page = Page {
             ..value(table::INFOBAR_CASYSTEM_FRAME.info(), "menu.hint_infobar_casys_frame")
         }),
         Entry::Value(value(table::INFOBAR_SHOW_SYSFS_HDD.info(), "menu.hint_infobar_filesys")),
+        Entry::Value(Value {
+            active: |s| s.get(table::INFOBAR_SHOW_SYSFS_HDD),
+            ..value(table::HDD_STATFS_MODE.info(), "menu.hint_hdd_statfs")
+        }),
         Entry::Value(value(table::INFOBAR_SHOW_TUNER.info(), "menu.hint_infobar_tuner")),
         Entry::Value(value(table::INFOBAR_SHOW_RES.info(), "menu.hint_infobar_res")),
         Entry::Value(value(table::INFOBAR_SHOW_DD_AVAILABLE.info(), "menu.hint_infobar_dd")),
+        Entry::Value(value(table::RADIOTEXT_ENABLE.info(), "radio.text_hint")),
     ],
 };
 
@@ -476,10 +490,12 @@ static LIST: Page = Page {
             ..value(table::CHANNELLIST_FOOT.info(), "menu.hint_channellist_foot")
         }),
         Entry::Value(value(table::CHANNELLIST_SHOW_CHANNELLOGO.info(), "menu.hint_channellist_show_channellogo")),
+        Entry::Value(value(table::CHANNELLIST_SHOW_EVENTLOGO.info(), "menu.hint_channellist_show_eventlogo")),
         Entry::Value(value(table::CHANNELLIST_SHOW_NUMBERS.info(), "menu.hint_channellist_show_channelnumber")),
         Entry::Value(value(table::CHANNELLIST_SHOW_RES_ICON.info(), "menu.hint_channellist_show_res_icon")),
         Entry::Value(value(table::CHANNELLIST_EPGTEXT_ALIGNMENT.info(), "menu.hint_channellist_epg_align")),
         Entry::Value(value(table::CHANNELLIST_NUMERIC_ADJUST.info(), "menu.hint_numeric_adjust")),
+        Entry::Value(value(table::ENABLE_SDT.info(), "menu.hint_channellist_enablesdt")),
     ],
 };
 
@@ -583,6 +599,8 @@ static THEMES: Page = Page {
         Entry::Heading("colorthememenu.misc"),
         Entry::Page(&DESCRIPTION, "menu.hint_color_channellist_description_text"),
         Entry::Page(&EVENTS, "menu.hint_colored_events_textcolor"),
+        Entry::Value(value(look::EVENTS_IN_LIST.info(), "menu.hint_colored_events")),
+        Entry::Value(value(look::EVENTS_IN_INFOBAR.info(), "menu.hint_colored_events")),
         Entry::Page(&CLOCK, "menu.hint_clock_textcolor"),
         Entry::Page(&SHADOW, "menu.hint_colors_shadow"),
         Entry::Value(value(look::ROUND.info(), "menu.hint_rounded_corners")),
@@ -878,6 +896,7 @@ pub(super) static WEB_TV: Page = Page {
         Entry::Line,
         Entry::Value(value(table::WEBTV_XML_AUTO.info(), "sources.auto_hint")),
         Entry::Value(value(table::MAKE_WEBTV_LIST.info(), "menu.hint_make_webtvlist")),
+        Entry::Value(value(table::WEBTV_BOX_TUNERS.info(), "menu.hint_webtv_box_tuners")),
         Entry::Order("webtv.xml", "sources.hint", None, Order::Source(Sources::WebTv, SourceOrder::Open)),
     ],
 };
@@ -981,6 +1000,12 @@ static GUIDE: Page = Page {
         Entry::Value(value(table::EPG_OLD_EVENTS.info(), "menu.hint_epg_old_events")),
         Entry::Value(value(table::EPG_MAX_EVENTS.info(), "menu.hint_epg_max_events")),
         Entry::Value(value(table::EPG_SAVE_MODE.info(), "menu.hint_epg_save_mode")),
+        Entry::Line,
+        Entry::Value(value(table::EPG_SCAN_MODE.info(), "menu.hint_epg_scan_mode")),
+        Entry::Value(Value {
+            active: |s| s.get(table::EPG_SCAN_MODE) != 0,
+            ..value(table::EPG_SCAN.info(), "menu.hint_epg_scan")
+        }),
         Entry::Line,
         Entry::Order("xmltv.xml", "menu.hint_xmltv_setup", None, Order::Source(Sources::Guides, SourceOrder::Open)),
     ],

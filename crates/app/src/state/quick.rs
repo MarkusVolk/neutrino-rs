@@ -30,11 +30,13 @@ pub(crate) enum Order {
     /// The same for the key of a text.
     SetText(String, String),
     Events,
+    Timeline,
     About,
     Sounds,
     /// The track with this PID.
     Sound(u16),
     /// How loud the track is made.
+    Find(super::finder::FindOrder),
     /// Something about the way back from the advertisements.
     Ads(super::ad_zap::AdOrder),
     Loudness,
@@ -124,6 +126,8 @@ pub(crate) enum Order {
     // --- standby and off ---
     Standby,
     SleepTimer,
+    /// The remote control; true after a question.
+    Lock(bool),
     /// In so many minutes, None for never.
     Sleep(Option<i64>),
     ShutDown,
@@ -259,7 +263,9 @@ impl State {
         back.1.take_if(|_| !self.has_tape());
         let entries = vec![
             entry("eventlist.name", Order::Events),
+            entry("EPGMenu.epgplus", Order::Timeline),
             entry("EPGMenu.eventinfo", Order::About),
+            entry("eventfinder.head", Order::Find(super::finder::FindOrder::Open)),
             entry("AUDIOSelectMenue.head", Order::Sounds),
             entry("subtitles.head", Order::Subtitles),
             entry("mainsettings.video", Order::Show(&super::pages::PICTURE)),
@@ -342,6 +348,7 @@ impl State {
             Some(Content::Shelves { screen, .. }) => screen.commands(),
             Some(Content::Edit { screen, .. }) => screen.commands(),
             Some(Content::Events(events)) => events.screen.commands(),
+            Some(Content::Timeline(line)) => line.screen.commands(),
             Some(Content::Films(list)) => list.screen.commands(),
             Some(Content::FilmWall(wall)) => wall.screen.commands(),
             Some(Content::Games(wall)) => wall.screen.commands(),
@@ -386,9 +393,11 @@ impl State {
             }
             // these open above the menu
             Order::Events => return self.show_events(self.current),
+            Order::Timeline => return self.show_timeline(),
             Order::About => return self.show_running(self.current),
             Order::Sounds => return self.show_sounds(),
             Order::Ads(order) if !matches!(order, AdOrder::Start(_) | AdOrder::End) => return self.ad_order(order),
+            Order::Find(order) => return self.find_order(order),
             Order::Loudness => return self.show_loudness(),
             Order::MakeLoud(percent) => return self.make_loud(percent),
             Order::ForgetLoudness => return self.forget_loudness(),
@@ -513,6 +522,8 @@ impl State {
             }
             Order::Standby => self.go_to_standby(true),
             Order::SleepTimer => self.show_sleep(),
+            Order::Lock(false) => self.ask_for_lock(),
+            Order::Lock(true) => self.set_locked(true),
             Order::Sleep(minutes) => self.set_sleep(minutes),
             Order::Remove(removal) => self.remove_edited(removal),
             Order::DeleteChannels(gone_only, sure) => self.delete_channels(gone_only, sure),
@@ -585,6 +596,9 @@ impl State {
             (Some(Content::Pictures(_)), name) => self.gallery_command(name),
             (Some(Content::Photo(_)), name) => self.photo_command(name),
             (Some(Content::Events(_)), "sort") => self.sort_events(),
+            (Some(Content::Timeline(_)), name) => self.timeline_command(name),
+            (Some(Content::Events(_)), "timeline") => self.show_timeline(),
+            (Some(Content::Events(_)), "find") => self.find_order(super::finder::FindOrder::Open),
             (Some(Content::Events(_)), "timers") => self.show_timers(),
             (Some(Content::Events(_) | Content::About(_)), "timer" | "record") => self.timer_for_shown(true),
             (Some(Content::Events(_) | Content::About(_)), "zap-timer") => self.timer_for_shown(false),

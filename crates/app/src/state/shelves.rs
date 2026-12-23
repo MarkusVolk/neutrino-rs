@@ -100,7 +100,7 @@ impl Shelf {
     }
 
     /// Opens the first bouquet that has the channel, if the open one does not.
-    fn go_to(&mut self, channel: usize) -> bool {
+    pub fn go_to(&mut self, channel: usize) -> bool {
         let has = |group: &Group| group.channels.contains(&channel);
         if !self.groups.get(self.open).is_some_and(has) {
             let Some(at) = self.groups.iter().position(has) else { return false };
@@ -110,7 +110,7 @@ impl Shelf {
     }
 
     /// The next bouquet with channels, around the ends.
-    fn beside(&self, by: isize) -> usize {
+    pub fn beside(&self, by: isize) -> usize {
         let count = self.groups.len();
         let others = (1..count).map(|far| (self.open as isize + by * far as isize).rem_euclid(count as isize) as usize);
         others.into_iter().find(|at| !self.groups[*at].channels.is_empty()).unwrap_or(self.open)
@@ -661,7 +661,14 @@ impl State {
         self.current = last.and_then(|id| self.channels.iter().position(|other| *other == id)).unwrap_or(0);
         // these go by the places of the channels
         let of_mode = |content: &Content| {
-            matches!(content, Content::Channels | Content::Shelves { .. } | Content::Events(_) | Content::Info(_))
+            matches!(
+                content,
+                Content::Channels
+                    | Content::Shelves { .. }
+                    | Content::Events(_)
+                    | Content::Timeline(_)
+                    | Content::Info(_)
+            )
         };
         for layers in [&mut self.layers, &mut self.kept] {
             layers.retain(|layer| !of_mode(&layer.content));

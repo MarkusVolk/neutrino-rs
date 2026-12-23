@@ -214,3 +214,33 @@ dish.limits_off Vypnúť hranice
 dish.reference Otočiť na referenčnú pozíciu
 dish.recount Prepočítať všetky pozície
 dish.taken Táto pozícia motora patrí %s. Prepísať?
+radio.text_hint Zobrazí nad infolištou, čo rozhlasová stanica o sebe hovorí
+radio.kind.1 Správy
+radio.kind.2 Aktuality
+radio.kind.3 Informácie
+radio.kind.4 Šport
+radio.kind.5 Vzdelávanie
+radio.kind.6 Rozhlasová hra
+radio.kind.7 Kultúra
+radio.kind.8 Veda
+radio.kind.9 Rôzne
+radio.kind.10 Popová hudba
+radio.kind.11 Rocková hudba
+radio.kind.12 Oddychová hudba
+radio.kind.13 Ľahká klasika
+radio.kind.14 Vážna klasika
+radio.kind.15 Iná hudba
+radio.kind.31 Poplach
+stream.port_hint Cez tento port dostávajú iné zariadenia stanice, napríklad prehrávač na PC; 0 to vypne
+lock.question Diaľkové ovládanie bude potom uzamknuté. Odomkne ho tlačidlo menu a po ňom OK.
+find.title Názov
+find.text Krátky text
+find.extended Popis
+find.anywhere Názov a texty
+find.nothing Nič sa nenašlo
+find.forget Vymazať zoznam
+timeline.before Predchádzajúci buket
+timeline.after Ďalší buket
+timeline.hours Viac alebo menej hodín
+timeline.zap Na stanicu
+timeline.hint Zoznam programov ponúka v možnostiach časovú os všetkých staníc

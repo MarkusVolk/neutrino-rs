@@ -8,6 +8,7 @@
 
 pub mod dvb;
 pub mod pes;
+pub mod radiotext;
 mod schedule;
 pub mod teletext;
 

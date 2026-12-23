@@ -4,6 +4,7 @@
 use super::quick::Order;
 use super::scan::{describe, frequency};
 use super::{Content, Effect, Keeps, State, choice};
+use nn_config::table;
 use nn_dvb::ChannelId;
 use nn_dvb::edit::Bouquets;
 use nn_script::Button;
@@ -173,7 +174,7 @@ impl State {
             let sorting = self.editor.as_ref().map_or(Sorting::Name, |editor| editor.sorting);
             return vec![command("sort", sorting.text()).on(Colour::Red)];
         }
-        vec![
+        let mut commands = vec![
             command("delete", "bouqueteditor.delete").on(Colour::Red),
             command("add", "bouqueteditor.add").on(Colour::Green),
             command("move", "bouqueteditor.move").on(Colour::Yellow),
@@ -182,7 +183,11 @@ impl State {
                 Level::Bouquets => command("hide", "bouqueteditor.hide"),
                 _ => command("mode", "bouqueteditor.switchmode"),
             },
-        ]
+        ];
+        if level == Level::Bouquets && self.settings.get(table::EPG_SCAN) == super::guide_scan::MARKED {
+            commands.push(command("scan", "miscsettings.epg_scan"));
+        }
+        commands
     }
 
     fn bouquet_name(&self, editor: &Editor, at: usize) -> String {
@@ -205,6 +210,7 @@ impl State {
         let Some(editor) = &self.editor else { return Vec::new() };
         let held = editor.moved_from.and(self.edited()).filter(|(held, _)| *held == level).map(|(_, at)| at);
         if level == Level::Bouquets {
+            let scans = self.settings.get(table::EPG_SCAN) == super::guide_scan::MARKED;
             let row = |(at, bouquet): (usize, nn_dvb::edit::Info)| {
                 let has = |radio| !editor.bouquets.channels(at, &self.lists, radio).is_empty();
                 let (tv, radio) = (has(false), has(true));
@@ -214,6 +220,7 @@ impl State {
                     name: self.bouquet_name(editor, at),
                     dimmed: !tv && !radio,
                     lead: (held == Some(at)).then_some(HELD),
+                    event: if scans && bouquet.scanned { "EPG".into() } else { String::new() },
                     symbols: symbols.into_iter().filter(|(on, _)| *on).map(|(_, icon)| icon).collect(),
                     ..Row::default()
                 }
@@ -326,6 +333,11 @@ impl State {
                     return self.tell_of("bouquets.favourites_stay");
                 }
                 self.ask_name(Named::Bouquet(at))
+            }
+            (Level::Bouquets, "scan") => {
+                let scanned = editor.bouquets.iter().nth(at).is_some_and(|bouquet| bouquet.scanned);
+                editor.changed |= editor.bouquets.scan(at, !scanned);
+                self.show_change()
             }
             (Level::Bouquets, "hide") => {
                 let hidden = editor.bouquets.iter().nth(at).is_some_and(|bouquet| bouquet.hidden);

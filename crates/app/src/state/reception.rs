@@ -171,6 +171,15 @@ impl State {
         self.settings.get(table::INFOBAR_SHOW_SYSFS_HDD)
     }
 
+    /// Whether the drives may be asked again; one that sleeps wakes up by that.
+    pub fn may_ask_drives(&self) -> bool {
+        match self.settings.get(table::HDD_STATFS_MODE) {
+            0 => false,
+            1 => true,
+            _ => self.is_recording(),
+        }
+    }
+
     /// The numbers of the encryption systems of the running channel.
     pub fn encryption(&self) -> &[u16] {
         self.playing.as_ref().map_or(&[], |playing| &playing.pmt.systems)
@@ -200,7 +209,9 @@ impl State {
             let runs = audio.iter().any(|audio| Some(audio.pid) == track && dolby(audio.codec));
             either(runs, "dd", if audio.iter().any(|audio| dolby(audio.codec)) { "dd_avail" } else { "dd_gray" });
         }
-        if !self.is_radio() {
+        if self.is_radio() {
+            either(self.has_radio_text(), "radiotext", "radiotext_off");
+        } else {
             either(on.is_wide && on.size.is_some(), "16_9", "16_9_gray");
             let kind = self.settings.get(table::INFOBAR_SHOW_RES);
             if kind != 2 {
@@ -224,6 +235,7 @@ impl State {
             symbols.push(if self.seen.dark { "marker_record_gray" } else { "marker_record" }.into());
         }
         data.symbols = symbols;
+        data.radio = self.radio_lines();
         let label = |colour| self.key_label(colour).map(|label| (colour, label));
         data.keys = super::own_menus::COLOURS.into_iter().filter_map(label).collect();
     }

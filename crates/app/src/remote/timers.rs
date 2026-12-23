@@ -130,7 +130,8 @@ impl Recordings for Remote {
         played.unwrap_or(false)
     }
 
-    fn fetch_cover(&self, _: &Path, _: bool) -> bool {
-        false
+    fn fetch_cover(&self, file: &Path, is_running: bool) -> bool {
+        let effect = crate::state::Effect::FetchCover(file.to_owned(), is_running);
+        self.act(move |_| (true, vec![effect])).unwrap_or(false)
     }
 }

@@ -190,11 +190,11 @@ impl Extras for Remote {
     }
 
     fn is_locked(&self) -> bool {
-        false
+        self.ask(|host| host.state().is_locked()).unwrap_or(false)
     }
 
     fn set_locked(&self, on: bool) -> bool {
-        !on
+        self.act(move |state| (true, state.set_locked(on))).unwrap_or(false)
     }
 
     fn picture(&self) -> Picture {

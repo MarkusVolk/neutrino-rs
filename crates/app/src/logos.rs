@@ -2,9 +2,9 @@
 
 use nn_dvb::ChannelId;
 use nn_dvb::lists::Channel;
-use std::cell::RefCell;
+use std::cell::{OnceCell, RefCell};
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 const TYPES: [&str; 4] = ["svg", "png", "jpg", "gif"];
 
@@ -30,11 +30,37 @@ fn special(name: &str) -> String {
 pub struct Logos {
     dirs: Vec<PathBuf>,
     known: RefCell<HashMap<ChannelId, Option<PathBuf>>>,
+    /// Those of the programmes in each folder: the names and the endings.
+    programmes: OnceCell<Vec<Vec<(String, String)>>>,
+}
+
+fn names_in(dir: &Path) -> Vec<(String, String)> {
+    let files = std::fs::read_dir(dir).into_iter().flatten().flatten();
+    let name = |file: std::fs::DirEntry| {
+        let name = file.file_name().into_string().ok()?;
+        name.rsplit_once('.').map(|(name, kind)| (name.to_owned(), kind.to_owned()))
+    };
+    files.filter_map(name).collect()
 }
 
 impl Logos {
     pub fn new(dirs: Vec<PathBuf>) -> Self {
         Self { dirs, ..Self::default() }
+    }
+
+    /// A programme may have one of its own, under the beginning of its title.
+    pub fn of_programme(&self, title: &str) -> Option<PathBuf> {
+        let title = special(title);
+        let listed =
+            self.programmes.get_or_init(|| self.dirs.iter().map(|dir| names_in(&dir.join("events"))).collect());
+        let begins = |name: &str| !name.is_empty() && title.starts_with(name);
+        TYPES.iter().find_map(|kind| {
+            self.dirs.iter().zip(listed).find_map(|(dir, names)| {
+                let fits = names.iter().filter(|(name, of)| of == kind && begins(name));
+                let (name, _) = fits.max_by_key(|(name, _)| name.len())?;
+                Some(dir.join("events").join(format!("{name}.{kind}")))
+            })
+        })
     }
 
     pub fn of(&self, channel: &Channel) -> Option<PathBuf> {
@@ -74,6 +100,18 @@ pub fn find_named(dirs: &[PathBuf], name: &str, id: Option<ChannelId>) -> Option
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn logos_of_programmes() {
+        let dir = std::env::temp_dir().join(format!("nn-logos-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("events")).unwrap();
+        std::fs::write(dir.join("events/die-sendung.png"), "").unwrap();
+        let logos = Logos::new(vec!["/nowhere".into(), dir.clone()]);
+        let found = |title| logos.of_programme(title);
+        assert_eq!(found("Die Sendung mit der Maus"), Some(dir.join("events/die-sendung.png")));
+        assert_eq!((found("Die"), found(""), found("../events/die")), (None, None, None));
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 
     #[test]
     fn special_names() {

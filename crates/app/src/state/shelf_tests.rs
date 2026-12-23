@@ -291,3 +291,31 @@ fn recording_the_marked_channel() {
     let effects = s.command("favourite");
     assert!(effects.contains(&Effect::AddFavourite(marked)) && s.channels[s.listed_now().unwrap()] != marked);
 }
+
+#[test]
+fn what_a_radio_station_says() {
+    let Some(mut s) = with_bouquets("radio-text") else { return };
+    use nn_dvb::psi::AudioCodec;
+    let tracks = |codec| super::tests::pmt(&[(0x101, codec, false)]);
+    let found = |s: &mut State, codec| s.found(s.current().unwrap(), super::tests::TUNER, tracks(codec));
+    found(&mut s, AudioCodec::Mpeg);
+    assert_eq!(s.radio_text_source(), None);
+    s.set_radio(true);
+    found(&mut s, AudioCodec::Mpeg);
+    assert_eq!(s.radio_text_source(), Some((super::tests::TUNER, 0x101, false)));
+    found(&mut s, AudioCodec::AacLatm);
+    assert_eq!(s.radio_text_source(), Some((super::tests::TUNER, 0x101, true)));
+    found(&mut s, AudioCodec::Ac3);
+    assert_eq!(s.radio_text_source(), None);
+    assert_eq!(s.info().radio, None);
+    let mut text = nn_text::radiotext::RadioText { kind: 10, ..Default::default() };
+    s.set_radio_text(text.clone());
+    assert_eq!(s.info().radio, None);
+    text.lines.push_back("A song".into());
+    s.set_radio_text(text);
+    let (title, lines) = s.info().radio.unwrap();
+    assert!(title.ends_with("(Pop music)") && lines == ["A song"], "{title} {lines:?}");
+    s.settings.set(nn_config::table::RADIOTEXT_ENABLE, false);
+    found(&mut s, AudioCodec::Mpeg);
+    assert_eq!(s.radio_text_source(), None);
+}

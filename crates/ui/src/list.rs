@@ -326,11 +326,12 @@ impl ListScreen {
             Beside::Events(events) => {
                 let digit = (0..10).map(|d| f.width(&d.to_string())).max().unwrap_or(0);
                 let time_w = digit * 4 + f.width(":") + m.small_gap;
-                for (time, title) in events.iter().take(room) {
+                for (at, (time, title)) in events.iter().take(room).enumerate() {
+                    let ink = t.event_ink(t.coloured_in_list, at > 0, t.content_text);
                     let base = f.baseline(y, h);
                     let used = if time.is_empty() { 0 } else { time_w };
-                    f.draw(canvas, x, base, used, time, t.content_text);
-                    f.draw(canvas, x + used, base, w - used, title, t.content_text);
+                    f.draw(canvas, x, base, used, time, ink);
+                    f.draw(canvas, x + used, base, w - used, title, ink);
                     y += h;
                 }
             }
@@ -351,9 +352,10 @@ impl ListScreen {
         for (at, (left, right)) in below.lines.iter().enumerate() {
             let f = if at == 1 { &self.faces.event } else { &self.faces.name };
             let small = &self.faces.event;
+            let ink = t.event_ink(t.coloured_in_list, at == 2, t.content_text);
             let (x, end) = (r.x + m.gap, r.right() - m.gap - small.width(right));
-            small.draw(canvas, end, small.baseline(y, f.height()), r.right() - end, right, t.content_text);
-            f.draw(canvas, x, f.baseline(y, f.height()), end - m.gap - x, left, t.content_text);
+            small.draw(canvas, end, small.baseline(y, f.height()), r.right() - end, right, ink);
+            f.draw(canvas, x, f.baseline(y, f.height()), end - m.gap - x, left, ink);
             y += f.height();
         }
     }

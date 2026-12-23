@@ -47,6 +47,8 @@ pub struct InfoData {
     pub keys: Vec<(Colour, String)>,
     /// Icons of the encryption systems, for a bar of their own.
     pub systems: Vec<&'static str>,
+    /// What a radio station says: a title and some lines, for a box above.
+    pub radio: Option<(String, Vec<String>)>,
 }
 
 /// How the box looks, as set by the viewer.
@@ -126,6 +128,8 @@ impl BarPlace {
     }
 }
 
+const RADIO_LINES: usize = 2;
+
 struct Faces {
     number: Rc<Face>,
     name: Rc<Face>,
@@ -143,6 +147,8 @@ struct Layout {
     /// Below the foot, if there is one.
     systems: Option<Rect>,
     bar: Rect,
+    /// Above all of it, with room for a title and some lines.
+    radio: Rect,
     /// The length of the bars of the signal.
     gauge: i32,
     /// The upper edges of the two programmes.
@@ -163,6 +169,7 @@ pub struct InfoBar {
     fill: Option<Bar>,
     data: InfoData,
     stale: bool,
+    over_picture: bool,
 }
 
 impl InfoBar {
@@ -180,7 +187,7 @@ impl InfoBar {
         let gauge = Bar::new(&skin.theme, BarDesign::Colour, layout.gauge, (faces.source.height() / 2).max(2));
         let full = Theme { bar_shares: [70, 20, 10], bar_inverted: true, ..Theme::clone(&skin.theme) };
         let fill = Bar::new(&full, BarDesign::Colour, width / 14, (layout.foot.h / 4).max(2));
-        Self { skin, faces, layout, look, bar, gauge, fill, data, stale: true }
+        Self { skin, faces, layout, look, bar, gauge, fill, data, stale: true, over_picture: false }
     }
 
     /// Whether it has to be drawn again.
@@ -189,6 +196,12 @@ impl InfoBar {
         self.stale |= changed;
         self.data = data;
         changed
+    }
+
+    /// Whoever draws it has put something below. What it needs of that before it is drawn again, if it will be.
+    pub fn set_over_picture(&mut self, over: bool) -> Option<Rect> {
+        self.over_picture = over;
+        (over && self.stale).then_some(self.layout.outer)
     }
 
     pub fn data(&self) -> &InfoData {
@@ -320,16 +333,36 @@ impl InfoBar {
             let base = f.baseline(l.lines[0], h);
             f.draw(canvas, l.columns[0], base, right - l.columns[0], &d.message, t.infobar_text);
         }
-        for (programme, y) in [&d.current, &d.next].into_iter().zip(l.lines) {
+        for (at, (programme, y)) in [&d.current, &d.next].into_iter().zip(l.lines).enumerate() {
             let Some(p) = programme else { continue };
             let base = f.baseline(y, h);
             let time = f.width(&p.time);
-            f.draw(canvas, right - time, base, time, &p.time, t.infobar_text);
-            f.draw(canvas, l.columns[0], base, l.columns[1] - l.columns[0], &p.start, t.infobar_text);
-            f.draw(canvas, l.columns[1], base, right - time - l.m.gap - l.columns[1], &p.title, t.infobar_text);
+            let ink = t.event_ink(t.coloured_in_infobar, at == 1, t.infobar_text);
+            f.draw(canvas, right - time, base, time, &p.time, ink);
+            f.draw(canvas, l.columns[0], base, l.columns[1] - l.columns[0], &p.start, ink);
+            f.draw(canvas, l.columns[1], base, right - time - l.m.gap - l.columns[1], &p.title, ink);
         }
         if let (Some(bar), Some(done)) = (&self.bar, d.progress) {
             bar.draw(canvas, l.bar.x, l.bar.y, done.min(1000));
+        }
+    }
+
+    fn draw_radio(&self, canvas: &mut Canvas) {
+        let (l, t) = (&self.layout, &self.skin.theme);
+        canvas.fill(l.radio, 0);
+        let Some((title, lines)) = &self.data.radio else { return };
+        let r = Rect::new(l.radio.x, l.radio.y, l.radio.w - l.m.shadow, l.radio.h - l.m.shadow);
+        canvas.fill_round(r.moved(l.m.shadow, l.m.shadow), l.m.radius, Corners::ALL, t.shadow[0]);
+        canvas.fill_round(r, l.m.radius, Corners::ALL, t.infobar[0]);
+        let (x, room) = (r.x + l.m.gap, r.w - 2 * l.m.gap);
+        let small = &self.faces.source;
+        let mut y = r.y + l.m.small_gap;
+        small.draw(canvas, x, small.baseline(y, small.height()), room, title, t.infobar_text);
+        y += small.height();
+        let f = &self.faces.info;
+        for line in lines.iter().take(RADIO_LINES) {
+            f.draw(canvas, x, f.baseline(y, f.height()), room, line, t.infobar_text);
+            y += f.height();
         }
     }
 
@@ -379,7 +412,10 @@ impl Screen for InfoBar {
             return;
         }
         // the shadow and the round corners are mixed with what is below, which is the picture
-        canvas.fill(self.layout.outer, 0);
+        if !self.over_picture {
+            canvas.fill(self.layout.outer, 0);
+        }
+        self.draw_radio(canvas);
         self.draw_ground(canvas);
         self.draw_number(canvas);
         self.draw_head(canvas);
@@ -432,6 +468,8 @@ impl Layout {
         let bar_x = if place == BarPlace::Above { right - s.px(112) } else { titles };
         let gauge = number_w - 2 * m.small_gap - f.source.width("SNR ") - m.small_gap;
         let systems = look.systems.then(|| Rect::new(body.x, foot_y + foot_h, body.w, systems_h));
+        let radio_h = f.source.height() + RADIO_LINES as i32 * line + 2 * m.small_gap + m.shadow;
+        let radio_y = number.y.min(bar_y) - m.gap - radio_h;
         let bar_right = if place == BarPlace::Above { right } else { right - m.gap };
         Self {
             outer: Rect::new(
@@ -447,6 +485,7 @@ impl Layout {
             systems,
             gauge: gauge.max(1),
             bar: Rect::new(bar_x, bar_y, bar_right - bar_x, bar_h),
+            radio: Rect::new(left, radio_y, right - left + m.shadow, radio_h),
             lines: [first, second],
             columns: [times, titles],
             m,
@@ -478,6 +517,7 @@ mod tests {
             used: Some([Some(50), None]),
             keys: vec![(Colour::Red, "A key".into()), (Colour::Blue, "Another".into())],
             systems: vec!["ok"],
+            radio: None,
         }
     }
 
@@ -499,6 +539,13 @@ mod tests {
                 assert!(stage.draw(&mut bar).is_none());
                 assert!(!bar.set(data("20:20")));
                 assert!(bar.set(InfoData { message: "Nothing known".into(), current: None, ..data("20:21") }));
+                stage.draw(&mut bar);
+                stage.assert_fresh(&mut bar);
+                let radio = Some(("Radio".to_owned(), vec!["A song".into(), "Another".into()]));
+                assert!(bar.set(InfoData { radio, ..data("20:21") }));
+                assert!(stage.draw(&mut bar).is_some_and(|drawn| drawn.y >= 16));
+                stage.assert_fresh(&mut bar);
+                assert!(bar.set(data("20:21")));
                 stage.draw(&mut bar);
                 stage.assert_fresh(&mut bar);
                 while let Some(wanted) = skin.pictures.next() {
@@ -527,6 +574,7 @@ mod tests {
                 parts.sort_unstable();
                 assert!(parts.windows(2).all(|p| p[0].1 <= p[1].0), "{place}: {parts:?}");
                 assert!(l.lines[1] + line <= l.foot.y);
+                assert!(l.radio.bottom() <= l.outer.y.min(l.bar.y));
             }
         }
     }

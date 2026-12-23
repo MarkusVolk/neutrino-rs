@@ -100,6 +100,25 @@ impl BarDesign {
     }
 }
 
+/// The programme that is told from the others by its colour.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Coloured {
+    #[default]
+    None,
+    Current,
+    Next,
+}
+
+impl Coloured {
+    fn of(number: i32) -> Self {
+        match number {
+            1 => Self::Current,
+            2 => Self::Next,
+            _ => Self::None,
+        }
+    }
+}
+
 /// All colours are ARGB.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Theme {
@@ -121,6 +140,9 @@ pub struct Theme {
     pub infobar: Ramp,
     pub infobar_text: u32,
     pub coloured_event_text: u32,
+    /// Which programme has that colour in the channel list and in the infobar.
+    pub coloured_in_list: Coloured,
+    pub coloured_in_infobar: Coloured,
     /// Programme names in the channel list.
     pub description_text: u32,
     pub clock_text: u32,
@@ -134,6 +156,14 @@ pub struct Theme {
     pub bar_shares: [u32; 3],
     pub bar_inverted: bool,
     pub rounded_corners: bool,
+}
+
+impl Theme {
+    /// The colour of a programme, `usual` if it is none to be told from the others.
+    pub(crate) fn event_ink(&self, which: Coloured, is_next: bool, usual: u32) -> u32 {
+        let coloured = if is_next { Coloured::Next } else { Coloured::Current };
+        if which == coloured { self.coloured_event_text } else { usual }
+    }
 }
 
 impl Default for Theme {
@@ -298,6 +328,8 @@ impl Theme {
             infobar: fade(infobar, infobar_text),
             infobar_text: text(infobar_text),
             coloured_event_text: text(v.colour("colored_events", [95, 70, 0, 0])),
+            coloured_in_list: Coloured::of(v.int("colored_events_channellist", 0)),
+            coloured_in_infobar: Coloured::of(v.int("colored_events_infobar", 0)),
             description_text: text(v.colour("channellist_Description_Text", [98, 98, 98, 0])),
             clock_text: text(v.colour("clock_Digit", content_text)),
             shadow: fade(shadow, shadow),

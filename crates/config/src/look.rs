@@ -139,6 +139,13 @@ pub const ROUND: Choice = Choice(&switch(
     &[(0, "extra.rounded_corners_off"), (1, "extra.rounded_corners_on")],
 ));
 
+const COLOURED: &[(i64, &str)] =
+    &[(0, "miscsettings.colored_events_0"), (1, "miscsettings.colored_events_1"), (2, "miscsettings.colored_events_2")];
+pub const EVENTS_IN_LIST: Choice =
+    Choice(&switch("colored_events_channellist", "miscsettings.colored_events_channellist", 0, COLOURED));
+pub const EVENTS_IN_INFOBAR: Choice =
+    Choice(&switch("colored_events_infobar", "miscsettings.colored_events_infobar", 0, COLOURED));
+
 /// Whether a theme has something to say about it.
 pub fn is_of_theme(key: &str) -> bool {
     const STARTS: [&str; 9] = [

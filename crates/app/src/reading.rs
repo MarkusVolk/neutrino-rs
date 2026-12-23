@@ -4,6 +4,7 @@ use crate::state::teletext::{Pages, area, draw, lock};
 use nn_dvb::psi::{Demux, Subtitle};
 use nn_dvb::ts::{PACKET, PacketReader, Packets};
 use nn_text::pes::{Assembler, Pes};
+use nn_text::radiotext::{self, RadioText};
 use nn_text::teletext::{self, PageNumber, Received, Renderer};
 use nn_text::{Change, Cue, Pts, Schedule, dvb};
 use nn_ui::{Canvas, CellFont, Image, Rect};
@@ -82,6 +83,24 @@ pub fn teletext(
         }
         // the store can cope with a gap
         Part::Gap | Part::Pause => {}
+    })
+}
+
+/// What the station says about itself with the sound of this PID.
+pub fn radio_text(
+    demux: Demux,
+    (pid, latm): (u16, bool),
+    tell: impl Fn(RadioText) + Send + 'static,
+) -> nn_dvb::Result<Reading> {
+    let mut decoder = radiotext::Decoder::new(latm);
+    read(demux, pid, move |part| match part {
+        Part::Packet(pes) => {
+            if decoder.push(pes) {
+                tell(decoder.text().clone());
+            }
+        }
+        Part::Gap => decoder.reset(),
+        Part::Pause => {}
     })
 }
 

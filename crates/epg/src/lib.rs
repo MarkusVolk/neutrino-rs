@@ -8,7 +8,6 @@ mod language;
 pub mod map;
 pub mod read;
 pub mod saved;
-pub mod scan;
 mod store;
 mod upkeep;
 mod xml;

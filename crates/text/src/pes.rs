@@ -1,4 +1,4 @@
-//! PES packets of private streams, from transport packets or from a demux that already took those apart.
+//! PES packets of private streams and of sound, from transport packets or from a demux that already took those apart.
 
 use std::time::Duration;
 
@@ -44,7 +44,8 @@ impl<'a> Pes<'a> {
     pub fn parse(packet: &'a [u8]) -> Option<Self> {
         let (start, rest) = packet.split_first_chunk::<4>()?;
         let [_, _, marks, flags, header, body @ ..] = rest else { return None };
-        if *start != START || marks & 0xc0 != 0x80 {
+        let is_known = *start == START || matches!(start, [0, 0, 1, 0xc0..=0xdf]);
+        if !is_known || marks & 0xc0 != 0x80 {
             return None;
         }
         let (header, data) = body.split_at_checked(usize::from(*header))?;

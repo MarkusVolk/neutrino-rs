@@ -214,3 +214,33 @@ dish.limits_off Grenzen ausschalten
 dish.reference Zur Referenzposition drehen
 dish.recount Alle Positionen neu berechnen
 dish.taken Diese Motorposition gehört zu %s. Überschreiben?
+radio.text_hint Zeigt über der Infobar an, was ein Radiosender über sich mitteilt
+radio.kind.1 Nachrichten
+radio.kind.2 Aktuelles
+radio.kind.3 Information
+radio.kind.4 Sport
+radio.kind.5 Bildung
+radio.kind.6 Hörspiel
+radio.kind.7 Kultur
+radio.kind.8 Wissenschaft
+radio.kind.9 Gemischtes
+radio.kind.10 Popmusik
+radio.kind.11 Rockmusik
+radio.kind.12 Unterhaltungsmusik
+radio.kind.13 Leichte Klassik
+radio.kind.14 Ernste Klassik
+radio.kind.15 Andere Musik
+radio.kind.31 Alarm
+stream.port_hint Über diesen Port bekommen andere Geräte Sender, zum Beispiel ein Player am PC; 0 schaltet es ab
+lock.question Die Fernbedienung ist dann gesperrt. Die Menütaste und danach OK heben die Sperre auf.
+find.title Titel
+find.text Kurztext
+find.extended Beschreibung
+find.anywhere Titel und Texte
+find.nothing Nichts gefunden
+find.forget Liste leeren
+timeline.before Bouquet davor
+timeline.after Nächstes Bouquet
+timeline.hours Mehr oder weniger Stunden
+timeline.zap Zum Sender
+timeline.hint Die Programmliste bietet in ihren Optionen die Zeitlinien aller Kanäle an

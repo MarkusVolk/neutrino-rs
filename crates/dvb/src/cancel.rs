@@ -1,6 +1,6 @@
 use crate::{Error, Result};
 use rustix::event::{EventfdFlags, PollFd, PollFlags, Timespec, eventfd, poll};
-use rustix::fd::{AsFd, OwnedFd};
+use rustix::fd::{AsFd, BorrowedFd, OwnedFd};
 use std::io;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -53,6 +53,13 @@ impl Cancel {
                 Err(e) => return Err(Error::io(what, e)),
             }
         }
+    }
+}
+
+/// There is something to read once it is cancelled.
+impl AsFd for Cancel {
+    fn as_fd(&self) -> BorrowedFd<'_> {
+        self.0.as_fd()
     }
 }
 

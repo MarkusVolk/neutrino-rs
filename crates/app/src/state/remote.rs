@@ -494,6 +494,7 @@ impl State {
             | Content::Shelves { .. }
             | Content::Edit { .. }
             | Content::Events(_)
+            | Content::Timeline(_)
             | Content::Films(_)
             | Content::FilmWall(_)
             | Content::Disk(_)
@@ -585,6 +586,18 @@ impl State {
                     format!("{} {}  {}", row.number, row.name, row.event).trim_end().to_owned() + &words
                 };
                 let rows = screen.rows().iter().map(line).collect();
+                Entries { title: screen.title().to_owned(), lines: lines(rows), selected: Some(screen.selected()) }
+            }
+            Content::Timeline(line) => {
+                let screen = &line.screen;
+                let row = |(at, row): (usize, &nn_ui::GridRow)| {
+                    let cell = screen.selected_cell().filter(|_| at == screen.selected());
+                    let time = time_of_day(cell.map_or(screen.time(), |cell| cell.start));
+                    let cell = cell.or_else(|| row.cells.iter().find(|c| (c.start..c.end).contains(&screen.time())));
+                    let title = cell.map_or("", |cell| cell.title.as_str());
+                    format!("{}  {time}  {title}", row.name).trim_end().to_owned()
+                };
+                let rows = screen.rows().iter().enumerate().map(row).collect();
                 Entries { title: screen.title().to_owned(), lines: lines(rows), selected: Some(screen.selected()) }
             }
             Content::Events(_) | Content::Films(_) => {
@@ -679,6 +692,9 @@ impl State {
                 (does, screen.commands())
             }
             Content::Events(events) => ("shows all about the programme", events.screen.commands()),
+            Content::Timeline(line) => {
+                ("switches to the channel; left and right turn to other programmes", line.screen.commands())
+            }
             Content::Films(list) => ("plays it", list.screen.commands()),
             Content::FilmWall(wall) => ("plays it or shows what is in it", wall.screen.commands()),
             Content::Games(wall) => ("starts the game", wall.screen.commands()),
@@ -782,6 +798,11 @@ impl State {
                 | Content::Page { screen, .. }
                 | Content::Form { screen, .. },
             ) => screen.choose(at),
+            Some(Content::Timeline(line)) => {
+                line.screen.select(at);
+                self.timeline_moved();
+                true
+            }
             Some(Content::Events(events)) => {
                 events.screen.select(at);
                 self.events_moved();

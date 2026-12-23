@@ -109,6 +109,8 @@ pub struct Bouquet {
     pub name: String,
     pub kind: BouquetKind,
     pub locked: bool,
+    /// Marked for the guide scan.
+    pub scanned: bool,
     pub channels: Vec<ChannelId>,
 }
 
@@ -590,6 +592,7 @@ struct Draft {
     kind: BouquetKind,
     hidden: bool,
     locked: bool,
+    scanned: bool,
     channels: Vec<ChannelId>,
 }
 
@@ -706,6 +709,7 @@ impl Builder {
                 kind,
                 hidden: node.attribute("hidden") == Some("1"),
                 locked: node.attribute("locked") == Some("1"),
+                scanned: node.attribute("epg") == Some("1"),
                 channels: Vec::new(),
             };
             let mut seen = HashSet::new();
@@ -792,7 +796,7 @@ impl Builder {
             self.lists.web.entry(id).or_insert(more);
             let at = self.web.iter().position(|draft| draft.name == entry.bouquet).unwrap_or_else(|| {
                 let (name, kind) = (entry.bouquet.clone(), BouquetKind::Web);
-                self.web.push(Draft { name, kind, hidden: false, locked: false, channels: Vec::new() });
+                self.web.push(Draft { name, kind, hidden: false, locked: false, scanned: false, channels: Vec::new() });
                 self.web.len() - 1
             });
             if !self.web[at].channels.contains(&id) {
@@ -826,7 +830,14 @@ impl Builder {
         let mut drafts = self.favourites;
         drafts.append(&mut self.provided);
         let name = if drafts.is_empty() { "All Channels" } else { "Other" }.to_owned();
-        drafts.push(Draft { name, kind: BouquetKind::Rest, hidden: false, locked: false, channels: rest });
+        drafts.push(Draft {
+            name,
+            kind: BouquetKind::Rest,
+            hidden: false,
+            locked: false,
+            scanned: false,
+            channels: rest,
+        });
         drafts.append(&mut self.web);
 
         let mut lists = self.lists;
@@ -848,7 +859,13 @@ impl Builder {
             let (radio, tv): (Vec<_>, Vec<_>) = shown.partition(|id| lists.channels[id].is_radio());
             for (list, channels) in [(&mut lists.tv, tv), (&mut lists.radio, radio)] {
                 if !channels.is_empty() {
-                    list.push(Bouquet { name: draft.name.clone(), kind: draft.kind, locked: draft.locked, channels });
+                    list.push(Bouquet {
+                        name: draft.name.clone(),
+                        kind: draft.kind,
+                        locked: draft.locked,
+                        scanned: draft.scanned,
+                        channels,
+                    });
                 }
             }
         }

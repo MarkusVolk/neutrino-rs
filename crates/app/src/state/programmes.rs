@@ -1,7 +1,9 @@
 //! The programmes of a channel as a list, and all about one of them.
 
+use super::finder::Finder;
 use super::live::{progress, time_of_day};
 use super::{Content, Effect, State};
+use nn_config::table;
 use nn_dvb::ChannelId;
 use nn_epg::{Entry, Event};
 use nn_ui::{Around, Colour, Command, Details, DetailsScreen, EventRow, EventsScreen};
@@ -10,8 +12,10 @@ pub(crate) struct Events {
     pub screen: EventsScreen,
     /// Its place in the list of channels.
     pub channel: usize,
-    entries: Vec<Entry>,
+    entries: Vec<(ChannelId, Entry)>,
     by_title: bool,
+    /// The list has what was found by it, from any channel.
+    pub(super) finder: Option<Finder>,
 }
 
 pub(crate) struct About {
@@ -64,6 +68,9 @@ fn texts(short: String, long: String) -> (String, String) {
 
 impl Events {
     pub(super) fn name(&self, state: &State) -> String {
+        if let Some(finder) = &self.finder {
+            return state.find_title(finder);
+        }
         let channel = state.lists.channel(state.channels[self.channel]);
         channel.map_or(String::new(), |channel| channel.display_name().to_owned())
     }
@@ -92,13 +99,17 @@ impl State {
     // --- the list ---
 
     pub(super) fn show_events(&mut self, channel: usize) -> Vec<Effect> {
+        self.push_events(channel, None)
+    }
+
+    pub(super) fn push_events(&mut self, channel: usize, finder: Option<Finder>) -> Vec<Effect> {
         if channel >= self.channels.len() {
             return Vec::new();
         }
         let (skin, profile) = (self.skin.clone(), self.profile.clone());
         let mut screen = EventsScreen::new(skin, profile, self.size, self.viewing.about);
         screen.set_clock(self.clock());
-        let mut events = Events { screen, channel, entries: Vec::new(), by_title: false };
+        let mut events = Events { screen, channel, entries: Vec::new(), by_title: false, finder };
         self.fill_events(&mut events, false);
         self.push(Content::Events(Box::new(events)))
     }
@@ -107,29 +118,47 @@ impl State {
     fn fill_events(&self, events: &mut Events, stay: bool) {
         let id = self.channels[events.channel];
         let now = self.moment.now;
-        let kept = events.entries.get(events.screen.selected()).filter(|_| stay).map(|e| (e.id, e.start));
-        events.entries = self.programmes.list(id);
+        let kept = events.entries.get(events.screen.selected()).filter(|_| stay).map(|(_, e)| (e.id, e.start));
+        match &events.finder {
+            // looking through all of the guide takes its time
+            Some(_) if stay && !events.entries.is_empty() => events.entries.sort_by_key(|(_, e)| e.start),
+            Some(finder) => events.entries = self.matches_of(finder),
+            None => events.entries = self.programmes.list(id).into_iter().map(|entry| (id, entry)).collect(),
+        }
         if events.by_title {
-            events.entries.sort_by_cached_key(|e| (e.title.to_lowercase(), e.start));
+            events.entries.sort_by_cached_key(|(_, e)| (e.title.to_lowercase(), e.start));
         }
         let entries = &events.entries;
-        let running = entries.iter().position(|e| e.start <= now && now < e.end());
-        let next = || entries.iter().position(|e| e.start > now);
-        let kept = kept.and_then(|kept| entries.iter().position(|e| (e.id, e.start) == kept));
+        let is_on = |entry: &Entry| entry.start <= now && now < entry.end();
+        let running = entries.iter().position(|(_, e)| is_on(e));
+        let next = || entries.iter().position(|(_, e)| e.start > now);
+        let kept = kept.and_then(|kept| entries.iter().position(|(_, e)| (e.id, e.start) == kept));
         let selected = kept.or(running).or_else(next).unwrap_or(0);
         let mut rows: Vec<_> =
-            entries.iter().enumerate().map(|(i, entry)| self.event_row(id, entry, Some(i) == running)).collect();
-        if rows.is_empty() {
-            rows.push(EventRow { title: self.text("epglist.noevents").to_owned(), ..EventRow::default() });
+            entries.iter().map(|(channel, entry)| self.event_row(*channel, entry, is_on(entry))).collect();
+        if events.is_search() {
+            for (row, (channel, _)) in rows.iter_mut().zip(entries) {
+                let name = self.lists.channel(*channel).map_or("", |c| c.display_name());
+                row.when = format!("{name}  {}", row.when);
+            }
         }
-        let name = self.lists.channel(id).map_or("", |c| c.display_name());
-        events.screen.set_title(name);
+        if rows.is_empty() {
+            let text = if events.is_search() { "find.nothing" } else { "epglist.noevents" };
+            rows.push(EventRow { title: self.text(text).to_owned(), ..EventRow::default() });
+        }
+        events.screen.set_title(events.name(self));
         events.screen.set_rows(rows);
         events.screen.select(selected);
         let sort = Command::new("sort", self.text("eventlistbar.eventsort")).on(Colour::Blue);
         let confirm = if entries.is_empty() { "" } else { self.text("EPGMenu.eventinfo") };
         let mut commands = if entries.is_empty() { Vec::new() } else { self.timer_commands() };
         commands.push(sort);
+        if !events.is_search() {
+            commands.push(Command::new("find", self.text("eventfinder.search")).on(Colour::Green));
+            if self.settings.get(table::EVENTLIST_EPGPLUS) {
+                commands.push(Command::new("timeline", self.text("EPGMenu.epgplus")));
+            }
+        }
         events.screen.set_commands(confirm, self.text("action.options"), commands);
         self.fill_selected(events);
     }
@@ -143,7 +172,7 @@ impl State {
 
     /// What is shown about the selected programme.
     fn fill_selected(&self, events: &mut Events) {
-        let entry = events.entries.get(events.screen.selected());
+        let entry = events.entries.get(events.screen.selected()).map(|(_, entry)| entry);
         let (short, long) = entry.map(|entry| self.description(entry)).unwrap_or_default();
         let about = [short, long].into_iter().filter(|t| !t.is_empty()).collect::<Vec<_>>().join("\n");
         events.screen.set_about(if about.is_empty() { self.text("epglist.noevents") } else { &about });
@@ -151,7 +180,7 @@ impl State {
             let id = self.channels[self.beside(events.channel, by)];
             self.lists.channel(id).map_or(String::new(), |c| c.display_name().to_owned())
         };
-        let others = self.channels.len() > 1;
+        let others = self.channels.len() > 1 && !events.is_search();
         let (left, right) = if others { (name(-1), name(1)) } else { Default::default() };
         let progress = entry.and_then(|e| self.passed(e));
         events.screen.set_around(Around { left, right, ways: (others, others), progress });
@@ -186,15 +215,17 @@ impl State {
 
     /// Sets a timer for the programme the viewer looks at, or takes it back.
     pub(super) fn timer_for_shown(&mut self, record: bool) -> Vec<Effect> {
-        let shown = match self.layers.last().map(|l| &l.content) {
-            Some(Content::Events(events)) => {
-                let entry = events.entries.get(events.screen.selected()).cloned();
-                entry.map(|entry| (self.channels[events.channel], entry))
-            }
-            Some(Content::About(about)) => Some((about.channel, about.entry.clone())),
+        self.shown_programme().map(|(channel, entry)| self.toggle_timer(channel, &entry, record)).unwrap_or_default()
+    }
+
+    /// The one the viewer looks at, in a list or alone.
+    pub(super) fn shown_programme(&self) -> Option<(ChannelId, Entry)> {
+        match &self.layers.last()?.content {
+            Content::Events(events) => events.entries.get(events.screen.selected()).cloned(),
+            Content::About(about) => Some((about.channel, about.entry.clone())),
+            Content::Timeline(line) => self.programme_in(line),
             _ => None,
-        };
-        shown.map(|(channel, entry)| self.toggle_timer(channel, &entry, record)).unwrap_or_default()
+        }
     }
 
     pub(super) fn events_moved(&mut self) {
@@ -218,6 +249,7 @@ impl State {
     /// The programmes of the channel before or after this one, or the programme before or after this one.
     pub(super) fn turn_page(&mut self, by: isize) -> Vec<Effect> {
         self.with_top(|state, content| match content {
+            Content::Events(events) if events.is_search() => {}
             Content::Events(events) => {
                 events.channel = state.beside(events.channel, by);
                 state.fill_events(events, false);
@@ -237,6 +269,10 @@ impl State {
     pub(super) fn refresh_guide_screens(&mut self) {
         let clock = self.clock();
         self.with_top(|state, content| match content {
+            Content::Timeline(line) => {
+                line.screen.set_clock(clock);
+                state.fill_timeline(line, line.screen.time());
+            }
             Content::Events(events) => {
                 events.screen.set_clock(clock);
                 state.fill_events(events, true);
@@ -265,8 +301,7 @@ impl State {
     /// All about the selected programme of the list.
     pub(super) fn show_selected(&mut self, index: usize) -> Vec<Effect> {
         let Some(Content::Events(events)) = self.layers.last().map(|l| &l.content) else { return Vec::new() };
-        let channel = self.channels[events.channel];
-        events.entries.get(index).cloned().map(|entry| self.show_about(channel, entry)).unwrap_or_default()
+        events.entries.get(index).cloned().map(|(channel, entry)| self.show_about(channel, entry)).unwrap_or_default()
     }
 
     /// All about what is on.

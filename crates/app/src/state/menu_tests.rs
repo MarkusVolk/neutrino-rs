@@ -176,3 +176,46 @@ fn orders_of_the_main_menu_leave_it_or_open_above() {
     assert_eq!(s.layers.len(), 1);
     assert!(matches!(s.top(), Some(Content::Films(_))));
 }
+
+#[test]
+fn looking_for_a_programme() {
+    use super::finder::FindOrder;
+    use super::tests::with_programmes;
+    const NOW: Moment = Moment { now: 1_798_836_450, right: true };
+    let Some(mut s) = state("find") else { return };
+    s.tick(NOW);
+    s.start();
+    let now = NOW.now;
+    with_programmes(&mut s, 1, &[(now - 7200, 3600, "News"), (now - 60, 3600, "Film"), (now + 3600, 600, "The news")]);
+    s.act(Action::Info);
+    s.obey(Order::Events, 0);
+    s.act(Action::Command("green".into()));
+    let page = |s: &State| {
+        let Some(Content::Form { screen, .. }) = s.top() else { panic!("no page") };
+        screen.items().iter().map(|item| (item.value.clone(), item.disabled)).collect::<Vec<_>>()
+    };
+    // the channel that is on has no guide, so there is no title to begin with
+    assert_eq!(page(&s)[2], (String::new(), true));
+    s.write(super::setup::Words::Find);
+    s.take_words(super::setup::Words::Find, " news ".into());
+    assert!(page(&s)[3].0 == "news" && !page(&s)[2].1);
+    let found = |s: &mut State| {
+        s.obey(Order::Find(FindOrder::Start), 0);
+        let Some(Content::Events(events)) = s.top() else { panic!("no list") };
+        let rows: Vec<_> = events.screen.rows().iter().map(|row| row.title.clone()).collect();
+        rows
+    };
+    assert_eq!(found(&mut s), ["Nothing was found"]);
+    s.act(Action::Back);
+    // in all channels, but only what is still to come
+    s.put(super::setup::Place::Find(super::finder::Place::Scope), 2);
+    assert_eq!(found(&mut s), ["The news"]);
+    let channel = s.channels[1];
+    assert!(s.shown_programme().is_some_and(|(id, _)| id == channel));
+    s.act(Action::Right);
+    assert!(matches!(s.top(), Some(Content::Events(events)) if events.is_search()));
+    s.act(Action::Back);
+    assert_eq!(s.settings.searches(), ["news"]);
+    s.obey(Order::Find(FindOrder::Take("other".into())), 0);
+    assert_eq!(s.finder.text, "other");
+}

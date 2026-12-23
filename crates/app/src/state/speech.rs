@@ -174,6 +174,15 @@ impl State {
             Content::Events(events) => {
                 of_list(events.name(self), events.screen.rows().get(events.screen.selected()).map(event))
             }
+            Content::Timeline(line) => {
+                let screen = &line.screen;
+                let row = screen.rows().get(screen.selected());
+                let told = |row: &nn_ui::GridRow| match screen.selected_cell() {
+                    Some(cell) => joined([row.name.as_str(), &cell.title, &super::live::time_of_day(cell.start)]),
+                    None => row.name.clone(),
+                };
+                of_list(screen.title().to_owned(), row.map(told))
+            }
             Content::Films(list) => {
                 let title = self.text("moviebrowser.head").to_owned();
                 of_list(title, list.screen.rows().get(list.screen.selected()).map(event))

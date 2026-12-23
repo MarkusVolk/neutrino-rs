@@ -13,11 +13,14 @@ pub mod display;
 pub mod drives;
 mod film_wall;
 mod films;
+mod finder;
 mod gallery;
 mod games;
+mod guide_scan;
 pub mod hbbtv;
 mod jukebox;
 mod live;
+mod lock;
 pub mod manage;
 mod marked;
 mod marks;
@@ -32,6 +35,7 @@ mod plugin;
 mod power;
 pub mod programmes;
 mod quick;
+mod radio;
 pub mod reception;
 mod reel;
 pub mod remote;
@@ -48,6 +52,7 @@ mod streams;
 pub mod style;
 pub mod teletext;
 mod terminal;
+mod timeline;
 mod timer_page;
 mod timers;
 mod tuners;
@@ -158,6 +163,8 @@ pub enum Effect {
     /// To the newest picture.
     CatchUp,
     SaveTimers,
+    /// Looks for a picture for this recording; true if it still runs.
+    FetchCover(PathBuf, bool),
     /// Reads what is recorded, for this.
     FindRecorded(series::Wants),
     /// The viewer has changed the setting with this key.
@@ -294,6 +301,7 @@ pub(crate) enum Content {
     /// Whether to keep what was changed.
     Keep(Keeps, DialogScreen),
     Events(Box<Events>),
+    Timeline(Box<timeline::Timeline>),
     /// One programme.
     About(Box<About>),
     /// The bar of the film that is on, as the infobar always the topmost.
@@ -444,6 +452,16 @@ pub struct State {
     /// How many times a channel was looked for.
     zaps: u64,
     speech: speech::Speech,
+    /// That of other transponders.
+    reads_guide: bool,
+    finder: finder::Finder,
+    /// As many has the line of time.
+    hours: i64,
+    lock: lock::Lock,
+    /// Another device gets a channel.
+    is_streaming: bool,
+    /// Empty where there is none.
+    radio_text: nn_text::radiotext::RadioText,
     ads: Option<ad_zap::AdZap>,
     history: History,
     programmes: Programmes,
@@ -539,6 +557,7 @@ impl Content {
             | Self::Page { screen, .. }
             | Self::Form { screen, .. } => screen,
             Self::Events(events) => &mut events.screen,
+            Self::Timeline(line) => &mut line.screen,
             Self::About(about) => &mut about.screen,
             Self::Player(bar) => &mut **bar,
             Self::Films(list) => &mut list.screen,
@@ -674,6 +693,12 @@ impl State {
             classic: Profile::parse(Profile::INFRARED).expect("it is built in"),
             zaps: 0,
             speech: Default::default(),
+            reads_guide: false,
+            finder: finder::Finder::default(),
+            hours: 2,
+            lock: lock::Lock::default(),
+            is_streaming: false,
+            radio_text: Default::default(),
             ads: None,
             history: History::default(),
             programmes: Programmes::default(),
@@ -738,6 +763,8 @@ impl State {
             self.channels.iter().position(|other| *other == id)
         };
         for layers in [&mut self.layers, &mut self.kept] {
+            // its bouquets are others now
+            layers.retain(|layer| !matches!(layer.content, Content::Timeline(_)));
             layers.retain_mut(|layer| {
                 let Content::Events(events) = &mut layer.content else { return true };
                 place(events.channel).map(|at| events.channel = at).is_some()
@@ -882,6 +909,7 @@ impl State {
                         return effects;
                     }
                     Content::Events(_) => self.events_moved(),
+                    Content::Timeline(_) => self.timeline_moved(),
                     Content::Films(_) => self.films_moved(),
                     Content::FilmWall(_) => self.film_wall_moved(),
                     _ => {}
@@ -916,6 +944,9 @@ impl State {
                 (Content::Shelves { .. }, Action::Left) => self.turn_kind(-1),
                 (Content::Shelves { .. }, Action::Right) => self.turn_kind(1),
                 (Content::Events(_) | Content::About(_), Action::Left) => self.turn_page(-1),
+                (Content::Timeline(_), Action::Left) => self.step_in_timeline(-1),
+                (Content::Timeline(_), Action::Right) => self.step_in_timeline(1),
+                (Content::Timeline(_), Action::Info) => self.command("about"),
                 (Content::Events(_) | Content::About(_), Action::Right) => self.turn_page(1),
                 (Content::Page { .. }, Action::Left) => self.step_value(-1),
                 (Content::Page { .. }, Action::Right) => self.step_value(1),
@@ -1082,6 +1113,7 @@ impl State {
                 self.take_words(words, text)
             }
             Content::Events(_) => self.show_selected(index),
+            Content::Timeline(_) => self.zap_in_timeline(),
             Content::Films(_) => self.choose_film(),
             Content::FilmWall(_) => self.choose_on_film_wall(),
             Content::Games(_) => self.start_tile(index),
@@ -1243,6 +1275,16 @@ impl State {
         let is_new = std::mem::take(&mut self.rearranged) || !self.over.is_empty();
         if !is_new && self.layers.is_empty() && self.backdrop().is_none() {
             return self.draw_marks(canvas, true);
+        }
+        let has_backdrop = self.backdrop().is_some();
+        if let Some(Content::Info(bar)) = self.layers.last_mut().map(|layer| &mut layer.content)
+            && let Some(place) = bar.set_over_picture(has_backdrop)
+            && !is_new
+        {
+            canvas.clipped(place, |canvas| {
+                canvas.fill(place, 0);
+                self.draw_radio_picture(canvas);
+            });
         }
         if !is_new && !self.is_marked() {
             if let Some(layer) = self.layers.last_mut() {
@@ -1415,6 +1457,8 @@ mod drive_tests;
 mod film_wall_tests;
 #[cfg(test)]
 mod game_tests;
+#[cfg(test)]
+mod guide_scan_tests;
 #[cfg(test)]
 mod media_tests;
 #[cfg(test)]

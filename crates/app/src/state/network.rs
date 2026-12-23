@@ -634,6 +634,7 @@ impl State {
             | Words::ThemeName
             | Words::Playlist
             | Words::Reminder
+            | Words::Find
             | Words::DriveLabel
             | Words::SaveAs(..) => {
                 return Vec::new();

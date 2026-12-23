@@ -318,9 +318,9 @@ impl Live for Remote {
         sysinfo::model()
     }
 
-    /// Nothing listens there yet.
     fn stream_port(&self) -> u16 {
-        0
+        let port = self.ask(|host| host.state().settings.get(table::STREAMING_PORT));
+        port.and_then(|port| port.try_into().ok()).unwrap_or(0)
     }
 }
 

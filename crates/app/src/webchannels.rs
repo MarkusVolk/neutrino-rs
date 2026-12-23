@@ -65,12 +65,17 @@ fn sources(own: Vec<String>, found: Vec<String>) -> Vec<String> {
     all
 }
 
-/// The lists of the settings and of the directories, with whether they are for the radio.
-pub fn wanted(settings: &Settings) -> Vec<(String, bool)> {
+/// The lists of the settings, of other boxes and of the directories, with whether they are for the radio.
+pub fn wanted(settings: &Settings, boxes: &[String]) -> Vec<(String, bool)> {
     let of_mode = |radio: bool| {
         let auto = if radio { table::WEBRADIO_XML_AUTO } else { table::WEBTV_XML_AUTO };
         let found = if settings.get(auto) { found(&folders(radio)) } else { Vec::new() };
-        sources(settings.sources(of(radio)), found).into_iter().map(move |source| (source, radio))
+        let mode = if radio { "radio" } else { "tv" };
+        let mut own = settings.sources(of(radio));
+        if settings.get(table::WEBTV_BOX_TUNERS) {
+            own.extend(boxes.iter().map(|host| format!("http://{host}/control/xmltv.m3u?mode={mode}&dvb=1")));
+        }
+        sources(own, found).into_iter().map(move |source| (source, radio))
     };
     of_mode(false).chain(of_mode(true)).collect()
 }
@@ -79,7 +84,7 @@ pub fn wanted(settings: &Settings) -> Vec<(String, bool)> {
 pub fn wanted_of(settings: &Settings, of: Sources) -> Vec<String> {
     match of {
         Sources::Guides => settings.sources(of),
-        _ => wanted(settings)
+        _ => wanted(settings, &[])
             .into_iter()
             .filter(|(_, radio)| *radio == (of == Sources::WebRadio))
             .map(|(s, _)| s)

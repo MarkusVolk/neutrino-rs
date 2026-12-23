@@ -137,20 +137,33 @@ impl<S: Sections> Reader<S> {
     /// Reads the schedules of the transponder, again and again.
     pub fn schedules(mut self, channel: ChannelId, notify: impl Fn(Notice)) {
         while self.wait_for_time() {
-            if !self.store.read().filter().ignores(channel) {
-                for filter in &SCHEDULES {
-                    match self.schedule(filter) {
-                        Ok(()) => {}
-                        Err(Error::Cancelled) => return,
-                        Err(e) => eprintln!("programme guide: {e}"),
-                    }
-                }
+            if !self.read_all(channel, &SCHEDULES) {
+                return;
             }
             notify(Notice::Complete(channel));
             if !self.clock.sleep(REST, &self.cancel) {
                 return;
             }
         }
+    }
+
+    /// Reads all there is on the transponder of a channel nobody watches. False when cancelled.
+    pub fn once(mut self, channel: ChannelId) -> bool {
+        self.wait_for_time() && self.read_all(channel, &[table(PID, PRESENT)]) && self.read_all(channel, &SCHEDULES)
+    }
+
+    fn read_all(&mut self, channel: ChannelId, tables: &[Filter]) -> bool {
+        if self.store.read().filter().ignores(channel) {
+            return true;
+        }
+        for filter in tables {
+            match self.schedule(filter) {
+                Ok(()) => {}
+                Err(Error::Cancelled) => return false,
+                Err(e) => eprintln!("programme guide: {e}"),
+            }
+        }
+        true
     }
 
     /// Keeps current and next programme of the channel up to date, which is made the watched one of the store.

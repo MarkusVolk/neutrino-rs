@@ -791,8 +791,38 @@ static KEYS: Page = Page {
     icon: "settings",
     plugins: Integration::List,
     entries: &[
+        Entry::Order("keybindingmenu.edit", "menu.hint_key_binding", Some(Colour::Red), Order::Open(Form::Bindings)),
+        Entry::Order(
+            "extra.savekeys",
+            "menu.hint_key_save",
+            Some(Colour::Green),
+            Order::Manage(ManageOrder::Save(What::Keys)),
+        ),
+        Entry::Order(
+            "extra.loadkeys",
+            "menu.hint_key_load",
+            Some(Colour::Yellow),
+            Order::Manage(ManageOrder::Load(What::Keys)),
+        ),
+        Entry::Line,
+        Entry::Value(Value {
+            unit: "unit.short.millisecond",
+            step: 50,
+            ..value(table::LONGKEYPRESS_DURATION.info(), "menu.hint_longkeypress_duration")
+        }),
+        Entry::Value(Value {
+            unit: "unit.short.millisecond",
+            step: 50,
+            ..value(table::REPEAT_BLOCKER.info(), "menu.hint_key_repeatblock")
+        }),
+        Entry::Value(Value {
+            unit: "unit.short.millisecond",
+            step: 50,
+            ..value(table::REPEAT_GENERICBLOCKER.info(), "menu.hint_key_repeatblockgeneric")
+        }),
+        Entry::Line,
         Entry::Value(value(table::MODE_LEFT_RIGHT_KEY_TV.info(), "menu.hint_key_right")),
-        Entry::Order("usermenus.head", "keymenu.hint", Some(Colour::Green), Order::Open(Form::Keys(None))),
+        Entry::Order("usermenus.head", "keymenu.hint", Some(Colour::Blue), Order::Open(Form::Keys(None))),
     ],
 };
 

@@ -697,6 +697,9 @@ impl State {
 
     /// A key of a remote control, by its code in Linux. Only what the viewer allows access with keeps it away.
     pub fn press(&mut self, code: u16) -> Option<Vec<Effect>> {
+        if self.wants_key() {
+            return Some(self.key_chosen(nn_ui::Press { code, held: false }));
+        }
         if self.has_question() || self.has_shell() {
             return None;
         }

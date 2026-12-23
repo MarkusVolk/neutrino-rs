@@ -52,7 +52,7 @@ pub use panel::{PanelScreen, Part, ProgressScreen};
 pub use photo::PhotoScreen;
 pub use pictures::Pictures;
 pub use playerbar::{PlayerBar, PlayerData};
-pub use profile::Profile;
+pub use profile::{Press, Profile};
 pub use rect::Rect;
 pub use saver::SaverScreen;
 pub use screen::{Command, Reply, Screen, Skin};

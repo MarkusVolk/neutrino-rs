@@ -31,6 +31,8 @@ pub(crate) enum What {
     Settings,
     /// The whole directory of the settings, with the channels and what else the viewer wants.
     System,
+    /// What the keys do.
+    Keys,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -52,6 +54,8 @@ pub enum ManageJob {
     Load(PathBuf),
     Backup(PathBuf),
     Restore(PathBuf),
+    SaveKeys(PathBuf, String),
+    LoadKeys(PathBuf),
     /// Deletes settings, tuners and channels and starts the box again.
     Forget,
 }
@@ -159,6 +163,7 @@ impl State {
             ManageOrder::Save(what) => browse(Aim::SaveTo(what)),
             ManageOrder::Load(what) => browse(Aim::Saved(what)),
             ManageOrder::Take(What::Settings, path) => vec![Effect::Manage(ManageJob::Load(path))],
+            ManageOrder::Take(What::Keys, path) => vec![Effect::Manage(ManageJob::LoadKeys(path))],
             ManageOrder::Take(What::System, path) => vec![Effect::Manage(ManageJob::Restore(path))],
             ManageOrder::Reset(all) => {
                 let title = self.text(if all { "reset_all" } else { "reset_settings" });
@@ -186,6 +191,7 @@ impl State {
         }
         match aim {
             Aim::SaveTo(what) => self.write(Words::SaveAs(what, path)),
+            Aim::Saved(What::Keys) => self.manage_order(ManageOrder::Take(What::Keys, path)),
             Aim::Saved(what) => {
                 let key = if what == What::System { "settings.restore_warn" } else { "manage.load_ask" };
                 let name = path.file_name().unwrap_or_default().display();
@@ -200,7 +206,11 @@ impl State {
     pub(super) fn copy_name(&self, what: What) -> String {
         let nn_hal::LocalTime { year, month, day, hour, minute, .. } = nn_hal::local_time(self.moment.now);
         let time = format!("{year:04}{month:02}{day:02}_{hour:02}{minute:02}");
-        if what == What::System { format!("settings_{time}") } else { format!("neutrino_{time}.conf") }
+        match what {
+            What::System => format!("settings_{time}"),
+            What::Settings => format!("neutrino_{time}.conf"),
+            What::Keys => format!("keys_{time}.conf"),
+        }
     }
 
     pub(super) fn save_copy(&mut self, what: What, dir: &Path, name: &str) -> Vec<Effect> {
@@ -210,7 +220,11 @@ impl State {
             return Vec::new();
         }
         let path = dir.join(name);
-        vec![Effect::Manage(if what == What::System { ManageJob::Backup(path) } else { ManageJob::Export(path) })]
+        vec![Effect::Manage(match what {
+            What::System => ManageJob::Backup(path),
+            What::Settings => ManageJob::Export(path),
+            What::Keys => ManageJob::SaveKeys(path, self.own_keys()),
+        })]
     }
 
     pub fn manage_news(&mut self, news: ManageNews) -> Vec<Effect> {

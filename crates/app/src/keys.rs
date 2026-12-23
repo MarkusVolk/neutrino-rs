@@ -1,22 +1,75 @@
 //! From key events to actions: short and held presses.
 
+use nn_config::{Settings, table};
 use nn_hal::{KeyEvent, KeyState};
-use nn_ui::{Action, Profile};
+use nn_ui::{Action, Press, Profile};
 use std::time::{Duration, Instant};
 
-pub const HOLD: Duration = Duration::from_millis(500);
+/// How long a key is held until it counts as held, and how it repeats.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Times {
+    pub hold: Duration,
+    /// Until the first repeat.
+    pub first: Duration,
+    /// Between two of them.
+    pub next: Duration,
+}
+
+impl Times {
+    pub fn of(settings: &Settings) -> Self {
+        let time = |setting| Duration::from_millis(u64::try_from(settings.get(setting)).unwrap_or(0));
+        Self {
+            hold: time(table::LONGKEYPRESS_DURATION),
+            first: time(table::REPEAT_BLOCKER),
+            next: time(table::REPEAT_GENERICBLOCKER),
+        }
+    }
+}
 
 #[derive(Default)]
 pub struct Keys {
     /// A key whose held press means something else: what it does shows when it is released or held.
     waiting: Option<(u16, Instant)>,
+    /// The key that is down has done what it does.
+    done: Option<u16>,
+    /// The earliest time for the next repeat of the key that is down.
+    repeat: Option<(u16, Instant)>,
 }
 
 impl Keys {
-    pub fn action(&mut self, event: KeyEvent, now: Instant, profile: &Profile) -> Option<Action> {
+    pub fn action(&mut self, event: KeyEvent, now: Instant, profile: &Profile, times: Times) -> Option<Action> {
+        let press = self.press(event, now, profile.waits_for_release(event.code), times)?;
+        profile.action(press.code, press.held)
+    }
+
+    /// Whichever key it is, short or held. `waits`: it is only known when the key goes up.
+    pub fn press(&mut self, event: KeyEvent, now: Instant, waits: bool, times: Times) -> Option<Press> {
         let KeyEvent { code, state } = event;
-        if !profile.waits_for_release(code) {
-            return (state != KeyState::Up).then(|| profile.action(code, false)).flatten();
+        let press = |held| Some(Press { code, held });
+        if self.done == Some(code) {
+            match state {
+                KeyState::Repeat => return None,
+                _ => self.done = None,
+            }
+            if state == KeyState::Up {
+                return None;
+            }
+        }
+        if !waits {
+            return match state {
+                KeyState::Up => None,
+                KeyState::Down => {
+                    self.repeat = Some((code, now + times.first));
+                    press(false)
+                }
+                KeyState::Repeat => {
+                    if self.repeat.is_some_and(|(down, at)| down == code && now < at) {
+                        return None;
+                    }
+                    self.repeat = Some((code, now + times.next));
+                    press(false)
+                }
+            };
         }
         match (state, self.waiting) {
             (KeyState::Down, None) => {
@@ -25,8 +78,9 @@ impl Keys {
             }
             (KeyState::Down | KeyState::Repeat, Some((held, since))) if held == code => {
                 // some devices repeat the press itself, so this one counts as a repeat, too
-                (now - since >= HOLD).then(|| self.waiting.take()).flatten()?;
-                profile.action(code, true)
+                (now - since >= times.hold).then(|| self.waiting.take()).flatten()?;
+                self.done = Some(code);
+                press(true)
             }
             (KeyState::Down, Some(_)) => {
                 self.waiting = Some((code, now));
@@ -34,7 +88,7 @@ impl Keys {
             }
             (KeyState::Up, Some((held, _))) if held == code => {
                 self.waiting = None;
-                profile.action(code, false)
+                press(false)
             }
             _ => None,
         }
@@ -45,6 +99,8 @@ impl Keys {
 mod tests {
     use super::*;
 
+    const TIMES: Times =
+        Times { hold: Duration::from_millis(500), first: Duration::from_millis(450), next: Duration::from_millis(100) };
     const OK: u16 = 352;
     const UP: u16 = 103;
 
@@ -60,7 +116,7 @@ mod tests {
         }
 
         fn at(&mut self, ms: u64, code: u16, state: KeyState) -> Option<Action> {
-            self.keys.action(KeyEvent { code, state }, self.start + Duration::from_millis(ms), &self.profile)
+            self.keys.action(KeyEvent { code, state }, self.start + Duration::from_millis(ms), &self.profile, TIMES)
         }
     }
 
@@ -92,11 +148,30 @@ mod tests {
     }
 
     #[test]
-    fn arrows_repeat_without_delay() {
+    fn arrows_repeat_after_a_while() {
         let mut b = Bench::new();
         assert_eq!(b.at(0, UP, KeyState::Down), Some(Action::Up));
-        assert_eq!(b.at(50, UP, KeyState::Repeat), Some(Action::Up));
-        assert_eq!(b.at(60, UP, KeyState::Up), None);
+        assert_eq!(b.at(300, UP, KeyState::Repeat), None);
+        assert_eq!(b.at(460, UP, KeyState::Repeat), Some(Action::Up));
+        assert_eq!(b.at(500, UP, KeyState::Repeat), None);
+        assert_eq!(b.at(570, UP, KeyState::Repeat), Some(Action::Up));
+        assert_eq!(b.at(580, UP, KeyState::Up), None);
+        assert_eq!(b.at(590, UP, KeyState::Down), Some(Action::Up));
+    }
+
+    /// While a key is chosen, all of them may be held; what comes after that means nothing.
+    #[test]
+    fn a_key_that_was_held_is_done() {
+        let mut b = Bench::new();
+        let at = |ms| b.start + Duration::from_millis(ms);
+        let event = |state| KeyEvent { code: UP, state };
+        let times = [at(0), at(600), at(700), at(800)];
+        assert_eq!(b.keys.press(event(KeyState::Down), times[0], true, TIMES), None);
+        let held = Some(Press { code: UP, held: true });
+        assert_eq!(b.keys.press(event(KeyState::Repeat), times[1], true, TIMES), held);
+        assert_eq!(b.keys.press(event(KeyState::Repeat), times[2], false, TIMES), None);
+        assert_eq!(b.keys.press(event(KeyState::Up), times[3], false, TIMES), None);
+        assert_eq!(b.at(900, UP, KeyState::Down), Some(Action::Up));
     }
 
     #[test]

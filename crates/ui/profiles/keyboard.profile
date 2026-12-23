@@ -24,6 +24,7 @@ KEY_MUTE = mute
 KEY_PLAYPAUSE = play-pause
 KEY_STOPCD = stop
 KEY_SYSRQ = command screenshot
+KEY_SLEEP = command sleep
 KEY_F1 = command red
 KEY_F2 = command green
 KEY_F3 = command yellow

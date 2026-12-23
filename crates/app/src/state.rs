@@ -2,6 +2,7 @@
 
 pub mod about;
 mod away;
+pub mod bindings;
 mod bouquets;
 pub(crate) mod browse;
 mod busy;
@@ -181,6 +182,8 @@ pub enum Effect {
     Web(crate::webserver::WebJob),
     /// Keep it where passwords are.
     Theme(manage::ThemeOrder),
+    /// To be written: what the keys do otherwise.
+    Keys(String),
     Manage(manage::ManageJob),
     Secret(String, crate::network::Hidden),
     /// Show what is in this directory.
@@ -415,6 +418,9 @@ pub struct State {
     video_modes: u32,
     /// The keys clients in the network press.
     classic: Profile,
+    /// What the keys do without the changes of the viewer.
+    first_keys: Rc<Profile>,
+    binding: Option<usize>,
     /// How often the viewer has pressed a key.
     pressed: u64,
     /// The key that comes is held.
@@ -617,6 +623,7 @@ impl State {
             current,
             list,
             skin,
+            first_keys: profile.clone(),
             profile,
             size,
             screen,
@@ -643,6 +650,7 @@ impl State {
             video_modes: 0,
             pressed: 0,
             repeats: false,
+            binding: None,
             classic: Profile::parse(Profile::INFRARED).expect("it is built in"),
             zaps: 0,
             history: History::default(),
@@ -800,6 +808,9 @@ impl State {
         if let Some(effects) = self.act_on_over(&action) {
             return effects;
         }
+        if let Some(effects) = self.act_anywhere(&action) {
+            return effects;
+        }
         if self.info_shown() {
             return self.act_on_info(action);
         }
@@ -939,10 +950,7 @@ impl State {
                 }
             }
             Action::Info => self.show_info(),
-            Action::Digit(0) => {
-                let before = self.history.previous();
-                before.map(|(id, _)| self.zap_to_channel(id)).unwrap_or_default()
-            }
+            Action::Digit(0) => self.zap_back(),
             Action::Digit(digit) => self.type_digit(digit),
             // the rest would lie on the screens of a plugin
             Action::Confirm if self.depth == 0 => self.show_channels(),
@@ -955,6 +963,12 @@ impl State {
             Action::Command(name) if self.depth == 0 => self.command(&name),
             _ => self.act_on_sound(action),
         }
+    }
+
+    /// To the channel that was on before.
+    fn zap_back(&mut self) -> Vec<Effect> {
+        let before = self.history.previous();
+        before.map(|(id, _)| self.zap_to_channel(id)).unwrap_or_default()
     }
 
     fn act_on_sound(&mut self, action: Action) -> Vec<Effect> {

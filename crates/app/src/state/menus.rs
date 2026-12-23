@@ -271,13 +271,27 @@ impl State {
         self.show_choice(&title, entries, selected)
     }
 
+    /// The next one the display can show.
+    pub(super) fn next_video_mode(&mut self) -> Vec<Effect> {
+        let own = self.settings.get(table::VIDEO_MODE);
+        let there = Self::video_modes().iter().map(|(mode, _)| *mode).filter(|mode| self.video_modes >> mode & 1 != 0);
+        let there: Vec<i64> = there.collect();
+        let at = there.iter().position(|mode| *mode == own).map_or(0, |at| (at + 1) % there.len());
+        there.get(at).map(|mode| self.show_video_mode(*mode)).unwrap_or_default()
+    }
+
     /// Not everybody sees a picture then, so the old one comes back without an answer.
     pub(super) fn try_video_mode(&mut self, mode: i64) -> Vec<Effect> {
         let mut effects = self.pop();
+        effects.extend(self.show_video_mode(mode));
+        effects
+    }
+
+    fn show_video_mode(&mut self, mode: i64) -> Vec<Effect> {
         if mode == self.settings.get(table::VIDEO_MODE) || self.has_question() {
-            return effects;
+            return Vec::new();
         }
-        effects.push(Effect::VideoMode(mode));
+        let mut effects = vec![Effect::VideoMode(mode)];
         let text = format!("{}: {}", self.text("video_mode_ok"), self.video_mode(mode));
         let old = || Some(Order::OldVideoMode);
         effects.extend(self.ask_only_viewer(&text, Then { yes: Order::KeepVideoMode(mode), no: old(), late: old() }));

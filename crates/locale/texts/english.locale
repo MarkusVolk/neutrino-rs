@@ -176,3 +176,8 @@ margin.right Right margin
 margin.bottom Bottom margin
 sleeptimerbox.programme end of the programme
 menu.hint_menu_left_exit Left leaves a menu
+bindings.options Options, quick menu
+bindings.held held
+bindings.hint Press OK to choose a key for it. A key has one function, the last one chosen.
+bindings.reset Reset the keys to their defaults?
+bindings.needed This key is needed to find the way through the menus.

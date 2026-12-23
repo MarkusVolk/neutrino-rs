@@ -18,6 +18,8 @@ pub(super) enum Asks {
     SkipShutdown,
     /// Any answer keeps the box on.
     Idle,
+    /// Any key at all, for a function.
+    Key,
 }
 
 /// What the answer to one of our own questions does.
@@ -112,6 +114,26 @@ impl State {
         self.over.insert(at, Over { screen, until, question: None, asks: Some(asks), then: None, has_answer: true });
         self.rearranged = true;
         self.refresh()
+    }
+
+    /// The next key is for a function. Without one it goes after a while.
+    pub(super) fn ask_for_key(&mut self, title: &str, time: Duration) -> Vec<Effect> {
+        let screen = DialogScreen::hint(self.skin.clone(), self.size, title.to_owned(), self.text("keychooser.text"));
+        self.over.retain(|over| over.asks != Some(Asks::Key));
+        let until = Some(Instant::now() + time);
+        let asks = Some(Asks::Key);
+        self.over.push(Over { screen, until, question: None, asks, then: None, has_answer: false });
+        self.rearranged = true;
+        self.refresh()
+    }
+
+    pub fn wants_key(&self) -> bool {
+        self.over.iter().any(|over| over.asks == Some(Asks::Key))
+    }
+
+    pub(super) fn has_key(&mut self) {
+        self.over.retain(|over| over.asks != Some(Asks::Key));
+        self.rearranged = true;
     }
 
     pub fn show_note(&mut self, message: &Message) -> Vec<Effect> {

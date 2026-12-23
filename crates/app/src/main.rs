@@ -78,6 +78,8 @@ use system::Scripts;
 use tuner::{Failure, Tuned, Tuner, Zap};
 
 const DEFAULT_THEME: &str = "Tuxbox";
+/// What the viewer has changed about the keys.
+const OWN_KEYS: &str = "keys.conf";
 /// Those the viewer has made.
 const OWN_THEMES: &str = "/var/tuxbox/themes";
 /// The clock of a held picture and what was read of it differ by so much at most.
@@ -666,6 +668,11 @@ impl Program {
                 Effect::Theme(order) => {
                     let effects = self.work_on_theme(order);
                     self.run(effects)?;
+                }
+                Effect::Keys(text) => {
+                    if let Err(e) = nn_config::write(&self.config.join(OWN_KEYS), text.as_bytes(), 0o644) {
+                        eprintln!("[keys] {e}");
+                    }
                 }
                 Effect::Manage(job) => {
                     let effects = self.manage(job);
@@ -1355,6 +1362,14 @@ impl Program {
                 Ok(None) => return self.state.manage_news(ManageNews::NoBackup),
                 Err(e) => Err(e),
             },
+            ManageJob::SaveKeys(path, text) => match std::fs::write(&path, text) {
+                Ok(()) => return self.state.manage_news(ManageNews::BackedUp),
+                Err(e) => Err(e),
+            },
+            ManageJob::LoadKeys(path) => match std::fs::read_to_string(&path) {
+                Ok(text) => return self.state.load_keys(&text),
+                Err(e) => Err(e),
+            },
             ManageJob::Forget => copies::forget(&config).map(|()| {
                 self.keeps_files = true;
                 self.exit = Some(Exit::Reboot);
@@ -1522,8 +1537,11 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
     let teletext = Teletext::load(Some(options.config.join("tuxtxt")), font.clone(), settings.get(table::CACHE_TXT));
     let subtitles = Subtitles::new(font, teletext.settings().clone());
     let theme = Arc::new(Mutex::new(remote::theme(&skin.theme)));
-    let look = Look { skin, profile: profile.clone(), size, texts: texts.clone() };
+    let own_keys = std::fs::read_to_string(options.config.join(OWN_KEYS))
+        .unwrap_or_else(|_| state::bindings::from_old(&settings, &profile));
+    let look = Look { skin, profile, size, texts: texts.clone() };
     let mut state = State::new(lists.clone(), first, look, settings, voices, teletext);
+    state.take_keys(&own_keys);
     state.set_config_dir(options.config.clone());
     state.set_radio_picture(radio_picture);
     state.set_can_shutdown(hal.can_shutdown());
@@ -1754,7 +1772,15 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
                     program.state.viewer_pressed();
                 }
                 program.state.set_repeats(key.state == KeyState::Repeat);
-                if let Some(action) = keys.action(key, Instant::now(), &profile) {
+                let times = keys::Times::of(&program.state.settings);
+                if program.state.wants_key() {
+                    if let Some(press) = keys.press(key, Instant::now(), true, times) {
+                        let effects = program.state.key_chosen(press);
+                        program.run(effects)?;
+                    }
+                    continue;
+                }
+                if let Some(action) = keys.action(key, Instant::now(), program.state.profile(), times) {
                     let effects = program.state.act(action);
                     program.run(effects)?;
                 }

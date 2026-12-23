@@ -102,6 +102,11 @@ const KEYS: &[(&str, u16)] = &[
     ("ZOOMRESET", 420),
 ];
 
+/// What a key is called, the number for one without a name.
+pub fn name(code: u16) -> String {
+    KEYS.iter().find(|key| key.1 == code).map_or_else(|| code.to_string(), |key| format!("KEY_{}", key.0))
+}
+
 /// Code of a `KEY_*` name; a bare number is taken as the code itself.
 pub fn code(name: &str) -> Option<u16> {
     match name.strip_prefix("KEY_") {

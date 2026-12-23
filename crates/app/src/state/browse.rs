@@ -31,7 +31,7 @@ impl Aim {
     fn endings(self) -> &'static [&'static str] {
         match self {
             Self::Folder(_) | Self::SaveTo(_) | Self::Timer => &[],
-            Self::Saved(What::Settings) => &["conf"],
+            Self::Saved(What::Settings | What::Keys) => &["conf"],
             Self::Saved(What::System) => &["tar", "gz"],
             Self::File(_, endings) => endings,
             Self::Image => &["zip"],

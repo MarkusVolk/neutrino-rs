@@ -45,6 +45,7 @@ KEY_REWIND = seek-back
 KEY_PREVIOUS = seek-back
 KEY_NEXT = command next
 KEY_GAMES = command screenshot
+KEY_SLEEP = command sleep
 KEY_RED = command red
 KEY_GREEN = command green
 KEY_YELLOW = command yellow

@@ -9,6 +9,7 @@
 
 use crate::{Action, keys};
 use std::collections::HashMap;
+use std::fmt;
 use std::io;
 use std::path::Path;
 
@@ -17,6 +18,21 @@ use std::path::Path;
 pub struct Press {
     pub code: u16,
     pub held: bool,
+}
+
+impl Press {
+    fn parse(text: &str) -> Result<Self, String> {
+        let held = text.strip_prefix("hold ");
+        let name = held.unwrap_or(text).trim();
+        let code = keys::code(name).ok_or_else(|| format!("unknown key `{name}`"))?;
+        Ok(Self { code, held: held.is_some() })
+    }
+}
+
+impl fmt::Display for Press {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "{}{}", if self.held { "hold " } else { "" }, keys::name(self.code))
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -70,14 +86,58 @@ impl Profile {
     }
 
     fn key(&mut self, name: &str, action: &str) -> Result<(), String> {
-        let held = name.strip_prefix("hold ");
-        let name = held.unwrap_or(name).trim();
-        let code = keys::code(name).ok_or_else(|| format!("unknown key `{name}`"))?;
-        let held = held.is_some();
-        match self.actions.insert(Press { code, held }, action.parse()?) {
+        match self.actions.insert(Press::parse(name)?, action.parse()?) {
             Some(_) => Err(format!("`{name}` given twice")),
             None => Ok(()),
         }
+    }
+
+    /// Lines that count more than what is there already; `none` takes the meaning away. What cannot be read is told
+    /// and left out.
+    pub fn change(&mut self, file: &str) -> Vec<String> {
+        let mut faults = Vec::new();
+        for (n, line) in file.lines().map(str::trim).enumerate() {
+            if line.is_empty() || line.starts_with('#') {
+                continue;
+            }
+            let changed = line.split_once('=').ok_or("no `=`".to_owned()).and_then(|(name, action)| {
+                let press = Press::parse(name.trim())?;
+                let action = action.trim();
+                self.set(press, if action == "none" { None } else { Some(action.parse()?) });
+                Ok(())
+            });
+            if let Err(e) = changed {
+                faults.push(format!("line {}: {e}", n + 1));
+            }
+        }
+        faults
+    }
+
+    pub fn set(&mut self, press: Press, action: Option<Action>) {
+        match action {
+            Some(action) => self.actions.insert(press, action),
+            None => self.actions.remove(&press),
+        };
+    }
+
+    /// What makes this one out of the other, as `change` reads it.
+    pub fn changes_from(&self, other: &Self) -> String {
+        let mut presses: Vec<&Press> = self.actions.keys().chain(other.actions.keys()).collect();
+        presses.sort_unstable();
+        presses.dedup();
+        let changed = presses.into_iter().filter(|press| self.actions.get(press) != other.actions.get(press));
+        let line = |press: &Press| match self.actions.get(press) {
+            Some(action) => format!("{press} = {action}\n"),
+            None => format!("{press} = none\n"),
+        };
+        changed.map(line).collect()
+    }
+
+    /// All keys that bring an action.
+    pub fn keys_for(&self, action: &Action) -> Vec<Press> {
+        let mut keys: Vec<Press> = self.actions.iter().filter(|(_, a)| *a == action).map(|(&p, _)| p).collect();
+        keys.sort_unstable_by_key(|press| (press.held, press.code));
+        keys
     }
 
     /// What a key means, `None` for one the profile does not name.
@@ -161,5 +221,21 @@ mod tests {
             let e = Profile::parse(file).unwrap_err();
             assert!(e.starts_with(&format!("line {line}:")), "{e}");
         }
+    }
+
+    #[test]
+    fn changed_keys() {
+        let base = Profile::parse(Profile::INFRARED).unwrap();
+        let mut own = base.clone();
+        let faults =
+            own.change("# mine\nKEY_HELP = command epg\nKEY_EPG = none\nhold KEY_UP = page-up\nKEY_X\nKEY_OK = jump");
+        assert_eq!(faults.len(), 2, "{faults:?}");
+        assert_eq!(own.keys_for(&Action::Command("epg".into())), [Press { code: key("KEY_HELP"), held: false }]);
+        let changes = own.changes_from(&base);
+        assert_eq!(changes.lines().count(), 3, "{changes}");
+        let mut again = base.clone();
+        assert!(again.change(&changes).is_empty());
+        assert_eq!(again, own);
+        assert_eq!(base.changes_from(&base), "");
     }
 }

@@ -18,6 +18,8 @@ pub(crate) enum Form {
     Timer(super::timer_page::Page),
     /// The menus of the coloured keys, or one of them.
     Keys(Option<usize>),
+    /// What the keys do.
+    Bindings,
 }
 
 impl Form {
@@ -222,6 +224,7 @@ impl State {
             Form::Timer(page) => self.timer_page_title(page),
             Form::Keys(None) => self.text("usermenus.head").to_owned(),
             Form::Keys(Some(at)) => self.key_title(at),
+            Form::Bindings => self.text("keybindingmenu.edit").to_owned(),
         }
     }
 
@@ -233,6 +236,7 @@ impl State {
             Form::Sources(of) => self.source_lines(of),
             Form::Timer(page) => self.timer_page_lines(page),
             Form::Keys(at) => self.key_lines(at),
+            Form::Bindings => self.binding_lines(),
         }
     }
 

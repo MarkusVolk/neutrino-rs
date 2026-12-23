@@ -1,5 +1,6 @@
 //! The menus of the program itself, and choosing a channel in the infobar.
 
+use super::ad_zap::AdOrder;
 use super::manage::{ManageOrder, ThemeOrder};
 use super::timer_page::Picks;
 use super::{Content, Effect, Exit, State};
@@ -34,6 +35,8 @@ pub(crate) enum Order {
     /// The track with this PID.
     Sound(u16),
     /// How loud the track is made.
+    /// Something about the way back from the advertisements.
+    Ads(super::ad_zap::AdOrder),
     Loudness,
     MakeLoud(u8),
     ForgetLoudness,
@@ -268,6 +271,7 @@ impl State {
             entry("timerlist.name", Order::Timers),
             entry("moviebrowser.head", Order::Films),
             entry("channellist.history", Order::History),
+            entry("adzap", Order::Ads(if self.ads.is_some() { AdOrder::End } else { AdOrder::Open })),
             entry("plugins.title", Order::Plugins),
         ];
         let title = self.text("quick.title").to_owned();
@@ -384,6 +388,7 @@ impl State {
             Order::Events => return self.show_events(self.current),
             Order::About => return self.show_running(self.current),
             Order::Sounds => return self.show_sounds(),
+            Order::Ads(order) if !matches!(order, AdOrder::Start(_) | AdOrder::End) => return self.ad_order(order),
             Order::Loudness => return self.show_loudness(),
             Order::MakeLoud(percent) => return self.make_loud(percent),
             Order::ForgetLoudness => return self.forget_loudness(),
@@ -521,6 +526,7 @@ impl State {
             Order::Bind(order) => self.bind_order(order),
             Order::Drive(order) => self.drive_order(order),
             Order::Dish(order) => self.dish_order(order),
+            Order::Ads(order) => self.ad_order(order),
             Order::InitialChannels => self.take_initial_channels(),
             Order::AbortScan => self.end_scan(None),
             Order::ShutDown => self.shut_down(),

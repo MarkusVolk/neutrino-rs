@@ -242,6 +242,7 @@ impl State {
         let mut effects = self.run_timers();
         effects.extend(self.run_wizard());
         effects.extend(self.run_power());
+        effects.extend(self.follow_ads());
         effects.extend(self.look_for_new_games());
         effects.extend(self.look_for_update(moment));
         if changed {
@@ -461,6 +462,8 @@ impl State {
             self.slide_due(),
             self.shift.wake_at(),
             self.saver_due(),
+            self.ads_due(),
+            self.ad_file_due(),
         ]
         .into_iter()
         .flatten()
@@ -481,6 +484,9 @@ impl State {
 
     pub fn timeout(&mut self, now: Instant) -> Vec<Effect> {
         self.end_marks(now);
+        if self.ads_due().is_some_and(|at| at <= now) {
+            return self.ad_time_over();
+        }
         if let Some(effects) = self.end_over(now) {
             return effects;
         }

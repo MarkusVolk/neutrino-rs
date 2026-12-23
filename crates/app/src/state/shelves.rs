@@ -702,7 +702,7 @@ impl State {
 
     // --- the channel to start with ---
 
-    fn starts_with(radio: bool) -> &'static nn_config::Setting {
+    pub(super) fn starts_with(radio: bool) -> &'static nn_config::Setting {
         if radio { table::STARTCHANNELRADIO_ID.info() } else { table::STARTCHANNELTV_ID.info() }
     }
 

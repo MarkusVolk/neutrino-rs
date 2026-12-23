@@ -47,7 +47,7 @@ settings! {
     LAST_WEBTV_DIR: Text = "last_webtv_dir", None, Kind::Text { default: "/etc/neutrino/webtv" };
     LAST_WEBRADIO_DIR: Text = "last_webradio_dir", None, Kind::Text { default: "/etc/neutrino/plugins/webradio" };
     BACKUP_DIR: Text = "backup_dir", None, Kind::Text { default: "/media/record" };
-    ADZAP_ZAP_BACK_PERIOD: Int = "adzap_zapBackPeriod", Some("adzap.switchback"), Kind::Int { default: 180, min: 60, max: 540 };
+    ADZAP_ZAP_BACK_PERIOD: Int = "adzap_zapBackPeriod", Some("adzap.switchback"), Kind::Int { default: 180, min: 60, max: 7200 };
     MOVIEPLAYER_REPEAT_ON: Choice = "movieplayer_repeat_on", None, Kind::Choice { default: 0, values: &[(0, "off"), (1, "track"), (2, "all")] };
     FILEBROWSER_SORTMETHOD: Choice = "filebrowser_sortmethod", None, Kind::Choice { default: 1, values: &[(0, "filebrowser.sort.name"), (1, "filebrowser.sort.namedirsfirst"), (2, "filebrowser.sort.type"), (3, "filebrowser.sort.date"), (4, "filebrowser.sort.size")] };
     CHANNELLIST_SORT_MODE: Choice = "channellist_sort_mode", None, Kind::Choice { default: 0, values: &[(0, "name"), (1, "transponder"), (2, "satellite"), (3, "channel number")] };

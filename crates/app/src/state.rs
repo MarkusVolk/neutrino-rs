@@ -1,6 +1,7 @@
 //! What the program does, without doing it: events go in, effects come out. The main loop carries them out.
 
 pub mod about;
+mod ad_zap;
 mod away;
 pub mod bindings;
 mod bouquets;
@@ -119,6 +120,8 @@ pub enum Effect {
     FindStream(Box<StreamWanted>),
     /// Read the lists of web channels and the guides, as the settings name them; true also what is known already.
     ReloadSources(bool),
+    /// How far the way back from the advertisements is, for other programs; None if there is none.
+    AdFile(Option<String>),
     Volume(u8),
     Mute(bool),
     /// The TV set is to be louder, quieter or, with 0, mute.
@@ -441,6 +444,7 @@ pub struct State {
     /// How many times a channel was looked for.
     zaps: u64,
     speech: speech::Speech,
+    ads: Option<ad_zap::AdZap>,
     history: History,
     programmes: Programmes,
     moment: Moment,
@@ -670,6 +674,7 @@ impl State {
             classic: Profile::parse(Profile::INFRARED).expect("it is built in"),
             zaps: 0,
             speech: Default::default(),
+            ads: None,
             history: History::default(),
             programmes: Programmes::default(),
             moment: Moment::default(),

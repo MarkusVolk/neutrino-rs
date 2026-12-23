@@ -514,6 +514,18 @@ impl Program {
                     self.hal.live_start(&live);
                     self.hal.set_volume(self.state.loudness());
                 }
+                Effect::AdFile(text) => {
+                    const FILE: &str = "/tmp/adzap.data";
+                    let done = match text {
+                        Some(text) => std::fs::write(FILE, text),
+                        None => std::fs::remove_file(FILE),
+                    };
+                    if let Err(e) = done
+                        && e.kind() != std::io::ErrorKind::NotFound
+                    {
+                        eprintln!("[adzap] {FILE}: {e}");
+                    }
+                }
                 Effect::Volume(percent) => {
                     self.hal.set_volume(self.state.loudness());
                     self.state.settings.set(table::CURRENT_VOLUME, percent.into());

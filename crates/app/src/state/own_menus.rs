@@ -1,5 +1,7 @@
 //! The menus of the coloured keys, which the viewer puts together.
 
+use super::ad_zap::AdOrder;
+use super::media::MediaOrder;
 use super::pages;
 use super::quick::{Order, plugin_entry};
 use super::setup::{Does, Form, Line, Words};
@@ -19,7 +21,7 @@ const PLUGINS: &str = "15";
 const LINE: &str = "1";
 
 /// What can be in them but plugins: the number in the file, and the name.
-const FUNCTIONS: [(&str, &str); 22] = [
+const FUNCTIONS: [(&str, &str); 28] = [
     (LINE, "usermenu.item_bar"),
     ("2", "eventlist.name"),
     ("4", "EPGMenu.eventinfo"),
@@ -42,23 +44,23 @@ const FUNCTIONS: [(&str, &str); 22] = [
     ("34", "servicemenu.update"),
     ("35", "webtv.head"),
     ("39", "recordingmenu.multimenu.timeshift"),
-];
-
-/// What only the old program can do. A file from there may name them.
-const ELSEWHERE: [(&str, &str); 13] = [
-    ("3", "EPGMenu.epgplus"),
-    ("5", "usermenu.item_epg_misc"),
-    ("7", "nvodselector.head"),
-    ("14", "rclock.title"),
-    ("18", "ci.settings"),
     ("26", "movieplayer.fileplayback_video"),
     ("30", "hdd_settings"),
     ("31", "audioplayer.name"),
     ("32", "inetradio.name"),
     ("36", "usermenu.item_adzap"),
+    ("40", "lcd4l_support"),
+];
+
+/// What only the old program can do. A file from there may name them.
+const ELSEWHERE: [(&str, &str); 7] = [
+    ("3", "EPGMenu.epgplus"),
+    ("5", "usermenu.item_epg_misc"),
+    ("7", "nvodselector.head"),
+    ("14", "rclock.title"),
+    ("18", "ci.settings"),
     ("37", "testmenu"),
     ("38", "movieplayer.fileplayback_audio"),
-    ("40", "lcd4l_support"),
 ];
 
 /// Something about the menu of a key, by its place.
@@ -147,6 +149,12 @@ impl State {
             "34" => Order::Show(&pages::UPDATE_SETTINGS),
             "35" if self.current().is_some_and(|id| self.is_web(id)) => Order::Show(&pages::WEB_TV),
             "39" => Order::Hold,
+            "26" => Order::Media(MediaOrder::Files(crate::media::Kind::Film)),
+            "30" => Order::Open(Form::Drives),
+            "31" => Order::Media(MediaOrder::Music),
+            "32" => Order::Media(MediaOrder::Radio),
+            "36" => Order::Ads(if self.ads.is_some() { AdOrder::End } else { AdOrder::Open }),
+            "40" if self.has_displays() => Order::Open(Form::Displays),
             PLUGINS => {
                 let on = |key: &str, default| self.settings.file().get(key).map_or(default, |text| text != "0");
                 let kinds = [

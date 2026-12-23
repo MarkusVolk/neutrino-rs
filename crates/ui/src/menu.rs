@@ -139,7 +139,7 @@ impl MenuScreen {
         let widest = items.iter().map(text).max().unwrap_or(0) + 2 * m.gap;
         let labels = foot.iter().map(|(_, label)| m.icon + m.small_gap + 2 * m.gap + faces.foot.width(label)).max();
         let labels = labels.unwrap_or(0) * foot.len() as i32;
-        let widest = (widest.max(width / 2) + icon_width + scrollbar).max(labels);
+        let widest = (widest.max(width * 3 / 10) + icon_width + scrollbar).max(labels);
         let room = width - 2 * line - 2 * m.gap - m.shadow;
 
         // the gap keeps the last item off the round corners

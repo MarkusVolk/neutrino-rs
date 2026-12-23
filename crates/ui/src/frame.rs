@@ -62,7 +62,7 @@ impl Frame {
         let margin = (width - w) / 2;
         let head_h = title_face.height().max(s.px(39));
         let foot_h = (foot_face.height() + s.px(6)).max(m.icon + s.px(4));
-        let room = height * windows.1 / 100 - 2 * s.px(12) - head_h - foot_h - strip - below;
+        let room = height * windows.1 / 100 - head_h - foot_h - strip - below;
         let body_h = (room / unit).max(1) * unit;
         let head = Rect::new(margin, (height - head_h - foot_h - strip - below - body_h) / 2, w, head_h);
         let body = Rect::new(margin, head.bottom(), w, body_h);

@@ -298,6 +298,22 @@ fn other_lists_while_clients_ask() {
 }
 
 #[test]
+fn series_timers() {
+    let Some(b) = bench("series") else { return };
+    let said = b.good("tv_series_timer_add", json!({"title": "the hill: part one (3)"}));
+    assert!(said.contains("Three") && said.ends_with("timers set now: 1"), "{said}");
+    let rules = b.remote.series();
+    assert!(
+        b.bad("tv_series_timer_add", json!({"title": "The Hill: Part One", "channel": "Three"})).contains(&rules[0].id)
+    );
+    assert!(b.good("tv_series_timers", json!({})).contains("the hill"));
+    b.bad("tv_series_timer_add", json!({"title": "Nowhere"}));
+    b.good("tv_series_timer_remove", json!({"id": rules[0].id}));
+    b.bad("tv_series_timer_remove", json!({"id": rules[0].id}));
+    assert!(b.remote.timers().is_empty());
+}
+
+#[test]
 fn timers_by_title_and_time() {
     let Some(b) = bench("timers") else { return };
     let said = b.good("tv_timer_add", json!({"kind": "record", "title": "the hill"}));
@@ -362,7 +378,7 @@ fn keys_and_choices() {
     let one = lock(&b.remote.pressing);
     assert_eq!(b.bad("tv_key", json!({"key": "ok"})), "another client presses keys");
     drop(one);
-    for tool in ["tv_media", "tv_series_timers", "tv_nothing"] {
+    for tool in ["tv_media", "tv_media", "tv_nothing"] {
         b.bad(tool, json!({}));
     }
     b.good("tv_standby", json!({}));

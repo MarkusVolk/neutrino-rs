@@ -1,6 +1,7 @@
 //! What the channel list shows: the bouquets by their kind, television and radio.
 
 use super::quick::Order;
+use super::timer_page::Picks;
 use super::{Content, Effect, State};
 use nn_config::table;
 use nn_dvb::lists::{Bouquet, BouquetKind, Channel, Quality};
@@ -660,31 +661,53 @@ impl State {
     }
 
     /// First the bouquets, then the channels of one.
-    pub(super) fn show_start(&mut self, radio: bool, bouquet: Option<usize>) -> Vec<Effect> {
+    pub(super) fn pick_bouquet(&mut self, picks: Picks, bouquet: Option<usize>) -> Vec<Effect> {
+        let (radio, title, now) = match picks {
+            Picks::Start(radio) => {
+                let title = if radio { "zapitsetup.last_radio" } else { "zapitsetup.last_tv" };
+                (radio, title, self.settings.number_of(Self::starts_with(radio)).unwrap_or(0) as u64)
+            }
+            Picks::Timer => {
+                let entry = |name, radio| {
+                    (MenuItem::entry(self.text(name)), Some(Order::PickBouquet(Picks::TimerOf(radio), None)))
+                };
+                let entries = vec![entry("timerlist.modetv", false), entry("timerlist.moderadio", true)];
+                return self.show_list("timerlist.modeselect", entries, "", usize::from(self.radio));
+            }
+            Picks::TimerOf(radio) => {
+                let title = if bouquet.is_some() { "timerlist.channelselect" } else { "timerlist.bouquetselect" };
+                (radio, title, self.current().map_or(0, |id| id.0))
+            }
+        };
         let bouquets = if radio { &self.lists.radio } else { &self.lists.tv };
-        let title = if radio { "zapitsetup.last_radio" } else { "zapitsetup.last_tv" };
-        let now = self.settings.number_of(Self::starts_with(radio)).unwrap_or(0) as u64;
         let holds = |bouquet: &Bouquet| bouquet.channels.iter().any(|id| id.0 == now);
         let (selected, entries) = match bouquet.and_then(|at| bouquets.get(at)) {
             None => {
-                let entry = |(at, b): (usize, _)| {
-                    (MenuItem::entry(self.name_of(b)), Some(Order::StartBouquet(radio, Some(at))))
-                };
+                let entry =
+                    |(at, b): (usize, _)| (MenuItem::entry(self.name_of(b)), Some(Order::PickBouquet(picks, Some(at))));
                 (bouquets.iter().position(holds), bouquets.iter().enumerate().map(entry).collect())
             }
             Some(bouquet) => {
-                let channels: Vec<_> = self.lists.channels_of(bouquet).collect();
-                let entry = |c: &&Channel| (MenuItem::entry(c.display_name()), Some(Order::StartChannel(radio, c.id)));
+                let can = |c: &&Channel| matches!(picks, Picks::Start(_)) || !c.id.is_web();
+                let channels: Vec<_> = self.lists.channels_of(bouquet).filter(can).collect();
+                let entry = |c: &&Channel| (MenuItem::entry(c.display_name()), Some(Order::PickChannel(picks, c.id)));
                 (channels.iter().position(|c| c.id.0 == now), channels.iter().map(entry).collect())
             }
         };
         self.show_list(title, entries, "channellist.nonefound", selected.unwrap_or(0))
     }
 
-    pub(super) fn take_start(&mut self, radio: bool, channel: ChannelId) -> Vec<Effect> {
+    pub(super) fn pick_channel(&mut self, picks: Picks, channel: ChannelId) -> Vec<Effect> {
         let mut effects = self.pop();
         effects.extend(self.pop());
-        effects.extend(self.set_number(Self::starts_with(radio), channel.0 as i64));
+        match picks {
+            Picks::Start(radio) => effects.extend(self.set_number(Self::starts_with(radio), channel.0 as i64)),
+            // television or radio was the first question
+            Picks::Timer | Picks::TimerOf(_) => {
+                effects.extend(self.pop());
+                self.set_timer_channel(channel);
+            }
+        }
         effects
     }
 }

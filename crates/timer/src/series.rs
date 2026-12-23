@@ -5,7 +5,6 @@ use crate::{NewTimer, Programme, State, Target, Timer, Timers, World};
 use nn_dvb::ChannelId;
 use serde_json::ser::{PrettyFormatter, Serializer};
 use serde_json::{Map, Value, json};
-use std::cell::LazyCell;
 use std::collections::{BTreeSet, HashMap};
 use std::io::{ErrorKind, Result};
 use std::path::Path;
@@ -44,6 +43,15 @@ pub struct Recorded {
     pub title: String,
     pub info1: String,
     pub info2: String,
+}
+
+/// What came of a look for coming broadcasts.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Looked {
+    /// Timers that were set.
+    pub added: usize,
+    /// More may be to be set, but what is recorded has to be known.
+    pub asks: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -183,29 +191,30 @@ impl SeriesRules {
         self.due
     }
 
-    /// Sets the timers the guide gives for all rules, and tells how many. `recordings` is asked only when a timer would be set, and once:
-    /// a disk that sleeps is not woken every hour.
+    /// Sets the timers the guide gives for all rules. Without the recordings that are there it only tells whether they
+    /// are needed, which is when a timer would be set: a disk that sleeps is not woken every hour.
     pub fn look(
         &mut self,
         now: i64,
         timers: &mut Timers,
         world: &impl World,
-        recordings: impl FnOnce() -> Vec<Recorded>,
-    ) -> usize {
+        recordings: Option<&[Recorded]>,
+    ) -> Looked {
+        let mut looked = Looked::default();
         // without the clock every broadcast in the guide is a coming one
         if !timers.is_ready() {
             self.due = Some(now + 60);
-            return 0;
+            return looked;
         }
         self.due = Some(now + LOOK_EVERY);
-        let recordings = LazyCell::new(recordings);
-        let mut added = 0;
         for rule in &mut self.rules {
             let before = (rule.set.clone(), rule.made.clone(), rule.fillers.clone());
-            added += rule.look(now, timers, world, &recordings);
+            let of_rule = rule.look(now, timers, world, recordings);
+            looked.added += of_rule.added;
+            looked.asks |= of_rule.asks;
             self.changed |= before != (rule.set.clone(), rule.made.clone(), rule.fillers.clone());
         }
-        added
+        looked
     }
 }
 
@@ -257,13 +266,7 @@ impl Rule {
         Value::Object(raw)
     }
 
-    fn look(
-        &mut self,
-        now: i64,
-        timers: &mut Timers,
-        world: &impl World,
-        recordings: &LazyCell<Vec<Recorded>, impl FnOnce() -> Vec<Recorded>>,
-    ) -> usize {
+    fn look(&mut self, now: i64, timers: &mut Timers, world: &impl World, recordings: Option<&[Recorded]>) -> Looked {
         self.set.retain(|&start| start > now);
         self.made.retain(|&start| start > now);
 
@@ -296,7 +299,7 @@ impl Rule {
         }
 
         self.conflicts = 0;
-        let mut added = 0;
+        let (mut added, mut asks) = (0, false);
         for (programme, episode) in coming.into_iter().zip(episodes) {
             let (start, stop) = (programme.start, programme.stop);
             // one that was set by hand counts as well, or from before the guide moved the broadcast a little
@@ -316,6 +319,10 @@ impl Rule {
             if known.iter().any(repeats) {
                 continue;
             }
+            let Some(recordings) = recordings else {
+                asks = true;
+                continue;
+            };
             let same = |r: &&Recorded| same_series(&r.title, &self.title);
             if recordings.iter().filter(same).any(|r| repeats(&Episode::new(&r.title, &r.info1, &r.info2))) {
                 continue;
@@ -334,7 +341,7 @@ impl Rule {
             added += 1;
         }
         self.timers += added;
-        added
+        Looked { added, asks }
     }
 
     /// One long text on several broadcasts is what a channel writes when it has nothing to say. It is remembered, as

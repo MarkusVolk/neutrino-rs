@@ -45,7 +45,11 @@ teletext.first_column Vynechať prázdny prvý stĺpec
 teletext.swap Vymeniť hore a dole
 subtitles.hearing_impaired pre nepočujúcich
 subtitles.none Momentálne žiadne titulky
+timers.day Deň
+timers.missing Ešte chýba
+timers.no_tuner žiadny voľný tuner
 timers.none Žiadne časovače.
+timers.past Tento čas už uplynul.
 films.none Nenašli sa žiadne filmy.
 films.recorded Táto nahrávka ešte beží.
 films.not_deleted Film sa nepodarilo vymazať.

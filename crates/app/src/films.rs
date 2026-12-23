@@ -270,6 +270,21 @@ pub fn find(dirs: Vec<PathBuf>, known: Vec<Entry>, tell: impl Fn(Found) + Send +
     std::thread::Builder::new().name("find films".into()).spawn(find).map(drop)
 }
 
+/// What is recorded. It takes as long as the drive and its size want.
+pub fn recorded(dir: PathBuf) -> io::Result<Vec<nn_timer::Recorded>> {
+    let mut scan = Scan::start(vec![dir], false, Vec::new())?;
+    let mut recorded = Vec::new();
+    while !scan.is_done() {
+        let infos = scan.wait(LOOK).into_iter().filter_map(|entry| entry.info);
+        recorded.extend(infos.map(|info| nn_timer::Recorded {
+            title: info.title,
+            info1: info.subtitle,
+            info2: info.description,
+        }));
+    }
+    Ok(recorded)
+}
+
 /// Deletes a film, which may take seconds. `tell` gets what went wrong.
 pub fn delete(path: PathBuf, tell: impl FnOnce(io::Result<()>) + Send + 'static) -> io::Result<()> {
     std::thread::Builder::new().name("delete film".into()).spawn(move || tell(library::delete(&path))).map(drop)

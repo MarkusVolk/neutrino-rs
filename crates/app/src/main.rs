@@ -93,6 +93,7 @@ enum Event {
     Film(films::News),
     WebList(webchannels::News),
     Found(films::Found),
+    Recorded(state::series::Wants, Vec<nn_timer::Recorded>),
     /// It could not be deleted, and why.
     NotDeleted(String),
     /// Subtitles, with the number of their track.
@@ -397,6 +398,17 @@ impl Program {
                     self.films.order(order);
                 }
                 Effect::FindFilms(known) => self.find_films(known)?,
+                Effect::FindRecorded(wants) => {
+                    let dir = self.state.settings.get(table::NETWORK_NFS_RECORDINGDIR).into();
+                    let sender = self.sender.clone();
+                    std::thread::Builder::new().name("find recorded".into()).spawn(move || {
+                        let recorded = films::recorded(dir).unwrap_or_else(|e| {
+                            eprintln!("[timer] {e}");
+                            Vec::new()
+                        });
+                        let _ = sender.send(Event::Recorded(wants, recorded));
+                    })?;
+                }
                 Effect::DeleteFilm(path) => {
                     let sender = self.sender.clone();
                     let name = path.display().to_string();
@@ -1633,6 +1645,10 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
             Ok(Event::Found(found)) => {
                 program.finding &= !matches!(found, films::Found::All(_));
                 let effects = program.state.films_found(found);
+                program.run(effects)?;
+            }
+            Ok(Event::Recorded(wants, recorded)) => {
+                let effects = program.state.recorded_found(wants, &recorded);
                 program.run(effects)?;
             }
             Ok(Event::NotDeleted(why)) => {

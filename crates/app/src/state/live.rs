@@ -243,6 +243,7 @@ impl State {
         match notice {
             Some(Notice::NoGuide(channel)) if Some(channel) == current => self.silent = true,
             Some(Notice::NowNext(channel)) if Some(channel) == current => self.silent = false,
+            Some(Notice::Complete(_)) => self.guide_read(),
             _ => {}
         }
         self.guide_shown()

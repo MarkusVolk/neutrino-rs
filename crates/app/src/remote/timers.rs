@@ -50,18 +50,30 @@ impl Timers for Remote {
         self.ask(|host| host.state().margins()).unwrap_or_default()
     }
 
-    // --- the program does not run the rules yet ---
-
     fn series(&self) -> Vec<Rule> {
-        Vec::new()
+        self.ask(|host| host.state().series_rules().to_vec()).unwrap_or_default()
     }
 
-    fn add_series(&self, _: &str, _: ChannelId) -> Result<(Rule, usize), NoRule> {
-        Err(NoRule::Nothing)
+    fn add_series(&self, title: &str, channel: ChannelId) -> Result<(Rule, usize), NoRule> {
+        let title = title.to_owned();
+        let id = self.act(move |state| (state.add_series(&title, channel), Vec::new())).ok_or(NoRule::Nothing)??;
+        // a drive may take its time; one that is not there has nothing recorded
+        let recorded = crate::films::recorded(self.record_dir()).unwrap_or_default();
+        let looked = self.act(move |state| {
+            let (added, effects) = state.look_for_episodes(Some(&recorded));
+            let rule = state.series_rules().iter().find(|rule| rule.id == id).cloned();
+            (rule.map(|rule| (rule, added)), effects)
+        });
+        looked.flatten().ok_or(NoRule::Nothing)
     }
 
-    fn remove_series(&self, _: &str) -> bool {
-        false
+    fn remove_series(&self, id: &str) -> bool {
+        let id = id.to_owned();
+        let gone = self.act(move |state| {
+            let gone = state.end_series(&id);
+            (gone, state.refresh())
+        });
+        gone.unwrap_or(false)
     }
 }
 

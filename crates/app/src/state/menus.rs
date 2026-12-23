@@ -198,7 +198,7 @@ impl State {
                 let names = self.languages.iter().map(|name| (titled(name), name.clone())).collect();
                 self.show_texts("languagesetup.osd", table::LANGUAGE.info().key.to_owned(), names, &own)
             }
-            Some(Entry::Start(radio, ..)) => self.show_start(*radio, None),
+            Some(Entry::Start(radio, ..)) => self.pick_bouquet(super::timer_page::Picks::Start(*radio), None),
             Some(Entry::Dear(kind, name, at)) => {
                 let own = self.dear(kind, *at).to_owned();
                 let names = self.dear_languages();

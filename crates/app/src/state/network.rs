@@ -628,7 +628,9 @@ impl State {
                 let job = WlanJob::Connect(network, Hidden(text));
                 return self.net_busy("networkmenu.wlan_connecting", Job::Wlan(job));
             }
-            Words::Source(..) | Words::Secret(..) | Words::ThemeName | Words::SaveAs(..) => return Vec::new(),
+            Words::Source(..) | Words::Secret(..) | Words::ThemeName | Words::Reminder | Words::SaveAs(..) => {
+                return Vec::new();
+            }
         }
         self.renew_forms(false);
         vec![Effect::Draw]
@@ -638,7 +640,7 @@ impl State {
 
     /// The page on top may have something to ask first.
     pub(super) fn leave_form(&mut self) -> Option<Vec<Effect>> {
-        self.leave_addresses().or_else(|| self.leave_web())
+        self.leave_addresses().or_else(|| self.leave_web()).or_else(|| self.leave_timer())
     }
 
     /// Asks whether to take up what was set; None if there is nothing to ask.

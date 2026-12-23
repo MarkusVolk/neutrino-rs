@@ -45,7 +45,11 @@ teletext.first_column Leere erste Spalte weglassen
 teletext.swap Hoch und runter tauschen
 subtitles.hearing_impaired für Hörgeschädigte
 subtitles.none Zurzeit keine Untertitel
+timers.day Tag
+timers.missing Es fehlt noch
+timers.no_tuner kein freier Tuner
 timers.none Keine Timer.
+timers.past Dieser Zeitpunkt ist schon vorbei.
 films.none Keine Filme gefunden.
 films.recorded Diese Aufnahme läuft noch.
 films.not_deleted Der Film konnte nicht gelöscht werden.

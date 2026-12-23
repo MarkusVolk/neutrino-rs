@@ -72,7 +72,7 @@ impl Events {
 impl State {
     pub(super) fn day(&self, at: i64) -> String {
         let weekday = nn_hal::local_time(at).weekday;
-        self.text(&format!("date.{}", WEEKDAYS[usize::from(weekday)])).to_owned()
+        self.text(&format!("date.{}", WEEKDAYS[usize::from(weekday)])).trim().to_owned()
     }
 
     pub(super) fn date(&self, at: i64) -> String {

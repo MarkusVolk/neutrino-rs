@@ -1,6 +1,7 @@
 //! The menus of the program itself, and choosing a channel in the infobar.
 
 use super::manage::{ManageOrder, ThemeOrder};
+use super::timer_page::Picks;
 use super::{Content, Effect, Exit, State};
 use crate::films;
 use crate::plugins::Found;
@@ -54,6 +55,17 @@ pub(crate) enum Order {
     StopAll(bool),
     Timers,
     Timer(u32),
+    NewTimer,
+    EditTimer(u32),
+    /// The one on its page.
+    SaveTimer,
+    /// After all questions but the one about conflicts.
+    PlanRecording(ChannelId, Box<Entry>),
+    /// A broadcast of the programme to be recorded, by its place.
+    Screening(usize),
+    /// The rule with this id; the second after a question.
+    EndSeries(String),
+    EndSeriesNow(String),
     AddTimer(Box<NewTimer>),
     /// True: the viewer was asked.
     DeleteTimer(u32),
@@ -86,15 +98,17 @@ pub(crate) enum Order {
     /// The setup of the tuners.
     Tuners,
     Put(super::setup::Place, i64),
+    /// A page.
+    Open(super::setup::Form),
     StartScan(super::scan::What),
     AbortScan,
     TestSignal(nn_dvb::sources::Kind),
     Bouquets,
     /// Television or radio, the one that is not on.
     Radio,
-    /// Choosing the channel to start with, for radio or not: the bouquets or the channels of one.
-    StartBouquet(bool, Option<usize>),
-    StartChannel(bool, ChannelId),
+    /// Choosing a channel: the bouquets or the channels of one.
+    PickBouquet(Picks, Option<usize>),
+    PickChannel(Picks, ChannelId),
     /// In the bouquet editor, after a question.
     Remove(super::bouquets::Removal),
     /// All, or those that are gone; the second is true once the viewer was asked.
@@ -320,13 +334,24 @@ impl State {
             Order::Subtitles => return self.show_subtitles(),
             Order::Timers => return self.show_timers(),
             Order::Timer(id) => return self.show_timer(id),
+            Order::NewTimer => return self.new_timer(),
+            Order::EditTimer(id) => return self.edit_timer(id),
+            Order::SaveTimer => return self.save_timer(),
+            Order::Screening(at) => return self.turn_screening(at),
+            Order::EndSeries(id) => return self.ask_to_end_series(id),
+            Order::RemoveTimer(id) => {
+                let mut effects = self.pop();
+                effects.extend(self.delete_timer(id, false));
+                return effects;
+            }
             Order::Programme(channel, entry) => return self.show_about(channel, *entry),
             Order::ReloadLists => return vec![Effect::ReloadLists],
             Order::Scan => return self.show_scan(),
             Order::Tuners => return self.show_tuners(),
             Order::Bouquets => return self.show_editor(),
-            Order::StartBouquet(radio, at) => return self.show_start(radio, at),
-            Order::StartChannel(radio, id) => return self.take_start(radio, id),
+            Order::PickBouquet(picks, at) => return self.pick_bouquet(picks, at),
+            Order::PickChannel(picks, id) => return self.pick_channel(picks, id),
+            Order::Open(form) => return self.show_form(form),
             Order::DeleteChannels(gone_only, sure) => return self.delete_channels(gone_only, sure),
             Order::OnlineImages => return self.find_images(),
             Order::LocalImage => return self.choose_zip(),
@@ -397,10 +422,10 @@ impl State {
             Order::StopAll(sure) => self.end_all_recordings(sure),
             Order::AddTimer(new) => self.add_timer(*new),
             Order::DeleteTimer(id) => self.delete_timer(id, true),
-            Order::RemoveTimer(id) => {
-                let mut effects = self.show_timers();
-                effects.extend(self.delete_timer(id, false));
-                effects
+            Order::PlanRecording(channel, entry) => self.plan_recording(channel, &entry),
+            Order::EndSeriesNow(id) => {
+                self.end_series(&id);
+                self.refresh()
             }
             Order::Standby => self.go_to_standby(true),
             Order::SleepTimer => self.show_sleep(),

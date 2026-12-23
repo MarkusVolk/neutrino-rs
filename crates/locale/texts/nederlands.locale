@@ -45,7 +45,11 @@ teletext.first_column Lege eerste kolom weglaten
 teletext.swap Omhoog en omlaag wisselen
 subtitles.hearing_impaired voor slechthorenden
 subtitles.none Momenteel geen ondertitels
+timers.day Dag
+timers.missing Er ontbreekt nog
+timers.no_tuner geen vrije tuner
 timers.none Geen timers.
+timers.past Dit tijdstip is al voorbij.
 films.none Geen films gevonden.
 films.recorded Deze opname loopt nog.
 films.not_deleted De film kon niet worden verwijderd.

@@ -234,6 +234,13 @@ const NOW: Moment = Moment { now: 1_798_836_450, right: true };
 fn with_bar(name: &str) -> Option<State> {
     let mut s = state(name)?;
     s.viewing = Viewing { stays: Some(Duration::from_secs(6)), ..Viewing::default() };
+    with_programmes(&mut s, 1, &[(NOW.now - 1830, 3600, "Now"), (NOW.now + 1770, 2700, "Later")]);
+    s.tick(NOW);
+    Some(s)
+}
+
+/// The channel has these programmes: start, seconds and title.
+pub(super) fn with_programmes(s: &mut State, channel: usize, programmes: &[(i64, u32, &str)]) {
     let mut store = nn_epg::Store::default();
     let event = |id, start, duration, title: &str| nn_epg::Event {
         id,
@@ -248,13 +255,12 @@ fn with_bar(name: &str) -> Option<State> {
         }],
         ..nn_epg::Event::default()
     };
-    let channel = ChannelId(s.channels[1].without_place());
-    assert!(store.add_event(channel, &event(1, NOW.now - 1830, 3600, "Now"), NOW.now));
-    assert!(store.add_event(channel, &event(2, NOW.now + 1770, 2700, "Later"), NOW.now));
+    let channel = ChannelId(s.channels[channel].without_place());
+    for (at, (start, duration, title)) in programmes.iter().enumerate() {
+        assert!(store.add_event(channel, &event(at as u16 + 1, *start, *duration, title), NOW.now));
+    }
     let languages = nn_epg::Languages::default();
     s.set_programmes(Programmes::new(nn_epg::shared(store), languages, std::collections::HashMap::new()));
-    s.tick(NOW);
-    Some(s)
 }
 
 fn data(s: &State) -> InfoData {
@@ -815,7 +821,7 @@ fn teletext_opens_and_closes() {
 }
 
 /// With timers, one tuner for the satellite of the channels, and the clock at 1000000.
-fn with_timers(name: &str) -> Option<State> {
+pub(super) fn with_timers(name: &str) -> Option<State> {
     let mut s = state(name)?;
     let dir = std::env::temp_dir().join(format!("nn-timers-{}-{name}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
@@ -943,8 +949,8 @@ fn a_timer_is_deleted_in_the_list() {
     let (id, _) = asks_for_recording(&s.act(Action::Command("record".into()))).unwrap();
     s.act(Action::Command("timers".into()));
     s.act(Action::Confirm);
-    // the entry for deleting is marked; it records, so there is a question with No marked
-    s.act(Action::Confirm);
+    // the one for editing is marked; it records, so there is a question with No marked
+    s.act(Action::Command("red".into()));
     assert!(matches!(s.top(), Some(Content::Ask { .. })));
     s.act(Action::Left);
     assert!(s.act(Action::Confirm).contains(&Effect::StopRecording(id)));

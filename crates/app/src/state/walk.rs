@@ -148,7 +148,12 @@ impl State {
             Some(entry) => matches!(
                 entry,
                 Entry::Page(..)
-                    | Entry::Order(_, _, _, Order::Scan | Order::Tuners | Order::Source(_, SourceOrder::Open))
+                    | Entry::Order(
+                        _,
+                        _,
+                        _,
+                        Order::Scan | Order::Tuners | Order::Open(_) | Order::Source(_, SourceOrder::Open)
+                    )
             ),
             None => selected().and_then(|at| self.form_line(at)).is_some_and(|(_, does)| matches!(does, Does::Open(_))),
         }

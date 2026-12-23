@@ -358,7 +358,7 @@ impl State {
         }
         let id = self.with_timers(|timers, world| timers.add(new, true, world).ok()).flatten();
         let id = id.ok_or(NoTimer::Conflict)?;
-        self.refresh_guide_screens();
+        self.timers_changed();
         Ok((id, self.redraw()))
     }
 

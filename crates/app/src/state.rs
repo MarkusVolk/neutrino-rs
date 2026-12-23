@@ -22,6 +22,7 @@ pub mod programmes;
 mod quick;
 pub mod remote;
 pub mod scan;
+pub(crate) mod series;
 mod setup;
 mod shelves;
 mod skips;
@@ -29,6 +30,7 @@ mod sources;
 mod streams;
 pub mod teletext;
 mod terminal;
+mod timer_page;
 mod timers;
 mod tuners;
 mod update;
@@ -116,6 +118,8 @@ pub enum Effect {
     Record(u32, ChannelId),
     StopRecording(u32),
     SaveTimers,
+    /// Reads what is recorded, for this.
+    FindRecorded(series::Wants),
     /// The viewer has changed the setting with this key.
     Setting(String),
     SaveSettings,
@@ -176,6 +180,7 @@ pub enum Effect {
 /// What was changed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Keeps {
+    Timer,
     Bouquets,
     Addresses,
     Web,
@@ -378,6 +383,9 @@ pub struct State {
     playing: Option<live::Playing>,
     teletext: Teletext,
     schedule: Option<Schedule>,
+    /// The timer on its page.
+    edited: Option<timer_page::Edited>,
+    screenings: Option<series::Screenings>,
     rest: power::Rest,
     // --- films ---
     /// The one that is on.
@@ -571,6 +579,8 @@ impl State {
             playing: None,
             teletext,
             schedule: None,
+            edited: None,
+            screenings: None,
             rest: power::Rest::new(),
             film: None,
             films: 0,
@@ -910,6 +920,7 @@ impl State {
                     (0 | 1, Keeps::Bouquets) => self.end_editor(index == 0),
                     (0 | 1, Keeps::Addresses) => self.end_addresses(index == 0),
                     (0 | 1, Keeps::Web) => self.end_web(index == 0),
+                    (0 | 1, Keeps::Timer) => self.end_timer(index == 0),
                     _ => effects,
                 }
             }
@@ -1224,6 +1235,8 @@ mod shelf_tests;
 #[cfg(test)]
 mod stream_tests;
 
+#[cfg(test)]
+mod timer_tests;
 #[cfg(test)]
 mod tuner_tests;
 

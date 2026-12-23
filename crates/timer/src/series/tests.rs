@@ -29,10 +29,13 @@ impl Box {
     }
 
     fn look(&mut self) -> usize {
-        self.rules.look(2, &mut self.timers, &self.world, || {
+        let mut looked = self.rules.look(2, &mut self.timers, &self.world, None);
+        assert_eq!(looked.added, 0);
+        if looked.asks {
             self.read += 1;
-            self.recorded.clone()
-        })
+            looked = self.rules.look(2, &mut self.timers, &self.world, Some(&self.recorded));
+        }
+        looked.added
     }
 
     fn days(&self) -> Vec<i64> {

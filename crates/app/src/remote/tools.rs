@@ -12,7 +12,7 @@ use nn_dvb::lists::Channel;
 use nn_epg::{Entry, Field, Search};
 use nn_record::library;
 use nn_script::Kind;
-use nn_timer::{Action, NewTimer, Programme, Target};
+use nn_timer::{Action, NewTimer, NoRule, Programme, Rule, Target, series_name};
 use nn_web::recordings::{self, Recording};
 use nn_web::tv::{Assistant, AssistantSettings, Live, Recordings, Timers};
 use serde_json::{Map, Value};
@@ -245,9 +245,9 @@ impl Assistant for Remote {
                 Live::standby(self, true, true);
                 Ok(self.fixed.texts.get("assistant.tool_standby").to_owned())
             }
-            "tv_series_timers" | "tv_series_timer_add" | "tv_series_timer_remove" => {
-                Err("this version has no series timers yet".into())
-            }
+            "tv_series_timers" => Ok(self.list_series()),
+            "tv_series_timer_add" => self.series_add(input),
+            "tv_series_timer_remove" => self.series_remove(input),
             "tv_media" | "tv_media_play" => {
                 Err("this version cannot list media folders yet; tv_recordings has the recordings".into())
             }
@@ -516,6 +516,58 @@ impl Remote {
         match self.remove_timer(id) {
             true => Ok(format!("Timer {id} {}", self.say("assistant.tool_removed"))),
             false => Err(format!("{} {id}", self.say("assistant.tool_no_timer"))),
+        }
+    }
+
+    fn series_line(&self, rule: &Rule) -> String {
+        let (title, channel) = (&rule.title, self.known().name(rule.channel));
+        let mut line = format!("{} {}:  {title}  {channel}  Timer: {}", self.say("timer.series"), rule.id, rule.timers);
+        if rule.conflicts > 0 {
+            line.push_str("  ");
+            line.push_str(&self.say("timer.series.conflicts").replace("%d", &rule.conflicts.to_string()));
+        }
+        line
+    }
+
+    fn list_series(&self) -> String {
+        let rules = self.series();
+        if rules.is_empty() {
+            return self.say("timer.series.none").into();
+        }
+        rules.iter().map(|rule| self.series_line(rule) + "\n").collect()
+    }
+
+    /// Without a channel for the one that shows the title next.
+    fn series_add(&self, input: &Map<String, Value>) -> Told {
+        let title = text(input, "title");
+        if title.is_empty() {
+            return Err("title: the title of the series".into());
+        }
+        let name = text(input, "channel");
+        let channel = if name.is_empty() {
+            let wanted = series_name(title).to_lowercase();
+            let found = self.coming(series_name(title), Field::Title);
+            let same = |(_, entry): &&(ChannelId, Entry)| series_name(&entry.title).to_lowercase() == wanted;
+            found.iter().find(same).ok_or(self.say("assistant.tool_nothing_found"))?.0
+        } else {
+            self.channel(name)?.id
+        };
+        match self.add_series(title, channel) {
+            Ok((rule, added)) => Ok(format!("{}\ntimers set now: {added}", self.series_line(&rule))),
+            Err(NoRule::Exists(id)) => {
+                let rules = self.series();
+                let line = rules.iter().find(|rule| rule.id == id).map(|rule| self.series_line(rule));
+                Err(format!("there is one already: {}", line.unwrap_or(id)))
+            }
+            Err(_) => Err(self.say("timer.series.failed").into()),
+        }
+    }
+
+    fn series_remove(&self, input: &Map<String, Value>) -> Told {
+        let id = text(input, "id");
+        match self.remove_series(id) {
+            true => Ok(format!("{} {id} {}", self.say("timer.series"), self.say("assistant.tool_removed"))),
+            false => Err("no series timer with that id; tv_series_timers lists them".into()),
         }
     }
 

@@ -15,6 +15,7 @@ pub(crate) enum Form {
     Tuner(super::tuners::Page),
     Net(super::network::Page),
     Sources(Sources),
+    Timer(super::timer_page::Page),
 }
 
 impl Form {
@@ -31,6 +32,9 @@ pub(crate) enum Place {
     Tuner(TunerId, super::tuners::TunerPlace),
     Site(super::tuners::SitePlace),
     Net(super::network::Place),
+    Timer(super::timer_page::Place),
+    /// In neutrino.conf.
+    Setting(&'static nn_config::Setting),
 }
 
 /// A text to be typed.
@@ -50,6 +54,8 @@ pub(crate) enum Words {
     /// Kept where passwords are, under this key; and its name.
     Secret(String, &'static str),
     ThemeName,
+    /// Of the timer that is edited.
+    Reminder,
     /// The address of a list, a new one without a place.
     Source(Sources, Option<usize>),
     /// In this directory.
@@ -64,6 +70,8 @@ pub(crate) enum Takes {
     Number(i64, i64),
     /// Up to so many degrees, in millionths.
     Degrees(i64),
+    /// Minutes of a day.
+    Clock,
 }
 
 #[derive(Clone, Debug)]
@@ -85,6 +93,7 @@ impl Takes {
             }
             Self::Number(..) => number.to_string(),
             Self::Degrees(_) => format!("{}.{:06}", number / 1_000_000, number % 1_000_000),
+            Self::Clock => format!("{:02}:{:02}", number / 60, number % 60),
         }
     }
 
@@ -93,6 +102,7 @@ impl Takes {
             Self::One(list) => list.iter().map(|(_, text)| text).max_by_key(|text| text.chars().count()).cloned(),
             Self::Number(_, max) => Some(max.to_string()),
             Self::Degrees(max) => Some(format!("{max}.000000")),
+            Self::Clock => Some("00:00".into()),
         }
         .unwrap_or_default()
     }
@@ -110,6 +120,7 @@ impl Takes {
             Self::Number(min, max) if number + by < *min => Some(*max),
             Self::Number(..) => Some(number + by),
             Self::Degrees(max) => Some((number + by * 100_000).clamp(0, max * 1_000_000)),
+            Self::Clock => Some((number + by * 5).rem_euclid(24 * 60)),
         }
     }
 
@@ -122,6 +133,11 @@ impl Takes {
             Self::Degrees(max) => {
                 let degrees: f64 = text.replace(',', ".").parse().ok()?;
                 (0.0..=*max as f64).contains(&degrees).then(|| (degrees * 1e6).round() as i64)
+            }
+            Self::Clock => {
+                let digits = text.replace([':', '.'], "");
+                let time: i64 = digits.parse().ok().filter(|_| (3..=4).contains(&digits.len()))?;
+                ((0..24).contains(&(time / 100)) && time % 100 < 60).then_some(time / 100 * 60 + time % 100)
             }
         }
     }
@@ -144,6 +160,7 @@ impl Takes {
             Self::One(list) => list.iter().map(|(_, text)| text.as_str()).collect::<Vec<_>>().join(", "),
             Self::Number(min, max) => format!("{min} to {max}"),
             Self::Degrees(max) => format!("0 to {max} degrees"),
+            Self::Clock => "HH:MM".into(),
         }
     }
 }
@@ -158,6 +175,11 @@ impl State {
         let place = place.into();
         let value = takes.text(self.number_at(place));
         (MenuItem { value, longest: takes.longest(), ..item }, Does::Value(place, takes))
+    }
+
+    /// A setting as every page has it.
+    pub(super) fn setting_line(&self, setting: &'static nn_config::Setting, hint: &str, takes: Takes) -> Line {
+        self.value_line(self.named(setting.label.unwrap_or(setting.key), hint), Place::Setting(setting), takes)
     }
 
     pub(super) fn on_off(&self) -> Takes {
@@ -187,6 +209,7 @@ impl State {
             Form::Tuner(page) => self.tuner_title(page),
             Form::Net(page) => self.net_title(page),
             Form::Sources(of) => self.text(super::sources::title(of)).to_owned(),
+            Form::Timer(page) => self.timer_page_title(page),
         }
     }
 
@@ -196,6 +219,7 @@ impl State {
             Form::Tuner(page) => self.tuner_lines(page),
             Form::Net(page) => self.net_lines(page),
             Form::Sources(of) => self.source_lines(of),
+            Form::Timer(page) => self.timer_page_lines(page),
         }
     }
 
@@ -205,6 +229,8 @@ impl State {
             Place::Tuner(id, place) => self.tuner_number(id, place),
             Place::Site(place) => self.site_number(place),
             Place::Net(place) => self.net_number(place),
+            Place::Timer(place) => self.timer_number(place),
+            Place::Setting(setting) => self.settings.number_of(setting).unwrap_or(0),
         }
     }
 
@@ -283,6 +309,13 @@ impl State {
             Place::Tuner(id, place) => self.set_tuner_number(id, place, number),
             Place::Site(place) => self.set_site_number(place, number),
             Place::Net(place) => self.set_net_number(place, number),
+            Place::Timer(place) => self.set_timer_number(place, number),
+            Place::Setting(setting) => {
+                let mut effects = self.set_number(setting, number);
+                effects.push(Effect::SaveSettings);
+                self.renew_forms(false);
+                return effects;
+            }
         }
         self.renew_forms(false);
         vec![Effect::Draw]
@@ -316,6 +349,7 @@ impl State {
             Words::Web(text) => (text.name(), *text == super::web::Text::Password),
             Words::Volume(text) => (text.name(), false),
             Words::ThemeName => ("colorthememenu.name", false),
+            Words::Reminder => ("timerlist.message", false),
             Words::Source(..) => ("sources.address", false),
             Words::SaveAs(..) => ("manage.name", false),
             Words::Secret(_, name) => (*name, true),
@@ -324,6 +358,7 @@ impl State {
         let text = match &words {
             Words::SaveAs(what, _) => self.copy_name(*what),
             Words::Source(of, at) => self.source_words(*of, *at),
+            Words::Reminder => self.reminder(),
             words => self.net_words(words),
         };
         let mut screen = InputScreen::new(skin, profile, self.size, title, text, self.texts.language());
@@ -346,6 +381,10 @@ impl State {
             }
             Words::SaveAs(what, dir) => self.save_copy(what, &dir, &text),
             Words::Source(of, at) => self.take_source(of, at, &text),
+            Words::Reminder => {
+                self.set_reminder(&text);
+                vec![Effect::Draw]
+            }
             words => self.take_net_words(words, text),
         });
         effects

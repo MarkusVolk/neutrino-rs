@@ -5,6 +5,7 @@ use super::about::Kind;
 use super::manage::{ManageOrder, ThemeOrder, What};
 use super::network::NetOrder;
 use super::quick::Order;
+use super::setup::Form;
 use super::sources::SourceOrder;
 use super::volumes::VolumeOrder;
 use super::web::WebOrder;
@@ -266,11 +267,14 @@ static RECORDING: Page = Page {
         Entry::Value(Value { unit: "unit.short.hour", ..value(table::RECORD_HOURS.info(), "menu.hint_record_time") }),
         Entry::Value(value(table::RECORDING_EPG_FOR_END.info(), "menu.hint_record_end")),
         Entry::Value(value(table::RECORDING_SLOW_WARNING.info(), "menu.hint_record_slow_warn")),
-        Entry::Heading("timersettings.separator"),
-        Entry::Value(Value {
-            unit: "unit.short.minute",
-            ..value(table::ZAPTO_PRE_TIME.info(), "menu.hint_record_zap_pre_time")
-        }),
+        Entry::Value(value(table::RECORDING_ALREADY_FOUND_CHECK.info(), "menu.hint_record_already_found_check")),
+        Entry::Value(value(table::RECORDING_STARTSTOP_MSG.info(), "menu.hint_record_startstop_msg")),
+        Entry::Order(
+            "timersettings.separator",
+            "menu.hint_record_timer",
+            Some(Colour::Yellow),
+            Order::Open(Form::Timer(super::timer_page::Page::Options)),
+        ),
         Entry::Heading("recordingmenu.data_pids"),
         Entry::Value(value(table::RECORDINGMENU_STREAM_VTXT_PID.info(), "menu.hint_record_data_vtxt")),
         Entry::Value(value(table::RECORDINGMENU_STREAM_SUBTITLE_PIDS.info(), "menu.hint_record_data_dvbsub")),

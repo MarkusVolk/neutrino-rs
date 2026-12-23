@@ -17,7 +17,7 @@ mod testworld;
 
 pub use power::{Power, PowerRules, Status, Step, start_in_standby, woken_for_recording};
 pub use repeat::Repeat;
-pub use series::{NoRule, Recorded, Rule, SeriesRules, series_name};
+pub use series::{Looked, NoRule, Recorded, Rule, SeriesRules, series_name};
 pub use timer::{Action, Event, NewTimer, RemoteTimer, State, Target, Timer, Tracks};
 pub use timers::{Answer, Change, Refused, Timers, Wake};
 pub use world::{Programme, World};

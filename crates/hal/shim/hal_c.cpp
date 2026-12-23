@@ -183,6 +183,21 @@ void nn_set_volume(int percent)
 	audioDecoder->setVolume(percent, percent);
 }
 
+void nn_set_picture(int format, int mode_43)
+{
+	videoDecoder->setAspectRatio(format, mode_43);
+}
+
+void nn_set_video_mode(int mode)
+{
+	videoDecoder->SetVideoSystem(mode);
+}
+
+uint32_t nn_video_modes(void)
+{
+	return get_hwcaps()->video_std_mask;
+}
+
 void nn_set_mute(bool on)
 {
 	on ? audioDecoder->mute() : audioDecoder->unmute();
@@ -202,6 +217,17 @@ void nn_cec_set(int mode, int volume)
 {
 	videoDecoder->SetAudioDestination(volume);
 	videoDecoder->SetCECMode(static_cast<VIDEO_HDMI_CEC_MODE>(mode));
+}
+
+void nn_cec_volume(int key)
+{
+	hdmi_cec *cec = hdmi_cec::getInstance();
+	if (key > 0)
+		cec->vol_up();
+	else if (key < 0)
+		cec->vol_down();
+	else
+		cec->toggle_mute();
 }
 
 void nn_cec_follow(bool standby, bool view)

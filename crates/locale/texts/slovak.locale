@@ -150,3 +150,4 @@ sources.reload_hint Zatvorí ponuky a znova načíta všetky zoznamy
 sources.remove Odstrániť
 sources.resolution_hint Najväčšia šírka a výška obrazu webového kanála
 sources.restarts_hint Koľkokrát sa webový kanál po prerušení znova otvorí
+sound.loudness_forgotten Uložené hodnoty sú preč, všetky stopy sú také hlasné, ako je tu nastavené.

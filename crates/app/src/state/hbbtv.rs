@@ -454,10 +454,11 @@ impl State {
                 video.seek = Some(to);
             }
             // the page has the screen, so there is no bar for it
-            "volume" if args == "mute" => {
+            "volume" if args == "mute" && !self.tv_has_volume() => {
                 self.muted = !self.muted;
                 return vec![Effect::Mute(self.muted)];
             }
+            "volume" if args == "mute" => return vec![Effect::TvVolume(0)],
             "volume" => return self.change_volume(args == "up"),
             "input" => {
                 self.viewer_pressed();

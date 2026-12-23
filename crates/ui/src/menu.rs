@@ -33,6 +33,8 @@ pub struct MenuItem {
     pub longest: String,
     /// Shown below the menu while the item is selected.
     pub hint: String,
+    /// The icon beside the hint, by name or path.
+    pub picture: String,
     pub key: Option<Shortcut>,
     pub disabled: bool,
 }
@@ -366,7 +368,9 @@ impl MenuScreen {
         canvas.fill_round(r.moved(m.shadow, m.shadow), m.radius, Corners::ALL, t.shadow[0]);
         draw_framed(canvas, r, m.radius, t.content[6], t.content_dark[0]);
         let mut x = r.x + m.gap;
-        if let Some(i) = self.skin.icons.get("hint_default", s.px(32)) {
+        let icon = |name: &str| self.skin.icons.get(name, s.px(32));
+        let own = Some(item.picture.as_str()).filter(|name| !name.is_empty()).and_then(icon);
+        if let Some(i) = own.or_else(|| icon("hint_default")) {
             canvas.blit(&i, x, r.y + (r.h - i.height()) / 2);
             x += i.width() + m.gap;
         }

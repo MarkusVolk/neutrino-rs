@@ -88,6 +88,7 @@ fn menu_item(item: &nn_script::Item) -> MenuItem {
         name: if unnamed_back { MenuItem::back().name } else { item.name.clone() },
         value: item.value.clone(),
         hint: item.hint.clone(),
+        picture: String::new(),
         longest: longest.unwrap_or_default(),
         key: item.key.and_then(shortcut),
         disabled: !item.enabled,

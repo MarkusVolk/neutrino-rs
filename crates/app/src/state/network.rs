@@ -326,7 +326,7 @@ impl State {
             News::Confirm(code) => {
                 let text = format!("{}\n{code}", self.text("bluetooth.confirm_code"));
                 let say = |same| Order::Net(NetOrder::Answer(Answer::Same(same)));
-                effects.extend(self.ask_only_viewer(&text, Then { yes: say(true), no: Some(say(false)) }));
+                effects.extend(self.ask_only_viewer(&text, Then { yes: say(true), no: Some(say(false)), late: None }));
             }
             News::Pin => effects.extend(self.write(Words::Pin)),
         }

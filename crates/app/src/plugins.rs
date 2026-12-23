@@ -16,6 +16,10 @@ use std::sync::Arc;
 use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
 
+/// The icons of the system, and those that go before them.
+pub const ICONS: &str = "/usr/share/tuxbox/neutrino/icons";
+pub const ICONS_BEFORE: &str = "/var/tuxbox/icons";
+
 /// Where the program has its files, by the names the old one gave the places.
 pub fn directory(name: &str, config: &Path) -> Option<String> {
     let known = match name {
@@ -33,8 +37,8 @@ pub fn directory(name: &str, config: &Path) -> Option<String> {
         "PLUGINDIR_MNT" => "/mnt/plugins",
         "LUAPLUGINDIR" => "/usr/share/tuxbox/neutrino/luaplugins",
         "LUAPLUGINDIR_VAR" => "/var/tuxbox/luaplugins",
-        "ICONSDIR" => "/usr/share/tuxbox/neutrino/icons",
-        "ICONSDIR_VAR" => "/var/tuxbox/icons",
+        "ICONSDIR" => ICONS,
+        "ICONSDIR_VAR" => ICONS_BEFORE,
         "LOGODIR" => "/usr/share/tuxbox/neutrino/icons/logo",
         "LOGODIR_VAR" => "/var/tuxbox/icons/logo",
         "LOCALEDIR" => "/usr/share/tuxbox/neutrino/locale",

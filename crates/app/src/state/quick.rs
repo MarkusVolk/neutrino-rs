@@ -5,6 +5,7 @@ use super::timer_page::Picks;
 use super::{Content, Effect, Exit, State};
 use crate::films;
 use crate::plugins::Found;
+use nn_config::table;
 use nn_dvb::ChannelId;
 use nn_dvb::ait::App;
 use nn_dvb::psi::Subtitle;
@@ -13,7 +14,7 @@ use nn_script::{Key, Kind};
 use nn_text::teletext;
 use nn_timer::NewTimer;
 use nn_ui::{Action, Colour, Command, MenuItem, Shortcut};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 /// What an entry of a menu does.
@@ -30,12 +31,23 @@ pub(crate) enum Order {
     Sounds,
     /// The track with this PID.
     Sound(u16),
+    /// How loud the track is made.
+    Loudness,
+    MakeLoud(u8),
+    ForgetLoudness,
+    /// The setting for the display; tried first.
+    TryVideoMode(i64),
+    KeepVideoMode(i64),
+    /// Back to the one that is set.
+    OldVideoMode,
     History,
     Zap(ChannelId),
     Teletext,
     /// Something on the page of the teletext.
     Page(teletext::Action),
     Search,
+    /// The page of the picture.
+    Picture,
     Subtitles,
     Subtitle(Option<Subtitle>),
     Apps,
@@ -183,7 +195,9 @@ pub(super) fn plugin_item(plugin: &Found) -> MenuItem {
         _ => None,
     };
     let hint = plugin.about.description.clone();
-    MenuItem { hint, key: colour.map(Shortcut::Colour), ..MenuItem::entry(plugin.about.name.clone()) }
+    let icon = plugin.icon(Path::new(crate::plugins::ICONS));
+    let picture = icon.map_or_else(|| "hint_plugin".into(), |path| path.display().to_string());
+    MenuItem { hint, picture, key: colour.map(Shortcut::Colour), ..MenuItem::entry(plugin.about.name.clone()) }
 }
 
 pub(super) fn plugin_entry(plugin: &Found) -> (MenuItem, Option<Order>) {
@@ -224,6 +238,7 @@ impl State {
             entry("EPGMenu.eventinfo", Order::About),
             entry("AUDIOSelectMenue.head", Order::Sounds),
             entry("subtitles.head", Order::Subtitles),
+            entry("mainsettings.video", Order::Picture),
             text,
             apps,
             entry(hold, Order::Hold),
@@ -269,7 +284,7 @@ impl State {
         let sounds = self.sounds();
         let selected = sounds.iter().position(|(pid, _)| Some(*pid) == self.sound()).unwrap_or(0);
         let entry = |(pid, name)| (MenuItem::entry(name), Some(Order::Sound(pid)));
-        let entries = sounds.into_iter().map(entry).collect();
+        let entries = sounds.into_iter().map(entry).chain(self.loudness_entry()).collect();
         self.show_list("AUDIOSelectMenue.head", entries, "infoviewer.notavailable", selected)
     }
 
@@ -337,11 +352,16 @@ impl State {
             Order::Events => return self.show_events(self.current),
             Order::About => return self.show_running(self.current),
             Order::Sounds => return self.show_sounds(),
+            Order::Loudness => return self.show_loudness(),
+            Order::MakeLoud(percent) => return self.make_loud(percent),
+            Order::ForgetLoudness => return self.forget_loudness(),
+            Order::TryVideoMode(mode) => return self.try_video_mode(mode),
             Order::History => return self.show_history(),
             Order::Plugins => return self.show_plugins(),
             Order::Games => return self.show_games(),
             Order::Plugin(name) => return self.start_from_menu(&name),
             Order::Subtitles => return self.show_subtitles(),
+            Order::Picture => return self.show_page(&super::pages::PICTURE),
             Order::Timers => return self.show_timers(),
             Order::Timer(id) => return self.show_timer(id),
             Order::NewTimer => return self.new_timer(),
@@ -410,6 +430,8 @@ impl State {
             Order::Zap(id) => self.zap_to_channel(id),
             Order::Radio => self.switch_mode(),
             Order::Subtitle(subtitle) => self.choose_subtitle(subtitle),
+            Order::KeepVideoMode(mode) => self.set_number(table::VIDEO_MODE.info(), mode),
+            Order::OldVideoMode => vec![Effect::VideoMode(self.settings.get(table::VIDEO_MODE))],
             Order::Teletext => self.show_teletext(),
             Order::Apps => self.show_apps(),
             Order::App(app) => self.open_app(app),

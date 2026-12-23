@@ -24,6 +24,8 @@ pub(super) enum Asks {
 pub(super) struct Then {
     pub(super) yes: Order,
     pub(super) no: Option<Order>,
+    /// Without an answer.
+    pub(super) late: Option<Order>,
 }
 
 pub(super) struct Over {
@@ -85,7 +87,7 @@ impl State {
         (true, self.refresh())
     }
 
-    /// A question of our own that no client may answer, with No chosen. Without an answer nothing is done.
+    /// A question of our own that no client may answer, with No chosen. Without an answer nothing is done but what is said for that.
     pub(super) fn ask_only_viewer(&mut self, text: &str, then: Then) -> Vec<Effect> {
         if self.has_question() {
             return Vec::new();
@@ -175,11 +177,13 @@ impl State {
     pub(super) fn end_over(&mut self, now: Instant) -> Option<Vec<Effect>> {
         self.over_until().filter(|until| *until <= now)?;
         let is_over = |over: &mut Over| over.until.is_some_and(|until| until <= now);
-        let asked: Vec<Asks> = self.over.extract_if(.., is_over).filter_map(|over| over.asks).collect();
+        let gone: Vec<Over> = self.over.extract_if(.., is_over).collect();
         self.rearranged = true;
         let mut effects = self.refresh();
-        for asks in asked {
-            effects.extend(self.power_answer(asks, None));
+        for over in gone {
+            effects.extend(over.asks.map(|asks| self.power_answer(asks, None)).unwrap_or_default());
+            let late = over.then.and_then(|then| then.late);
+            effects.extend(late.map(|order| self.follow(order, 0)).unwrap_or_default());
         }
         Some(effects)
     }

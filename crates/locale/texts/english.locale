@@ -150,3 +150,4 @@ sources.reload_hint Closes the menus and reads all lists again
 sources.remove Remove
 sources.resolution_hint Width and height a web channel should have at most
 sources.restarts_hint How often a web channel is opened again after an interruption
+sound.loudness_forgotten The saved values are gone, all tracks are as loud as set here.

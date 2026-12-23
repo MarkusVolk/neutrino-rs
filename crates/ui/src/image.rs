@@ -127,17 +127,25 @@ const BUILT_IN: &[(&str, &[u8])] = built_in!(
 /// Name and height, and `None` for an icon that is not there.
 type Loaded = HashMap<(String, usize), Option<Rc<Image>>>;
 
-/// Icons by name: `<name>.png` of a folder, else the built-in ones. Each is
+/// Reads a file as large as it can be within a size.
+pub type Load = fn(&Path, (i32, i32)) -> io::Result<Image>;
+
+/// Icons by name or path: those of the folders, else the built-in ones. Each is
 /// kept in the sizes it was asked for.
 #[derive(Default)]
 pub struct Icons {
-    dir: Option<PathBuf>,
+    dirs: Vec<PathBuf>,
+    load: Option<Load>,
     cache: RefCell<Loaded>,
 }
 
+/// No icon is wider than so many times its height.
+const WIDEST: i32 = 8;
+
 impl Icons {
-    pub fn new(dir: Option<PathBuf>) -> Self {
-        Self { dir, ..Self::default() }
+    /// The first folder with an icon counts.
+    pub fn new(dirs: Vec<PathBuf>, load: Load) -> Self {
+        Self { dirs, load: Some(load), ..Self::default() }
     }
 
     /// The icon scaled to a height, its proportions kept.
@@ -147,16 +155,18 @@ impl Icons {
         cache
             .entry((name.to_owned(), h))
             .or_insert_with(|| {
-                let image = self.read(name)?;
+                let image = self.read(name, height)?;
                 let w = (image.w * h + image.h / 2) / image.h.max(1);
                 Some(Rc::new(image.scaled(w.max(1), h)))
             })
             .clone()
     }
 
-    fn read(&self, name: &str) -> Option<Image> {
-        let file = self.dir.as_ref().map(|d| d.join(name.to_owned() + ".png"));
-        file.and_then(|f| Image::load_png(f).ok()).or_else(|| {
+    fn read(&self, name: &str, height: i32) -> Option<Image> {
+        let named = self.dirs.iter().flat_map(|dir| ["svg", "png"].map(|ending| dir.join(format!("{name}.{ending}"))));
+        let mut files = named.chain(Some(PathBuf::from(name)).filter(|path| path.is_absolute()));
+        let file = files.find(|file| file.is_file()).zip(self.load);
+        file.and_then(|(file, load)| load(&file, (height.saturating_mul(WIDEST), height)).ok()).or_else(|| {
             let (_, bytes) = BUILT_IN.iter().find(|(n, _)| *n == name)?;
             Image::read_png(io::Cursor::new(bytes)).ok()
         })
@@ -193,6 +203,15 @@ mod tests {
             assert_eq!(icons.get(name, 20).unwrap().height(), 20, "{name}");
         }
         assert!(icons.get("nope", 20).is_none());
+        let dir = std::env::temp_dir().join(format!("nn-ui-icons-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("ok.svg"), "").unwrap();
+        let own =
+            Icons::new(vec![dir.join("none"), dir.clone()], |_, (_, h)| Ok(Image::new(1, h as usize, vec![7; 20])));
+        let path = dir.join("ok.svg").display().to_string();
+        assert_eq!((own.get("ok", 20).unwrap().width(), own.get(&path, 20).unwrap().width()), (1, 1));
+        assert_eq!(own.get("up", 20), icons.get("up", 20));
+        std::fs::remove_dir_all(dir).unwrap();
         assert!(icons.get("ok", 0).is_none());
         assert!(Rc::ptr_eq(&icons.get("ok", 20).unwrap(), &icons.get("ok", 20).unwrap()));
     }

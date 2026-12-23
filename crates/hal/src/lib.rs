@@ -70,10 +70,14 @@ mod ffi {
         pub fn nn_live_pts() -> i64;
         pub fn nn_video_window(x: c_int, y: c_int, w: c_int, h: c_int, osd_w: c_int, osd_h: c_int);
         pub fn nn_set_volume(percent: c_int);
+        pub fn nn_set_picture(format: c_int, mode_43: c_int);
+        pub fn nn_set_video_mode(mode: c_int);
+        pub fn nn_video_modes() -> u32;
         pub fn nn_set_mute(on: bool);
         pub fn nn_can_shutdown() -> bool;
         pub fn nn_standby(on: bool);
         pub fn nn_cec_set(mode: c_int, volume: c_int);
+        pub fn nn_cec_volume(key: c_int);
         pub fn nn_cec_follow(standby: bool, view: bool);
         pub fn nn_cec_listen(told: Option<extern "C" fn(c_int)>);
         pub fn nn_cec_is_current(event: c_int) -> bool;
@@ -291,6 +295,25 @@ impl Hal {
 
     pub fn set_volume(&mut self, percent: u8) {
         unsafe { ffi::nn_set_volume(percent.min(100).into()) }
+    }
+
+    /// How pictures fit the screen, by the numbers of the settings.
+    pub fn set_picture(&mut self, format: i32, mode_43: i32) {
+        unsafe { ffi::nn_set_picture(format, mode_43) }
+    }
+
+    pub fn set_video_mode(&mut self, mode: i32) {
+        unsafe { ffi::nn_set_video_mode(mode) }
+    }
+
+    /// A bit for each one the display can show.
+    pub fn video_modes(&self) -> u32 {
+        unsafe { ffi::nn_video_modes() }
+    }
+
+    /// The TV set gets louder, quieter or, with 0, mute.
+    pub fn cec_volume(&mut self, key: i8) {
+        unsafe { ffi::nn_cec_volume(key.into()) }
     }
 
     pub fn set_mute(&mut self, on: bool) {

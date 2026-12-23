@@ -619,6 +619,8 @@ fn answers_of_a_menu() {
     // the action of the item runs: the menu stays, but nobody asks
     assert_eq!(s.act(Action::Confirm), []);
     assert_eq!(s.act(Action::VolumeUp), [Effect::Volume(65)]);
+    // takes only the volume away
+    assert_eq!(s.act(Action::Back), []);
     s.show_menu(menu(1, "Main"));
     assert_eq!(s.layers.len(), 1);
     assert_eq!(s.act(Action::Back), [Effect::Draw, answer(Answer::Cancel)]);

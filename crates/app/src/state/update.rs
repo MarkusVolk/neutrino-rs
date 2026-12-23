@@ -298,7 +298,7 @@ impl State {
     pub(super) fn ask_to_start(&mut self, slot: u32, own: bool) -> Vec<Effect> {
         let key = if own { "flashupdate.slot_keep" } else { "flashupdate.slot_start" };
         let text = self.with(key, &[&slot.to_string()]);
-        self.ask_only_viewer(&text, Then { yes: Order::UpdateNow(Job::Start(slot)), no: None })
+        self.ask_only_viewer(&text, Then { yes: Order::UpdateNow(Job::Start(slot)), no: None, late: None })
     }
 
     pub(super) fn ask_to_write(&mut self, zip: Zip, slot: u32, own: bool) -> Vec<Effect> {
@@ -306,13 +306,13 @@ impl State {
         let text = self.with(key, &[&slot.to_string()]);
         let write = Order::UpdateNow(Job::Write { zip: zip.clone(), slot, boot: false });
         let yes = if own { write } else { Order::AskToBoot(zip, slot) };
-        self.ask_only_viewer(&text, Then { yes, no: None })
+        self.ask_only_viewer(&text, Then { yes, no: None, late: None })
     }
 
     pub(super) fn ask_to_boot(&mut self, zip: Zip, slot: u32) -> Vec<Effect> {
         let text = self.with("flashupdate.slot_start_after", &[&slot.to_string()]);
         let write = |boot| Order::UpdateNow(Job::Write { zip: zip.clone(), slot, boot });
-        self.ask_only_viewer(&text, Then { yes: write(true), no: Some(write(false)) })
+        self.ask_only_viewer(&text, Then { yes: write(true), no: Some(write(false)), late: None })
     }
 
     pub(super) fn update_now(&mut self, job: Job) -> Vec<Effect> {

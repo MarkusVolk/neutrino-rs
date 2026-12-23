@@ -11,6 +11,7 @@ mod games;
 pub mod hbbtv;
 mod live;
 pub mod manage;
+mod marks;
 mod menus;
 mod network;
 mod over;
@@ -104,6 +105,10 @@ pub enum Effect {
     ReloadSources(bool),
     Volume(u8),
     Mute(bool),
+    /// The TV set is to be louder, quieter or, with 0, mute.
+    TvVolume(i8),
+    /// By the number of the setting.
+    VideoMode(i64),
     /// The viewer wants large letters, or no longer.
     LargeText(bool),
     /// Read these subtitles from now on.
@@ -373,6 +378,9 @@ pub struct State {
     volume: u8,
     step: u8,
     muted: bool,
+    standing: marks::Standing,
+    /// What the display can show, a bit for each number of the setting.
+    video_modes: u32,
     /// The keys clients in the network press.
     classic: Profile,
     /// How often the viewer has pressed a key.
@@ -582,6 +590,8 @@ impl State {
             volume: sound.volume,
             step: sound.step,
             muted: false,
+            standing: marks::Standing::default(),
+            video_modes: 0,
             pressed: 0,
             repeats: false,
             classic: Profile::parse(Profile::INFRARED).expect("it is built in"),
@@ -723,6 +733,9 @@ impl State {
         if self.is_away() {
             // these come from clients, as the program has the remote control
             return if action == Action::Back { self.end_program() } else { self.act_on_sound(action) };
+        }
+        if !matches!(action, Action::VolumeUp | Action::VolumeDown) && self.hide_volume() && action == Action::Back {
+            return Vec::new();
         }
         if let Some(effects) = self.act_on_over(&action) {
             return effects;
@@ -874,6 +887,7 @@ impl State {
     fn act_on_sound(&mut self, action: Action) -> Vec<Effect> {
         match action {
             Action::VolumeUp | Action::VolumeDown => self.change_volume(action == Action::VolumeUp),
+            Action::Mute if self.tv_has_volume() => vec![Effect::TvVolume(0)],
             Action::Mute => {
                 self.muted = !self.muted;
                 vec![Effect::Mute(self.muted)]
@@ -1095,7 +1109,11 @@ impl State {
     /// Draws what changed since the last time.
     pub fn draw(&mut self, canvas: &mut Canvas) {
         // what lies over a screen that draws itself again would be spoilt
-        if !std::mem::take(&mut self.rearranged) && self.over.is_empty() {
+        let is_new = std::mem::take(&mut self.rearranged) || !self.over.is_empty();
+        if !is_new && self.layers.is_empty() && !self.has_radio_picture() {
+            return self.draw_marks(canvas, true);
+        }
+        if !is_new && !self.is_marked() {
             if let Some(layer) = self.layers.last_mut() {
                 layer.content.screen(&mut self.list).draw(canvas);
             }
@@ -1118,6 +1136,7 @@ impl State {
             over.screen.invalidate();
             over.screen.draw(canvas);
         }
+        self.draw_marks(canvas, false);
     }
 
     fn menu(&self, title: &str, icon: &str, items: Vec<MenuItem>, selected: usize) -> MenuScreen {
@@ -1140,6 +1159,10 @@ impl State {
     }
 
     fn change_volume(&mut self, up: bool) -> Vec<Effect> {
+        if self.tv_has_volume() {
+            return vec![Effect::TvVolume(if up { 1 } else { -1 })];
+        }
+        self.show_volume();
         let step = self.step;
         self.volume = if up { self.volume.saturating_add(step).min(100) } else { self.volume.saturating_sub(step) };
         let unmute = std::mem::take(&mut self.muted).then_some(Effect::Mute(false));
@@ -1227,6 +1250,8 @@ mod bouquet_tests;
 
 #[cfg(test)]
 mod manage_tests;
+#[cfg(test)]
+mod mark_tests;
 #[cfg(test)]
 mod network_tests;
 #[cfg(test)]

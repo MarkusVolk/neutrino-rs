@@ -150,3 +150,4 @@ sources.reload_hint Schließt die Menüs und liest alle Listen neu
 sources.remove Entfernen
 sources.resolution_hint Breite und Höhe, die ein Webkanal höchstens haben soll
 sources.restarts_hint Wie oft ein Webkanal nach einem Abbruch neu geöffnet wird
+sound.loudness_forgotten Die gespeicherten Werte sind weg, alle Tonspuren sind so laut wie hier eingestellt.

@@ -5,6 +5,7 @@ use super::shift::{AT_END, Tape};
 use super::skips::Skips;
 use super::{Answer, Content, Effect, Layer, State};
 use crate::films::{self, Film, News, Note, Tracks};
+use nn_dvb::ChannelId;
 use nn_record::MovieInfo;
 use nn_record::info::{Bookmark, MAX_BOOKMARKS};
 use nn_script::{Played, Video};
@@ -620,6 +621,14 @@ impl State {
         Some(Heard { tracks: &on.tracks, info: &on.info, audio: on.audio, subtitles: on.subtitles })
     }
 
+    /// The track of the recording that is on: its channel, its PID and its codec.
+    pub(super) fn film_track(&self) -> Option<(ChannelId, u16, &str)> {
+        let film = self.film.as_ref()?;
+        let track = film.tracks.audio.iter().find(|track| Some(track.id) == film.audio)?;
+        let pid = u16::try_from(track.id).ok()?;
+        Some((ChannelId(film.info.channel), pid, track.codec.unwrap_or("")))
+    }
+
     pub(super) fn show_film_sounds(&mut self) -> Vec<Effect> {
         let Some(sound) = self.sound_of_player() else { return Vec::new() };
         let entry = |track: &nn_hal::AudioTrack| {
@@ -637,6 +646,7 @@ impl State {
         let tracks = &sound.tracks.audio;
         let selected = tracks.iter().position(|track| Some(track.id) == sound.audio).unwrap_or(0);
         let mut entries: Vec<_> = tracks.iter().map(entry).collect();
+        entries.extend(self.loudness_entry().filter(|_| self.film.is_some()));
         if !sound.tracks.subtitles.is_empty() {
             let item = MenuItem::entry(self.text("subtitles.head"));
             entries.push((item, Some(Order::Command("subtitles".into()))));

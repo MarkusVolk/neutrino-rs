@@ -168,7 +168,11 @@ impl Takes {
 impl State {
     /// An entry with text and hint.
     pub(super) fn named(&self, name: &str, hint: &str) -> MenuItem {
-        MenuItem { hint: self.text(hint).to_owned(), ..MenuItem::entry(self.text(name)) }
+        MenuItem {
+            hint: self.text(hint).to_owned(),
+            picture: super::menus::picture(hint).to_owned(),
+            ..MenuItem::entry(self.text(name))
+        }
     }
 
     pub(super) fn value_line(&self, item: MenuItem, place: impl Into<Place>, takes: Takes) -> Line {

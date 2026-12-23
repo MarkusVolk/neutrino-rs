@@ -1,6 +1,7 @@
 //! The main menu and the pages of the settings.
 
 use super::browse::Aim;
+use super::over::Then;
 use super::pages::{Chosen, Entry, MAIN, Page, SOFTWARE, Setting, Value};
 use super::quick::Order;
 use super::{Content, Effect, Layer, State, Viewing};
@@ -21,6 +22,25 @@ fn titled(name: &str) -> String {
     letters.next().map(|first| first.to_uppercase().chain(letters).collect()).unwrap_or_default()
 }
 
+/// The icon that goes with a hint. Most are named after it.
+pub(super) fn picture(hint: &str) -> &str {
+    match hint.strip_prefix("menu.").unwrap_or(hint) {
+        "multimedia.hint" => "hint_media",
+        "hint_lua" | "hint_reload_plugins" => "hint_plugin",
+        "hint_manage_settings" => "hint_manage",
+        "hint_webtv_setup" => "hint_webtv",
+        "hint_webradio_setup" => "hint_webradio",
+        "hint_service_scan" | "hint_scan_fesetup" => "hint_scan",
+        "hint_reload_channels" => "hint_reload",
+        "hint_delete_channels" | "hint_delete_removed" => "hint_delete",
+        "hint_soft_restart" => "hint_restart",
+        "hint_sw_update" => "hint_swupdate",
+        "hint_poweroff_menu" => "hint_shutdown",
+        "hint_xmltv_setup" => "hint_xmltv",
+        name => name,
+    }
+}
+
 /// One line of a page.
 enum Line<'a> {
     Own(&'static Entry),
@@ -34,7 +54,7 @@ impl State {
         self.show_page(&MAIN)
     }
 
-    fn show_page(&mut self, page: &'static Page) -> Vec<Effect> {
+    pub(super) fn show_page(&mut self, page: &'static Page) -> Vec<Effect> {
         let screen = self.page_screen(page, HEAD);
         self.push(Content::Page { screen, page })
     }
@@ -85,8 +105,6 @@ impl State {
     }
 
     pub(super) fn page_item(&self, entry: &Entry) -> MenuItem {
-        let named =
-            |name: &str, hint: &str| MenuItem { hint: self.text(hint).to_owned(), ..MenuItem::entry(self.text(name)) };
         match entry {
             Entry::Order(name, hint, colour, order) => MenuItem {
                 key: colour.map(Shortcut::Colour),
@@ -95,24 +113,29 @@ impl State {
                     Order::OnlineImages if self.update.is_newer => self.text("flashupdate.new_found").to_owned(),
                     _ => String::new(),
                 },
-                ..named(name, hint)
+                ..self.named(name, hint)
             },
-            Entry::Page(page, hint) => named(page.title, hint),
+            Entry::Page(page, hint) => self.named(page.title, hint),
             Entry::Line => MenuItem::separator(),
             Entry::Heading(name) => MenuItem { name: self.text(name).to_owned(), ..MenuItem::separator() },
             Entry::Value(value) => MenuItem {
                 value: self.shown(value),
                 longest: self.longest(value),
                 disabled: !(value.active)(&self.settings),
-                ..named(value.setting.label.unwrap_or(value.setting.key), value.hint)
+                ..self.named(value.setting.label.unwrap_or(value.setting.key), value.hint)
             },
             Entry::Language => {
-                MenuItem { value: titled(self.language()), ..named("languagesetup.osd", "menu.hint_osd_language") }
+                MenuItem { value: titled(self.language()), ..self.named("languagesetup.osd", "menu.hint_osd_language") }
             }
+            Entry::Resolution => MenuItem {
+                value: self.video_mode(self.settings.get(table::VIDEO_MODE)).to_owned(),
+                disabled: self.video_modes == 0,
+                ..self.named("videomenu.videomode", "menu.hint_video_mode")
+            },
             Entry::Start(radio, name, hint) => MenuItem {
                 value: self.start_channel(*radio),
                 disabled: !super::pages::has_start_channel(&self.settings),
-                ..named(name, hint)
+                ..self.named(name, hint)
             },
             Entry::Dear(kind, name, at) => MenuItem {
                 name: format!("{} {}", self.text(name), at + 1),
@@ -120,7 +143,7 @@ impl State {
                     "" | NONE => self.text("options.off").to_owned(),
                     language => language.to_owned(),
                 },
-                ..named(name, if *kind == "pref_subs" { "menu.hint_pref_subs" } else { "menu.hint_pref_lang" })
+                ..self.named(name, if *kind == "pref_subs" { "menu.hint_pref_subs" } else { "menu.hint_pref_lang" })
             },
         }
     }
@@ -198,6 +221,7 @@ impl State {
                 let names = self.languages.iter().map(|name| (titled(name), name.clone())).collect();
                 self.show_texts("languagesetup.osd", table::LANGUAGE.info().key.to_owned(), names, &own)
             }
+            Some(Entry::Resolution) => self.choose_video_mode(),
             Some(Entry::Start(radio, ..)) => self.pick_bouquet(super::timer_page::Picks::Start(*radio), None),
             Some(Entry::Dear(kind, name, at)) => {
                 let own = self.dear(kind, *at).to_owned();
@@ -206,6 +230,44 @@ impl State {
             }
             Some(Entry::Line | Entry::Heading(_)) => Vec::new(),
         }
+    }
+
+    // --- the display ---
+
+    /// `modes` has a bit for each one it can show.
+    pub fn set_video_modes(&mut self, modes: u32) {
+        self.video_modes = modes;
+    }
+
+    fn video_modes() -> &'static [(i64, &'static str)] {
+        if let Kind::Choice { values, .. } = table::VIDEO_MODE.info().kind { values } else { &[] }
+    }
+
+    fn video_mode(&self, number: i64) -> &'static str {
+        Self::video_modes().iter().find(|(known, _)| *known == number).map_or("", |(_, name)| name)
+    }
+
+    fn choose_video_mode(&mut self) -> Vec<Effect> {
+        let there: Vec<_> = Self::video_modes().iter().filter(|(mode, _)| self.video_modes >> mode & 1 != 0).collect();
+        let own = self.settings.get(table::VIDEO_MODE);
+        let selected = there.iter().position(|(mode, _)| *mode == own).unwrap_or(0);
+        let entry = |(mode, name): &(i64, &str)| (MenuItem::entry(*name), Some(Order::TryVideoMode(*mode)));
+        let entries = there.into_iter().map(entry).collect();
+        let title = self.text("videomenu.videomode").to_owned();
+        self.show_choice(&title, entries, selected)
+    }
+
+    /// Not everybody sees a picture then, so the old one comes back without an answer.
+    pub(super) fn try_video_mode(&mut self, mode: i64) -> Vec<Effect> {
+        let mut effects = self.pop();
+        if mode == self.settings.get(table::VIDEO_MODE) || self.has_question() {
+            return effects;
+        }
+        effects.push(Effect::VideoMode(mode));
+        let text = format!("{}: {}", self.text("video_mode_ok"), self.video_mode(mode));
+        let old = || Some(Order::OldVideoMode);
+        effects.extend(self.ask_only_viewer(&text, Then { yes: Order::KeepVideoMode(mode), no: old(), late: old() }));
+        effects
     }
 
     /// All languages a track may have and none, as shown and as kept.
@@ -315,6 +377,8 @@ impl State {
             effects.push(Effect::ReloadSources(false));
         } else if key == table::LIVESTREAM_RESOLUTION.info().key {
             effects.extend(self.choose_stream_again());
+        } else if key.starts_with("audio_volume_percent") {
+            effects.push(Effect::Volume(self.volume));
         }
         effects
     }

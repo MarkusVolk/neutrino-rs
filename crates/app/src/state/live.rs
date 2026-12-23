@@ -2,7 +2,7 @@
 
 use super::{Answer, Content, Effect, State};
 use nn_config::{Settings, table};
-use nn_dvb::memory::{AudioMap, Kept};
+use nn_dvb::memory::{AudioMap, Kept, Volumes};
 use nn_dvb::psi::{Audio, AudioCodec, Pmt, Subtitle, VideoCodec};
 use nn_dvb::tracks::{self, Languages, Wishes};
 use nn_dvb::watch::{Change, change};
@@ -125,6 +125,9 @@ pub struct Voices {
     pub(super) languages: Languages,
     pub(super) kept: AudioMap,
     pub(super) changed: bool,
+    /// Of single tracks.
+    pub(super) loudness: Volumes,
+    pub(super) is_louder: bool,
 }
 
 impl Voices {
@@ -139,11 +142,18 @@ impl Voices {
             eprintln!("[sound] {e}");
             AudioMap::default()
         });
-        Self { wishes: Wishes::new(settings), languages, kept, changed: false }
+        let loudness = Volumes::load(zapit).unwrap_or_else(|e| {
+            eprintln!("[sound] {e}");
+            Volumes::default()
+        });
+        Self { wishes: Wishes::new(settings), languages, kept, changed: false, loudness, is_louder: false }
     }
 
     /// Writes what the viewer has chosen.
     pub fn save(&mut self, zapit: &Path) -> nn_dvb::Result<()> {
+        if std::mem::take(&mut self.is_louder) {
+            self.loudness.save(zapit)?;
+        }
         if std::mem::take(&mut self.changed) { self.kept.save(zapit) } else { Ok(()) }
     }
 
@@ -420,6 +430,7 @@ impl State {
             self.flash(),
             self.jump_at(),
             self.over_until(),
+            self.marks_until(),
             self.power_deadline(),
             self.page_until(),
             self.ask_again_at(),
@@ -444,6 +455,7 @@ impl State {
     }
 
     pub fn timeout(&mut self, now: Instant) -> Vec<Effect> {
+        self.end_marks(now);
         if let Some(effects) = self.end_over(now) {
             return effects;
         }

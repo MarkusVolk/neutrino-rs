@@ -32,6 +32,8 @@ pub(crate) enum Entry {
     Line,
     Value(Value),
     Language,
+    /// What the display shows, tried before it is kept.
+    Resolution,
     /// The channel to start with, of radio or not: text and hint.
     Start(bool, &'static str, &'static str),
     /// One of the languages the viewer understands: beginning of the key, text, place in the list.
@@ -117,6 +119,7 @@ static SETTINGS: Page = Page {
     icon: "settings",
     plugins: Integration::Settings,
     entries: &[
+        Entry::Page(&PICTURE, "menu.hint_video"),
         Entry::Page(&AUDIO, "menu.hint_audio"),
         Entry::Page(&RECORDING, "menu.hint_recording"),
         Entry::Page(&NETWORK, "menu.hint_network"),
@@ -242,6 +245,17 @@ static INFORMATION: Page = Page {
     ],
 };
 
+pub(crate) static PICTURE: Page = Page {
+    title: "mainsettings.video",
+    icon: "settings",
+    plugins: Integration::List,
+    entries: &[
+        Entry::Value(value(table::VIDEO_43MODE.info(), "menu.hint_video_43mode")),
+        Entry::Value(value(table::VIDEO_FORMAT.info(), "menu.hint_video_format")),
+        Entry::Resolution,
+    ],
+};
+
 static AUDIO: Page = Page {
     title: "mainsettings.audio",
     icon: "settings",
@@ -253,6 +267,15 @@ static AUDIO: Page = Page {
             names: &[(-1, "audiomenu.volume_last_used")],
             ..value(table::START_VOLUME.info(), "menu.hint_audio_volstart")
         }),
+        Entry::Heading("audiomenu.volume_adjustment"),
+        percent(table::AUDIO_VOLUME_PERCENT_AC3.info(), "menu.hint_audio_adjust_vol_ac3"),
+        percent(table::AUDIO_VOLUME_PERCENT_PCM.info(), "menu.hint_audio_adjust_vol_pcm"),
+        Entry::Order(
+            "audiomenu.volume_adjustment_clear",
+            "menu.hint_audio_adjust_vol_clear",
+            None,
+            Order::ForgetLoudness,
+        ),
     ],
 };
 
@@ -327,6 +350,8 @@ static OSD: Page = Page {
     entries: &[
         Entry::Page(&THEMES, "menu.hint_colors"),
         Entry::Page(&BARS, "menu.hint_progressbar"),
+        Entry::Page(&VOLUME, "menu.hint_volume"),
+        Entry::Page(&SCREEN_CLOCK, "menu.hint_infoclock_setup"),
         Entry::Heading("miscsettings.infobar"),
         Entry::Value(value(table::INFOBAR_SAT_DISPLAY.info(), "menu.hint_infobar_sat")),
         time(table::TIMING_INFOBAR_TV.info(), "menu.hint_osd_behavior_infobar"),
@@ -341,6 +366,39 @@ static OSD: Page = Page {
         time(table::TIMING_EPG.info(), "menu.hint_osd_timing"),
         time(table::TIMING_NUMERICZAP.info(), "menu.hint_osd_timing"),
         time(table::TIMING_STATIC_MESSAGES.info(), "menu.hint_timeouts_static_messages"),
+    ],
+};
+
+static VOLUME: Page = Page {
+    title: "miscsettings.volume",
+    icon: "settings",
+    plugins: Integration::List,
+    entries: &[
+        Entry::Value(value(table::VOLUME_POS.info(), "menu.hint_volume_pos")),
+        Entry::Value(value(table::VOLUME_SIZE.info(), "menu.hint_volume_size")),
+        Entry::Value(value(table::VOLUME_DIGITS.info(), "menu.hint_volume_digits")),
+        Entry::Value(value(table::SHOW_MUTE_ICON.info(), "menu.hint_show_mute_icon")),
+        time(table::TIMING_VOLUMEBAR.info(), "menu.hint_osd_timing"),
+    ],
+};
+
+fn has_clock(settings: &Settings) -> bool {
+    settings.get(table::MODE_CLOCK)
+}
+
+static SCREEN_CLOCK: Page = Page {
+    title: "miscsettings.infoclock",
+    icon: "settings",
+    plugins: Integration::List,
+    entries: &[
+        Entry::Value(value(table::MODE_CLOCK.info(), "menu.hint_clock_mode")),
+        Entry::Line,
+        Entry::Value(Value { active: has_clock, ..value(table::INFO_CLOCK_FONT_SIZE.info(), "menu.hint_clock_size") }),
+        Entry::Value(Value { active: has_clock, ..value(table::INFO_CLOCK_SECONDS.info(), "menu.hint_clock_seconds") }),
+        Entry::Value(Value {
+            active: has_clock,
+            ..value(table::INFO_CLOCK_BACKGROUND.info(), "menu.hint_clock_background")
+        }),
     ],
 };
 
@@ -602,6 +660,7 @@ static CEC: Page = Page {
     plugins: Integration::List,
     entries: &[
         Entry::Value(value(table::HDMI_CEC_MODE.info(), "menu.hint_cec_mode")),
+        Entry::Value(Value { active: has_cec, ..value(table::HDMI_CEC_VOLUME.info(), "menu.hint_cec_volume") }),
         Entry::Value(Value { active: has_cec, ..value(table::HDMI_CEC_VIEW_ON.info(), "menu.hint_cec_view_on") }),
         Entry::Value(Value { active: has_cec, ..value(table::HDMI_CEC_STANDBY.info(), "menu.hint_cec_standby") }),
         Entry::Value(Value { active: has_cec, ..value(table::HDMI_CEC_WAKEUP.info(), "menu.hint_cec_wakeup") }),

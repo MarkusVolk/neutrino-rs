@@ -32,6 +32,11 @@ int64_t nn_live_pts(void);
 void nn_video_window(int x, int y, int w, int h, int osd_w, int osd_h);
 
 void nn_set_volume(int percent);
+/* DISPLAY_AR of the screen and DISPLAY_AR_MODE for 4:3 content */
+void nn_set_picture(int format, int mode_43);
+/* a VIDEO_STD; nn_video_modes() has a bit for each one there is */
+void nn_set_video_mode(int mode);
+uint32_t nn_video_modes(void);
 void nn_set_mute(bool on);
 
 /* where the text typed in the window goes; -1 for nowhere */
@@ -44,6 +49,8 @@ void nn_standby(bool on);
 void nn_cec_set(int mode, int volume);
 /* whether the TV set goes to standby with the box, and comes on with it */
 void nn_cec_follow(bool standby, bool view);
+/* louder, quieter or, with 0, mute */
+void nn_cec_volume(int key);
 /* told gets a VIDEO_HDMI_CEC_EVENT, on a thread of libstb-hal; NULL ends it */
 void nn_cec_listen(void (*told)(int event));
 /* whether the TV set still wants that */

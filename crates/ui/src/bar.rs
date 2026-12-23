@@ -54,6 +54,12 @@ impl Bar {
         })
     }
 
+    /// Always coloured, and red where it is loud.
+    pub fn of_volume(t: &Theme, w: i32, h: i32) -> Option<Self> {
+        let theme = Theme { bar_shares: [85, 75, 100], bar_inverted: true, ..t.clone() };
+        Self::new(&theme, BarDesign::Colour, w, h)
+    }
+
     pub fn width(&self) -> i32 {
         self.full.width()
     }

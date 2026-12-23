@@ -484,12 +484,15 @@ impl Program {
                         self.hal.live_stop(false);
                     }
                     self.hal.live_start(&live);
+                    self.hal.set_volume(self.state.loudness());
                 }
                 Effect::Volume(percent) => {
-                    self.hal.set_volume(percent);
+                    self.hal.set_volume(self.state.loudness());
                     self.state.settings.set(table::CURRENT_VOLUME, percent.into());
                 }
                 Effect::Mute(on) => self.hal.set_mute(on),
+                Effect::TvVolume(key) => self.hal.cec_volume(key),
+                Effect::VideoMode(mode) => self.hal.set_video_mode(mode as i32),
                 Effect::LargeText(on) => self.state.settings.set(table::BIG_FONTS, on),
                 Effect::Subtitles(track) => self.read_subtitles(track),
                 Effect::Teletext(source) => self.read_teletext(source),
@@ -673,6 +676,10 @@ impl Program {
                 Effect::Press(key) => self.plugins.press(key),
             }
         }
+        if self.state.has_new_marks() {
+            self.draw();
+            self.subtitles.overdrawn();
+        }
         let window = self.state.window();
         if std::mem::replace(&mut self.window, window) != window {
             self.hal.video_window(window.map(hal_rect));
@@ -723,10 +730,20 @@ impl Program {
         if key.starts_with("hdmi_cec") {
             self.hal.set_cec(&cec(&self.state.settings));
         }
+        if key.starts_with("video_") {
+            self.show_picture();
+        }
         if key.starts_with("epg_") {
             self.guide.settings_changed(&self.state.settings);
         }
         Ok(())
+    }
+
+    /// As the settings say how a picture fits the screen.
+    fn show_picture(&mut self) {
+        let settings = &self.state.settings;
+        let format = settings.get(table::VIDEO_FORMAT) as i32;
+        self.hal.set_picture(format, settings.get(table::VIDEO_43MODE) as i32);
     }
 
     /// The browser has the screen from now on.
@@ -1407,7 +1424,7 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
     let skin = Rc::new(Skin {
         theme: manage::theme_of(&settings).into(),
         fonts: Fonts::load(options.data.join("fonts/neutrino.ttf"), &[options.data.join("fonts/UnDotum.ttf")])?,
-        icons: Icons::default(),
+        icons: Icons::new(vec![plugins::ICONS_BEFORE.into(), options.data.join("neutrino/icons")], nn_pictures::load),
         pictures: Default::default(),
     });
 
@@ -1583,6 +1600,9 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
     if !by_clock {
         program.scripts.run("deepstandby.off");
     }
+    program.state.set_video_modes(program.hal.video_modes());
+    program.hal.set_video_mode(program.state.settings.get(table::VIDEO_MODE) as i32);
+    program.show_picture();
     let asked = program.sender.clone();
     program.hal.cec_listen(Some(Box::new(move |request| {
         let _ = asked.send(Event::Cec(request));

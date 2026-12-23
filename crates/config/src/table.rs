@@ -24,7 +24,7 @@ settings! {
 
     // mainsettings.video
     /// Number of a video mode of libstb-hal; the box knows which it has and which is its default.
-    VIDEO_MODE: Int = "video_Mode", Some("videomenu.videomode"), Kind::Int { default: 0, min: 0, max: 99 };
+    VIDEO_MODE: Choice = "video_Mode", Some("videomenu.videomode"), Kind::Choice { default: 7, values: &[(0, "NTSC"), (1, "SECAM"), (2, "PAL"), (3, "480p"), (4, "576p"), (5, "720p 60 Hz"), (6, "1080i 60 Hz"), (7, "720p 50 Hz"), (8, "1080i 50 Hz"), (9, "1080p 30 Hz"), (10, "1080p 24 Hz"), (11, "1080p 25 Hz"), (12, "Auto"), (13, "1080p 50 Hz"), (14, "1080p 60 Hz"), (15, "1080p 23.97 Hz"), (16, "1080p 29.97 Hz"), (17, "2160p 24 Hz"), (18, "2160p 25 Hz"), (19, "2160p 30 Hz"), (20, "2160p 50 Hz"), (21, "2160p 60 Hz")] };
     VIDEO_FORMAT: Choice = "video_Format", Some("videomenu.videoformat"), Kind::Choice { default: 3, values: &[(1, "videomenu.videoformat_43"), (2, "videomenu.videoformat_149"), (3, "videomenu.videoformat_169"), (6, "videomenu.videoformat_1610"), (5, "videomenu.videoformat_219")] };
     VIDEO_43MODE: Choice = "video_43mode", Some("videomenu.43mode"), Kind::Choice { default: 1, values: &[(0, "videomenu.panscan"), (1, "videomenu.letterbox"), (2, "videomenu.fullscreen"), (3, "videomenu.panscan2")] };
 

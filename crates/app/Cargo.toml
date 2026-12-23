@@ -21,6 +21,7 @@ nn-pictures = { path = "../pictures" }
 nn-record = { path = "../record" }
 nn-scan = { path = "../scan" }
 nn-script = { path = "../script" }
+nn-speech = { path = "../speech" }
 nn-terminal = { path = "../terminal" }
 nn-text = { path = "../text" }
 nn-timer = { path = "../timer" }

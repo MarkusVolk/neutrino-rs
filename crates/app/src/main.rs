@@ -254,6 +254,7 @@ struct Program {
     osd_size: (usize, usize),
     /// The languages of the world, for the code of ours.
     iso_codes: PathBuf,
+    speaker: nn_speech::Speaker,
     subtitles: Subtitles,
     teletext: Option<(u16, Reading)>,
     /// The part of the screen with the picture of the TV, if it is not all of it.
@@ -1331,6 +1332,13 @@ impl Program {
         }
     }
 
+    fn speak(&mut self) {
+        let Some((text, delay)) = self.state.next_words() else { return };
+        let settings = &self.state.settings;
+        let language = remote::language_code(&self.iso_codes, &settings.get(table::LANGUAGE));
+        self.speaker.say(text, nn_speech::Voice { language, rate: settings.get(table::SPEECH_RATE) }, delay);
+    }
+
     fn moment(&self) -> Moment {
         let right = self.guide.now();
         Moment { now: right.unwrap_or_else(nn_hal::now), right: right.is_some() }
@@ -1739,6 +1747,7 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
         resolver: Resolver::default(),
         osd_size: (size.0 as usize, size.1 as usize),
         iso_codes: options.data.join("iso-codes/iso-639.tab"),
+        speaker: Default::default(),
         window: None,
         area: nn_ui::Rect::new(0, 0, size.0, size.1),
         pending: None,
@@ -1860,6 +1869,7 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
         if let Some(at) = program.tell_displays() {
             wait = wait.min(at.saturating_duration_since(Instant::now()));
         }
+        program.speak();
         match events.recv_timeout(wait) {
             Ok(Event::Key(key)) => {
                 if program.state.has_page() {
@@ -1867,6 +1877,7 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
                     continue;
                 }
                 if key.state == KeyState::Down {
+                    program.speaker.stop();
                     program.state.viewer_pressed();
                 }
                 program.state.set_repeats(key.state == KeyState::Repeat);

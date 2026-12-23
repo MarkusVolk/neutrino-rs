@@ -42,6 +42,7 @@ mod shelves;
 mod shift;
 mod skips;
 mod sources;
+mod speech;
 mod streams;
 pub mod style;
 pub mod teletext;
@@ -439,6 +440,7 @@ pub struct State {
     // --- the running channel ---
     /// How many times a channel was looked for.
     zaps: u64,
+    speech: speech::Speech,
     history: History,
     programmes: Programmes,
     moment: Moment,
@@ -667,6 +669,7 @@ impl State {
             front: None,
             classic: Profile::parse(Profile::INFRARED).expect("it is built in"),
             zaps: 0,
+            speech: Default::default(),
             history: History::default(),
             programmes: Programmes::default(),
             moment: Moment::default(),
@@ -804,6 +807,9 @@ impl State {
     fn react(&mut self, action: Action) -> Vec<Effect> {
         if action == Action::Command("screenshot".into()) {
             return self.take_screenshot();
+        }
+        if action == Action::Command("speech".into()) {
+            return self.toggle_speech();
         }
         if self.touch(&action) {
             self.stay_awake();

@@ -143,6 +143,11 @@ impl DialogScreen {
         &self.text
     }
 
+    /// The one that is selected, in words.
+    pub fn answer(&self) -> &str {
+        self.answers.get(self.selected).map_or("", |answer| &answer.label)
+    }
+
     pub fn selected(&self) -> usize {
         self.selected
     }

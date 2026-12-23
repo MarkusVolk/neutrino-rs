@@ -16,6 +16,7 @@ KEY_MENU = main-menu
 hold KEY_MENU = context
 hold KEY_OK = context
 KEY_INFO = info
+hold KEY_HELP = command speech
 KEY_EPG = command epg
 KEY_TV = command television
 KEY_RADIO = command radio

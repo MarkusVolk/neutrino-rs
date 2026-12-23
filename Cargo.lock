@@ -653,6 +653,7 @@ dependencies = [
  "nn-scan",
  "nn-script",
  "nn-secrets",
+ "nn-speech",
  "nn-terminal",
  "nn-text",
  "nn-timer",
@@ -777,6 +778,13 @@ dependencies = [
  "base64",
  "nn-config",
  "rustix",
+]
+
+[[package]]
+name = "nn-speech"
+version = "0.0.1"
+dependencies = [
+ "libc",
 ]
 
 [[package]]

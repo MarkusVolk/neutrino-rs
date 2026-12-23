@@ -14,7 +14,7 @@ const SEEN: Duration = Duration::from_secs(3);
 const NEEDED: [Action; 6] = [Action::Up, Action::Down, Action::Left, Action::Right, Action::Confirm, Action::Back];
 
 /// What a key can be chosen for, and its name; without a function a title.
-const FUNCTIONS: [(&str, &str); 46] = [
+const FUNCTIONS: [(&str, &str); 47] = [
     ("", "keybindingmenu.modechange"),
     ("command tv-radio", "keybindingmenu.tvradiomode"),
     ("command television", "mainmenu.tvmode"),
@@ -54,6 +54,7 @@ const FUNCTIONS: [(&str, &str); 46] = [
     ("info", "keybindingmenu.mode_left_right_key_tv_infobar"),
     ("command epg", "eventlist.name"),
     ("command timers", "timerlist.name"),
+    ("command speech", "settings.speech"),
     ("command films", "moviebrowser.head"),
     ("command teletext", "usermenu.item_vtxt"),
     ("command subtitles", "mpkey.subtitle"),

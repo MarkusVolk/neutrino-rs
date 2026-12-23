@@ -419,3 +419,22 @@ fn stored_and_listed_transponders_are_one_list() {
     assert_eq!(seen, [(10_800, 1), (11_000, 1)]);
     assert_eq!(sources::load(&dir.0.join(sources::SATELLITES), Kind::Satellite).unwrap(), []);
 }
+
+#[test]
+fn a_signal_is_measured_until_it_is_stopped() {
+    let (send, messages) = std::sync::mpsc::channel();
+    let mut scanner = Scanner::default();
+    let transponder =
+        by_hand(Tuning::Satellite(nn_dvb::lists::Satellite { ..crate::Settings::default().satellite_tuning }), 192);
+    let tell = move |message| send.send(message).unwrap_or_default();
+    scanner.watch(transponder, one_transponder(), tell).unwrap();
+    let next = || messages.recv_timeout(Duration::from_secs(5)).unwrap();
+    assert!(matches!(next(), Message::Turning(_)));
+    assert!(matches!(next(), Message::Dish { position: 192, .. }));
+    assert!(matches!(next(), Message::Signal(_)) && matches!(next(), Message::Signal(_)));
+    assert!(scanner.is_running());
+    scanner.stop();
+    assert!(!scanner.is_running());
+    // nobody sends any more
+    assert!(messages.iter().all(|message| matches!(message, Message::Signal(_))));
+}

@@ -75,3 +75,10 @@ service.plugins_read Pluginy znova načítané.
 service.model Model
 service.running Čas behu programu
 service.loads Zaťaženie za poslednú hodinu
+scan.turning Anténa sa otáča, %s sekúnd.
+scan.no_tuner Žiadny tuner neprijíma %s.
+scan.signal Signál
+scan.locked prítomný
+scan.no_signal žiadny
+scan.strength Sila
+scan.quality Kvalita

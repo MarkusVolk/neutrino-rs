@@ -22,6 +22,8 @@ pub enum Fact {
     /// Thousandths, the newest at the end.
     Curve(String, Vec<u16>),
     Text(String),
+    /// A number in words and in thousandths, of which much is good.
+    Level(String, String, u16),
     Gap,
 }
 
@@ -31,6 +33,8 @@ const CURVE: usize = 3;
 const VALUES: i32 = 22;
 const COLUMNS: i32 = 44;
 const COLUMN: i32 = 12;
+/// Where the bar of a level begins.
+const LEVEL: i32 = 34;
 
 /// What one line on the screen shows.
 enum Line {
@@ -44,6 +48,7 @@ pub struct FactsScreen {
     bold: Rc<Face>,
     face: Rc<Face>,
     bar: Option<Bar>,
+    level: Option<Bar>,
     title: String,
     facts: Vec<Fact>,
     lines: Vec<Line>,
@@ -67,8 +72,10 @@ impl FactsScreen {
         let columns = frame.body.w * (COLUMNS + 3 * COLUMN) / 100;
         let width = frame.body.w - columns - 3 * frame.m.gap - frame.m.scrollbar;
         let bar = Bar::new(&theme, theme.bar, width.max(1), face.digit_height().max(1));
+        let width = frame.body.w * (100 - LEVEL) / 100 - 2 * frame.m.gap - frame.m.scrollbar;
+        let level = Bar::new(&skin.theme, skin.theme.bar, width.max(1), face.digit_height().max(1));
         let (facts, lines) = (Vec::new(), Vec::new());
-        Self { frame, bold, face, bar, title, facts, lines, top: 0, page, line_height, stale: true }
+        Self { frame, bold, face, bar, level, title, facts, lines, top: 0, page, line_height, stale: true }
     }
 
     /// The place in the text stays, as far as there is so much.
@@ -94,6 +101,11 @@ impl FactsScreen {
         &self.title
     }
 
+    pub fn set_title(&mut self, title: String) {
+        self.frame.set_title(title.clone());
+        self.title = title;
+    }
+
     pub fn set_clock(&mut self, clock: impl Into<String>) {
         self.frame.set_clock(clock.into());
     }
@@ -102,7 +114,7 @@ impl FactsScreen {
     pub fn text(&self) -> String {
         let line = |fact: &Fact| match fact {
             Fact::Heading(name, columns) => format!("{name}: {}", columns.join(", ")),
-            Fact::Line(name, value) => format!("{name}: {value}"),
+            Fact::Line(name, value) | Fact::Level(name, value, _) => format!("{name}: {value}"),
             Fact::Share { name, cells, .. } => format!("{name}: {}", cells.join(", ")),
             Fact::Text(text) => text.clone(),
             Fact::Curve(..) | Fact::Gap => String::new(),
@@ -151,6 +163,15 @@ impl FactsScreen {
             Fact::Line(name, value) => {
                 self.write(canvas, Rect { w: values - m.gap, ..r }, name, t.inactive_text);
                 self.write(canvas, Rect::new(r.x + values, r.y, r.w - values, r.h), value, t.content_text);
+            }
+            Fact::Level(name, value, level) => {
+                self.write(canvas, Rect { w: values - m.gap, ..r }, name, t.inactive_text);
+                let from = all * LEVEL / 100;
+                let place = Rect::new(r.x + values, r.y, from - values - m.gap, r.h);
+                self.write(canvas, place, value, t.content_text);
+                if let Some(bar) = &self.level {
+                    bar.draw(canvas, r.x + from, r.y + (r.h - bar.height()) / 2, (*level).min(1000));
+                }
             }
             Fact::Share { name, cells, used, mark } => {
                 let icon = mark.and_then(|mark| self.frame.skin.icons.get(mark, r.h * 3 / 4));
@@ -245,7 +266,7 @@ mod tests {
         vec![
             Fact::Line("Model".into(), "A box".into()),
             Fact::Curve("Load".into(), vec![0, 500, 1000, 5000, used]),
-            Fact::Gap,
+            Fact::Level("Signal".into(), "11.5 dB".into(), used),
             Fact::Heading("Memory".into(), vec!["Total".into(), "Used".into()]),
             share,
             Fact::Text("One line\n".repeat(80)),
@@ -264,6 +285,7 @@ mod tests {
             assert!(stage.draw(&mut screen).is_none());
             screen.set(facts(900));
             screen.set_clock("20:15");
+            screen.set_title("Another".into());
             stage.draw(&mut screen);
             stage.assert_fresh(&mut screen);
             assert_eq!(screen.on_action(Action::Down), Reply::Handled);

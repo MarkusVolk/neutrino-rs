@@ -154,7 +154,7 @@ impl State {
 
     /// A film or a plugin has the screen.
     pub fn is_playing(&self) -> bool {
-        self.film.is_some() || self.depth > 0 || self.is_away()
+        self.film.is_some() || self.depth > 0 || self.is_elsewhere()
     }
 
     /// Whether a recording leaves a tuner for the channel.
@@ -169,14 +169,14 @@ impl State {
     pub fn zap_from_outside(&mut self, channel: ChannelId) -> Option<(u64, Vec<Effect>)> {
         let at = self.channels.iter().position(|id| *id == channel)?;
         // the zap comes after the program
-        let ahead = u64::from(self.is_away());
+        let ahead = u64::from(self.is_elsewhere());
         let effects = self.zap_to(at);
         self.stay();
         Some((self.zaps + ahead, effects))
     }
 
     pub fn zapped(&self, number: u64) -> Zapped {
-        if self.zaps + 1 == number && self.is_away() {
+        if self.zaps + 1 == number && self.is_elsewhere() {
             // until the program has ended
             Zapped::Waiting
         } else if self.zaps != number {
@@ -473,9 +473,10 @@ impl State {
         };
         Some(match content {
             Content::Info(_) | Content::Player(_) => return None,
-            Content::Choice { screen, .. } | Content::Menu { screen, .. } | Content::Page { screen, .. } => {
-                menu_text(screen.title(), screen.items(), screen.selected())
-            }
+            Content::Choice { screen, .. }
+            | Content::Menu { screen, .. }
+            | Content::Page { screen, .. }
+            | Content::Form { screen, .. } => menu_text(screen.title(), screen.items(), screen.selected()),
             Content::Channels | Content::Events(_) | Content::Films(_) | Content::FilmWall(_) | Content::Games(_) => {
                 self.list_text(content)?
             }
@@ -484,6 +485,7 @@ impl State {
             }
             Content::FilmAbout(screen) => about(screen.details()),
             Content::Facts(told) => format!("Window: {}\n{}\nAnswers: back\n", told.screen.title(), told.screen.text()),
+            Content::Scanning(screen) => format!("Window: {}\n{}\nAnswers: back\n", screen.title(), screen.text()),
             Content::Teletext(_) => "Window: Teletext\nThe page can be seen with tv_screenshot; keys: 0 to 9 choose a \
                                      page, up and down turn pages.\nAnswers: back\n"
                 .into(),
@@ -493,7 +495,8 @@ impl State {
             Content::Input(screen)
             | Content::Search(screen)
             | Content::Line(screen)
-            | Content::Value { screen, .. } => {
+            | Content::Value { screen, .. }
+            | Content::Number { screen, .. } => {
                 format!("Text input: {}\nCurrent text: {}\n", screen.title(), screen.text())
             }
             Content::Hint { screen, .. } => {
@@ -548,7 +551,10 @@ impl State {
                 lines: lines(wall.screen.tiles().map(|(_, tile)| tile.caption.clone()).collect()),
                 selected: wall.screen.selected(),
             },
-            Content::Choice { screen, .. } | Content::Menu { screen, .. } | Content::Page { screen, .. } => {
+            Content::Choice { screen, .. }
+            | Content::Menu { screen, .. }
+            | Content::Page { screen, .. }
+            | Content::Form { screen, .. } => {
                 let name = |item: &MenuItem| (item.kind != MenuItemKind::Separator).then(|| item.name.clone());
                 let lines = screen.items().iter().map(name).collect();
                 Entries { title: screen.title().to_owned(), lines, selected: screen.selected() }
@@ -677,9 +683,12 @@ impl State {
         };
         let at = find(entries.lines.iter().map(Option::as_deref), what, "entry")?;
         let can = match self.layers.last_mut().map(|layer| &mut layer.content) {
-            Some(Content::Choice { screen, .. } | Content::Menu { screen, .. } | Content::Page { screen, .. }) => {
-                screen.choose(at)
-            }
+            Some(
+                Content::Choice { screen, .. }
+                | Content::Menu { screen, .. }
+                | Content::Page { screen, .. }
+                | Content::Form { screen, .. },
+            ) => screen.choose(at),
             Some(Content::Events(events)) => {
                 events.screen.select(at);
                 self.events_moved();

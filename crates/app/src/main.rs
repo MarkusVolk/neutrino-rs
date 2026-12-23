@@ -33,6 +33,7 @@ use nn_dvb::watch::PmtWatch;
 use nn_dvb::{ChannelId, Lists, zap};
 use nn_hal::{Cec, CecRequest, Hal, Input, KeyEvent, KeyState};
 use nn_locale::Texts;
+use nn_scan::BoxTuner;
 use nn_script::{Plugin, Shell};
 use nn_terminal::{Keyboard, Press};
 use nn_text::teletext::Received;
@@ -49,6 +50,7 @@ use resolver::Resolver;
 use signal_hook::consts::{SIGINT, SIGTERM, SIGUSR1};
 use state::about;
 use state::hbbtv::{self, BrowserOrder};
+use state::scan::{Changed, ScanOrder};
 use state::teletext::Teletext;
 use state::{Effect, Exit, Look, Moment, Schedule, State, Voices};
 use std::collections::HashMap;
@@ -93,6 +95,8 @@ enum Event {
     Ask(remote::Job),
     /// From the program that has the display.
     Program(programs::News),
+    /// From the channel search.
+    Scan(nn_scan::Message),
     /// The TV set wants something.
     Cec(CecRequest),
     /// A search for games is over.
@@ -184,6 +188,8 @@ struct Program {
     pictures: nn_pictures::Reader,
     /// While text is wanted.
     keyboard: Option<Keyboard>,
+    /// Goes before the tuners it has.
+    scanner: nn_scan::Scanner,
     tuner: Tuner,
     lists: Arc<Lists>,
     /// The same for the web server.
@@ -451,6 +457,7 @@ impl Program {
                         return Err(e);
                     }
                 }
+                Effect::Scan(order) => self.scan(order)?,
                 Effect::Program(programs::Order::Start { script, args, exit_key }) => {
                     self.clear();
                     self.hal.hand_over(true);
@@ -673,6 +680,86 @@ impl Program {
         }
         let effects = self.state.film_news(news);
         self.run(effects)
+    }
+
+    fn scan(&mut self, order: ScanOrder) -> Result<(), Box<dyn Error>> {
+        let sender = self.sender.clone();
+        let tell = move |message| {
+            let _ = sender.send(Event::Scan(message));
+        };
+        match order {
+            ScanOrder::Save => match self.state.save_scan() {
+                Ok(Some(changed)) => self.set_up_tuners(changed)?,
+                Ok(None) => {}
+                Err(e) => eprintln!("[scan] {e}"),
+            },
+            ScanOrder::Start => {
+                let begun = self.start_scan(tell);
+                if let Err(e) = begun {
+                    let end = nn_scan::End::Failed(e);
+                    let _ =
+                        self.sender.send(Event::Scan(nn_scan::Message::Finished { end, counts: Default::default() }));
+                }
+            }
+            ScanOrder::Abort => self.scanner.abort(),
+            ScanOrder::Watch => {
+                self.scanner.stop();
+                let Some(transponder) = self.state.watched() else { return Ok(()) };
+                let tuner = BoxTuner::new(self.tuner.lend()?, &nn_dvb::Options::load(&self.zapit)?);
+                self.scanner.watch(transponder, tuner, tell)?;
+            }
+            ScanOrder::Leave => self.scanner.stop(),
+        }
+        Ok(())
+    }
+
+    fn start_scan(&mut self, tell: impl FnMut(nn_scan::Message) + Send + 'static) -> nn_dvb::Result<()> {
+        let Some(request) = self.state.scan_request()? else { return Ok(()) };
+        let lent = self.tuner.lend().map_err(|source| nn_dvb::Error::Io { path: "tuner".into(), source })?;
+        let tuner = BoxTuner::new(lent, &nn_dvb::Options::load(&self.zapit)?);
+        println!("[scan] {} satellites or providers", request.targets.len());
+        if self.state.is_whole_scan() {
+            self.scripts.run("scan.start");
+        }
+        self.scanner.stop();
+        self.scanner.start(request, tuner, tell).map(|_| ())
+    }
+
+    fn scan_message(&mut self, message: nn_scan::Message) -> Result<(), Box<dyn Error>> {
+        match &message {
+            nn_scan::Message::Dish { tuner, position } => self.tuner.set_dish(*tuner, *position)?,
+            nn_scan::Message::Failed { transponder, error } => println!("[scan] {transponder:?}: {error}"),
+            nn_scan::Message::Finished { end, counts } => {
+                println!("[scan] {end:?}, {counts:?}");
+                self.scanner.stop();
+                if self.state.is_whole_scan() {
+                    self.scripts.run("scan.stop");
+                }
+                if matches!(end, nn_scan::End::Saved | nn_scan::End::Failed(_)) {
+                    remote::Host::reload_lists(self);
+                    if let Some(e) = self.broken.take() {
+                        return Err(e);
+                    }
+                }
+            }
+            _ => {}
+        }
+        let effects = self.state.scan_message(message);
+        self.run(effects)
+    }
+
+    fn set_up_tuners(&mut self, changed: Changed) -> Result<(), Box<dyn Error>> {
+        let Changed { options, tuners, names } = changed;
+        if let Err(e) = options.save(&self.zapit) {
+            eprintln!("[scan] {e}");
+        }
+        self.tuner.set_up(tuners, options)?;
+        self.state.set_reach(self.tuner.reach());
+        if names {
+            let saved = nn_dvb::edit::Bouquets::load(&self.zapit).and_then(|b| b.save(&self.zapit, &self.lists));
+            saved.unwrap_or_else(|e| eprintln!("[scan] {e}"));
+        }
+        Ok(())
     }
 
     fn find_films(&mut self, known: Vec<nn_record::library::Entry>) -> std::io::Result<()> {
@@ -930,6 +1017,7 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
     let theme = remote::theme(&skin);
     let look = Look { skin, profile: profile.clone(), size, texts: texts.clone() };
     let mut state = State::new(lists.clone(), first, look, settings, voices, teletext);
+    state.set_config_dir(options.config.clone());
     state.set_can_shutdown(hal.can_shutdown());
     let browser_setup = browser::Setup::find(&options.config, hal.render_node(), hal.is_windowed());
     state.set_browser(browser_setup.is_some());
@@ -1012,6 +1100,7 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
         covers: games::Covers::default(),
         pictures,
         keyboard: None,
+        scanner: nn_scan::Scanner::default(),
         tuner,
         lists,
         shown,
@@ -1226,6 +1315,7 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
                     eprintln!("[screenshot] {e}");
                 }
             }
+            Ok(Event::Scan(message)) => program.scan_message(message)?,
             Ok(Event::Cec(request)) => program.cec_request(request)?,
             Ok(Event::Quit) | Err(RecvTimeoutError::Disconnected) => return program.end(Exit::Quit),
             Err(RecvTimeoutError::Timeout) => {}

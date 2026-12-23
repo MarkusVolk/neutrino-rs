@@ -17,6 +17,7 @@ nn-hal = { path = "../hal" }
 nn-locale = { path = "../locale" }
 nn-pictures = { path = "../pictures" }
 nn-record = { path = "../record" }
+nn-scan = { path = "../scan" }
 nn-script = { path = "../script" }
 nn-terminal = { path = "../terminal" }
 nn-text = { path = "../text" }

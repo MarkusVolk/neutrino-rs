@@ -76,6 +76,7 @@ impl State {
             let screen = self.page_screen(page, selected);
             self.layers[at].content = Content::Page { page, screen };
         }
+        self.renew_forms(true);
         self.rearranged = true;
     }
 
@@ -322,8 +323,12 @@ impl State {
 
     /// The menus that are on top, which are gone from the screen then.
     pub(super) fn take_menus(&mut self) -> Vec<Layer> {
-        let is_menu =
-            |layer: &Layer| matches!(layer.content, Content::Choice { .. } | Content::Page { .. } | Content::Games(_));
+        let is_menu = |layer: &Layer| {
+            matches!(
+                layer.content,
+                Content::Choice { .. } | Content::Page { .. } | Content::Form { .. } | Content::Games(_)
+            )
+        };
         let from = self.layers.iter().rposition(|layer| !is_menu(layer)).map_or(0, |at| at + 1);
         self.layers.split_off(from)
     }
@@ -332,8 +337,12 @@ impl State {
     pub(super) fn close_menus(&mut self) -> Vec<Effect> {
         let menus = self.take_menus();
         let saves = menus.iter().any(|layer| matches!(layer.content, Content::Page { .. }));
+        let scan = menus.iter().any(|layer| matches!(layer.content, Content::Form { .. }));
         self.rearranged = true;
         let mut effects = self.refresh();
+        if scan {
+            effects.push(Effect::Scan(super::scan::ScanOrder::Save));
+        }
         if saves {
             effects.push(Effect::SaveSettings);
         }

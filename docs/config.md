@@ -27,8 +27,10 @@ because scripts and plugins read it.
 - The service page reads the channel lists (`Program::reload_lists`) and the plugins again; whoever keeps a copy of the
   lists gets the new ones there. The running channel stays on, also on another frequency; if it is gone, the first one
   comes. Information (`state/about.rs`, `sysinfo.rs`) shows the image and the box; the program asks for the numbers of
-  the box again every five seconds. Still missing there: tuner setup, scan, bouquet editor, deleting channels, update,
+  the box again every five seconds. Still missing there: tuner setup, bouquet editor, deleting channels, update,
   the technical data of the channel.
+- Settings that are not in neutrino.conf are on forms (`state/setup.rs`): lines made anew after each change, a `Place`
+  says where a value is kept. The channel search is the first of them, see docs/scan.md.
 
 ## Secrets
 

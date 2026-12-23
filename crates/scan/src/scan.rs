@@ -180,6 +180,29 @@ impl Scanner {
         Ok(true)
     }
 
+    /// Tunes to this one and says how its signal is, again and again until it is stopped or another begins.
+    pub fn watch(
+        &mut self,
+        transponder: Transponder,
+        mut tuner: impl Tuner + 'static,
+        mut send: impl FnMut(Message) + Send + 'static,
+    ) -> Result<()> {
+        self.stop();
+        let failed = |source| Error::Io { path: PathBuf::from("signal"), source };
+        let cancel = Cancel::new().map_err(failed)?;
+        let seen = cancel.clone();
+        let run = move || watch(&transponder, &mut tuner, &mut send, &seen);
+        let thread = Builder::new().name("signal".into()).spawn(run).map_err(failed)?;
+        self.running = Some((thread, cancel));
+        Ok(())
+    }
+
+    /// The tuner is free afterwards.
+    pub fn stop(&mut self) {
+        self.abort();
+        self.join();
+    }
+
     pub fn is_running(&self) -> bool {
         self.running.as_ref().is_some_and(|(thread, _)| !thread.is_finished())
     }
@@ -200,8 +223,29 @@ impl Scanner {
 
 impl Drop for Scanner {
     fn drop(&mut self) {
-        self.abort();
-        self.join();
+        self.stop();
+    }
+}
+
+/// How often a signal is measured.
+const MEASURE: Duration = Duration::from_millis(300);
+
+fn watch(transponder: &Transponder, tuner: &mut dyn Tuner, send: &mut dyn FnMut(Message), cancel: &Cancel) {
+    let selected = tuner.select(transponder.tuning.kind(), transponder.position);
+    if !matches!(selected, Ok(true)) {
+        return send(Message::NoTuner { name: String::new(), error: selected.err() });
+    }
+    if let Some(time) = tuner.time_to_turn(transponder) {
+        send(Message::Turning(time));
+    }
+    // one without a lock goes on trying
+    let _ = tuner.tune(transponder, cancel);
+    if let Some((tuner, position)) = tuner.dish().filter(|_| transponder.tuning.kind() == Kind::Satellite) {
+        send(Message::Dish { tuner, position });
+    }
+    while !cancel.is_cancelled() {
+        send(Message::Signal(tuner.signal()));
+        cancel.sleep(MEASURE);
     }
 }
 
@@ -428,12 +472,12 @@ fn channel_id(id: TransponderId, transponder: &Transponder, service: u16) -> Cha
 }
 
 /// Its network is not known yet.
-fn by_hand(tuning: Tuning, position: i16) -> Transponder {
+pub fn by_hand(tuning: Tuning, position: i16) -> Transponder {
     Transponder { id: TransponderId::new(tuning.freq_id(), position, 1, 1), position, tuning }
 }
 
 /// Those of the file and those that are stored, each once; what is stored was received at some time.
-fn known(source: &Source, position: i16, lists: &Lists) -> Vec<Transponder> {
+pub fn known(source: &Source, position: i16, lists: &Lists) -> Vec<Transponder> {
     let stored = lists.transponders.values().filter(|t| t.position == position && t.tuning.kind() == source.kind);
     let of_file = source.transponders.iter().map(|transponder| {
         let network = network_id(transponder.id);

@@ -75,3 +75,10 @@ service.plugins_read Plugins neu eingelesen.
 service.model Modell
 service.running Laufzeit des Programms
 service.loads Last der letzten Stunde
+scan.turning Die Antenne dreht, %s Sekunden.
+scan.no_tuner Kein Tuner empfängt %s.
+scan.signal Signal
+scan.locked vorhanden
+scan.no_signal keines
+scan.strength Stärke
+scan.quality Qualität

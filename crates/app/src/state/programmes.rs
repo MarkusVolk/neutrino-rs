@@ -241,6 +241,7 @@ impl State {
             Content::FilmWall(wall) => wall.screen.set_clock(clock),
             Content::FilmAbout(screen) => screen.set_clock(clock),
             Content::Facts(told) => told.screen.set_clock(clock),
+            Content::Scanning(screen) => screen.set_clock(clock),
             Content::Games(wall) => wall.screen.set_clock(clock),
             Content::About(about) => {
                 about.screen.set_clock(clock);

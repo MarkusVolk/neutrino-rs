@@ -1,0 +1,223 @@
+//! Pages of settings that are not in neutrino.conf. What is on them is made anew after each change.
+
+use super::menus::HEAD;
+use super::quick::Order;
+use super::{Content, Effect, State};
+use nn_ui::{InputScreen, MenuItem, MenuScreen};
+
+pub(crate) use super::scan::{Page as Form, Place};
+
+/// What a value can be.
+#[derive(Clone, Debug)]
+pub(crate) enum Takes {
+    /// One of these, with their texts.
+    One(Vec<(i64, String)>),
+    Number(i64, i64),
+}
+
+#[derive(Clone, Debug)]
+pub(crate) enum Does {
+    Nothing,
+    Open(Form),
+    Value(Place, Takes),
+    Do(Order),
+}
+
+pub(crate) type Line = (MenuItem, Does);
+
+impl Takes {
+    pub fn text(&self, number: i64) -> String {
+        match self {
+            Self::One(list) => {
+                list.iter().find(|(n, _)| *n == number).map(|(_, text)| text.clone()).unwrap_or_default()
+            }
+            Self::Number(..) => number.to_string(),
+        }
+    }
+
+    fn longest(&self) -> String {
+        match self {
+            Self::One(list) => list.iter().map(|(_, text)| text).max_by_key(|text| text.chars().count()).cloned(),
+            Self::Number(_, max) => Some(max.to_string()),
+        }
+        .unwrap_or_default()
+    }
+
+    /// The value beside this one, around the ends.
+    fn beside(&self, number: i64, by: i64) -> Option<i64> {
+        match self {
+            Self::One(list) => {
+                let count = list.len() as i64;
+                let at =
+                    list.iter().position(|(n, _)| *n == number).map_or(if by > 0 { -1 } else { 0 }, |at| at as i64);
+                (count > 0).then(|| list[(at + by).rem_euclid(count) as usize].0)
+            }
+            Self::Number(min, max) if number + by > *max => Some(*min),
+            Self::Number(min, max) if number + by < *min => Some(*max),
+            Self::Number(..) => Some(number + by),
+        }
+    }
+
+    /// A value by its text, for clients.
+    pub fn find(&self, wanted: &str) -> Result<i64, String> {
+        match self {
+            Self::One(list) => {
+                let names = list.iter().map(|(_, text)| Some(text.as_str()));
+                super::remote::find(names, wanted, "value").map(|at| list[at].0)
+            }
+            Self::Number(min, max) => {
+                let number = wanted.parse().ok().filter(|number| (min..=max).contains(&number));
+                number.ok_or_else(|| format!("no value \"{wanted}\"; it takes {}", self.words()))
+            }
+        }
+    }
+
+    pub fn words(&self) -> String {
+        match self {
+            // a list of transponders is long
+            Self::One(list) if list.len() > 40 => format!("one of {} texts", list.len()),
+            Self::One(list) => list.iter().map(|(_, text)| text.as_str()).collect::<Vec<_>>().join(", "),
+            Self::Number(min, max) => format!("{min} to {max}"),
+        }
+    }
+}
+
+impl State {
+    /// An entry with text and hint.
+    pub(super) fn named(&self, name: &str, hint: &str) -> MenuItem {
+        MenuItem { hint: self.text(hint).to_owned(), ..MenuItem::entry(self.text(name)) }
+    }
+
+    pub(super) fn value_line(&self, item: MenuItem, place: Place, takes: Takes) -> Line {
+        let value = takes.text(self.number_at(place));
+        (MenuItem { value, longest: takes.longest(), ..item }, Does::Value(place, takes))
+    }
+
+    pub(super) fn on_off(&self) -> Takes {
+        Takes::One(vec![(0, self.text("options.off").to_owned()), (1, self.text("options.on").to_owned())])
+    }
+
+    /// With the texts of these keys.
+    pub(super) fn one_of(&self, list: &[(i64, &str)]) -> Takes {
+        Takes::One(list.iter().map(|(number, key)| (*number, self.text(key).to_owned())).collect())
+    }
+
+    fn form(&self, form: Form, selected: usize) -> Content {
+        let (items, does) = self.form_lines(form);
+        let screen = self.menu(&self.form_title(form), "settings", items, selected);
+        Content::Form { screen, form, does }
+    }
+
+    fn form_lines(&self, form: Form) -> (Vec<MenuItem>, Vec<Does>) {
+        let back = MenuItem { name: self.text("menu.back").to_owned(), ..MenuItem::back() };
+        let head = [(back, Does::Nothing), (MenuItem::separator(), Does::Nothing)];
+        head.into_iter().chain(self.lines_of(form)).unzip()
+    }
+
+    pub(super) fn show_form(&mut self, form: Form) -> Vec<Effect> {
+        let content = self.form(form, HEAD);
+        self.push(content)
+    }
+
+    /// The pages say what is true now; `all` of them, also those with other lines or texts.
+    pub(super) fn renew_forms(&mut self, all: bool) {
+        for at in 0..self.layers.len() {
+            let Content::Form { screen, form, .. } = &self.layers[at].content else { continue };
+            let (form, count, selected) = (*form, screen.items().len(), screen.selected().unwrap_or(HEAD));
+            let (items, lines) = self.form_lines(form);
+            if all || items.len() != count {
+                self.layers[at].content = self.form(form, selected);
+                self.rearranged = true;
+            } else if let Content::Form { screen, does, .. } = &mut self.layers[at].content {
+                screen.update(items);
+                *does = lines;
+            }
+        }
+    }
+
+    /// What the line does and how it is called.
+    pub(super) fn form_line(&self, index: usize) -> Option<(&str, &Does)> {
+        let Content::Form { screen, does, .. } = &self.layers.last()?.content else { return None };
+        Some((&screen.items().get(index)?.name, does.get(index)?))
+    }
+
+    pub(super) fn choose_on_form(&mut self, index: usize) -> Vec<Effect> {
+        let Some((name, does)) = self.form_line(index).filter(|_| index >= HEAD) else { return self.pop() };
+        let (name, does) = (name.to_owned(), does.clone());
+        match does {
+            Does::Nothing => Vec::new(),
+            Does::Open(form) => self.show_form(form),
+            Does::Do(order) => self.obey(order, index),
+            Does::Value(place, Takes::One(list)) if list.len() > 2 => {
+                let now = self.number_at(place);
+                let selected = list.iter().position(|(number, _)| *number == now).unwrap_or(0);
+                let entry = |(number, text)| (MenuItem::entry(text), Some(Order::Put(place, number)));
+                self.show_choice(&name, list.into_iter().map(entry).collect(), selected)
+            }
+            Does::Value(_, Takes::One(_)) => self.step_form(1),
+            Does::Value(place, Takes::Number(min, max)) => {
+                let (skin, profile, text) =
+                    (self.skin.clone(), self.profile.clone(), self.number_at(place).to_string());
+                let screen = InputScreen::new(skin, profile, self.size, name, text, self.texts.language());
+                self.push(Content::Number { screen, place, range: (min, max) })
+            }
+        }
+    }
+
+    /// Left and Right.
+    pub(super) fn step_form(&mut self, by: i64) -> Vec<Effect> {
+        let Some(Content::Form { screen, does, .. }) = self.layers.last().map(|layer| &layer.content) else {
+            return Vec::new();
+        };
+        let Some(index) = screen.selected() else { return Vec::new() };
+        match does.get(index) {
+            Some(Does::Value(place, takes)) => {
+                let place = *place;
+                let next = takes.beside(self.number_at(place), by);
+                next.map(|number| self.put(place, number)).unwrap_or_default()
+            }
+            _ if by > 0 => self.choose_on_form(index),
+            _ => Vec::new(),
+        }
+    }
+
+    pub(super) fn put(&mut self, place: Place, number: i64) -> Vec<Effect> {
+        self.set_number_at(place, number);
+        self.renew_forms(false);
+        vec![Effect::Draw]
+    }
+
+    /// What is no number or out of range changes nothing.
+    pub(super) fn take_number(&mut self, place: Place, (min, max): (i64, i64), text: &str) -> Vec<Effect> {
+        let mut effects = self.pop();
+        if let Some(number) = text.trim().parse().ok().filter(|number| (min..=max).contains(number)) {
+            effects.extend(self.put(place, number));
+        }
+        effects
+    }
+
+    pub(super) fn has_forms(&self) -> bool {
+        self.layers.iter().any(|layer| matches!(layer.content, Content::Form { .. }))
+    }
+}
+
+/// The screen of a page, for those that only look at its items.
+pub(super) fn menu_of(content: &Content) -> Option<&MenuScreen> {
+    match content {
+        Content::Choice { screen, .. }
+        | Content::Menu { screen, .. }
+        | Content::Page { screen, .. }
+        | Content::Form { screen, .. } => Some(screen),
+        _ => None,
+    }
+}
+
+pub(super) fn menu_of_mut(content: &mut Content) -> Option<&mut MenuScreen> {
+    match content {
+        Content::Choice { screen, .. }
+        | Content::Menu { screen, .. }
+        | Content::Page { screen, .. }
+        | Content::Form { screen, .. } => Some(screen),
+        _ => None,
+    }
+}

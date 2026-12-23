@@ -596,6 +596,7 @@ dependencies = [
  "nn-locale",
  "nn-pictures",
  "nn-record",
+ "nn-scan",
  "nn-script",
  "nn-secrets",
  "nn-terminal",

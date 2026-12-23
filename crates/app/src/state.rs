@@ -16,6 +16,8 @@ mod power;
 pub mod programmes;
 mod quick;
 pub mod remote;
+pub mod scan;
+mod setup;
 mod skips;
 pub mod teletext;
 mod terminal;
@@ -114,6 +116,7 @@ pub enum Effect {
     FindPlugins,
     /// Read the channel lists again and tell the viewer how it went.
     ReloadLists,
+    Scan(scan::ScanOrder),
     /// Find out what is known about the box or about the software.
     Inquire(about::Kind),
     Program(programs::Order),
@@ -153,6 +156,19 @@ pub(crate) enum Content {
         screen: InputScreen,
         setting: &'static nn_config::Setting,
     },
+    /// A page of settings that are kept elsewhere.
+    Form {
+        screen: MenuScreen,
+        form: setup::Form,
+        does: Vec<setup::Does>,
+    },
+    /// The number for one of them, and the least and the greatest.
+    Number {
+        screen: InputScreen,
+        place: setup::Place,
+        range: (i64, i64),
+    },
+    Scanning(Box<nn_ui::FactsScreen>),
     Events(Box<Events>),
     /// One programme.
     About(Box<About>),
@@ -298,6 +314,11 @@ pub struct State {
     last_group: Option<film_wall::Item>,
     hbbtv: hbbtv::Hbbtv,
     wall: games::Games,
+    // --- the channel search ---
+    config: Option<PathBuf>,
+    /// While its pages are open, and what was set there last.
+    setup: Option<Box<scan::Setup>>,
+    scanning: Option<Box<scan::Scanning>>,
 }
 
 /// What all screens are made with.
@@ -330,16 +351,24 @@ impl Content {
         match self {
             Self::Channels => list,
             Self::Info(bar) => &mut **bar,
-            Self::Choice { screen, .. } | Self::Menu { screen, .. } | Self::Page { screen, .. } => screen,
+            Self::Choice { screen, .. }
+            | Self::Menu { screen, .. }
+            | Self::Page { screen, .. }
+            | Self::Form { screen, .. } => screen,
             Self::Events(events) => &mut events.screen,
             Self::About(about) => &mut about.screen,
             Self::Player(bar) => &mut **bar,
             Self::Films(list) => &mut list.screen,
             Self::FilmAbout(screen) => &mut **screen,
             Self::Facts(told) => &mut told.screen,
+            Self::Scanning(screen) => &mut **screen,
             Self::FilmWall(wall) => &mut wall.screen,
             Self::Games(wall) => &mut wall.screen,
-            Self::Input(screen) | Self::Search(screen) | Self::Line(screen) | Self::Value { screen, .. } => screen,
+            Self::Input(screen)
+            | Self::Search(screen)
+            | Self::Line(screen)
+            | Self::Value { screen, .. }
+            | Self::Number { screen, .. } => screen,
             Self::Teletext(reader) => &mut **reader,
             Self::Terminal(screen) => &mut **screen,
             Self::Panel { screen, .. } => &mut **screen,
@@ -355,7 +384,7 @@ impl Content {
 
     /// Whether it stands in the place of menus below it.
     fn hides_menus(&self) -> bool {
-        matches!(self, Self::Menu { .. } | Self::Choice { .. } | Self::Page { .. })
+        matches!(self, Self::Menu { .. } | Self::Choice { .. } | Self::Page { .. } | Self::Form { .. })
     }
 
     /// A plugin shows it while it works.
@@ -455,6 +484,9 @@ impl State {
             last_group: None,
             hbbtv: hbbtv::Hbbtv::default(),
             wall: games::Games::default(),
+            config: None,
+            setup: None,
+            scanning: None,
         };
         state.name_list();
         state.take_power_options();
@@ -495,7 +527,11 @@ impl State {
         self.rearranged = true;
         let mut effects = self.guide_shown();
         effects.extend(self.refresh());
-        let is_live = self.film.is_none() && !self.rest.is_standby && !self.has_own_page() && !self.is_away();
+        let is_live = self.film.is_none()
+            && !self.rest.is_standby
+            && !self.has_own_page()
+            && !self.is_away()
+            && self.scanning.is_none();
         if is_live && self.current() != was {
             effects.extend(self.tune_in_again());
         }
@@ -579,6 +615,9 @@ impl State {
         if let Some(effects) = self.press_in_menu(&action) {
             return effects;
         }
+        if matches!(self.layers.last().map(|layer| &layer.content), Some(Content::Scanning(_))) {
+            return self.act_on_scan(action);
+        }
         let Some(layer) = self.layers.last_mut() else { return self.act_live(action) };
         // choosing one plays it here, so the key does not do the same
         if matches!(layer.content, Content::Films(_) | Content::FilmWall(_)) && action == Action::Info {
@@ -615,9 +654,12 @@ impl State {
                 (Content::Events(_) | Content::About(_), Action::Right) => self.turn_page(1),
                 (Content::Page { .. }, Action::Left) => self.step_value(-1),
                 (Content::Page { .. }, Action::Right) => self.step_value(1),
-                (Content::Page { .. } | Content::Choice { .. } | Content::Games(_), Action::MainMenu) => {
-                    self.close_menus()
-                }
+                (Content::Form { .. }, Action::Left) => self.step_form(-1),
+                (Content::Form { .. }, Action::Right) => self.step_form(1),
+                (
+                    Content::Page { .. } | Content::Form { .. } | Content::Choice { .. } | Content::Games(_),
+                    Action::MainMenu,
+                ) => self.close_menus(),
                 (_, action) => self.act_on_sound(action),
             },
         }
@@ -738,6 +780,11 @@ impl State {
                 let (setting, text) = (*setting, screen.text());
                 self.take_typed(setting, &text)
             }
+            Content::Form { .. } => self.choose_on_form(index),
+            Content::Number { screen, place, range } => {
+                let (place, range, text) = (*place, *range, screen.text());
+                self.take_number(place, range, &text)
+            }
             Content::Events(_) => self.show_selected(index),
             Content::Films(_) => self.choose_film(),
             Content::FilmWall(_) => self.choose_on_film_wall(),
@@ -777,6 +824,7 @@ impl State {
             | Content::About(_)
             | Content::FilmAbout(_)
             | Content::Facts(_)
+            | Content::Scanning(_)
             | Content::Terminal(_)
             | Content::Teletext(_) => Vec::new(),
             Content::Notice(_) => self.answer(Answer::Cancel, false),
@@ -846,6 +894,8 @@ impl State {
             {
                 effects.push(Effect::SaveSettings);
             }
+            Some(Content::Form { .. }) if !self.has_forms() => effects.push(Effect::Scan(scan::ScanOrder::Save)),
+            Some(Content::Scanning(_)) => self.scanning = None,
             _ => {}
         }
         effects
@@ -933,11 +983,13 @@ impl State {
             self.mark(index);
             return self.wake(true);
         }
-        if let Some(channel) = self.channels.get(index).copied().filter(|_| self.is_away()) {
+        if let Some(channel) = self.channels.get(index).copied().filter(|_| self.is_elsewhere()) {
             return self.after_program(Later::Zap(channel)).unwrap_or_default();
         }
+        let plays = self.film.is_none() && !self.has_own_page() && self.scanning.is_none();
+        self.close_scan_window();
         // from a film it is the way back
-        if index == self.current && self.film.is_none() && !self.has_own_page() || index >= self.channels.len() {
+        if index == self.current && plays || index >= self.channels.len() {
             return Vec::new();
         }
         self.mark(index);
@@ -994,6 +1046,8 @@ mod away_tests;
 mod film_wall_tests;
 #[cfg(test)]
 mod game_tests;
+#[cfg(test)]
+mod scan_tests;
 
 #[cfg(test)]
 mod terminal_tests;

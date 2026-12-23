@@ -255,6 +255,7 @@ impl State {
                 | Content::FilmWall(_)
                 | Content::FilmAbout(_)
                 | Content::Facts(_)
+                | Content::Scanning(_)
                 | Content::Games(_),
             ) => {
                 self.refresh_guide_screens();
@@ -376,7 +377,7 @@ impl State {
         match &self.layers.last()?.content {
             Content::Channels => self.viewing.list_time,
             Content::Events(_) | Content::About(_) => self.viewing.guide_time,
-            Content::Choice { .. } | Content::Page { .. } => self.viewing.menu_time,
+            Content::Choice { .. } | Content::Page { .. } | Content::Form { .. } => self.viewing.menu_time,
             Content::Facts(told) if told.kind == super::about::Kind::Box => self.viewing.menu_time,
             Content::Films(_) | Content::FilmWall(_) | Content::Games(_) => self.viewing.wall_time,
             Content::Message { time, .. } => *time,

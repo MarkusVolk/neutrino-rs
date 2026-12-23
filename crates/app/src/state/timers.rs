@@ -143,6 +143,10 @@ impl Schedule {
         self.timers.stay_on();
     }
 
+    pub(super) fn reach(&self) -> &Reach {
+        &self.reach
+    }
+
     fn taken(&mut self, id: u32) -> Option<&mut Taken> {
         self.recordings.iter_mut().find(|taken| taken.id == id)
     }
@@ -151,6 +155,13 @@ impl Schedule {
 impl State {
     pub fn set_schedule(&mut self, schedule: Schedule) {
         self.schedule = Some(schedule);
+    }
+
+    /// The tuners are set up in another way.
+    pub fn set_reach(&mut self, reach: Reach) {
+        if let Some(schedule) = &mut self.schedule {
+            schedule.set_reach(reach);
+        }
     }
 
     /// Seconds before and after a recording.
@@ -243,10 +254,25 @@ impl State {
             return Vec::new();
         };
         let busy = schedule.recordings.iter().filter(|taken| taken.stage != Stage::Waiting).count();
-        let stage = if busy < MAX_RECORDINGS { Stage::Tuning } else { Stage::Waiting };
+        let scans = self.scanning.as_ref().is_some_and(|scan| scan.is_search());
+        let stage = if busy < MAX_RECORDINGS && !scans { Stage::Tuning } else { Stage::Waiting };
         let channel = target.channel;
         schedule.recordings.push(Taken { id, target, stage });
-        if stage == Stage::Tuning { vec![Effect::Record(id, channel)] } else { Vec::new() }
+        // it is more important than a search or a test
+        let mut effects = self.end_scan(None);
+        effects.extend((stage == Stage::Tuning).then_some(Effect::Record(id, channel)));
+        effects
+    }
+
+    /// A tuner may be free now.
+    pub(super) fn start_waiting(&mut self) -> Vec<Effect> {
+        let recordings = self.schedule.iter_mut().flat_map(|schedule| &mut schedule.recordings);
+        let waiting = recordings.filter(|taken| taken.stage == Stage::Waiting);
+        let begin = |taken: &mut Taken| {
+            taken.stage = Stage::Tuning;
+            Effect::Record(taken.id, taken.target.channel)
+        };
+        waiting.map(begin).collect()
     }
 
     /// The end comes as news, once all is on the drive.
@@ -347,11 +373,7 @@ impl State {
         self.with_timers(|timers, _| timers.stop(id));
         let Some(schedule) = &mut self.schedule else { return Vec::new() };
         schedule.recordings.retain(|taken| taken.id != id);
-        let mut effects = Vec::new();
-        for taken in schedule.recordings.iter_mut().filter(|taken| taken.stage == Stage::Waiting) {
-            taken.stage = Stage::Tuning;
-            effects.push(Effect::Record(taken.id, taken.target.channel));
-        }
+        let mut effects = self.start_waiting();
         if self.info_shown() {
             effects.extend(self.show_info());
         }

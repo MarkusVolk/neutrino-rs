@@ -37,6 +37,22 @@ impl State {
         self.away.as_ref().map(|away| away.name.as_str())
     }
 
+    /// The display or the tuners are for something that has to end first.
+    pub(super) fn is_elsewhere(&self) -> bool {
+        self.is_away() || self.is_scanning()
+    }
+
+    /// Everything that plays ends.
+    pub(super) fn end_all(&mut self, why: &'static str) -> Vec<Effect> {
+        let mut effects = self.drop_page(why);
+        effects.extend(self.end_film());
+        self.drop_info();
+        self.forget_playing();
+        effects.extend(self.forget_teletext());
+        self.zaps += 1;
+        effects
+    }
+
     /// Everything that plays ends, and the program begins. Without its data the viewer learns of that instead.
     pub fn start_program(&mut self, found: &Found) -> Vec<Effect> {
         if !found.has_data() {
@@ -49,12 +65,7 @@ impl State {
     }
 
     pub(super) fn go_away(&mut self, name: &str, game: Option<String>, start: programs::Order) -> Vec<Effect> {
-        let mut effects = self.drop_page("a program was started");
-        effects.extend(self.end_film());
-        self.drop_info();
-        self.forget_playing();
-        effects.extend(self.forget_teletext());
-        self.zaps += 1;
+        let mut effects = self.end_all("a program was started");
         self.away = Some(Away { name: name.to_owned(), game, asked: None, ending: false, later: None });
         effects.push(Effect::LeaveLive);
         effects.push(Effect::Program(start));
@@ -74,8 +85,11 @@ impl State {
         self.refresh()
     }
 
-    /// Has the program end, and does this afterwards. None if there is no program.
+    /// Has the program or the channel search end, and does this afterwards. None if there is neither.
     pub(super) fn after_program(&mut self, later: Later) -> Option<Vec<Effect>> {
+        if self.is_scanning() {
+            return Some(self.end_scan(Some(later)));
+        }
         self.away.as_mut()?.later = Some(later);
         Some(self.end_program())
     }
@@ -102,19 +116,9 @@ impl State {
         let failed = away.game.is_some() && code.is_some_and(|code| code > 0);
         let mut effects: Vec<_> = away.game.filter(|_| !failed).map(|game| self.played(game)).into_iter().collect();
         match away.later {
-            Some(Later::Standby { cec }) => {
-                effects.extend(self.go_to_standby(cec));
+            Some(later) => {
+                effects.extend(self.do_later(later));
                 return effects;
-            }
-            Some(Later::Exit(exit)) => {
-                effects.push(Effect::Exit(exit));
-                return effects;
-            }
-            Some(Later::Zap(channel)) => {
-                self.kept.clear();
-                effects.extend(self.end_plugins());
-                self.channels.iter().position(|id| *id == channel).into_iter().for_each(|at| self.mark(at));
-                effects.extend(self.tune_in(channel));
             }
             None => {
                 // first, as the infobar does not come over a menu
@@ -127,6 +131,27 @@ impl State {
                     effects.extend(self.tell_of("gamewall.failed"));
                 }
             }
+        }
+        effects.extend(self.refresh());
+        effects
+    }
+
+    pub(super) fn do_later(&mut self, later: Later) -> Vec<Effect> {
+        let channel = match later {
+            Later::Standby { cec } => return self.go_to_standby(cec),
+            Later::Exit(exit) => return vec![Effect::Exit(exit)],
+            Later::Zap(channel) => channel,
+        };
+        self.kept.clear();
+        let mut effects = self.end_plugins();
+        // a search may have found it on another frequency, or not at all
+        let place = |id| self.channels.iter().position(|other| *other == id);
+        match self.lists.find_moved(channel).and_then(|id| Some((id, place(id)?))) {
+            Some((channel, at)) => {
+                self.mark(at);
+                effects.extend(self.tune_in(channel));
+            }
+            None => effects.extend(self.tune_in_again()),
         }
         effects.extend(self.refresh());
         effects

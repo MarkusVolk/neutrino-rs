@@ -80,6 +80,12 @@ pub(crate) enum Order {
     Exit(Exit, bool),
     // --- service ---
     ReloadLists,
+    /// The pages of the channel search.
+    Scan,
+    Put(super::setup::Place, i64),
+    StartScan(super::scan::What),
+    AbortScan,
+    TestSignal(nn_dvb::sources::Kind),
     ReloadPlugins,
     /// What is known about the box or about the software.
     Tell(super::about::Kind),
@@ -267,6 +273,14 @@ impl State {
             Order::Timer(id) => return self.show_timer(id),
             Order::Programme(channel, entry) => return self.show_about(channel, *entry),
             Order::ReloadLists => return vec![Effect::ReloadLists],
+            Order::Scan => return self.show_scan(),
+            Order::Put(place, number) => {
+                let mut effects = self.pop();
+                effects.extend(self.put(place, number));
+                return effects;
+            }
+            Order::StartScan(what) => return self.start_scan(what),
+            Order::TestSignal(kind) => return self.test_signal(kind),
             Order::ReloadPlugins => {
                 let mut effects = vec![Effect::FindPlugins];
                 effects.extend(self.tell_of("service.plugins_read"));
@@ -324,6 +338,7 @@ impl State {
             Order::Standby => self.go_to_standby(true),
             Order::SleepTimer => self.show_sleep(),
             Order::Sleep(minutes) => self.set_sleep(minutes),
+            Order::AbortScan => self.end_scan(None),
             Order::ShutDown => self.shut_down(),
             Order::Exit(exit, sure) => self.exit(exit, sure),
             _ => Vec::new(),

@@ -13,6 +13,6 @@ mod tuner;
 
 pub use names::ProviderNames;
 pub use save::Merge;
-pub use scan::{Counts, End, Message, Request, Scanner, Target, Wanted};
+pub use scan::{Counts, End, Message, Request, Scanner, Target, Wanted, by_hand, known};
 pub use settings::Settings;
 pub use tuner::{BoxTuner, DemuxSections, Open, Sections, Tuner};

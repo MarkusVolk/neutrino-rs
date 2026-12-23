@@ -3,6 +3,7 @@
 use super::menus::HEAD;
 use super::pages::{Entry, Value};
 use super::remote::{STANDBY, VIEWER_ONLY, find};
+use super::setup::{Does, menu_of, menu_of_mut};
 use super::{Content, Effect, State};
 use nn_config::{Kind, table};
 use nn_ui::MenuItemKind;
@@ -74,7 +75,7 @@ impl State {
     fn has_menu(&self) -> bool {
         matches!(
             self.layers.last().map(|layer| &layer.content),
-            Some(Content::Page { .. } | Content::Choice { .. } | Content::Menu { .. })
+            Some(Content::Page { .. } | Content::Form { .. } | Content::Choice { .. } | Content::Menu { .. })
         )
     }
 
@@ -85,6 +86,17 @@ impl State {
                 return Err(format!("stopped before \"{name}\"; answer what is open with tv_select or tv_input"));
             }
             let entry = self.point_at(name)?;
+            if let Some((place, takes)) = self.pointed_value() {
+                match &walk.set {
+                    _ if !is_last => return Err(format!("\"{name}\" is a setting; it is changed with set")),
+                    None => break,
+                    Some(value) => {
+                        let number = takes.find(value.trim())?;
+                        effects.extend(self.put(place, number));
+                        return Ok(format!("{name} = {}", takes.text(number)));
+                    }
+                }
+            }
             match (&walk.set, entry) {
                 (Some(value), Some(entry)) if is_last => {
                     let (now, done) = self.set_by_name(entry, value)?;
@@ -110,9 +122,7 @@ impl State {
 
     /// Goes to the entry, without choosing it. Some if it is one of our own pages.
     fn point_at(&mut self, name: &str) -> Result<Option<&'static Entry>, String> {
-        let Some(Content::Page { screen, .. } | Content::Choice { screen, .. } | Content::Menu { screen, .. }) =
-            self.layers.last_mut().map(|layer| &mut layer.content)
-        else {
+        let Some(screen) = self.layers.last_mut().and_then(|layer| menu_of_mut(&mut layer.content)) else {
             return Err("no menu is open".into());
         };
         let shown = |item: &nn_ui::MenuItem| item.kind != MenuItemKind::Separator;
@@ -122,6 +132,15 @@ impl State {
             return Err(format!("the entry \"{name}\" cannot be chosen"));
         }
         Ok(at.checked_sub(HEAD).and_then(|_| self.page_entry(at)))
+    }
+
+    /// The entry gone to is a value of a page whose settings are kept elsewhere.
+    fn pointed_value(&self) -> Option<(super::setup::Place, super::setup::Takes)> {
+        let at = menu_of(&self.layers.last()?.content)?.selected()?;
+        match self.form_line(at)?.1 {
+            Does::Value(place, takes) => Some((*place, takes.clone())),
+            _ => None,
+        }
     }
 
     /// The new value as it is shown.
@@ -187,8 +206,17 @@ impl State {
 
     /// What the settings of the open page can be.
     fn what_it_takes(&self) -> String {
-        let Some(Content::Page { page, .. }) = self.layers.last().map(|layer| &layer.content) else {
-            return String::new();
+        let page = match self.layers.last().map(|layer| &layer.content) {
+            Some(Content::Page { page, .. }) => page,
+            Some(Content::Form { screen, does, .. }) => {
+                let line = |(item, does): (&nn_ui::MenuItem, &Does)| match does {
+                    Does::Value(_, takes) if !item.disabled => Some(format!("\n{}: {}", item.name, takes.words())),
+                    _ => None,
+                };
+                let lines: String = screen.items().iter().zip(does).filter_map(line).collect();
+                return if lines.is_empty() { lines } else { format!("\nValues:{lines}") };
+            }
+            _ => return String::new(),
         };
         let line = |entry: &Entry| match entry {
             Entry::Value(value) => Some(format!("\n{}: {}", self.page_item(entry).name, self.takes(value))),

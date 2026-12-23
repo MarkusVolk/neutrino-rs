@@ -85,9 +85,42 @@ impl Options {
     }
 }
 
+impl Options {
+    /// Writes what the pages for the scan and the tuners change; the rest of the file stays as it is.
+    pub fn save(&self, dir: &Path) -> Result<()> {
+        let path = dir.join(FILE);
+        let mut file = KeyValues::load(&path).map_err(|e| Error::io(&path, e))?.unwrap_or_default();
+        let mut changed = false;
+        for (key, value) in [
+            ("feTimeout", (self.lock_timeout.as_millis() / 100).to_string()),
+            ("feRetries", self.retries.to_string()),
+            ("noSameFE", u32::from(self.one_channel_per_tuner).to_string()),
+            ("writeChannelsNames", self.write_names.to_string()),
+            ("scanPids", self.scan_pids.to_string()),
+        ] {
+            changed |= file.set(key, &value);
+        }
+        if changed { file.save(&path).map_err(|e| Error::io(path, e)) } else { Ok(()) }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn saving_leaves_the_rest_alone() {
+        let dir = std::env::temp_dir().join(format!("nn-options-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join(FILE), "lastChannelTV=5\nfeTimeout=40\nscanPids=1\n").unwrap();
+        let mut options = Options::load(&dir).unwrap();
+        (options.lock_timeout, options.retries) = (Duration::from_millis(1500), 4);
+        (options.scan_pids, options.one_channel_per_tuner, options.write_names) = (false, true, 1);
+        options.save(&dir).unwrap();
+        let text = std::fs::read_to_string(dir.join(FILE)).unwrap();
+        assert_eq!((Options::load(&dir).unwrap(), text.contains("lastChannelTV=5")), (options, true));
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 
     #[test]
     fn defaults_and_ranges() {

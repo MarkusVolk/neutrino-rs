@@ -75,3 +75,10 @@ service.plugins_read Plugins opnieuw gelezen.
 service.model Model
 service.running Looptijd van het programma
 service.loads Belasting van het laatste uur
+scan.turning De schotel draait, %s seconden.
+scan.no_tuner Geen tuner ontvangt %s.
+scan.signal Signaal
+scan.locked aanwezig
+scan.no_signal geen
+scan.strength Sterkte
+scan.quality Kwaliteit

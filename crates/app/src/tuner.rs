@@ -22,6 +22,11 @@ enum Request {
     /// Who asked with this number needs the tuner no longer.
     Release(u64),
     Lists(Arc<Lists>),
+    /// Closes them all for somebody else, who gets their setup.
+    Lend(Sender<Tuners>),
+    SetUp(Box<(Tuners, Options)>),
+    /// The dish of this one was turned meanwhile.
+    Dish(TunerId, i16),
 }
 
 /// Why a channel does not come.
@@ -86,6 +91,11 @@ impl Reach {
     /// All that are there.
     pub fn tuners(&self) -> Vec<TunerId> {
         self.setup.list.iter().map(|tuner| tuner.id).collect()
+    }
+
+    /// With their settings.
+    pub fn setup(&self) -> &Tuners {
+        &self.setup
     }
 
     /// Tuners switched on.
@@ -173,13 +183,34 @@ impl Worker {
         self.open.retain(|id, _| tasks.iter().any(|(_, task)| task.tuner == *id));
     }
 
+    fn close_all(&mut self) {
+        self.tasks.clear();
+        self.open.clear();
+    }
+
+    /// The motors stand where they stood.
+    fn set_up(&mut self, mut tuners: Tuners, options: Options) {
+        for tuner in &mut tuners.list {
+            if let Some(old) = self.tuners.get(tuner.id) {
+                tuner.config.rotor_position = old.config.rotor_position;
+            }
+        }
+        tuners.one_channel_each = options.one_channel_per_tuner;
+        (self.tuners, self.options) = (tuners, options);
+        self.save();
+    }
+
+    fn save(&self) {
+        if let Err(e) = self.tuners.save(&self.zapit, &self.busy) {
+            eprintln!("[tuner] {e}");
+        }
+    }
+
     /// The motor cannot be asked where it is.
     fn remember_position(&mut self, id: TunerId, position: i16) {
         let Some(tuner) = self.tuners.get_mut(id).filter(|t| t.config.rotor_position != position) else { return };
         tuner.config.rotor_position = position;
-        if let Err(e) = self.tuners.save(&self.zapit, &self.busy) {
-            eprintln!("[tuner] {e}");
-        }
+        self.save();
     }
 }
 
@@ -220,6 +251,12 @@ impl Tuner {
                     }
                     Some(Request::Release(serial)) => worker.release(serial),
                     Some(Request::Lists(lists)) => worker.lists = lists,
+                    Some(Request::Lend(to)) => {
+                        worker.close_all();
+                        let _ = to.send(worker.tuners.clone());
+                    }
+                    Some(Request::SetUp(setup)) => worker.set_up(setup.0, setup.1),
+                    Some(Request::Dish(id, position)) => worker.remember_position(id, position),
                     None => {}
                 }
             }
@@ -278,6 +315,26 @@ impl Tuner {
         self.send(Request::Lists(lists))
     }
 
+    /// All that was asked for ends, and the tuners are free until something is asked for again.
+    pub fn lend(&mut self) -> std::io::Result<Tuners> {
+        for cancel in self.live.take().iter().chain(std::mem::take(&mut self.others).values()) {
+            cancel.cancel();
+        }
+        let (to, tuners) = mpsc::channel();
+        self.send(Request::Lend(to))?;
+        tuners.recv().map_err(std::io::Error::other)
+    }
+
+    /// Other settings, which are written to frontend.conf. A tuner that is open goes on with the old ones.
+    pub fn set_up(&mut self, tuners: Tuners, options: Options) -> std::io::Result<()> {
+        self.reach.setup = Tuners { one_channel_each: options.one_channel_per_tuner, ..tuners.clone() };
+        self.send(Request::SetUp(Box::new((tuners, options))))
+    }
+
+    pub fn set_dish(&self, id: TunerId, position: i16) -> std::io::Result<()> {
+        self.send(Request::Dish(id, position))
+    }
+
     pub fn reach(&self) -> Reach {
         self.reach.clone()
     }
@@ -320,7 +377,7 @@ mod tests {
         drop_overtaken(&mut waiting);
         let number = |r: &Request| match r {
             Request::Tune { serial, .. } | Request::Release(serial) => *serial,
-            Request::Lists(_) => 0,
+            _ => 0,
         };
         assert_eq!(waiting.iter().map(number).collect::<Vec<_>>(), [2, 9, 3, 4]);
     }

@@ -50,7 +50,7 @@ fn duration(time: Duration) -> String {
 
 impl State {
     /// The name of a line, without the colon some have in the old texts.
-    fn label(&self, key: &str) -> String {
+    pub(super) fn label(&self, key: &str) -> String {
         self.text(key).trim_end_matches([':', ' ']).to_owned()
     }
 

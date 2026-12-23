@@ -75,3 +75,10 @@ service.plugins_read Plugins read again.
 service.model Model
 service.running Uptime of the program
 service.loads Load of the last hour
+scan.turning The dish turns, %s seconds.
+scan.no_tuner No tuner receives %s.
+scan.signal Signal
+scan.locked locked
+scan.no_signal none
+scan.strength Strength
+scan.quality Quality

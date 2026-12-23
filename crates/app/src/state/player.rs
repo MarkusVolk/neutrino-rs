@@ -550,7 +550,9 @@ impl State {
             }
             Action::Down => self.show_film_sounds(),
             Action::Up | Action::Info => self.show_film_about(),
-            Action::Context | Action::MainMenu => self.show_film_menu(),
+            // the other way round than on live TV: here the options are wanted more often
+            Action::MainMenu => self.show_film_menu(),
+            Action::Context => self.show_main(),
             Action::Command(name) => match name.as_str() {
                 "green" => self.show_film_sounds(),
                 "yellow" => self.show_marks(),

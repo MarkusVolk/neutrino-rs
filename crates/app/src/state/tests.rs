@@ -1061,6 +1061,21 @@ fn a_film_from_the_list_and_back() {
 }
 
 #[test]
+fn both_menus_during_a_film() {
+    let Some((mut s, ..)) = with_film("menus", Default::default()) else { return };
+    s.film_news(opened());
+    s.act(Action::Back);
+    for (action, title) in [(Action::MainMenu, "quick.title"), (Action::Context, "mainmenu.head")] {
+        s.act(action);
+        let title = format!("Menu: {}", s.text(title));
+        assert_eq!(s.screen_text().lines().next(), Some(title.as_str()));
+        s.act(Action::Back);
+    }
+    // the film goes on behind them
+    assert!(s.film.is_some());
+}
+
+#[test]
 fn presses_make_one_jump() {
     let Some((mut s, ..)) = with_film("jump", Default::default()) else { return };
     s.film_news(opened());

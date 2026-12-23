@@ -138,6 +138,7 @@ impl Drop for Espeak {
 // --- ALSA ---
 
 const PLAYBACK: c_int = 0;
+const CAPTURE: c_int = 1;
 const S16_LE: c_int = 2;
 const INTERLEAVED: c_int = 3;
 /// In microseconds. Longer than this nothing is heard after a key.
@@ -149,6 +150,7 @@ pub struct Sound {
     open: unsafe extern "C" fn(*mut Pcm, *const c_char, c_int, c_int) -> c_int,
     set_params: unsafe extern "C" fn(Pcm, c_int, c_int, c_uint, c_uint, c_int, c_uint) -> c_int,
     write: unsafe extern "C" fn(Pcm, *const c_void, c_ulong) -> c_long,
+    read: unsafe extern "C" fn(Pcm, *mut c_void, c_ulong) -> c_long,
     recover: unsafe extern "C" fn(Pcm, c_int, c_int) -> c_int,
     drain: unsafe extern "C" fn(Pcm) -> c_int,
     drop: unsafe extern "C" fn(Pcm) -> c_int,
@@ -169,6 +171,7 @@ impl Sound {
             open: find!(library, c"snd_pcm_open"),
             set_params: find!(library, c"snd_pcm_set_params"),
             write: find!(library, c"snd_pcm_writei"),
+            read: find!(library, c"snd_pcm_readi"),
             recover: find!(library, c"snd_pcm_recover"),
             drain: find!(library, c"snd_pcm_drain"),
             drop: find!(library, c"snd_pcm_drop"),
@@ -177,15 +180,23 @@ impl Sound {
     }
 
     pub fn device(&self, sample_rate: u32) -> Result<Device<'_>, String> {
+        self.open_device(c"default", PLAYBACK, sample_rate, LATENCY)
+    }
+
+    pub fn microphone(&self, name: &CStr, sample_rate: u32) -> Result<Device<'_>, String> {
+        self.open_device(name, CAPTURE, sample_rate, 2 * LATENCY)
+    }
+
+    fn open_device(&self, name: &CStr, way: c_int, rate: u32, latency: c_uint) -> Result<Device<'_>, String> {
         let mut pcm = null_mut();
         // SAFETY: a place for the handle and a name with its end
-        if unsafe { (self.open)(&raw mut pcm, c"default".as_ptr(), PLAYBACK, 0) } != OK || pcm.is_null() {
+        if unsafe { (self.open)(&raw mut pcm, name.as_ptr(), way, 0) } != OK || pcm.is_null() {
             return Err("no sound device".into());
         }
         // from here on it is closed when it goes
         let device = Device { sound: self, pcm, is_good: Cell::new(true) };
         // SAFETY: the handle is open
-        match unsafe { (self.set_params)(pcm, S16_LE, INTERLEAVED, 1, sample_rate, 1, LATENCY) } {
+        match unsafe { (self.set_params)(pcm, S16_LE, INTERLEAVED, 1, rate, 1, latency) } {
             OK => Ok(device),
             error => Err(format!("the sound device refuses ({error})")),
         }
@@ -209,6 +220,25 @@ impl Device<'_> {
             samples = &samples[samples.len().min(done as usize)..];
         }
         goes_on()
+    }
+
+    /// Fills all of it. False if the device is of no use any more.
+    pub fn read(&self, samples: &mut [i16]) -> bool {
+        let mut at = 0;
+        while at < samples.len() {
+            let rest = &mut samples[at..];
+            // SAFETY: the handle is open, and a frame is one sample
+            let mut done = unsafe { (self.sound.read)(self.pcm, rest.as_mut_ptr().cast(), rest.len() as c_ulong) };
+            if done < 0 {
+                // SAFETY: as above
+                done = unsafe { (self.sound.recover)(self.pcm, done as c_int, 1) }.into();
+            }
+            if done < 0 {
+                return false;
+            }
+            at += done as usize;
+        }
+        true
     }
 
     /// All of it is heard, or nothing more.

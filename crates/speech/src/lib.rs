@@ -9,6 +9,20 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
+/// Gives `take` what a microphone hears, always so many samples, until it answers false.
+pub fn listen(device: &str, rate: u32, chunk: usize, mut take: impl FnMut(&[i16]) -> bool) -> Result<(), String> {
+    let device = std::ffi::CString::new(device).map_err(|e| e.to_string())?;
+    let sound = Sound::open()?;
+    let microphone = sound.microphone(&device, rate)?;
+    let mut samples = vec![0; chunk];
+    while microphone.read(&mut samples) {
+        if !take(&samples) {
+            return Ok(());
+        }
+    }
+    Err("the microphone does not go on".into())
+}
+
 /// How it is said.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Voice {

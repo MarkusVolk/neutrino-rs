@@ -98,6 +98,18 @@ impl Kept {
     }
 }
 
+/// The token of the server for assistants.
+pub const TOKEN: &str = "assistant_box_server_token";
+
+/// The copies the web server has.
+pub struct Copies(Arc<Mutex<Kept>>);
+
+impl Copies {
+    pub fn renew(&self, settings: &Settings) {
+        *lock(&self.0) = Kept::new(settings);
+    }
+}
+
 pub struct Remote {
     /// False when the main loop is gone.
     send: Box<dyn Fn(Job) -> bool + Send + Sync>,
@@ -159,6 +171,10 @@ impl Remote {
         }
     }
 
+    pub fn copies(&self) -> Copies {
+        Copies(self.kept.clone())
+    }
+
     /// Has the main loop do something and waits for the answer. None if it does not get to it; then it is not done
     /// later either, when nobody expects it any more.
     fn ask_for<T: Send + 'static>(
@@ -196,6 +212,35 @@ impl Remote {
             host.run(effects);
             answer
         })
+    }
+
+    // --- for the assistant on the box ---
+
+    /// By its whole name or its number.
+    pub fn knows_channel(&self, name: &str) -> bool {
+        let is_it = |own: &str, number: u32| {
+            let own = own.to_lowercase();
+            own == name || own.strip_suffix(" hd") == Some(name) || name.parse() == Ok(number)
+        };
+        self.known().watched().any(|channel| is_it(channel.display_name(), channel.number))
+    }
+
+    pub fn name_of_current(&self) -> Option<String> {
+        let id = self.ask(|host| host.state().current()).flatten()?;
+        Some(self.known().channels.get(id)?.display_name().to_owned())
+    }
+
+    pub fn volume_now(&self) -> i64 {
+        self.ask(|host| host.state().volume()).unwrap_or(0).into()
+    }
+
+    /// The window of the assistant makes room. False if it is not there.
+    pub fn leave_assistant(&self) -> bool {
+        self.act(State::leave_assistant).unwrap_or(false)
+    }
+
+    pub fn return_to_assistant(&self) {
+        self.act(|state| ((), state.return_to_assistant()));
     }
 
     fn known(&self) -> Arc<Known> {

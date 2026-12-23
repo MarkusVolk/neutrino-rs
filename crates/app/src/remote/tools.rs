@@ -1,6 +1,6 @@
 //! The tools of the assistants (docs/contracts/mcp.md). What they answer is for a client to read.
 
-use super::{Remote, lock};
+use super::{Remote, TOKEN, lock};
 use crate::plugins::Found;
 use crate::state::hbbtv;
 use crate::state::remote::{BACK, VIEWER_ONLY, Zapped, day_and_time, find};
@@ -21,7 +21,6 @@ use std::sync::TryLockError;
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
-const TOKEN: &str = "assistant_box_server_token";
 const MOST_CHANNELS: usize = 100;
 const MOST_EVENTS: i64 = 40;
 const LONG_TEXT: usize = 600;

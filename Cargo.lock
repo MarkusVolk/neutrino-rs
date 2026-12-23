@@ -640,6 +640,7 @@ name = "neutrino-rs"
 version = "0.0.1"
 dependencies = [
  "jpeg-encoder",
+ "nn-assistant",
  "nn-config",
  "nn-covers",
  "nn-drives",
@@ -665,6 +666,13 @@ dependencies = [
  "rustix",
  "serde_json",
  "signal-hook 0.3.18",
+]
+
+[[package]]
+name = "nn-assistant"
+version = "0.0.1"
+dependencies = [
+ "serde_json",
 ]
 
 [[package]]

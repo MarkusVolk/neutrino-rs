@@ -279,7 +279,7 @@ impl State {
             }
             Content::Films(list) => list.screen.set_clock(clock),
             Content::FilmWall(wall) => wall.screen.set_clock(clock),
-            Content::FilmAbout(screen) => screen.set_clock(clock),
+            Content::FilmAbout(screen) | Content::Assistant(screen) => screen.set_clock(clock),
             Content::Facts(told) => told.screen.set_clock(clock),
             Content::Scanning(screen) | Content::Busy(_, screen) => screen.set_clock(clock),
             Content::Code(screen) => screen.set_clock(clock),

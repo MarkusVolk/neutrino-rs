@@ -300,6 +300,7 @@ impl State {
                 | Content::Films(_)
                 | Content::FilmWall(_)
                 | Content::FilmAbout(_)
+                | Content::Assistant(_)
                 | Content::Facts(_)
                 | Content::Scanning(_)
                 | Content::Busy(..)

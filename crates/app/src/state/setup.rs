@@ -31,6 +31,7 @@ pub(crate) enum Form {
     Drives,
     /// One of the disks.
     Drive(usize),
+    Assistant(super::assistant::Page),
 }
 
 impl Form {
@@ -53,6 +54,8 @@ pub(crate) enum Place {
     Film(crate::films::Number),
     /// Of another box at home.
     Box(super::other_boxes::Number),
+    /// Whether others may use this box as a server.
+    BoxServer,
     /// For the next drive that is formatted.
     FileSystem,
     /// In neutrino.conf.
@@ -86,6 +89,7 @@ pub(crate) enum Words {
     Find,
     Film(crate::films::Text),
     Box(super::other_boxes::Text),
+    Assistant(super::assistant::Text),
     /// Of the timer that is edited.
     Reminder,
     /// Of the drive that is to be formatted.
@@ -258,6 +262,7 @@ impl State {
             Form::Film => self.film_form_title(),
             Form::Drives => self.text("hdd_settings").to_owned(),
             Form::Drive(at) => self.drive_title(at),
+            Form::Assistant(page) => self.assistant_title(page),
         }
     }
 
@@ -277,6 +282,7 @@ impl State {
             Form::Shown => self.shown_lines(),
             Form::Drives => self.drives_lines(),
             Form::Drive(at) => self.drive_lines(at),
+            Form::Assistant(page) => self.assistant_lines(page),
         }
     }
 
@@ -293,6 +299,7 @@ impl State {
             Place::Shown(name) => self.shown_number(name),
             Place::Film(of) => self.film_number(of),
             Place::Box(of) => self.box_number(of),
+            Place::BoxServer => self.serves_others().into(),
             Place::FileSystem => self.file_system_number(),
         }
     }
@@ -390,6 +397,10 @@ impl State {
             Place::Shown(name) => return self.set_shown(name, number),
             Place::Film(of) => return self.set_film_number(of, number),
             Place::Box(of) => return self.set_box_number(of, number),
+            Place::BoxServer => {
+                let change = crate::webserver::ServerChange::Enabled(number != 0);
+                return vec![Effect::Web(crate::webserver::WebJob::Serve(Some(change)))];
+            }
             Place::FileSystem => self.set_file_system(number),
             Place::Bits(setting, bits) => {
                 let others = self.settings.number_of(setting).unwrap_or(0) & !bits;
@@ -440,6 +451,7 @@ impl State {
             Words::Box(super::other_boxes::Text::Address) => ("remotebox_rbaddr", false),
             Words::Box(super::other_boxes::Text::Name) => ("remotebox_rbname", false),
             Words::Box(super::other_boxes::Text::User) => ("remotebox_user", false),
+            Words::Assistant(text) => (text.name(), false),
             Words::Film(crate::films::Text::Title) => ("moviebrowser.info_title", false),
             Words::Film(crate::films::Text::Subtitle) => ("moviebrowser.info_info1", false),
             Words::Film(crate::films::Text::Series) => ("moviebrowser.edit_serie", false),
@@ -458,6 +470,7 @@ impl State {
             Words::Reminder => self.reminder(),
             Words::Film(of) => self.film_words(*of),
             Words::Box(of) => self.box_text(*of),
+            Words::Assistant(of) => self.assistant_text(*of),
             Words::Find => self.finder.text.clone(),
             Words::DriveLabel => self.drive_label(),
             words => self.net_words(words),
@@ -491,6 +504,7 @@ impl State {
             }
             Words::Film(of) => self.set_film_words(of, &text),
             Words::Box(of) => self.set_box_text(of, &text),
+            Words::Assistant(of) => self.set_assistant_text(of, &text),
             Words::Reminder => {
                 self.set_reminder(&text);
                 vec![Effect::Draw]

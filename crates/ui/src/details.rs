@@ -63,6 +63,12 @@ impl DetailsScreen {
         self.lines = summary.into_iter().map(|l| (true, l)).chain(text.into_iter().map(|l| (false, l))).collect();
     }
 
+    /// What was added last is there to be read.
+    pub fn show_end(&mut self) {
+        self.top = self.lines.len().saturating_sub(self.page);
+        self.stale = true;
+    }
+
     pub fn details(&self) -> &Details {
         &self.details
     }
@@ -167,8 +173,13 @@ mod tests {
         d.invalidate();
         d.draw(&mut Canvas::new(&mut fresh, 1280, 720, 1280));
         assert!(px == fresh);
-        d.set(Details { text: "Another".into(), ..details });
+        d.set(Details { text: "Another".into(), ..details.clone() });
         assert_eq!((d.top, d.lines.len()), (0, 2));
+        d.show_end();
+        assert_eq!(d.top, 0);
+        d.set(details);
+        d.show_end();
+        assert_eq!(d.top, d.page + 1);
         assert_eq!(d.on_action(Action::Confirm), Reply::Close);
     }
 }

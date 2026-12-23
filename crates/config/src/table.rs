@@ -294,7 +294,7 @@ settings! {
 
     // assistant.head
     ASSISTANT_BACKEND: Choice = "assistant_backend", Some("assistant_setup.backend"), Kind::Choice { default: 0, values: &[(0, "assistant_setup.backend_claude"), (1, "assistant_setup.backend_openai")] };
-    ASSISTANT_CLAUDE_MODEL: Text = "assistant_claude_model", Some("assistant_setup.model"), Kind::Text { default: "claude-opus-5-5" };
+    ASSISTANT_CLAUDE_MODEL: Text = "assistant_claude_model", Some("assistant_setup.model"), Kind::Text { default: "claude-opus-5-6" };
     ASSISTANT_CLAUDE_EFFORT: Choice = "assistant_claude_effort", Some("assistant_setup.effort"), Kind::Choice { default: 1, values: &[(0, "assistant_setup.effort_default"), (1, "assistant_setup.effort_low"), (2, "assistant_setup.effort_medium"), (3, "assistant_setup.effort_high")] };
     ASSISTANT_OPENAI_URL: Text = "assistant_openai_url", Some("assistant_setup.url"), Kind::Text { default: "" };
     ASSISTANT_OPENAI_MODEL: Text = "assistant_openai_model", Some("assistant_setup.model"), Kind::Text { default: "" };

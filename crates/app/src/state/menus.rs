@@ -81,6 +81,9 @@ impl State {
             }
             Entry::Page(page, _) => !page.entries.is_empty() || self.plugins_of(page.plugins).next().is_some(),
             Entry::Order(_, _, _, Order::Games) => self.has_games(),
+            Entry::Order(_, _, _, Order::Assistant(super::assistant::AssistantOrder::Open)) => {
+                self.settings.get(table::ASSISTANT_ENABLED)
+            }
             _ => true,
         };
         let mut lines: Vec<Line<'_>> = Vec::new();

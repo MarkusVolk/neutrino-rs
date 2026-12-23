@@ -82,6 +82,11 @@ impl Site {
         self.files.answer(url, headers).unwrap_or_else(|| error(404))
     }
 
+    /// Those that signed in to the server for assistants.
+    pub fn clients(&self) -> &Clients {
+        &self.clients
+    }
+
     pub fn ports(&self) -> Ports {
         *self.ports.lock().unwrap_or_else(PoisonError::into_inner)
     }

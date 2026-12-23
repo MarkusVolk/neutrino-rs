@@ -504,7 +504,7 @@ impl State {
             Content::About(about_one) => {
                 format!("{}Keys: left and right turn to other programmes\n", about(about_one.screen.details()))
             }
-            Content::FilmAbout(screen) => about(screen.details()),
+            Content::FilmAbout(screen) | Content::Assistant(screen) => about(screen.details()),
             Content::Facts(told) => format!("Window: {}\n{}\nAnswers: back\n", told.screen.title(), told.screen.text()),
             Content::Scanning(screen) | Content::Busy(_, screen) => {
                 format!("Window: {}\n{}\nAnswers: back\n", screen.title(), screen.text())

@@ -5,6 +5,7 @@
 //! --no-web leaves the web server off, which otherwise is on as its nhttpd.conf says.
 //! SIGUSR1 writes what the TV shows to /tmp/neutrino-rs.ppm.
 
+mod assistant;
 mod boxes;
 mod browser;
 mod copies;
@@ -117,6 +118,8 @@ enum Event {
     NotDeleted(String),
     Cut(films::Cut),
     Others(others::News),
+    /// From the conversation with this number.
+    Assistant(u64, assistant::News),
     /// What the name of a host leads to, asked for a zap.
     Name(u64, String, resolver::Name),
     /// A recording has a cover now.
@@ -315,6 +318,7 @@ struct Program {
     scripts: Scripts,
     updates: update::Updates,
     networker: network::Networker,
+    assistant: assistant::Assistant,
     web: Option<webserver::WebServer>,
     secrets: Arc<Mutex<nn_secrets::Secrets>>,
     /// What the web interface is painted with.
@@ -499,6 +503,10 @@ impl Program {
                         }
                     })?;
                 }
+                Effect::Assistant(job) => {
+                    let effects = self.work_on_assistant(job)?;
+                    self.run(effects)?;
+                }
                 Effect::CheckName(zap, host) => {
                     let sender = self.sender.clone();
                     resolver::check(host, move |host, name| {
@@ -659,6 +667,9 @@ impl Program {
                 Effect::SaveSettings => {
                     if let Err(e) = self.state.settings.save() {
                         eprintln!("[settings] {e}");
+                    }
+                    if let Some(web) = &self.web {
+                        web.settings_changed(&self.state.settings);
                     }
                 }
                 Effect::StartPlugin(found) => self.start_plugin(&found)?,
@@ -1881,6 +1892,38 @@ impl Program {
         self.share_tuners();
     }
 
+    fn work_on_assistant(&mut self, job: assistant::Job) -> std::io::Result<Vec<Effect>> {
+        use assistant::Job;
+        let question = match job {
+            Job::Ask(text) => Some(text),
+            Job::Listen => None,
+            Job::Enough => {
+                self.assistant.enough();
+                return Ok(Vec::new());
+            }
+            Job::Stop => {
+                self.assistant.stop();
+                return Ok(Vec::new());
+            }
+            Job::Anew => {
+                self.assistant.begin_anew();
+                return Ok(Vec::new());
+            }
+        };
+        let asked = self.sender.clone();
+        let send = move |job| asked.send(Event::Ask(job)).is_ok();
+        let Some(remote) = self.web.as_ref().map(|web| web.remote(&self.state.settings, send)) else {
+            let mut effects = self.state.assistant_news(assistant::News::Done);
+            effects.extend(self.state.tell_of("web.off"));
+            return Ok(effects);
+        };
+        let sender = self.sender.clone();
+        let tell = move |serial, news| drop(sender.send(Event::Assistant(serial, news)));
+        let setup = assistant::Setup::new(&self.state.settings);
+        self.assistant.start(question, setup, remote, self.secrets.clone(), tell)?;
+        Ok(Vec::new())
+    }
+
     fn work_on_web(&mut self, job: webserver::WebJob) -> Vec<Effect> {
         use webserver::WebJob;
         let Some(web) = &mut self.web else { return self.state.tell_of("web.off") };
@@ -1897,6 +1940,10 @@ impl Program {
                 let invitation = web.invite();
                 return self.state.show_invitation(invitation);
             }
+            WebJob::Serve(change) => match web.serve(change, &mut self.state.settings) {
+                Ok(server) => return self.state.box_server_seen(server),
+                Err(e) => Err(e),
+            },
             WebJob::Remove(id) => {
                 web.remove(Some(&id));
                 Ok(())
@@ -2156,6 +2203,7 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
         scripts: Scripts::start()?,
         updates: Default::default(),
         networker: Default::default(),
+        assistant: Default::default(),
         web: None,
         secrets: secrets.clone(),
         theme: theme.clone(),
@@ -2360,6 +2408,11 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
                 let effects = program.state.cover_changed();
                 program.run(effects)?;
             }
+            Ok(Event::Assistant(serial, news)) if program.assistant.is_current(serial) => {
+                let effects = program.state.assistant_news(news);
+                program.run(effects)?;
+            }
+            Ok(Event::Assistant(..)) => {}
             Ok(Event::Others(news)) => {
                 let effects = program.state.others_news(news);
                 program.run(effects)?;

@@ -56,7 +56,7 @@ pub struct Tool {
     pub level: Level,
 }
 
-pub(crate) fn tools() -> Vec<Tool> {
+pub fn tools() -> Vec<Tool> {
     let Some(Value::Array(list)) = json::parse(include_bytes!("tools.json")) else { return Vec::new() };
     let tools = list.into_iter().map(|mut tool| Tool {
         name: json::text(&tool, "name"),

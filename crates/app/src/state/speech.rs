@@ -190,7 +190,7 @@ impl State {
             Content::FilmWall(wall) => of_wall(wall.name().unwrap_or(self.text("moviebrowser.head")), &wall.screen),
             Content::Games(wall) => of_wall(self.text("mainmenu.games"), &wall.screen),
             Content::About(about) => of_details(about.screen.details()),
-            Content::FilmAbout(screen) => of_details(screen.details()),
+            Content::FilmAbout(screen) | Content::Assistant(screen) => of_details(screen.details()),
             Content::Facts(told) => of_window(told.screen.title(), told.screen.text()),
             // these change all the time
             Content::Scanning(screen) | Content::Busy(_, screen) => of_window(screen.title(), String::new()),

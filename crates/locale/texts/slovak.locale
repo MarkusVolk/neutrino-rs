@@ -275,3 +275,15 @@ bouquet.channel_there Kanál už je v tomto bukete
 films.cover Načítať alebo zmazať obal
 films.cover_wanted Hľadá sa obal
 webtv.dns_hint Oznámi, keď webový kanál nehrá kvôli svojmu názvu
+assistant.settings_hint Jazykový model, servery s ďalšími nástrojmi, hlasový vstup a tento box ako server pre iných
+assistant.key_hint Kľúč vášho účtu Anthropic. Je uložený pri heslách.
+assistant.other_key_hint Len ak ho server vyžaduje. Je uložený pri heslách.
+assistant.model_hint Názov modelu tak, ako ho píše poskytovateľ
+assistant.waiting Čaká sa na
+assistant.new_token Nový prístupový token
+assistant.new_token_hint Klientov so starým treba nastaviť znova
+assistant.new_token_ask Vytvoriť nový prístupový token? Klienti so starým stratia prístup.
+assistant.clients Prihlásení klienti
+assistant.clients_hint Programy, ktorým bolo na televízore povolené ovládať tento box
+assistant.needs_https Adresa musí začínať na https://.
+assistant.no_address Adresa musí začínať na http:// alebo https://.

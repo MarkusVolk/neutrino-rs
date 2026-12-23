@@ -2,6 +2,7 @@
 
 use super::Exit;
 use super::about::Kind;
+use super::assistant::AssistantOrder;
 use super::manage::{ManageOrder, ThemeOrder, What};
 use super::media::MediaOrder;
 use super::network::NetOrder;
@@ -145,6 +146,72 @@ pub(super) static MULTIMEDIA: Page = Page {
         Entry::Order("moviebrowser.head", "menu.hint_mb", Some(Colour::Blue), Order::Films),
         Entry::Order("mainmenu.pictureviewer", "menu.hint_picview", None, Order::Media(MediaOrder::Pictures)),
         Entry::Order("upnpbrowser.head", "menu.hint_upnp", None, Order::Media(MediaOrder::Servers)),
+        Entry::Order("assistant.head", "menu.hint_assistant", None, Order::Assistant(AssistantOrder::Open)),
+    ],
+};
+
+const fn if_offered(value: Value) -> Entry {
+    Entry::Value(Value { active: |s| s.get(table::ASSISTANT_ENABLED), ..value })
+}
+
+/// The assistant and those of others, for which this box is a server.
+pub(super) static ASSISTANT: Page = Page {
+    title: "assistant.head",
+    icon: "settings",
+    plugins: Integration::List,
+    entries: &[
+        Entry::Value(value(table::ASSISTANT_ENABLED.info(), "menu.hint_assistant_enabled")),
+        if_offered(value(table::ASSISTANT_BACKEND.info(), "menu.hint_assistant_backend")),
+        Entry::Heading("assistant_setup.backend_claude"),
+        Entry::Order(
+            "assistant_setup.key",
+            "assistant.key_hint",
+            None,
+            Order::Password("assistant_claude_key", "assistant_setup.key"),
+        ),
+        if_offered(value(table::ASSISTANT_CLAUDE_MODEL.info(), "assistant.model_hint")),
+        if_offered(value(table::ASSISTANT_CLAUDE_EFFORT.info(), "menu.hint_assistant_effort")),
+        Entry::Heading("assistant_setup.backend_openai"),
+        if_offered(value(table::ASSISTANT_OPENAI_URL.info(), "menu.hint_assistant_openai_url")),
+        Entry::Order(
+            "assistant_setup.key",
+            "assistant.other_key_hint",
+            None,
+            Order::Password("assistant_openai_key", "assistant_setup.key"),
+        ),
+        if_offered(value(table::ASSISTANT_OPENAI_MODEL.info(), "assistant.model_hint")),
+        Entry::Line,
+        Entry::Order(
+            "assistant_setup.mcp",
+            "menu.hint_assistant_mcp",
+            Some(Colour::Red),
+            Order::Assistant(AssistantOrder::Servers),
+        ),
+        Entry::Page(&VOICE, "menu.hint_assistant_voice"),
+        Entry::Order(
+            "assistant_setup.box_server",
+            "menu.hint_assistant_box_server",
+            Some(Colour::Yellow),
+            Order::Assistant(AssistantOrder::Box),
+        ),
+    ],
+};
+
+static VOICE: Page = Page {
+    title: "assistant_setup.voice",
+    icon: "settings",
+    plugins: Integration::List,
+    entries: &[
+        Entry::Value(value(table::ASSISTANT_STT_URL.info(), "menu.hint_assistant_stt_url")),
+        Entry::Order(
+            "assistant_setup.key",
+            "assistant.other_key_hint",
+            None,
+            Order::Password("assistant_stt_key", "assistant_setup.key"),
+        ),
+        Entry::Value(value(table::ASSISTANT_STT_MODEL.info(), "assistant.model_hint")),
+        Entry::Value(value(table::ASSISTANT_STT_LANGUAGE.info(), "menu.hint_assistant_stt_language")),
+        Entry::Value(value(table::ASSISTANT_STT_DEVICE.info(), "menu.hint_assistant_stt_device")),
     ],
 };
 
@@ -193,6 +260,7 @@ pub(super) static SETTINGS: Page = Page {
         Entry::Page(&WEB_RADIO, "menu.hint_webradio_setup"),
         Entry::Page(&GUIDE, "menu.hint_misc_epg"),
         Entry::Page(&MEDIA, "menu.hint_media"),
+        Entry::Page(&ASSISTANT, "assistant.settings_hint"),
         Entry::Page(&CEC, "menu.hint_misc_cec"),
         Entry::Line,
         Entry::Page(&MANAGE, "menu.hint_manage_settings"),

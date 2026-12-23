@@ -275,3 +275,15 @@ bouquet.channel_there Der Kanal ist schon in diesem Bouquet
 films.cover Cover holen oder löschen
 films.cover_wanted Ein Cover wird gesucht
 webtv.dns_hint Sagt Bescheid, wenn ein Web-Kanal wegen seines Namens nicht läuft
+assistant.settings_hint Sprachmodell, Server mit weiteren Werkzeugen, Spracheingabe und diese Box als Server für andere
+assistant.key_hint Der Schlüssel deines Anthropic-Kontos. Er liegt bei den Passwörtern.
+assistant.other_key_hint Nur nötig, wenn der Server einen verlangt. Er liegt bei den Passwörtern.
+assistant.model_hint Der Name des Modells, wie ihn der Anbieter schreibt
+assistant.waiting Warte auf
+assistant.new_token Neues Zugriffstoken
+assistant.new_token_hint Clients mit dem alten müssen neu eingerichtet werden
+assistant.new_token_ask Neues Zugriffstoken erzeugen? Clients mit dem alten verlieren den Zugriff.
+assistant.clients Angemeldete Clients
+assistant.clients_hint Programme, denen am Fernseher erlaubt wurde, diese Box zu bedienen
+assistant.needs_https Die Adresse muss mit https:// beginnen.
+assistant.no_address Die Adresse muss mit http:// oder https:// beginnen.

@@ -14,7 +14,7 @@ mod json;
 mod keys;
 pub mod mcp;
 pub mod pairing;
-mod random;
+pub mod random;
 pub mod recordings;
 pub mod site;
 pub mod start;

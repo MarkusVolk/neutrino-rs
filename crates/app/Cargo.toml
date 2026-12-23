@@ -8,6 +8,7 @@ license.workspace = true
 workspace = true
 
 [dependencies]
+nn-assistant = { path = "../assistant" }
 nn-config = { path = "../config" }
 nn-covers = { path = "../covers" }
 nn-dvb = { path = "../dvb" }

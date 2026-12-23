@@ -82,6 +82,8 @@ impl Sources {
     }
 }
 
+const MCP_SERVERS: usize = 4;
+
 impl Settings {
     /// All slots, the empty ones too: they have no host.
     pub fn shares(&self) -> Vec<Share> {
@@ -126,6 +128,23 @@ impl Settings {
         for (name, value) in values {
             self.set_raw(&format!("network_nfs_{name}_{slot}"), value);
         }
+    }
+
+    /// The names and addresses of the servers the assistant uses, the empty ones too.
+    pub fn mcp_servers(&self) -> Vec<(String, String)> {
+        let get =
+            |name: &str, slot| self.file().get(&format!("assistant_mcp_{name}_{slot}")).unwrap_or_default().to_owned();
+        (0..MCP_SERVERS).map(|slot| (get("name", slot), get("url", slot))).collect()
+    }
+
+    pub fn set_mcp_server(&mut self, slot: usize, name: &str, url: &str) {
+        self.set_raw(&format!("assistant_mcp_name_{slot}"), name);
+        self.set_raw(&format!("assistant_mcp_url_{slot}"), url);
+    }
+
+    /// Where the token for it is among the secrets.
+    pub fn mcp_token_key(slot: usize) -> String {
+        format!("assistant_mcp_token_{slot}")
     }
 
     /// With their slots.

@@ -555,6 +555,37 @@ fn secrets_in(dir: &Path) -> Arc<Mutex<Secrets>> {
 }
 
 #[test]
+fn the_assistant_on_the_box_uses_the_same_tools() {
+    use nn_assistant::Tv;
+    let Some(b) = bench("assistant") else { return };
+    let tools: Vec<_> = b.remote.tools().into_iter().map(|tool| tool.name).collect();
+    assert!(tools.iter().any(|name| name == "tv_zap") && !tools.iter().any(|name| name == "tv_key"));
+    let run = |tool: &str| Tv::run(&*b.remote, tool, &Map::new());
+    assert!(run("tv_status").0);
+    assert!(!run("tv_key").0);
+    let known = b.remote.known();
+    let channel = known.watched().next().unwrap();
+    assert!(b.remote.has_channel(&channel.display_name().to_lowercase()) && b.remote.has_channel("1"));
+    assert!(!b.remote.has_channel("") && !b.remote.has_channel("no such channel"));
+    assert!(Tv::context(&*b.remote).starts_with("local time "));
+    // the window goes for what is to be shown, and comes back if there is nothing
+    b.remote.act(|state| ((), state.return_to_assistant()));
+    assert!(!run("tv_plugin_start").0);
+    assert!(b.remote.leave_assistant() && !b.remote.leave_assistant());
+}
+
+#[test]
+fn the_server_hears_of_changed_settings() {
+    let Some(b) = bench("copies") else { return };
+    let copies = b.remote.copies();
+    b.remote.ask(move |host| {
+        host.settings().set(table::NETWORK_NFS_RECORDINGDIR, "/media/elsewhere".into());
+        copies.renew(host.settings());
+    });
+    assert_eq!(b.remote.kept().record_dir, Path::new("/media/elsewhere"));
+}
+
+#[test]
 fn a_channel_that_is_on_but_did_not_come() {
     let Some(b) = bench("on") else { return };
     b.remote.ask(|host| drop(host.state().not_found()));

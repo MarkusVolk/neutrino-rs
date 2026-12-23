@@ -275,3 +275,15 @@ bouquet.channel_there De zender staat al in dit boeket
 films.cover Hoes ophalen of verwijderen
 films.cover_wanted Er wordt een hoes gezocht
 webtv.dns_hint Meldt het als een webzender door zijn naam niet speelt
+assistant.settings_hint Taalmodel, servers met meer hulpmiddelen, spraakinvoer en deze box als server voor anderen
+assistant.key_hint De sleutel van je Anthropic-account. Hij wordt bij de wachtwoorden bewaard.
+assistant.other_key_hint Alleen als de server erom vraagt. Hij wordt bij de wachtwoorden bewaard.
+assistant.model_hint De naam van het model zoals de aanbieder die schrijft
+assistant.waiting Wachten op
+assistant.new_token Nieuw toegangstoken
+assistant.new_token_hint Clients met het oude moeten opnieuw worden ingesteld
+assistant.new_token_ask Een nieuw toegangstoken maken? Clients met het oude verliezen hun toegang.
+assistant.clients Aangemelde clients
+assistant.clients_hint Programma's die op de tv toestemming kregen om deze box te bedienen
+assistant.needs_https Het adres moet met https:// beginnen.
+assistant.no_address Het adres moet met http:// of https:// beginnen.

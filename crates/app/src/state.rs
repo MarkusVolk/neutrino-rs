@@ -2,6 +2,9 @@
 
 pub mod about;
 mod ad_zap;
+mod assistant;
+#[cfg(test)]
+mod assistant_tests;
 mod away;
 pub mod bindings;
 mod bouquets;
@@ -189,6 +192,7 @@ pub enum Effect {
     StopCut,
     /// Asks the other boxes at home for something.
     Others(crate::others::Job),
+    Assistant(crate::assistant::Job),
     FindGames(crate::games::Search),
     /// The games played last, the last one first.
     SavePlayed(Vec<String>),
@@ -327,6 +331,7 @@ pub(crate) enum Content {
     Films(Box<FilmList>),
     FilmWall(Box<FilmWall>),
     FilmAbout(Box<DetailsScreen>),
+    Assistant(Box<DetailsScreen>),
     /// About the box or the software.
     Facts(Box<about::Told>),
     Games(Box<GameWall>),
@@ -518,6 +523,7 @@ pub struct State {
     /// The marked ones that are played after this one.
     next_films: Vec<PathBuf>,
     others: other_boxes::Others,
+    assistant: assistant::Assistant,
     /// The number of a bouquet, while it is typed.
     typed_shelf: usize,
     /// Those on the page about a film.
@@ -588,7 +594,7 @@ impl Content {
             Self::About(about) => &mut about.screen,
             Self::Player(bar) => &mut **bar,
             Self::Films(list) => &mut list.screen,
-            Self::FilmAbout(screen) => &mut **screen,
+            Self::FilmAbout(screen) | Self::Assistant(screen) => &mut **screen,
             Self::Facts(told) => &mut told.screen,
             Self::Code(screen) => screen.as_mut(),
             Self::Scanning(screen) | Self::Busy(_, screen) => &mut **screen,
@@ -750,6 +756,7 @@ impl State {
             last_film: None,
             next_films: Vec::new(),
             others: other_boxes::Others::default(),
+            assistant: assistant::Assistant::default(),
             typed_shelf: 0,
             edited_films: Vec::new(),
             cutting: None,
@@ -908,6 +915,9 @@ impl State {
             return self.act_while_busy(action);
         }
         if let Some(effects) = self.press_in_menu(&action) {
+            return effects;
+        }
+        if let Some(effects) = self.act_in_assistant(&action) {
             return effects;
         }
         if let Some(effects) = self.act_on_move(&action) {
@@ -1191,6 +1201,7 @@ impl State {
             | Content::Player(_)
             | Content::About(_)
             | Content::FilmAbout(_)
+            | Content::Assistant(_)
             | Content::Facts(_)
             | Content::Scanning(_)
             | Content::Busy(..)

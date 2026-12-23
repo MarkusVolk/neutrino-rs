@@ -1,14 +1,14 @@
 //! The web server, as far as the menus on the TV have to do with it.
 
-use crate::remote::{Fixed, Job, Places, Remote, config, start};
-use nn_config::Settings;
+use crate::remote::{Copies, Fixed, Job, Places, Remote, TOKEN, config, start};
+use nn_config::{Settings, table};
 use nn_secrets::Secrets;
 use nn_web::config::Config;
 use nn_web::pairing::Device;
 use nn_web::start::Servers;
 use std::io;
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 /// What the menus want.
@@ -20,6 +20,27 @@ pub enum WebJob {
     Pair,
     Remove(String),
     RemoveAll,
+    /// How this box serves assistants, after that was changed.
+    Serve(Option<ServerChange>),
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ServerChange {
+    Enabled(bool),
+    PublicUrl(String),
+    NewToken,
+    SignOut,
+}
+
+/// The server for assistants, as its page shows it.
+#[derive(Clone, Default, PartialEq, Eq)]
+pub struct BoxServer {
+    pub enabled: bool,
+    pub public_url: String,
+    pub token: String,
+    /// Where clients at home reach it; empty without a network.
+    pub address: String,
+    pub clients: Vec<String>,
 }
 
 /// What there is now.
@@ -46,12 +67,13 @@ pub struct WebServer {
     secrets: Arc<Mutex<Secrets>>,
     /// None while they start anew, or without any.
     servers: Option<Servers>,
+    copies: Option<Copies>,
     code: String,
 }
 
 impl WebServer {
     pub fn new(fixed: Fixed, config: PathBuf, data: PathBuf, secrets: Arc<Mutex<Secrets>>) -> Self {
-        Self { fixed, config, data, secrets, servers: None, code: String::new() }
+        Self { fixed, config, data, secrets, servers: None, copies: None, code: String::new() }
     }
 
     fn places(&self) -> Places<'_> {
@@ -60,10 +82,65 @@ impl WebServer {
 
     /// The TV works without it.
     pub fn start(&mut self, settings: &Settings, send: impl Fn(Job) -> bool + Send + Sync + 'static) {
-        let remote = Remote::new(self.fixed.clone(), settings, self.secrets.clone(), send);
+        let remote = self.remote(settings, send);
+        self.copies = Some(remote.copies());
         let places = self.places();
         let servers = config(&places).and_then(|config| start(remote, &config, &places));
         self.servers = servers.inspect_err(|e| eprintln!("[web] {e}")).ok();
+    }
+
+    /// The box as clients see it.
+    pub fn remote(&self, settings: &Settings, send: impl Fn(Job) -> bool + Send + Sync + 'static) -> Remote {
+        Remote::new(self.fixed.clone(), settings, self.secrets.clone(), send)
+    }
+
+    pub fn settings_changed(&self, settings: &Settings) {
+        if let Some(copies) = &self.copies {
+            copies.renew(settings);
+        }
+    }
+
+    /// Changes how assistants are served and says how it is then.
+    pub fn serve(&self, change: Option<ServerChange>, settings: &mut Settings) -> io::Result<BoxServer> {
+        let mut secrets = self.secrets.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut token = secrets.get(TOKEN).unwrap_or_default();
+        let site = self.servers.as_ref().map(|servers| &servers.site);
+        let changes_settings = matches!(change, Some(ServerChange::Enabled(_) | ServerChange::PublicUrl(_)));
+        // it is never open without one
+        if change == Some(ServerChange::NewToken) || change == Some(ServerChange::Enabled(true)) && token.is_empty() {
+            token = nn_web::random::hex::<16>()?;
+            secrets.set(TOKEN, &token)?;
+        }
+        match change {
+            Some(ServerChange::Enabled(enabled)) => settings.set(table::ASSISTANT_BOX_SERVER, enabled),
+            Some(ServerChange::PublicUrl(url)) => settings.set(table::ASSISTANT_BOX_SERVER_URL, url),
+            Some(ServerChange::SignOut) => {
+                if let Some(site) = site {
+                    site.clients().remove_all();
+                }
+            }
+            Some(ServerChange::NewToken) | None => {}
+        }
+        if changes_settings {
+            self.settings_changed(settings);
+            settings.save()?;
+        }
+        let address = nn_net::interfaces::default_route().and_then(|(name, _)| {
+            let list = nn_net::interfaces::list();
+            Some(list.into_iter().find(|interface| interface.name == name)?.address?.0)
+        });
+        let address = address.zip(self.port()).map(|(address, port)| match port {
+            80 => format!("http://{address}/mcp"),
+            port => format!("http://{address}:{port}/mcp"),
+        });
+        let clients = site.map(|site| site.clients().list()).unwrap_or_default();
+        Ok(BoxServer {
+            enabled: settings.get(table::ASSISTANT_BOX_SERVER),
+            public_url: settings.get(table::ASSISTANT_BOX_SERVER_URL),
+            token,
+            address: address.unwrap_or_default(),
+            clients: clients.into_iter().map(|client| client.name).collect(),
+        })
     }
 
     /// While it serves.

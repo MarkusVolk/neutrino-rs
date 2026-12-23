@@ -275,3 +275,15 @@ bouquet.channel_there The channel is in this bouquet already
 films.cover Fetch or delete the cover
 films.cover_wanted A cover is being looked for
 webtv.dns_hint Says so if a web channel does not play because of its name
+assistant.settings_hint Language model, servers with more tools, voice input, and this box as a server for others
+assistant.key_hint The key of your Anthropic account. It is kept with the passwords.
+assistant.other_key_hint Only if the server asks for one. It is kept with the passwords.
+assistant.model_hint The name of the model as the provider writes it
+assistant.waiting Waiting for
+assistant.new_token New access token
+assistant.new_token_hint Clients with the old one have to be set up again
+assistant.new_token_ask Make a new access token? Clients with the old one lose their access.
+assistant.clients Signed-in clients
+assistant.clients_hint Programs that were allowed on the TV to operate this box
+assistant.needs_https The address has to begin with https://.
+assistant.no_address The address has to begin with http:// or https://.

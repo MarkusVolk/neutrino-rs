@@ -95,3 +95,13 @@ update.addresses_hint Súbor s adresami zoznamov image
 browse.this Použiť tento adresár
 browse.above O adresár vyššie
 browse.type Napísať
+network.addresses Rozhranie a adresy
+network.addresses_hint Adresa, brána a menný server boxu a jeho názov
+network.proxy_hint Len pre siete, ktoré potrebujú proxy. Platí od ďalšieho spustenia.
+network.hidden_hint Sieť, ktorá nezobrazuje svoj názov
+network.open otvorená
+network.connect Pripojiť
+network.internet Internet
+network.names Internet podľa mena
+network.wrong_address Chýba alebo je nesprávne
+network.password_not_kept Heslo sa nepodarilo uložiť.

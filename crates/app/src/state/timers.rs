@@ -587,7 +587,7 @@ impl State {
     // --- questions ---
 
     /// Tells the viewer the text with this name.
-    pub(super) fn tell_of(&mut self, key: &str) -> Vec<Effect> {
+    pub fn tell_of(&mut self, key: &str) -> Vec<Effect> {
         let text = self.text(key).to_owned();
         self.tell(&text)
     }

@@ -106,7 +106,7 @@ pub struct Remote {
     language: String,
     kept: Arc<Mutex<Kept>>,
     /// Slow: they may ask another program.
-    secrets: Mutex<Secrets>,
+    secrets: Arc<Mutex<Secrets>>,
     /// Held by the client that presses keys.
     pressing: Mutex<()>,
 }
@@ -148,7 +148,7 @@ impl Remote {
     pub fn new(
         fixed: Fixed,
         settings: &Settings,
-        secrets: Secrets,
+        secrets: Arc<Mutex<Secrets>>,
         send: impl Fn(Job) -> bool + Send + Sync + 'static,
     ) -> Self {
         Self {
@@ -156,7 +156,7 @@ impl Remote {
             language: language_code(&fixed.languages, fixed.texts.language()),
             fixed,
             kept: Arc::new(Mutex::new(Kept::new(settings))),
-            secrets: Mutex::new(secrets),
+            secrets,
             pressing: Mutex::new(()),
         }
     }

@@ -15,6 +15,7 @@ jpeg-encoder = "0.7.1"
 nn-games = { path = "../games" }
 nn-hal = { path = "../hal" }
 nn-locale = { path = "../locale" }
+nn-net = { path = "../net" }
 nn-pictures = { path = "../pictures" }
 nn-record = { path = "../record" }
 nn-scan = { path = "../scan" }
@@ -29,3 +30,6 @@ png = "0.18.1"
 rustix = { version = "1.1.7", default-features = false, features = ["std", "fs"] }
 serde_json = { version = "1", default-features = false, features = ["std"] }
 signal-hook = { version = "0.3", features = ["iterator"], default-features = false }
+
+[dev-dependencies]
+nn-net = { path = "../net", features = ["testing"] }

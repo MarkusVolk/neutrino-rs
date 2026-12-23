@@ -136,6 +136,7 @@ impl State {
                 | Content::Search(_)
                 | Content::Value { .. }
                 | Content::Number { .. }
+                | Content::Write { .. }
                 | Content::Named { .. },
             ) => true,
             _ => false,

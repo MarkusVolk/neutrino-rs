@@ -22,16 +22,26 @@ because scripts and plugins read it.
   do something. A setting that starts to work gets its line there.
 - A change works at once: `State::settings_changed` takes over what the state goes by, `Program::setting_changed` does
   the rest (CEC, guide, language). The file is written when the last page closes, and at the end.
-- Still missing: video, network, front panel, storage, multimedia, themes, fonts, screen, start channel, key bindings,
-  personalization, managing the settings; choosing a directory from a list instead of typing it.
+- Still missing: video, front panel, storage, multimedia, themes, fonts, screen, start channel, key bindings,
+  personalization, managing the settings.
+- A directory or a file is chosen from a list (`state/browse.rs`); it can still be typed there.
+- The network (`network.rs`, `state/network.rs`, `crates/net`): one thread does what is asked for and answers with
+  `News`. Addresses go to a file of networkd or into the profile of iwd, whichever gives the interface its addresses;
+  what neither of them cares for is only shown. They are taken up on leaving the page, after a question. WLAN is by iwd,
+  Bluetooth by BlueZ. The proxy goes into the environment at the start, so a change counts from the next one.
+  There are no settings for the time: the clock comes from timesyncd or from the channels.
+  Still missing: the web server, pairing, network volumes.
 - The service page reads the channel lists (`Program::reload_lists`) and the plugins again; whoever keeps a copy of the
   lists gets the new ones there. The running channel stays on, also on another frequency; if it is gone, the first one
   comes. Information (`state/about.rs`, `sysinfo.rs`) shows the image and the box; the program asks for the numbers of
-  the box again every five seconds. Still missing there: bouquet editor, deleting channels, update,
-  the technical data of the channel.
+  the box again every five seconds. Bouquets are edited in `state/bouquets.rs`.
+  Still missing there: the technical data of the channel.
+- The update (`update.rs`, `state/update.rs`) writes an image from the net or from a directory into a slot. The
+  parameters the old program sent to an `update.php` are gone; the check every six hours only marks the entry.
 - Settings that are not in neutrino.conf are on forms (`state/setup.rs`): lines made anew after each change, a `Place`
   says where a value is kept. The channel search (docs/scan.md) and the setup of
   the tuners (`state/tuners.rs`) use them and share `scan::Setup`; `Program::set_up_tuners` takes over what they changed.
+  A text of a form is a `Words`; passwords are shown as stars and nobody can read them from outside.
   Still missing: the satellite finder and driving the motor by hand.
 
 ## Secrets

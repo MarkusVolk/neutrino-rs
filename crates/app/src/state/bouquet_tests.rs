@@ -42,7 +42,7 @@ fn name(s: &mut State, text: &str) {
 /// Leaves the editor with yes.
 fn saved(s: &mut State) -> Bouquets {
     s.act(Action::Back);
-    assert!(matches!(s.top(), Some(Content::Keep(_))));
+    assert!(matches!(s.top(), Some(Content::Keep(..))));
     let effects = s.select("yes").unwrap();
     assert!(!s.is_editing());
     let bouquets = effects.into_iter().find_map(|effect| match effect {

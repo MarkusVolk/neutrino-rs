@@ -11,6 +11,14 @@ use nn_ui::{InputScreen, MenuItem, MenuScreen};
 pub(crate) enum Form {
     Scan(super::scan::Page),
     Tuner(super::tuners::Page),
+    Net(super::network::Page),
+}
+
+impl Form {
+    /// They share what is written when the last one closes.
+    pub fn is_of_tuners(self) -> bool {
+        matches!(self, Self::Scan(_) | Self::Tuner(_))
+    }
 }
 
 /// Where a value is kept.
@@ -19,6 +27,23 @@ pub(crate) enum Place {
     Scan(super::scan::Place),
     Tuner(TunerId, super::tuners::TunerPlace),
     Site(super::tuners::SitePlace),
+    Net(super::network::Place),
+}
+
+/// A text to be typed.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum Words {
+    /// One of the addresses of an interface, by its place on the page.
+    Address(usize),
+    Host,
+    Passphrase(Box<nn_net::wlan::Network>),
+    HiddenName,
+    /// For the network with this name.
+    HiddenPassphrase(String),
+    /// Of a device that is paired.
+    Pin,
+    /// Kept where passwords are, under this key; and its name.
+    Secret(&'static str, &'static str),
 }
 
 /// What a value can be.
@@ -36,6 +61,7 @@ pub(crate) enum Does {
     Nothing,
     Open(Form),
     Value(Place, Takes),
+    Write(Words),
     Do(Order),
 }
 
@@ -149,6 +175,7 @@ impl State {
         match form {
             Form::Scan(page) => self.scan_title(page),
             Form::Tuner(page) => self.tuner_title(page),
+            Form::Net(page) => self.net_title(page),
         }
     }
 
@@ -156,6 +183,7 @@ impl State {
         match form {
             Form::Scan(page) => self.scan_lines(page),
             Form::Tuner(page) => self.tuner_lines(page),
+            Form::Net(page) => self.net_lines(page),
         }
     }
 
@@ -164,6 +192,7 @@ impl State {
             Place::Scan(place) => self.scan_number(place),
             Place::Tuner(id, place) => self.tuner_number(id, place),
             Place::Site(place) => self.site_number(place),
+            Place::Net(place) => self.net_number(place),
         }
     }
 
@@ -202,6 +231,7 @@ impl State {
             Does::Nothing => Vec::new(),
             Does::Open(form) => self.show_form(form),
             Does::Do(order) => self.obey(order, index),
+            Does::Write(words) => self.write(words),
             Does::Value(place, Takes::One(list)) if list.len() > 2 => {
                 let now = self.number_at(place);
                 let selected = list.iter().position(|(number, _)| *number == now).unwrap_or(0);
@@ -240,6 +270,7 @@ impl State {
             Place::Scan(place) => self.set_scan_number(place, number),
             Place::Tuner(id, place) => self.set_tuner_number(id, place, number),
             Place::Site(place) => self.set_site_number(place, number),
+            Place::Net(place) => self.set_net_number(place, number),
         }
         self.renew_forms(false);
         vec![Effect::Draw]
@@ -254,8 +285,43 @@ impl State {
         effects
     }
 
-    pub(super) fn has_forms(&self) -> bool {
-        self.layers.iter().any(|layer| matches!(layer.content, Content::Form { .. }))
+    pub(super) fn has_tuner_forms(&self) -> bool {
+        self.layers.iter().any(|layer| matches!(layer.content, Content::Form { form, .. } if form.is_of_tuners()))
+    }
+
+    pub(super) fn words_line(&self, item: MenuItem, words: Words) -> Line {
+        (MenuItem { value: self.net_words(&words), ..item }, Does::Write(words))
+    }
+
+    /// Lets the viewer type it.
+    pub(super) fn write(&mut self, words: Words) -> Vec<Effect> {
+        let (title, masked) = match &words {
+            Words::Address(at) => (super::network::TEXTS[*at].0, false),
+            Words::Host => ("networkmenu.hostname", false),
+            Words::Passphrase(_) | Words::HiddenPassphrase(_) => ("networkmenu.password", true),
+            Words::HiddenName => ("networkmenu.ssid", false),
+            Words::Pin => ("bluetooth.pin", false),
+            Words::Secret(_, name) => (*name, true),
+        };
+        let (skin, profile, title) = (self.skin.clone(), self.profile.clone(), self.text(title).to_owned());
+        let text = self.net_words(&words);
+        let mut screen = InputScreen::new(skin, profile, self.size, title, text, self.texts.language());
+        if masked {
+            screen.mask();
+        }
+        self.push(Content::Write { screen, words })
+    }
+
+    pub(super) fn take_words(&mut self, words: Words, text: String) -> Vec<Effect> {
+        // not by way of `pop`, which would answer for the viewer
+        self.layers.pop();
+        self.rearranged = true;
+        let mut effects = self.refresh();
+        effects.extend(match words {
+            Words::Secret(key, _) => vec![Effect::Secret(key, crate::network::Hidden(text))],
+            words => self.take_net_words(words, text),
+        });
+        effects
     }
 }
 

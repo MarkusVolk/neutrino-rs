@@ -91,6 +91,8 @@ pub struct InputScreen {
     text: Vec<char>,
     cursor: usize,
     focus: Focus,
+    /// Nobody is to read along.
+    masked: bool,
     stale: Stale,
 }
 
@@ -150,6 +152,7 @@ impl InputScreen {
             cursor: text.len(),
             text,
             focus: Focus::Text,
+            masked: false,
             stale: Stale { all: true, ..Stale::default() },
         }
     }
@@ -166,6 +169,15 @@ impl InputScreen {
         self.text = text.chars().collect();
         self.cursor = self.text.len();
         self.stale.all = true;
+    }
+
+    /// Shows stars instead of the letters.
+    pub fn mask(&mut self) {
+        self.masked = true;
+    }
+
+    pub fn is_masked(&self) -> bool {
+        self.masked
     }
 
     /// Leaving would lose something.
@@ -272,7 +284,8 @@ impl InputScreen {
             };
             draw_framed(canvas, r, 0, t.content[2], ground);
             if let Some(c) = self.text.get(at) {
-                self.draw_centred(canvas, f, r, *c, text);
+                let c = if self.masked { '*' } else { *c };
+                self.draw_centred(canvas, f, r, c, text);
             }
         }
     }

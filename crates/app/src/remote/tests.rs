@@ -533,8 +533,9 @@ fn over_the_network() {
     assert!(TcpStream::connect(("127.0.0.1", port)).is_err());
 }
 
-fn secrets_in(dir: &Path) -> Secrets {
-    Secrets::new(vec![Box::new(nn_secrets::SealedFile::new(dir.join("secrets.conf"), dir.join("secrets.key")))])
+fn secrets_in(dir: &Path) -> Arc<Mutex<Secrets>> {
+    let sealed = nn_secrets::SealedFile::new(dir.join("secrets.conf"), dir.join("secrets.key"));
+    Arc::new(Mutex::new(Secrets::new(vec![Box::new(sealed)])))
 }
 
 #[test]

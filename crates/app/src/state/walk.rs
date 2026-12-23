@@ -98,6 +98,11 @@ impl State {
                     }
                 }
             }
+            if let (Some(value), true, Some(Does::Write(words))) = (&walk.set, is_last, self.pointed_line()) {
+                effects.extend(self.write(words.clone()));
+                effects.extend(self.input(value)?);
+                return Ok(format!("done: {name}"));
+            }
             match (&walk.set, entry) {
                 (Some(value), Some(entry)) if is_last => {
                     let (now, done) = self.set_by_name(entry, value)?;
@@ -144,11 +149,15 @@ impl State {
         }
     }
 
+    fn pointed_line(&self) -> Option<Does> {
+        let at = menu_of(&self.layers.last()?.content)?.selected()?;
+        Some(self.form_line(at)?.1.clone())
+    }
+
     /// The entry gone to is a value of a page whose settings are kept elsewhere.
     fn pointed_value(&self) -> Option<(super::setup::Place, super::setup::Takes)> {
-        let at = menu_of(&self.layers.last()?.content)?.selected()?;
-        match self.form_line(at)?.1 {
-            Does::Value(place, takes) => Some((*place, takes.clone())),
+        match self.pointed_line()? {
+            Does::Value(place, takes) => Some((place, takes)),
             _ => None,
         }
     }

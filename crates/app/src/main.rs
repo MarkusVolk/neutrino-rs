@@ -10,6 +10,7 @@ mod films;
 mod games;
 mod guide;
 mod keys;
+mod network;
 mod plugins;
 mod programs;
 mod reading;
@@ -60,8 +61,8 @@ use std::error::Error;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::rc::Rc;
-use std::sync::Arc;
 use std::sync::mpsc::{self, RecvTimeoutError, Sender};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 use system::Scripts;
 use tuner::{Failure, Tuned, Tuner, Zap};
@@ -107,6 +108,7 @@ enum Event {
     /// None if it cannot be read.
     Picture(Wanted, Option<nn_ui::Image>),
     Update(update::News),
+    Network(network::News),
     Screenshot,
     Quit,
 }
@@ -225,6 +227,8 @@ struct Program {
     broken: Option<Box<dyn Error>>,
     scripts: Scripts,
     updates: update::Updates,
+    networker: network::Networker,
+    secrets: Arc<Mutex<nn_secrets::Secrets>>,
     /// CEC stays off until the box leaves standby, as the TV set is to stay off.
     without_cec: bool,
     exit: Option<Exit>,
@@ -533,6 +537,21 @@ impl Program {
                     self.updates.start(job, move |news| {
                         let _ = sender.send(Event::Update(news));
                     })?;
+                }
+                Effect::Network(job) => {
+                    let sender = self.sender.clone();
+                    self.networker.start(job, move |news| {
+                        let _ = sender.send(Event::Network(news));
+                    })?;
+                }
+                Effect::PairingAnswer(answer) => self.networker.answer(answer),
+                Effect::Secret(key, text) => {
+                    let kept = self.secrets.lock().unwrap_or_else(PoisonError::into_inner).set(key, &text.0);
+                    if let Err(e) = kept {
+                        eprintln!("[start] {key}: {e}");
+                        let effects = self.state.tell_of("network.password_not_kept");
+                        self.run(effects)?;
+                    }
                 }
                 Effect::Browse(aim, dir) => {
                     let effects = self.state.show_listing(aim, &state::browse::Listing::read(&dir, aim));
@@ -1069,6 +1088,22 @@ fn paint(hal: &mut Hal, draw: impl FnOnce(&mut Canvas)) {
     }
 }
 
+/// All that loads something finds it in the environment, also the programs started from here.
+fn use_proxy(settings: &Settings, secrets: &mut nn_secrets::Secrets) {
+    let server = settings.get(table::SOFTUPDATE_PROXYSERVER);
+    if server.trim().is_empty() {
+        return;
+    }
+    let password = secrets.get("softupdate_proxypassword").unwrap_or_default();
+    let address = nn_net::proxy::address(&server, &settings.get(table::SOFTUPDATE_PROXYUSERNAME), &password);
+    for name in ["http_proxy", "https_proxy"] {
+        if let Some(address) = &address {
+            // SAFETY: there is no other thread yet
+            unsafe { std::env::set_var(name, address) };
+        }
+    }
+}
+
 fn main() -> Result<ExitCode, Box<dyn Error>> {
     let started = Instant::now();
     system::forget_exit();
@@ -1080,6 +1115,8 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
     let mut secrets = remote::secrets(&options.config);
     secrets.adopt(&mut settings);
     settings.save()?;
+    use_proxy(&settings, &mut secrets);
+    let secrets = Arc::new(Mutex::new(secrets));
     let locales: [PathBuf; 2] = ["/var/tuxbox/locale".into(), options.data.join("neutrino/locale")];
     let texts = Arc::new(Texts::load(&locales, &settings.get(table::LANGUAGE))?);
     let zapit = options.config.join("zapit");
@@ -1220,6 +1257,8 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
         broken: None,
         scripts: Scripts::start()?,
         updates: Default::default(),
+        networker: Default::default(),
+        secrets: secrets.clone(),
         without_cec: false,
         exit: None,
     };
@@ -1414,6 +1453,10 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
                 }
             }
             Ok(Event::Scan(message)) => program.scan_message(message)?,
+            Ok(Event::Network(news)) => {
+                let effects = program.state.network_news(news);
+                program.run(effects)?;
+            }
             Ok(Event::Update(news)) => {
                 let effects = program.state.update_news(news);
                 program.run(effects)?;

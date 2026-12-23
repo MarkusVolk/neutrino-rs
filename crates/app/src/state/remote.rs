@@ -488,7 +488,7 @@ impl State {
             }
             Content::FilmAbout(screen) => about(screen.details()),
             Content::Facts(told) => format!("Window: {}\n{}\nAnswers: back\n", told.screen.title(), told.screen.text()),
-            Content::Scanning(screen) | Content::Updating(screen) => {
+            Content::Scanning(screen) | Content::Busy(_, screen) => {
                 format!("Window: {}\n{}\nAnswers: back\n", screen.title(), screen.text())
             }
             Content::Teletext(_) => "Window: Teletext\nThe page can be seen with tv_screenshot; keys: 0 to 9 choose a \
@@ -502,8 +502,10 @@ impl State {
             | Content::Line(screen)
             | Content::Value { screen, .. }
             | Content::Named { screen, .. }
+            | Content::Write { screen, .. }
             | Content::Number { screen, .. } => {
-                format!("Text input: {}\nCurrent text: {}\n", screen.title(), screen.text())
+                let text = if screen.is_masked() { "(hidden)".into() } else { screen.text() };
+                format!("Text input: {}\nCurrent text: {text}\n", screen.title())
             }
             Content::Hint { screen, .. } => {
                 format!("Window: {}\n{}\nA plugin works.\n", screen.title(), screen.text())
@@ -517,7 +519,7 @@ impl State {
             Content::Message { screen, .. }
             | Content::Ask { screen, .. }
             | Content::Discard(screen)
-            | Content::Keep(screen)
+            | Content::Keep(_, screen)
             | Content::Notice(screen)
             | Content::Told(screen) => message(screen.title(), screen.text(), &answers(content).join(" ")),
         })
@@ -775,6 +777,7 @@ impl State {
                 | Content::Search(screen)
                 | Content::Value { screen, .. }
                 | Content::Number { screen, .. }
+                | Content::Write { screen, .. }
                 | Content::Named { screen, .. },
             ) => screen.set_text(text),
             None | Some(Content::Info(_) | Content::Player(_)) => return Err("no text input is open".into()),
@@ -832,7 +835,7 @@ fn answers(content: &Content) -> Vec<&'static str> {
         Content::Message { buttons, .. } => buttons.iter().map(|button| name_of(*button)).collect(),
         Content::Ask { .. } => vec!["yes", "no"],
         Content::Discard(_) => vec!["yes", "cancel"],
-        Content::Keep(_) => vec!["yes", "no", "cancel"],
+        Content::Keep(..) => vec!["yes", "no", "cancel"],
         Content::Notice(_) | Content::Told(_) => vec!["ok"],
         _ => Vec::new(),
     }

@@ -359,7 +359,8 @@ impl State {
     pub(super) fn close_menus(&mut self) -> Vec<Effect> {
         let menus = self.take_menus();
         let saves = menus.iter().any(|layer| matches!(layer.content, Content::Page { .. }));
-        let scan = menus.iter().any(|layer| matches!(layer.content, Content::Form { .. }));
+        let is_of_tuners = |layer: &Layer| matches!(layer.content, Content::Form { form, .. } if form.is_of_tuners());
+        let scan = menus.iter().any(is_of_tuners);
         self.rearranged = true;
         let mut effects = self.refresh();
         if scan {

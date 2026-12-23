@@ -274,6 +274,8 @@ settings! {
 
     // flashupdate.settings
     SOFTUPDATE_AUTOCHECK: Bool = "softupdate_autocheck", Some("flashupdate.autocheck"), Kind::Bool { default: false };
+    SOFTUPDATE_PROXYSERVER: Text = "softupdate_proxyserver", Some("flashupdate.proxyserver"), Kind::Text { default: "" };
+    SOFTUPDATE_PROXYUSERNAME: Text = "softupdate_proxyusername", Some("flashupdate.proxyusername"), Kind::Text { default: "" };
     SOFTUPDATE_URL_FILE: Text = "softupdate_url_file", Some("flashupdate.url_file"), Kind::Text { default: "/var/etc/update.urls" };
     UPDATE_DIR: Text = "update_dir", Some("extra.update_dir"), Kind::Text { default: "/media/record" };
 

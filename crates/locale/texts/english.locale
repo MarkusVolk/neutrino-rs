@@ -95,3 +95,13 @@ update.addresses_hint File with the addresses of the image lists
 browse.this Use this directory
 browse.above One directory up
 browse.type Type it
+network.addresses Interface and addresses
+network.addresses_hint Address, gateway and name server of the box, and its name
+network.proxy_hint Only for networks that need a proxy. It counts from the next start on.
+network.hidden_hint A network that does not show its name
+network.open open
+network.connect Connect
+network.internet Internet
+network.names Internet by name
+network.wrong_address Missing or wrong
+network.password_not_kept The password could not be saved.

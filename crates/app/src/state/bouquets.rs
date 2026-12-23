@@ -3,7 +3,7 @@
 
 use super::quick::Order;
 use super::scan::{describe, frequency};
-use super::{Content, Effect, State, choice};
+use super::{Content, Effect, Keeps, State, choice};
 use nn_dvb::ChannelId;
 use nn_dvb::edit::Bouquets;
 use nn_script::Button;
@@ -548,24 +548,23 @@ impl State {
         if !matches!(self.edited(), Some((Level::Bouquets, _))) || !changed {
             return self.pop();
         }
+        self.ask_to_keep("bouqueteditor.savechanges?", Keeps::Bouquets)
+    }
+
+    /// Yes, no, or going on.
+    pub(super) fn ask_to_keep(&mut self, text: &str, what: Keeps) -> Vec<Effect> {
         let choices = [Button::Yes, Button::No, Button::Cancel].map(|button| {
             let choice = choice(&self.texts, button);
             // Back is for going on
             if button == Button::No { nn_ui::Answer { leaves: false, ..choice } } else { choice }
         });
-        let (title, text) = (self.text("bouqueteditor.name"), self.text("bouqueteditor.savechanges?"));
-        let screen = self.dialog(title, text, choices.to_vec(), 0);
-        self.push(Content::Keep(screen))
+        let screen = self.dialog(self.text("messagebox.info"), self.text(text), choices.to_vec(), 0);
+        self.push(Content::Keep(what, screen))
     }
 
-    /// The answer to that, by its place.
-    pub(super) fn end_editor(&mut self, answer: usize) -> Vec<Effect> {
+    pub(super) fn end_editor(&mut self, keep: bool) -> Vec<Effect> {
         let mut effects = self.pop();
-        if answer > 1 {
-            return effects;
-        }
-        effects.extend(self.pop());
-        if let Some(editor) = self.editor.take().filter(|_| answer == 0) {
+        if let Some(editor) = self.editor.take().filter(|_| keep) {
             effects.push(Effect::SaveBouquets(Box::new(editor.bouquets)));
         }
         effects

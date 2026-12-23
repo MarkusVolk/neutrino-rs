@@ -1,13 +1,14 @@
 //! The update of the software: images from the net or from a disk, the slots they go into, and the slot that starts.
 
 use super::browse::Aim;
+use super::busy::With;
 use super::live::Moment;
 use super::over::Then;
 use super::quick::Order;
-use super::{Content, Effect, State};
+use super::{Effect, State};
 use crate::update::{Image, Job, LoadFault, News, Slot, SlotState, Step, Version, Written, Zip};
 use nn_config::table;
-use nn_ui::{Action, Fact, FactsScreen, MenuItem};
+use nn_ui::{Fact, MenuItem};
 use std::path::PathBuf;
 
 /// Seconds from one look for a new image to the next.
@@ -90,10 +91,7 @@ impl State {
     fn begin_update(&mut self, job: Job) -> Vec<Effect> {
         self.update.under_way = true;
         self.update.writes = matches!(job, Job::Write { .. } | Job::Start(_));
-        let title = self.label("flashupdate.head");
-        let mut screen = FactsScreen::new(self.skin.clone(), self.profile.clone(), self.size, title);
-        screen.set_clock(self.clock());
-        let mut effects = self.push(Content::Updating(Box::new(screen)));
+        let mut effects = self.show_busy(With::Update, "flashupdate.head", Vec::new());
         effects.push(Effect::Update(Some(job)));
         effects
     }
@@ -101,20 +99,17 @@ impl State {
     /// The window goes, and what was under it is there again.
     fn close_update(&mut self) -> Vec<Effect> {
         (self.update.under_way, self.update.writes) = (false, false);
-        self.layers.retain(|layer| !matches!(layer.content, Content::Updating(_)));
-        self.rearranged = true;
-        self.refresh()
+        self.close_busy(With::Update)
     }
 
-    pub(super) fn act_on_update(&mut self, action: Action) -> Vec<Effect> {
-        match action {
-            Action::Back if !self.update.writes => {
-                let mut effects = vec![Effect::Update(None)];
-                effects.extend(self.close_update());
-                effects
-            }
-            action => self.act_on_sound(action),
+    /// Unless it writes.
+    pub(super) fn stop_update(&mut self) -> Vec<Effect> {
+        if self.update.writes {
+            return Vec::new();
         }
+        let mut effects = vec![Effect::Update(None)];
+        effects.extend(self.close_update());
+        effects
     }
 
     /// Looks for a new image now and then, if the viewer wants it.
@@ -194,13 +189,7 @@ impl State {
         if self.update.writes {
             facts.extend([Fact::Gap, Fact::Text(self.text("update.stays_on").to_owned())]);
         }
-        for layer in &mut self.layers {
-            if let Content::Updating(screen) = &mut layer.content {
-                screen.set(facts);
-                return vec![Effect::Draw];
-            }
-        }
-        Vec::new()
+        self.say_busy(With::Update, facts)
     }
 
     // --- choosing ---

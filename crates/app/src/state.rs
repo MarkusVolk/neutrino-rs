@@ -4,12 +4,14 @@ pub mod about;
 mod away;
 mod bouquets;
 pub(crate) mod browse;
+mod busy;
 mod film_wall;
 mod films;
 mod games;
 pub mod hbbtv;
 mod live;
 mod menus;
+mod network;
 mod over;
 mod pages;
 mod player;
@@ -126,6 +128,11 @@ pub enum Effect {
     AddFavourite(ChannelId),
     /// None ends what is under way.
     Update(Option<crate::update::Job>),
+    Network(crate::network::Job),
+    /// To the device that is paired.
+    PairingAnswer(crate::network::Answer),
+    /// Keep it where passwords are.
+    Secret(&'static str, crate::network::Hidden),
     /// Show what is in this directory.
     Browse(browse::Aim, PathBuf),
     /// All channels, or only those the last scans did not find.
@@ -149,6 +156,13 @@ pub enum Effect {
     /// One of the scripts of the box, if it is there.
     Script(&'static str),
     Exit(Exit),
+}
+
+/// What was changed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Keeps {
+    Bouquets,
+    Addresses,
 }
 
 pub(crate) enum Content {
@@ -184,8 +198,13 @@ pub(crate) enum Content {
         takes: setup::Takes,
     },
     Scanning(Box<nn_ui::FactsScreen>),
-    /// How an update of the software goes.
-    Updating(Box<nn_ui::FactsScreen>),
+    /// Something is done that takes its time.
+    Busy(busy::With, Box<nn_ui::FactsScreen>),
+    /// A text of a page whose settings are kept elsewhere.
+    Write {
+        screen: InputScreen,
+        words: setup::Words,
+    },
     /// A list of the bouquet editor.
     Edit {
         level: bouquets::Level,
@@ -195,8 +214,8 @@ pub(crate) enum Content {
         screen: InputScreen,
         named: bouquets::Named,
     },
-    /// Whether to keep what was changed there.
-    Keep(DialogScreen),
+    /// Whether to keep what was changed.
+    Keep(Keeps, DialogScreen),
     Events(Box<Events>),
     /// One programme.
     About(Box<About>),
@@ -349,6 +368,7 @@ pub struct State {
     scanning: Option<Box<scan::Scanning>>,
     editor: Option<Box<bouquets::Editor>>,
     update: update::Update,
+    net: network::Net,
 }
 
 /// What all screens are made with.
@@ -391,7 +411,7 @@ impl Content {
             Self::Films(list) => &mut list.screen,
             Self::FilmAbout(screen) => &mut **screen,
             Self::Facts(told) => &mut told.screen,
-            Self::Scanning(screen) | Self::Updating(screen) => &mut **screen,
+            Self::Scanning(screen) | Self::Busy(_, screen) => &mut **screen,
             Self::Edit { screen, .. } => &mut **screen,
             Self::FilmWall(wall) => &mut wall.screen,
             Self::Games(wall) => &mut wall.screen,
@@ -399,6 +419,7 @@ impl Content {
             | Self::Search(screen)
             | Self::Line(screen)
             | Self::Value { screen, .. }
+            | Self::Write { screen, .. }
             | Self::Named { screen, .. }
             | Self::Number { screen, .. } => screen,
             Self::Teletext(reader) => &mut **reader,
@@ -408,7 +429,7 @@ impl Content {
             Self::Message { screen, .. }
             | Self::Ask { screen, .. }
             | Self::Discard(screen)
-            | Self::Keep(screen)
+            | Self::Keep(_, screen)
             | Self::Hint { screen, .. }
             | Self::Notice(screen)
             | Self::Told(screen) => screen,
@@ -522,6 +543,7 @@ impl State {
             scanning: None,
             editor: None,
             update: Default::default(),
+            net: Default::default(),
         };
         state.name_list();
         state.take_power_options();
@@ -666,8 +688,8 @@ impl State {
         if matches!(self.layers.last().map(|layer| &layer.content), Some(Content::Scanning(_))) {
             return self.act_on_scan(action);
         }
-        if matches!(self.layers.last().map(|layer| &layer.content), Some(Content::Updating(_))) {
-            return self.act_on_update(action);
+        if let Some(Content::Busy(with, _)) = self.layers.last().map(|layer| &layer.content) {
+            return self.act_on_busy(*with, action);
         }
         let Some(layer) = self.layers.last_mut() else { return self.act_live(action) };
         // choosing one plays it here, so the key does not do the same
@@ -713,7 +735,7 @@ impl State {
                 (
                     Content::Page { .. } | Content::Form { .. } | Content::Choice { .. } | Content::Games(_),
                     Action::MainMenu,
-                ) => self.close_menus(),
+                ) => self.leave_addresses().unwrap_or_else(|| self.close_menus()),
                 (_, action) => self.act_on_sound(action),
             },
         }
@@ -807,6 +829,7 @@ impl State {
             Some(Content::Notice(_)) => return self.answer(Answer::Cancel, false),
             Some(Content::Terminal(_)) => return self.abort(),
             Some(Content::Edit { .. }) => return self.leave_editor(),
+            Some(Content::Form { .. }) => return self.leave_addresses().unwrap_or_else(|| self.pop()),
             // the plugin does not learn of these
             _ => return self.pop(),
         };
@@ -845,7 +868,19 @@ impl State {
                 let (named, text) = (*named, screen.text());
                 self.take_name(named, &text)
             }
-            Content::Keep(_) => self.end_editor(index),
+            Content::Keep(what, _) => {
+                let what = *what;
+                let effects = self.pop();
+                match (index, what) {
+                    (0 | 1, Keeps::Bouquets) => self.end_editor(index == 0),
+                    (0 | 1, Keeps::Addresses) => self.end_addresses(index == 0),
+                    _ => effects,
+                }
+            }
+            Content::Write { screen, words } => {
+                let (words, text) = (words.clone(), screen.text());
+                self.take_words(words, text)
+            }
             Content::Events(_) => self.show_selected(index),
             Content::Films(_) => self.choose_film(),
             Content::FilmWall(_) => self.choose_on_film_wall(),
@@ -886,7 +921,7 @@ impl State {
             | Content::FilmAbout(_)
             | Content::Facts(_)
             | Content::Scanning(_)
-            | Content::Updating(_)
+            | Content::Busy(..)
             | Content::Terminal(_)
             | Content::Teletext(_) => Vec::new(),
             Content::Notice(_) => self.answer(Answer::Cancel, false),
@@ -956,7 +991,13 @@ impl State {
             {
                 effects.push(Effect::SaveSettings);
             }
-            Some(Content::Form { .. }) if !self.has_forms() => effects.push(Effect::Scan(scan::ScanOrder::Save)),
+            Some(Content::Form { form, .. }) if form.is_of_tuners() && !self.has_tuner_forms() => {
+                effects.push(Effect::Scan(scan::ScanOrder::Save));
+            }
+            // the device waits for an answer
+            Some(Content::Write { words: setup::Words::Pin, .. }) => {
+                effects.push(Effect::PairingAnswer(crate::network::Answer::Pin(None)));
+            }
             Some(Content::Scanning(_)) => self.scanning = None,
             _ => {}
         }
@@ -1099,6 +1140,8 @@ mod power_tests;
 #[cfg(test)]
 mod bouquet_tests;
 
+#[cfg(test)]
+mod network_tests;
 #[cfg(test)]
 mod update_tests;
 

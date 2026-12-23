@@ -112,6 +112,9 @@ pub(crate) enum Order {
     AskToBoot(crate::update::Zip, u32),
     /// The viewer was asked.
     UpdateNow(crate::update::Job),
+    Net(super::network::NetOrder),
+    /// A password for the setting with this key; and its name.
+    Password(&'static str, &'static str),
     // --- a directory or a file ---
     Browse(super::browse::Aim, PathBuf),
     Picked(super::browse::Aim, PathBuf),
@@ -314,6 +317,8 @@ impl State {
             Order::Image(image) => return self.ask_for_image(image),
             Order::StartSlot { slot, own } => return self.ask_to_start(slot, own),
             Order::WriteSlot { zip, slot, own } => return self.ask_to_write(zip, slot, own),
+            Order::Net(order) => return self.net_order(order),
+            Order::Password(key, name) => return self.write(super::setup::Words::Secret(key, name)),
             Order::Browse(aim, dir) => return vec![Effect::Browse(aim, dir)],
             Order::Picked(aim, path) => return self.picked(aim, path),
             Order::Type(setting) => return self.type_path(setting),
@@ -387,6 +392,7 @@ impl State {
             Order::ChooseSlot(zip) => self.list_slots(Some(zip)),
             Order::AskToBoot(zip, slot) => self.ask_to_boot(zip, slot),
             Order::UpdateNow(job) => self.update_now(job),
+            Order::Net(order) => self.net_order(order),
             Order::AbortScan => self.end_scan(None),
             Order::ShutDown => self.shut_down(),
             Order::Exit(exit, sure) => self.exit(exit, sure),

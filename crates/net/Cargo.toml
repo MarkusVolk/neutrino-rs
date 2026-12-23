@@ -1,0 +1,16 @@
+[package]
+name = "nn-net"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+dbus = "0.9"
+libc = "0.2"
+
+[features]
+# networks made up for the tests of others
+testing = []

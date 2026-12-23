@@ -2,6 +2,7 @@
 
 use super::Exit;
 use super::about::Kind;
+use super::network::NetOrder;
 use super::quick::Order;
 use nn_config::{Settings, table};
 use nn_script::Integration;
@@ -107,6 +108,7 @@ static SETTINGS: Page = Page {
     entries: &[
         Entry::Page(&AUDIO, "menu.hint_audio"),
         Entry::Page(&RECORDING, "menu.hint_recording"),
+        Entry::Page(&NETWORK, "menu.hint_network"),
         Entry::Page(&LANGUAGE, "menu.hint_language"),
         Entry::Page(&OSD, "menu.hint_osd"),
         Entry::Page(&KEYS, "menu.hint_keys"),
@@ -115,6 +117,42 @@ static SETTINGS: Page = Page {
         Entry::Page(&ENERGY, "menu.hint_misc_energy"),
         Entry::Page(&GUIDE, "menu.hint_misc_epg"),
         Entry::Page(&CEC, "menu.hint_misc_cec"),
+    ],
+};
+
+static NETWORK: Page = Page {
+    title: "mainsettings.network",
+    icon: "network",
+    plugins: Integration::Network,
+    entries: &[
+        Entry::Order("network.addresses", "network.addresses_hint", Some(Colour::Red), Order::Net(NetOrder::Addresses)),
+        Entry::Order("networkmenu.wlan", "menu.hint_net_wlan", Some(Colour::Green), Order::Net(NetOrder::Wlan)),
+        Entry::Order(
+            "networkmenu.bluetooth",
+            "menu.hint_net_bluetooth",
+            Some(Colour::Yellow),
+            Order::Net(NetOrder::Bluetooth),
+        ),
+        Entry::Page(&PROXY, "network.proxy_hint"),
+        Entry::Line,
+        Entry::Order("networkmenu.test", "menu.hint_net_test", Some(Colour::Blue), Order::Net(NetOrder::Check)),
+        Entry::Order("networkmenu.show", "menu.hint_net_show", None, Order::Net(NetOrder::Show)),
+    ],
+};
+
+static PROXY: Page = Page {
+    title: "flashupdate.proxyserver_sep",
+    icon: "network",
+    plugins: Integration::List,
+    entries: &[
+        Entry::Value(value(table::SOFTUPDATE_PROXYSERVER.info(), "network.proxy_hint")),
+        Entry::Value(value(table::SOFTUPDATE_PROXYUSERNAME.info(), "network.proxy_hint")),
+        Entry::Order(
+            "flashupdate.proxypassword",
+            "network.proxy_hint",
+            None,
+            Order::Password("softupdate_proxypassword", "flashupdate.proxypassword"),
+        ),
     ],
 };
 

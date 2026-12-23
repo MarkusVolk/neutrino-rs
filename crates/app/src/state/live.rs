@@ -261,7 +261,7 @@ impl State {
                 | Content::FilmAbout(_)
                 | Content::Facts(_)
                 | Content::Scanning(_)
-                | Content::Updating(_)
+                | Content::Busy(..)
                 | Content::Games(_),
             ) => {
                 self.refresh_guide_screens();

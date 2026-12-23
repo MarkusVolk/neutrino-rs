@@ -95,3 +95,13 @@ update.addresses_hint Bestand met de adressen van de image-lijsten
 browse.this Deze map gebruiken
 browse.above Een map hoger
 browse.type Intypen
+network.addresses Interface en adressen
+network.addresses_hint Adres, gateway en nameserver van de box, en haar naam
+network.proxy_hint Alleen voor netwerken die een proxy nodig hebben. Geldt vanaf de volgende start.
+network.hidden_hint Een netwerk dat zijn naam niet toont
+network.open open
+network.connect Verbinden
+network.internet Internet
+network.names Internet met naam
+network.wrong_address Ontbreekt of is onjuist
+network.password_not_kept Het wachtwoord kon niet worden opgeslagen.

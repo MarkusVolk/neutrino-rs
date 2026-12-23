@@ -95,3 +95,13 @@ update.addresses_hint Datei mit den Adressen der Image-Listen
 browse.this Dieses Verzeichnis nehmen
 browse.above Ein Verzeichnis höher
 browse.type Eintippen
+network.addresses Schnittstelle und Adressen
+network.addresses_hint Adresse, Gateway und Nameserver der Box, und ihr Name
+network.proxy_hint Nur für Netze, die einen Proxy brauchen. Gilt ab dem nächsten Start.
+network.hidden_hint Ein Netz, das seinen Namen nicht zeigt
+network.open offen
+network.connect Verbinden
+network.internet Internet
+network.names Internet mit Namen
+network.wrong_address Fehlt oder ist falsch
+network.password_not_kept Das Passwort konnte nicht gespeichert werden.

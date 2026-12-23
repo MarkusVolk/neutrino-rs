@@ -3,6 +3,7 @@
 pub mod about;
 mod away;
 mod bouquets;
+pub(crate) mod browse;
 mod film_wall;
 mod films;
 mod games;
@@ -24,6 +25,7 @@ pub mod teletext;
 mod terminal;
 mod timers;
 mod tuners;
+mod update;
 pub mod walk;
 
 pub use live::{Moment, Programmes, Viewing, Voices};
@@ -122,6 +124,10 @@ pub enum Effect {
     /// Write them and read the lists again.
     SaveBouquets(Box<nn_dvb::edit::Bouquets>),
     AddFavourite(ChannelId),
+    /// None ends what is under way.
+    Update(Option<crate::update::Job>),
+    /// Show what is in this directory.
+    Browse(browse::Aim, PathBuf),
     /// All channels, or only those the last scans did not find.
     DeleteChannels {
         gone_only: bool,
@@ -178,6 +184,8 @@ pub(crate) enum Content {
         takes: setup::Takes,
     },
     Scanning(Box<nn_ui::FactsScreen>),
+    /// How an update of the software goes.
+    Updating(Box<nn_ui::FactsScreen>),
     /// A list of the bouquet editor.
     Edit {
         level: bouquets::Level,
@@ -340,6 +348,7 @@ pub struct State {
     setup: Option<Box<scan::Setup>>,
     scanning: Option<Box<scan::Scanning>>,
     editor: Option<Box<bouquets::Editor>>,
+    update: update::Update,
 }
 
 /// What all screens are made with.
@@ -382,7 +391,7 @@ impl Content {
             Self::Films(list) => &mut list.screen,
             Self::FilmAbout(screen) => &mut **screen,
             Self::Facts(told) => &mut told.screen,
-            Self::Scanning(screen) => &mut **screen,
+            Self::Scanning(screen) | Self::Updating(screen) => &mut **screen,
             Self::Edit { screen, .. } => &mut **screen,
             Self::FilmWall(wall) => &mut wall.screen,
             Self::Games(wall) => &mut wall.screen,
@@ -512,6 +521,7 @@ impl State {
             setup: None,
             scanning: None,
             editor: None,
+            update: Default::default(),
         };
         state.name_list();
         state.take_power_options();
@@ -655,6 +665,9 @@ impl State {
         }
         if matches!(self.layers.last().map(|layer| &layer.content), Some(Content::Scanning(_))) {
             return self.act_on_scan(action);
+        }
+        if matches!(self.layers.last().map(|layer| &layer.content), Some(Content::Updating(_))) {
+            return self.act_on_update(action);
         }
         let Some(layer) = self.layers.last_mut() else { return self.act_live(action) };
         // choosing one plays it here, so the key does not do the same
@@ -873,6 +886,7 @@ impl State {
             | Content::FilmAbout(_)
             | Content::Facts(_)
             | Content::Scanning(_)
+            | Content::Updating(_)
             | Content::Terminal(_)
             | Content::Teletext(_) => Vec::new(),
             Content::Notice(_) => self.answer(Answer::Cancel, false),
@@ -1084,6 +1098,9 @@ mod power_tests;
 
 #[cfg(test)]
 mod bouquet_tests;
+
+#[cfg(test)]
+mod update_tests;
 
 #[cfg(test)]
 mod menu_tests;

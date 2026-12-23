@@ -218,6 +218,7 @@ impl State {
         let mut effects = self.run_timers();
         effects.extend(self.run_power());
         effects.extend(self.look_for_new_games());
+        effects.extend(self.look_for_update(moment));
         if changed {
             self.list.set_clock(self.clock());
             if self.is_editing() {
@@ -260,6 +261,7 @@ impl State {
                 | Content::FilmAbout(_)
                 | Content::Facts(_)
                 | Content::Scanning(_)
+                | Content::Updating(_)
                 | Content::Games(_),
             ) => {
                 self.refresh_guide_screens();

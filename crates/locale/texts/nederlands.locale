@@ -88,3 +88,10 @@ bouquets.exists Er is al een favorietenlijst met deze naam.
 bouquets.delete Deze favorietenlijst verwijderen?
 service.recording_runs Er loopt een opname. De zenders kunnen worden verwijderd als deze klaar is.
 bouquets.not_saved De favorietenlijsten konden niet worden opgeslagen.
+update.stays_on Zolang er een image wordt geschreven, blijft de box aan.
+update.no_slots Deze box heeft geen slots voor images.
+update.dir_hint Hier worden gedownloade images bewaard
+update.addresses_hint Bestand met de adressen van de image-lijsten
+browse.this Deze map gebruiken
+browse.above Een map hoger
+browse.type Intypen

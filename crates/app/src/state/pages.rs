@@ -39,10 +39,25 @@ pub(crate) struct Value {
     pub inverted: bool,
     /// Without a chance to change it, it is greyed out.
     pub active: fn(&Settings) -> bool,
+    pub chosen: Chosen,
+}
+
+/// How the viewer says what a text is to be.
+#[derive(Clone, Copy)]
+pub(crate) enum Chosen {
+    Typed,
+    /// From the disks.
+    Folder,
+    /// With one of these endings.
+    File(&'static [&'static str]),
 }
 
 const fn value(setting: &'static Setting, hint: &'static str) -> Value {
-    Value { setting, hint, names: &[], unit: "", inverted: false, active: |_| true }
+    Value { setting, hint, names: &[], unit: "", inverted: false, active: |_| true, chosen: Chosen::Typed }
+}
+
+const fn folder(setting: &'static Setting, hint: &'static str) -> Entry {
+    Entry::Value(Value { chosen: Chosen::Folder, ..value(setting, hint) })
 }
 
 const fn time(setting: &'static Setting, hint: &'static str) -> Entry {
@@ -119,6 +134,44 @@ static SERVICE: Page = Page {
         Entry::Order("servicemenu.getplugins", "menu.hint_reload_plugins", None, Order::ReloadPlugins),
         Entry::Line,
         Entry::Page(&INFORMATION, "menu.hint_info"),
+        Entry::Page(&SOFTWARE, "menu.hint_sw_update"),
+    ],
+};
+
+/// Only on boxes with slots for several images.
+pub(crate) static SOFTWARE: Page = Page {
+    title: "servicemenu.update",
+    icon: "update",
+    plugins: Integration::Software,
+    entries: &[
+        Entry::Order(
+            "flashupdate.checkupdate_internet",
+            "menu.hint_softupdate_check",
+            Some(Colour::Red),
+            Order::OnlineImages,
+        ),
+        Entry::Order(
+            "flashupdate.checkupdate_local",
+            "menu.hint_softupdate_check_local",
+            Some(Colour::Green),
+            Order::LocalImage,
+        ),
+        Entry::Order("flashupdate.boot_slot", "menu.hint_boot_slot", Some(Colour::Blue), Order::Slots),
+        Entry::Page(&UPDATE_SETTINGS, "menu.hint_softupdate_settings"),
+    ],
+};
+
+static UPDATE_SETTINGS: Page = Page {
+    title: "flashupdate.settings",
+    icon: "update",
+    plugins: Integration::List,
+    entries: &[
+        folder(table::UPDATE_DIR.info(), "update.dir_hint"),
+        Entry::Value(Value {
+            chosen: Chosen::File(&["conf", "urls"]),
+            ..value(table::SOFTUPDATE_URL_FILE.info(), "update.addresses_hint")
+        }),
+        Entry::Value(value(table::SOFTUPDATE_AUTOCHECK.info(), "menu.hint_auto_update_check")),
     ],
 };
 
@@ -151,7 +204,7 @@ static RECORDING: Page = Page {
     icon: "settings",
     plugins: Integration::List,
     entries: &[
-        Entry::Value(value(table::NETWORK_NFS_RECORDINGDIR.info(), "menu.hint_record_dir")),
+        folder(table::NETWORK_NFS_RECORDINGDIR.info(), "menu.hint_record_dir"),
         Entry::Value(value(table::RECORDING_SAVE_IN_CHANNELDIR.info(), "menu.hint_record_chandir")),
         Entry::Value(value(table::RECORDINGMENU_FILENAME_TEMPLATE.info(), "recordingmenu.filename_template_hint2")),
         Entry::Value(Value { unit: "unit.short.hour", ..value(table::RECORD_HOURS.info(), "menu.hint_record_time") }),
@@ -260,7 +313,7 @@ static GUIDE: Page = Page {
             ..value(table::EPG_SAVE_STANDBY.info(), "menu.hint_epg_save_standby")
         }),
         Entry::Value(value(table::EPG_READ.info(), "menu.hint_epg_read")),
-        Entry::Value(value(table::EPG_DIR.info(), "menu.hint_epg_dir")),
+        folder(table::EPG_DIR.info(), "menu.hint_epg_dir"),
         Entry::Line,
         Entry::Value(value(table::EPG_CACHE_TIME.info(), "menu.hint_epg_cache")),
         Entry::Value(value(table::EPG_EXTENDEDCACHE_TIME.info(), "menu.hint_epg_extendedcache")),

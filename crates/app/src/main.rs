@@ -20,6 +20,7 @@ mod state;
 mod sysinfo;
 mod system;
 mod tuner;
+mod update;
 
 use browser::Browser;
 use films::Films;
@@ -105,6 +106,7 @@ enum Event {
     Cover(games::News),
     /// None if it cannot be read.
     Picture(Wanted, Option<nn_ui::Image>),
+    Update(update::News),
     Screenshot,
     Quit,
 }
@@ -222,6 +224,7 @@ struct Program {
     /// What went wrong while something was done for the web server.
     broken: Option<Box<dyn Error>>,
     scripts: Scripts,
+    updates: update::Updates,
     /// CEC stays off until the box leaves standby, as the TV set is to stay off.
     without_cec: bool,
     exit: Option<Exit>,
@@ -523,6 +526,17 @@ impl Program {
                     let done = remote::Host::reload_lists(self) && deleted.is_ok();
                     let effects = self.state.lists_read(done);
                     self.after_lists(effects)?;
+                }
+                Effect::Update(None) => self.updates.stop(),
+                Effect::Update(Some(job)) => {
+                    let sender = self.sender.clone();
+                    self.updates.start(job, move |news| {
+                        let _ = sender.send(Event::Update(news));
+                    })?;
+                }
+                Effect::Browse(aim, dir) => {
+                    let effects = self.state.show_listing(aim, &state::browse::Listing::read(&dir, aim));
+                    self.run(effects)?;
                 }
                 Effect::Scan(order) => self.scan(order)?,
                 Effect::Program(programs::Order::Start { script, args, exit_key }) => {
@@ -1102,6 +1116,7 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
     state.set_config_dir(options.config.clone());
     state.set_can_shutdown(hal.can_shutdown());
     let browser_setup = browser::Setup::find(&options.config, hal.render_node(), hal.is_windowed());
+    state.set_slots(update::has_slots());
     state.set_browser(browser_setup.is_some());
     state.set_languages(nn_locale::languages(&locales));
 
@@ -1204,6 +1219,7 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
         pending: None,
         broken: None,
         scripts: Scripts::start()?,
+        updates: Default::default(),
         without_cec: false,
         exit: None,
     };
@@ -1398,6 +1414,10 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
                 }
             }
             Ok(Event::Scan(message)) => program.scan_message(message)?,
+            Ok(Event::Update(news)) => {
+                let effects = program.state.update_news(news);
+                program.run(effects)?;
+            }
             Ok(Event::Cec(request)) => program.cec_request(request)?,
             Ok(Event::Quit) | Err(RecvTimeoutError::Disconnected) => return program.end(Exit::Quit),
             Err(RecvTimeoutError::Timeout) => {}

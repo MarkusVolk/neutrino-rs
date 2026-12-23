@@ -1,6 +1,7 @@
 //! The main menu and the pages of the settings.
 
-use super::pages::{Entry, MAIN, Page, Setting, Value};
+use super::browse::Aim;
+use super::pages::{Chosen, Entry, MAIN, Page, SOFTWARE, Setting, Value};
 use super::quick::Order;
 use super::{Content, Effect, Layer, State, Viewing};
 use crate::plugins::Found;
@@ -55,6 +56,9 @@ impl State {
     /// What is on the page now. The plugins that want to be there follow what is ours.
     fn lines(&self, page: &Page) -> Vec<Line<'_>> {
         let there_is_some = |entry: &&Entry| match entry {
+            Entry::Page(page, _) if std::ptr::eq(*page, &SOFTWARE) => {
+                self.has_slots() || self.plugins_of(page.plugins).next().is_some()
+            }
             Entry::Page(page, _) => !page.entries.is_empty() || self.plugins_of(page.plugins).next().is_some(),
             Entry::Order(_, _, _, Order::Games) => self.has_games(),
             _ => true,
@@ -84,7 +88,15 @@ impl State {
         let named =
             |name: &str, hint: &str| MenuItem { hint: self.text(hint).to_owned(), ..MenuItem::entry(self.text(name)) };
         match entry {
-            Entry::Order(name, hint, colour, _) => MenuItem { key: colour.map(Shortcut::Colour), ..named(name, hint) },
+            Entry::Order(name, hint, colour, order) => MenuItem {
+                key: colour.map(Shortcut::Colour),
+                disabled: !self.is_possible(order),
+                value: match order {
+                    Order::OnlineImages if self.update.is_newer => self.text("flashupdate.new_found").to_owned(),
+                    _ => String::new(),
+                },
+                ..named(name, hint)
+            },
             Entry::Page(page, hint) => named(page.title, hint),
             Entry::Line => MenuItem::separator(),
             Entry::Heading(name) => MenuItem { name: self.text(name).to_owned(), ..MenuItem::separator() },
@@ -210,6 +222,14 @@ impl State {
 
     fn open_value(&mut self, value: &'static Value) -> Vec<Effect> {
         let setting = value.setting;
+        let aim = match value.chosen {
+            Chosen::Typed => None,
+            Chosen::Folder => Some(Aim::Folder(setting)),
+            Chosen::File(endings) => Some(Aim::File(setting, endings)),
+        };
+        if let Some(aim) = aim {
+            return vec![Effect::Browse(aim, self.settings.text_of(setting).into())];
+        }
         match (&setting.kind, self.settings.number_of(setting)) {
             (Kind::Choice { values, .. }, Some(number)) if values.len() > 2 => {
                 let selected = values.iter().position(|(known, _)| *known == number).unwrap_or(0);
@@ -220,15 +240,17 @@ impl State {
                 let title = self.text(setting.label.unwrap_or(setting.key)).to_owned();
                 self.show_choice(&title, entries, selected)
             }
-            (Kind::Int { .. } | Kind::Text { .. }, _) => {
-                let (skin, profile) = (self.skin.clone(), self.profile.clone());
-                let title = self.text(setting.label.unwrap_or(setting.key)).to_owned();
-                let text = self.settings.text_of(setting);
-                let screen = InputScreen::new(skin, profile, self.size, title, text, self.texts.language());
-                self.push(Content::Value { screen, setting })
-            }
+            (Kind::Int { .. } | Kind::Text { .. }, _) => self.type_value(setting),
             _ => self.step_value(1),
         }
+    }
+
+    pub(super) fn type_value(&mut self, setting: &'static Setting) -> Vec<Effect> {
+        let (skin, profile) = (self.skin.clone(), self.profile.clone());
+        let title = self.text(setting.label.unwrap_or(setting.key)).to_owned();
+        let text = self.settings.text_of(setting);
+        let screen = InputScreen::new(skin, profile, self.size, title, text, self.texts.language());
+        self.push(Content::Value { screen, setting })
     }
 
     /// What was typed for a setting. What is no number for one that needs it changes nothing.

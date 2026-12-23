@@ -88,3 +88,10 @@ bouquets.exists Buket s týmto názvom už existuje.
 bouquets.delete Zmazať tento buket?
 service.recording_runs Prebieha nahrávanie. Kanály možno zmazať, až keď sa skončí.
 bouquets.not_saved Bukety sa nepodarilo uložiť.
+update.stays_on Kým sa zapisuje image, box zostane zapnutý.
+update.no_slots Tento box nemá sloty pre image.
+update.dir_hint Tu sa ukladajú stiahnuté image
+update.addresses_hint Súbor s adresami zoznamov image
+browse.this Použiť tento adresár
+browse.above O adresár vyššie
+browse.type Napísať

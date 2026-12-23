@@ -88,3 +88,10 @@ bouquets.exists Ein Bouquet mit diesem Namen gibt es schon.
 bouquets.delete Dieses Bouquet löschen?
 service.recording_runs Eine Aufnahme läuft. Die Kanäle können gelöscht werden, wenn sie zu Ende ist.
 bouquets.not_saved Die Bouquets konnten nicht gespeichert werden.
+update.stays_on Während ein Image geschrieben wird, bleibt die Box an.
+update.no_slots Diese Box hat keine Slots für Images.
+update.dir_hint Hier werden heruntergeladene Images abgelegt
+update.addresses_hint Datei mit den Adressen der Image-Listen
+browse.this Dieses Verzeichnis nehmen
+browse.above Ein Verzeichnis höher
+browse.type Eintippen

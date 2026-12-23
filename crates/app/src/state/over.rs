@@ -1,5 +1,6 @@
 //! What lies over all else: notes that came from outside, and questions only the viewer may see and answer.
 
+use super::quick::Order;
 use super::{Effect, State, choice};
 use nn_script::Button;
 use nn_ui::{Action, DialogScreen, Reply, Screen};
@@ -19,6 +20,12 @@ pub(super) enum Asks {
     Idle,
 }
 
+/// What the answer to one of our own questions does.
+pub(super) struct Then {
+    pub(super) yes: Order,
+    pub(super) no: Option<Order>,
+}
+
 pub(super) struct Over {
     pub(super) screen: DialogScreen,
     /// When it goes by itself.
@@ -26,13 +33,19 @@ pub(super) struct Over {
     /// Thrown away it counts as answered with no.
     question: Option<Question>,
     pub(super) asks: Option<Asks>,
+    /// Only the viewer may answer it.
+    then: Option<Then>,
     /// Without it the keys go to what lies below.
     pub(super) has_answer: bool,
 }
 
 impl Over {
     fn is_note(&self) -> bool {
-        self.question.is_none() && self.asks.is_none()
+        !self.is_for_viewer() && self.asks.is_none()
+    }
+
+    fn is_for_viewer(&self) -> bool {
+        self.question.is_some() || self.then.is_some()
     }
 
     /// In words, where it has an answer.
@@ -44,7 +57,7 @@ impl Over {
 impl State {
     /// A question for the viewer is on the screen. There is one at most, on top of the notes.
     pub(super) fn has_question(&self) -> bool {
-        self.over.last().is_some_and(|over| over.question.is_some())
+        self.over.last().is_some_and(Over::is_for_viewer)
     }
 
     /// Asks with No chosen. False if another question is open.
@@ -67,9 +80,22 @@ impl State {
         let answers = [Button::Yes, Button::No].map(|button| choice(&self.texts, button)).to_vec();
         let screen = self.dialog(self.text(title), &text, answers, 1);
         let until = Some(Instant::now() + Duration::from_secs(ASK_TIME as u64));
-        self.over.push(Over { screen, until, question: Some(question), asks: None, has_answer: true });
+        self.over.push(Over { screen, until, question: Some(question), asks: None, then: None, has_answer: true });
         self.rearranged = true;
         (true, self.refresh())
+    }
+
+    /// A question of our own that no client may answer, with No chosen. Without an answer nothing is done.
+    pub(super) fn ask_only_viewer(&mut self, text: &str, then: Then) -> Vec<Effect> {
+        if self.has_question() {
+            return Vec::new();
+        }
+        let answers = [Button::Yes, Button::No].map(|button| choice(&self.texts, button)).to_vec();
+        let screen = self.dialog(self.text("messagebox.info"), text, answers, 1);
+        let until = Some(Instant::now() + Duration::from_secs(ASK_TIME as u64));
+        self.over.push(Over { screen, until, question: None, asks: None, then: Some(then), has_answer: true });
+        self.rearranged = true;
+        self.refresh()
     }
 
     /// Asks for a while whether the box is to stay on.
@@ -81,7 +107,7 @@ impl State {
         self.over.retain(|over| over.asks != Some(asks));
         let at = self.over.len() - usize::from(self.has_question());
         let until = Some(Instant::now() + time);
-        self.over.insert(at, Over { screen, until, question: None, asks: Some(asks), has_answer: true });
+        self.over.insert(at, Over { screen, until, question: None, asks: Some(asks), then: None, has_answer: true });
         self.rearranged = true;
         self.refresh()
     }
@@ -92,13 +118,13 @@ impl State {
         let screen = self.dialog(self.text("messagebox.info"), &message.text, answers, 0);
         let given = Some(Duration::from_secs(message.timeout.into())).filter(|time| !time.is_zero());
         let until = given.or(self.viewing.message_time).map(|time| Instant::now() + time);
-        self.put_note(Over { screen, until, question: None, asks: None, has_answer })
+        self.put_note(Over { screen, until, question: None, asks: None, then: None, has_answer })
     }
 
     /// Only to look at, for so long.
     pub(super) fn note(&mut self, screen: DialogScreen, time: Duration) -> Vec<Effect> {
         let until = Some(Instant::now() + time);
-        self.put_note(Over { screen, until, question: None, asks: None, has_answer: false })
+        self.put_note(Over { screen, until, question: None, asks: None, then: None, has_answer: false })
     }
 
     fn put_note(&mut self, note: Over) -> Vec<Effect> {
@@ -133,6 +159,10 @@ impl State {
         }
         self.rearranged = true;
         let mut effects = self.refresh();
+        if let Some(then) = over.then {
+            let order = if yes { Some(then.yes) } else { then.no };
+            effects.extend(order.map(|order| self.follow(order, 0)).unwrap_or_default());
+        }
         effects.extend(over.asks.map(|asks| self.power_answer(asks, Some(yes))).unwrap_or_default());
         Some(effects)
     }

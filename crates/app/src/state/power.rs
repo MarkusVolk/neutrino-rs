@@ -79,7 +79,7 @@ impl State {
             standby: self.rest.is_standby,
             recording: self.schedule.as_ref().is_some_and(|s| !s.recorded_now().is_empty()),
             recording_ahead: ahead.is_some_and(|s| s.is_recording_ahead(self.moment.now)),
-            scanning: self.scanning.is_some(),
+            scanning: self.scanning.is_some() || self.is_writing(),
             streaming: false,
         }
     }
@@ -88,7 +88,7 @@ impl State {
 
     /// Without `cec` the TV set stays as it is.
     pub fn go_to_standby(&mut self, cec: bool) -> Vec<Effect> {
-        if self.rest.is_standby {
+        if self.rest.is_standby || self.is_writing() {
             return Vec::new();
         }
         if let Some(effects) = self.after_program(Later::Standby { cec }) {
@@ -173,6 +173,9 @@ impl State {
 
     /// Asks first if a recording runs, unless the viewer is sure.
     pub fn exit(&mut self, exit: Exit, sure: bool) -> Vec<Effect> {
+        if self.is_writing() {
+            return Vec::new();
+        }
         // a question could not be seen over a program
         if sure || self.is_away() || !self.power_status().recording {
             return self.leave_as(exit);
@@ -195,6 +198,7 @@ impl State {
         match step {
             Step::Nothing => Vec::new(),
             Step::Standby => self.go_to_standby(true),
+            Step::ShutDown if self.is_writing() => Vec::new(),
             Step::ShutDown => self.leave_as(self.off()),
             // nobody would see it
             Step::AskAboutRecording if self.rest.is_standby => Vec::new(),

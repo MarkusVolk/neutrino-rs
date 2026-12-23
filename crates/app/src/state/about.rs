@@ -141,7 +141,6 @@ impl State {
         Some(Effect::Inquire(told.kind))
     }
 
-    /// How reading the channel lists went, for the viewer.
     /// The first time for all of them the viewer is asked.
     pub(super) fn delete_channels(&mut self, gone_only: bool, sure: bool) -> Vec<Effect> {
         if self.is_taken() {
@@ -159,6 +158,7 @@ impl State {
         self.tell(&text)
     }
 
+    /// How reading the channel lists went, for the viewer.
     pub fn lists_read(&mut self, done: bool) -> Vec<Effect> {
         if !done {
             return self.tell_of("service.lists_unreadable");

@@ -93,6 +93,29 @@ pub(crate) enum Order {
     Remove(super::bouquets::Removal),
     /// All, or those that are gone; the second is true once the viewer was asked.
     DeleteChannels(bool, bool),
+    // --- update of the software ---
+    OnlineImages,
+    LocalImage,
+    Slots,
+    Image(Box<crate::update::Image>),
+    LoadImage(Box<crate::update::Image>),
+    ChooseSlot(crate::update::Zip),
+    StartSlot {
+        slot: u32,
+        own: bool,
+    },
+    WriteSlot {
+        zip: crate::update::Zip,
+        slot: u32,
+        own: bool,
+    },
+    AskToBoot(crate::update::Zip, u32),
+    /// The viewer was asked.
+    UpdateNow(crate::update::Job),
+    // --- a directory or a file ---
+    Browse(super::browse::Aim, PathBuf),
+    Picked(super::browse::Aim, PathBuf),
+    Type(&'static nn_config::Setting),
     ReloadPlugins,
     /// What is known about the box or about the software.
     Tell(super::about::Kind),
@@ -285,6 +308,15 @@ impl State {
             Order::Tuners => return self.show_tuners(),
             Order::Bouquets => return self.show_editor(),
             Order::DeleteChannels(gone_only, sure) => return self.delete_channels(gone_only, sure),
+            Order::OnlineImages => return self.find_images(),
+            Order::LocalImage => return self.choose_zip(),
+            Order::Slots => return self.list_slots(None),
+            Order::Image(image) => return self.ask_for_image(image),
+            Order::StartSlot { slot, own } => return self.ask_to_start(slot, own),
+            Order::WriteSlot { zip, slot, own } => return self.ask_to_write(zip, slot, own),
+            Order::Browse(aim, dir) => return vec![Effect::Browse(aim, dir)],
+            Order::Picked(aim, path) => return self.picked(aim, path),
+            Order::Type(setting) => return self.type_path(setting),
             Order::Put(place, number) => {
                 let mut effects = self.pop();
                 effects.extend(self.put(place, number));
@@ -351,6 +383,10 @@ impl State {
             Order::Sleep(minutes) => self.set_sleep(minutes),
             Order::Remove(removal) => self.remove_edited(removal),
             Order::DeleteChannels(gone_only, sure) => self.delete_channels(gone_only, sure),
+            Order::LoadImage(image) => self.load_image(*image),
+            Order::ChooseSlot(zip) => self.list_slots(Some(zip)),
+            Order::AskToBoot(zip, slot) => self.ask_to_boot(zip, slot),
+            Order::UpdateNow(job) => self.update_now(job),
             Order::AbortScan => self.end_scan(None),
             Order::ShutDown => self.shut_down(),
             Order::Exit(exit, sure) => self.exit(exit, sure),

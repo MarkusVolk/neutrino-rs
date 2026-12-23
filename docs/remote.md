@@ -34,7 +34,7 @@ error.
 | rate and format of the picture, rate and channels of the sound | unknown |
 | choice of the picture format, stopping the decoder or the guide | refused |
 | parental lock | off, cannot be switched on |
-| bouquets | read only |
+| bouquets | edits are written at once; a lock is refused |
 | loading channels or settings again, lists of web channels | refused |
 | sending timers to another box | refused |
 | timeshift | there is none to stop |

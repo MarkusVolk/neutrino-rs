@@ -257,7 +257,7 @@ The table is ctl:216-304.
 | updatebouquet, savebouquet | write | | ok, also when saving failed | ctl:3361-3367, 3469-3473 | - |
 | reloadchannels | system | `hardreload` | ok when done | ctl:2396-2405 | WF neutrino-webtv-fast:103 |
 
-`selected` counts from 1. The edits are kept by `savebouquet` only.
+`selected` counts from 1. In the old program the edits are kept by `savebouquet` only; here each one is written at once.
 
 #### Programme guide
 

@@ -244,3 +244,11 @@ timeline.after Next bouquet
 timeline.hours More or fewer hours
 timeline.zap Go to channel
 timeline.hint The list of programmes offers the timeline of all channels in its options
+shown.title Menu entries
+shown.hint Which entries the menus have
+ownmenu.others On other keys
+ownmenu.hint A menu of your own; choose its key under key bindings
+ownmenu.title_1 Own menu 1
+ownmenu.title_2 Own menu 2
+ownmenu.title_3 Own menu 3
+ownmenu.title_4 Own menu 4

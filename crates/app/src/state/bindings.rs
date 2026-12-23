@@ -14,7 +14,7 @@ const SEEN: Duration = Duration::from_secs(3);
 const NEEDED: [Action; 6] = [Action::Up, Action::Down, Action::Left, Action::Right, Action::Confirm, Action::Back];
 
 /// What a key can be chosen for, and its name; without a function a title.
-const FUNCTIONS: [(&str, &str); 47] = [
+const FUNCTIONS: [(&str, &str); 51] = [
     ("", "keybindingmenu.modechange"),
     ("command tv-radio", "keybindingmenu.tvradiomode"),
     ("command television", "mainmenu.tvmode"),
@@ -62,6 +62,10 @@ const FUNCTIONS: [(&str, &str); 47] = [
     ("command green", "usermenu.button_green"),
     ("command yellow", "usermenu.button_yellow"),
     ("command blue", "usermenu.button_blue"),
+    ("command menu-1", "ownmenu.title_1"),
+    ("command menu-2", "ownmenu.title_2"),
+    ("command menu-3", "ownmenu.title_3"),
+    ("command menu-4", "ownmenu.title_4"),
 ];
 
 /// Of the old program: the setting, the key it has by itself, and the function here.

@@ -244,3 +244,11 @@ timeline.after Nächstes Bouquet
 timeline.hours Mehr oder weniger Stunden
 timeline.zap Zum Sender
 timeline.hint Die Programmliste bietet in ihren Optionen die Zeitlinien aller Kanäle an
+shown.title Menüpunkte
+shown.hint Welche Punkte in den Menüs stehen
+ownmenu.others Auf anderen Tasten
+ownmenu.hint Ein eigenes Menü; die Taste dafür wird bei der Tastenbelegung gewählt
+ownmenu.title_1 Eigenes Menü 1
+ownmenu.title_2 Eigenes Menü 2
+ownmenu.title_3 Eigenes Menü 3
+ownmenu.title_4 Eigenes Menü 4

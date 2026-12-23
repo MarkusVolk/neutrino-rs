@@ -45,6 +45,7 @@ pub(crate) mod series;
 mod setup;
 mod shelves;
 mod shift;
+mod shown;
 mod skips;
 mod sources;
 mod speech;

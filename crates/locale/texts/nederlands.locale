@@ -244,3 +244,11 @@ timeline.after Volgend boeket
 timeline.hours Meer of minder uren
 timeline.zap Naar zender
 timeline.hint De programmalijst biedt in de opties de tijdlijn van alle zenders aan
+shown.title Menu-items
+shown.hint Welke items in de menu's staan
+ownmenu.others Op andere toetsen
+ownmenu.hint Een eigen menu; kies de toets bij de toetstoewijzing
+ownmenu.title_1 Eigen menu 1
+ownmenu.title_2 Eigen menu 2
+ownmenu.title_3 Eigen menu 3
+ownmenu.title_4 Eigen menu 4

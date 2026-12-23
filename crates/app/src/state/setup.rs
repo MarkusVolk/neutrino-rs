@@ -21,6 +21,8 @@ pub(crate) enum Form {
     /// What the keys do.
     Bindings,
     Displays,
+    /// What the menus have.
+    Shown,
     Finder,
     /// The sound of recordings.
     Tracks,
@@ -45,6 +47,7 @@ pub(crate) enum Place {
     Net(super::network::Place),
     Timer(super::timer_page::Place),
     Find(super::finder::Place),
+    Shown(super::shown::EntryName),
     /// For the next drive that is formatted.
     FileSystem,
     /// In neutrino.conf.
@@ -244,6 +247,7 @@ impl State {
             Form::Displays => self.text("mainsettings.lcd").to_owned(),
             Form::Tracks => self.text("recordingmenu.apids").to_owned(),
             Form::Finder => self.text("eventfinder.head").to_owned(),
+            Form::Shown => self.text("shown.title").to_owned(),
             Form::Drives => self.text("hdd_settings").to_owned(),
             Form::Drive(at) => self.drive_title(at),
         }
@@ -261,6 +265,7 @@ impl State {
             Form::Displays => self.display_lines(),
             Form::Tracks => self.track_lines(),
             Form::Finder => self.finder_lines(),
+            Form::Shown => self.shown_lines(),
             Form::Drives => self.drives_lines(),
             Form::Drive(at) => self.drive_lines(at),
         }
@@ -276,6 +281,7 @@ impl State {
             Place::Setting(setting) => self.settings.number_of(setting).unwrap_or(0),
             Place::Bits(setting, bits) => (self.settings.number_of(setting).unwrap_or(0) & bits != 0).into(),
             Place::Find(place) => self.find_number(place),
+            Place::Shown(name) => self.shown_number(name),
             Place::FileSystem => self.file_system_number(),
         }
     }
@@ -370,6 +376,7 @@ impl State {
             Place::Net(place) => self.set_net_number(place, number),
             Place::Timer(place) => self.set_timer_number(place, number),
             Place::Find(place) => self.set_find_number(place, number),
+            Place::Shown(name) => return self.set_shown(name, number),
             Place::FileSystem => self.set_file_system(number),
             Place::Bits(setting, bits) => {
                 let others = self.settings.number_of(setting).unwrap_or(0) & !bits;

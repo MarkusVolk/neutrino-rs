@@ -562,9 +562,7 @@ impl State {
             (None, "record") => self.record_channel(false),
             (None, "timers") => self.show_timers(),
             (None, "red") if self.red_starts_app() => self.press_red(),
-            (None, _) if colour(name).is_some() => {
-                colour(name).map(|colour| self.open_key_menu(colour)).unwrap_or_default()
-            }
+            (None, _) if colour(name).is_some() || name.starts_with("menu-") => self.open_key_menu(name),
             (None | Some(Content::Channels), "television") => self.set_mode(false),
             (None | Some(Content::Channels), "radio") => self.set_mode(true),
             (

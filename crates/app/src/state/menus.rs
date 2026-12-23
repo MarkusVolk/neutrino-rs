@@ -83,7 +83,15 @@ impl State {
             Entry::Order(_, _, _, Order::Games) => self.has_games(),
             _ => true,
         };
-        let mut lines: Vec<_> = page.entries.iter().filter(there_is_some).map(Line::Own).collect();
+        let mut lines: Vec<Line<'_>> = Vec::new();
+        for entry in self.shown_entries(page).into_iter().filter(there_is_some) {
+            // a line only between entries
+            let is_line = |line: Option<&Line>| matches!(line, None | Some(Line::Own(Entry::Line)));
+            if !(matches!(entry, Entry::Line) && is_line(lines.last())) {
+                lines.push(Line::Own(entry));
+            }
+        }
+        lines.pop_if(|line| matches!(line, Line::Own(Entry::Line)));
         let plugins: Vec<_> = self.plugins_of(page.plugins).map(Line::Plugin).collect();
         if !lines.is_empty() && !plugins.is_empty() {
             lines.push(Line::Own(&Entry::Line));

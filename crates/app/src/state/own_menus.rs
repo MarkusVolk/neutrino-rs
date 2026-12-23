@@ -17,6 +17,10 @@ const TITLES: [&str; 4] =
     ["usermenu.title_red", "usermenu.title_green", "usermenu.title_yellow", "usermenu.title_blue"];
 const NAMES: [&str; 4] =
     ["usermenu.button_red", "usermenu.button_green", "usermenu.button_yellow", "usermenu.button_blue"];
+/// Those the viewer may put on other keys, behind the four.
+pub(super) const OWN: usize = 4;
+const OWN_TITLES: [&str; OWN] = ["ownmenu.title_1", "ownmenu.title_2", "ownmenu.title_3", "ownmenu.title_4"];
+
 const PLUGINS: &str = "15";
 const LINE: &str = "1";
 
@@ -82,26 +86,33 @@ fn place(colour: Colour) -> usize {
 
 impl State {
     fn key_name(at: usize, what: &str) -> String {
-        format!("usermenu_tv_{}{what}", COLOURS[at].name())
+        match COLOURS.get(at) {
+            Some(colour) => format!("usermenu_tv_{}{what}", colour.name()),
+            None => format!("usermenu_own{}{what}", at - COLOURS.len() + 1),
+        }
     }
 
     fn key_items(&self, at: usize) -> Vec<String> {
         let own = self.settings.file().get(&Self::key_name(at, ""));
-        let items = own.unwrap_or(ITEMS[at]).split(',').map(str::trim);
+        let items = own.unwrap_or(ITEMS.get(at).unwrap_or(&"")).split(',').map(str::trim);
         items.filter(|item| !item.is_empty() && *item != "0").map(str::to_owned).collect()
     }
 
     pub(super) fn key_title(&self, at: usize) -> String {
         let own = self.settings.file().get(&Self::key_name(at, "_text")).filter(|text| !text.is_empty());
-        own.map_or_else(|| self.text(TITLES[at]).to_owned(), str::to_owned)
+        own.map_or_else(|| self.text(Self::first_title(at)).to_owned(), str::to_owned)
+    }
+
+    fn first_title(at: usize) -> &'static str {
+        TITLES.iter().chain(&OWN_TITLES).nth(at).copied().unwrap_or_default()
     }
 
     fn key_is_on(&self, at: usize) -> bool {
-        self.settings.file().get(&Self::switch(at)) != Some("0")
+        COLOURS.get(at).is_none_or(|colour| self.settings.file().get(&Self::switch(*colour)) != Some("0"))
     }
 
-    fn switch(at: usize) -> String {
-        format!("personalize_{}button", COLOURS[at].name())
+    fn switch(colour: Colour) -> String {
+        format!("personalize_{}button", colour.name())
     }
 
     /// How an item is called on the page of settings. One of a plugin that is gone keeps its name.
@@ -189,9 +200,11 @@ impl State {
         entries
     }
 
-    /// The menu of a coloured key while nothing is on the screen. The only entry is done at once.
-    pub(super) fn open_key_menu(&mut self, colour: Colour) -> Vec<Effect> {
-        let at = place(colour);
+    /// The menu of a coloured key, or `menu-1` and so on, while nothing is on the screen. The only entry is done at once.
+    pub(super) fn open_key_menu(&mut self, name: &str) -> Vec<Effect> {
+        let own = name.strip_prefix("menu-").and_then(|number| number.parse::<usize>().ok());
+        let own = own.filter(|number| (1..=OWN).contains(number)).map(|number| COLOURS.len() + number - 1);
+        let Some(at) = super::quick::colour(name).map(place).or(own) else { return Vec::new() };
         if !self.key_is_on(at) {
             return Vec::new();
         }
@@ -247,7 +260,17 @@ impl State {
                 };
                 (item, Does::Open(Form::Keys(Some(at))))
             };
-            return (0..COLOURS.len()).map(line).collect();
+            let own = |at: usize| {
+                let item = MenuItem { value: self.key_title(at), ..self.named(Self::first_title(at), "ownmenu.hint") };
+                (item, Does::Open(Form::Keys(Some(at))))
+            };
+            let mut lines: Vec<Line> = (0..COLOURS.len()).map(line).collect();
+            lines.push((
+                MenuItem { name: self.text("ownmenu.others").to_owned(), ..MenuItem::separator() },
+                Does::Nothing,
+            ));
+            lines.extend((COLOURS.len()..COLOURS.len() + OWN).map(own));
+            return lines;
         };
         let entry = |key: &str, hint: &str, value: String| MenuItem { value, ..self.named(key, hint) };
         let is_on = self.text(if self.key_is_on(at) { "options.on" } else { "options.off" }).to_owned();
@@ -256,6 +279,10 @@ impl State {
             (entry("usermenu.name", "keymenu.name_hint", self.key_title(at)), Does::Write(Words::KeyTitle(at))),
             (MenuItem::separator(), Does::Nothing),
         ];
+        if at >= COLOURS.len() {
+            // it has no key of its own to switch off
+            lines.remove(0);
+        }
         for (place, id) in self.key_items(at).iter().enumerate() {
             let is_known = FUNCTIONS.iter().any(|(number, _)| number == id)
                 || self.plugins.iter().any(|plugin| plugin.stem == *id);
@@ -274,7 +301,8 @@ impl State {
         match order {
             KeyOrder::Turn => {
                 let on = if self.key_is_on(at) { "0" } else { "1" };
-                self.settings.set_raw(&Self::switch(at), on);
+                let Some(colour) = COLOURS.get(at) else { return Vec::new() };
+                self.settings.set_raw(&Self::switch(*colour), on);
                 self.key_changed()
             }
             KeyOrder::Entry(item) => {
@@ -331,7 +359,7 @@ impl State {
     /// Without one it gets that of the language.
     pub(super) fn set_key_title(&mut self, at: usize, title: &str) -> Vec<Effect> {
         let title = title.trim();
-        let title = if title == self.text(TITLES[at]) { "" } else { title };
+        let title = if title == self.text(Self::first_title(at)) { "" } else { title };
         self.settings.set_raw(&Self::key_name(at, "_text"), title);
         self.key_changed()
     }

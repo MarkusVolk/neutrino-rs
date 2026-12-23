@@ -244,3 +244,11 @@ timeline.after Ďalší buket
 timeline.hours Viac alebo menej hodín
 timeline.zap Na stanicu
 timeline.hint Zoznam programov ponúka v možnostiach časovú os všetkých staníc
+shown.title Položky ponúk
+shown.hint Ktoré položky sú v ponukách
+ownmenu.others Na iných tlačidlách
+ownmenu.hint Vlastná ponuka; tlačidlo sa volí v priradení tlačidiel
+ownmenu.title_1 Vlastná ponuka 1
+ownmenu.title_2 Vlastná ponuka 2
+ownmenu.title_3 Vlastná ponuka 3
+ownmenu.title_4 Vlastná ponuka 4

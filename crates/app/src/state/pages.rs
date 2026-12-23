@@ -129,7 +129,7 @@ pub(crate) static MAIN: Page = Page {
 };
 
 /// The media libraries follow, which are all plugins.
-static MULTIMEDIA: Page = Page {
+pub(super) static MULTIMEDIA: Page = Page {
     title: "mainmenu.media",
     icon: "multimedia",
     plugins: Integration::Multimedia,
@@ -170,7 +170,7 @@ static MEDIA: Page = Page {
     ],
 };
 
-static SETTINGS: Page = Page {
+pub(super) static SETTINGS: Page = Page {
     title: "mainsettings.head",
     icon: "settings",
     plugins: Integration::Settings,
@@ -238,7 +238,7 @@ static PROXY: Page = Page {
     ],
 };
 
-static SERVICE: Page = Page {
+pub(super) static SERVICE: Page = Page {
     title: "servicemenu.head",
     icon: "settings",
     plugins: Integration::Service,
@@ -422,6 +422,7 @@ pub(super) static OSD: Page = Page {
         Entry::Page(&FONTS, "menu.hint_fonts"),
         Entry::Page(&MENUS, "menu.hint_menus"),
         Entry::Page(&WINDOWS, "menu.hint_window_size"),
+        Entry::Order("shown.title", "shown.hint", None, Order::Open(Form::Shown)),
         Entry::Page(&AREA, "menu.hint_screensetup"),
         Entry::Page(&BARS, "menu.hint_progressbar"),
         Entry::Page(&VOLUME, "menu.hint_volume"),

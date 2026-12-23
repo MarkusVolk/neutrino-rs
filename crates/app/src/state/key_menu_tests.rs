@@ -93,6 +93,22 @@ fn the_menus_are_put_together() {
     assert!(s.set_key_title(2, "x").contains(&Effect::SaveSettings));
 }
 
+/// GUI-PERS-13
+#[test]
+fn a_menu_on_another_key() {
+    let Some(mut s) = live("own-menu") else { return };
+    assert!(press(&mut s, "menu-1").is_empty() && press(&mut s, "menu-9").is_empty());
+    s.show_form(Form::Keys(Some(4)));
+    for order in [KeyOrder::Choose(None), KeyOrder::Put(None, "10".into())] {
+        s.obey(Order::Key(4, order), 0);
+    }
+    s.obey(Order::Key(4, KeyOrder::Put(None, "2".into())), 0);
+    assert_eq!(s.settings.file().get("usermenu_own1"), Some("10,2"));
+    s.layers.clear();
+    press(&mut s, "menu-1");
+    assert_eq!(orders(&s), [Some(Order::Timers), Some(Order::Events)]);
+}
+
 /// GUI-INFO, GUI-INFO2-01
 #[test]
 fn the_reception_reaches_the_screen() {

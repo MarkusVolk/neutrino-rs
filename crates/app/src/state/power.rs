@@ -53,6 +53,16 @@ impl Rest {
     }
 }
 
+/// As the setting power_off_selected counts them.
+fn power_number(order: &Order) -> Option<i64> {
+    match order {
+        Order::Standby => Some(0),
+        Order::ShutDown => Some(1),
+        Order::Exit(Exit::Reboot, _) => Some(2),
+        _ => None,
+    }
+}
+
 impl State {
     pub fn set_can_shutdown(&mut self, can_shutdown: bool) {
         self.rest.power.rules.can_shutdown = can_shutdown;
@@ -276,7 +286,17 @@ impl State {
         entries.push(entry("servicemenu.restart", Order::Exit(Exit::Restart, false)));
         entries.extend(self.plugins_of(Integration::Power).map(super::quick::plugin_entry));
         let title = self.text("mainmenu.poweroff_menu").to_owned();
-        self.show_choice(&title, entries, 0)
+        let last = self.settings.get(table::POWER_OFF_SELECTED);
+        let is_last = |(_, order): &(_, Option<Order>)| order.as_ref().and_then(power_number) == Some(last);
+        let selected = entries.iter().position(is_last).unwrap_or(0);
+        self.show_choice(&title, entries, selected)
+    }
+
+    /// It is the one that is chosen in the menu the next time.
+    pub(super) fn keep_power_choice(&mut self, order: &Order) {
+        if let Some(number) = power_number(order) {
+            self.settings.set(table::POWER_OFF_SELECTED, number);
+        }
     }
 
     /// Minutes until the sleep timer.

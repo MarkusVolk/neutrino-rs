@@ -16,7 +16,7 @@ fn track(name: &str) -> Track {
 }
 
 fn item(name: &str, goes: Goes) -> Item {
-    Item { name: name.into(), goes, size: 1, time: 0 }
+    Item { name: name.into(), goes, size: 1, time: 0, mode: Some(0o100_640) }
 }
 
 fn plays(name: &str, kind: Kind) -> Item {

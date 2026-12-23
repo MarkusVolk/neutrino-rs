@@ -788,11 +788,15 @@ impl Program {
         if key.starts_with("hdmi_cec") {
             self.hal.set_cec(&cec(&self.state.settings));
         }
+        if key == table::AUDIO_OUTPUT.info().key {
+            system::choose_output(&self.data, self.state.settings.get(table::AUDIO_OUTPUT));
+        }
         if key.starts_with("video_") {
             self.show_picture();
         }
         if key.starts_with("epg_") {
             self.guide.settings_changed(&self.state.settings);
+            self.guide.keep_favourites(&self.config, &self.lists);
         }
         Ok(())
     }
@@ -1332,9 +1336,17 @@ impl Program {
         Moment { now: right.unwrap_or_else(nn_hal::now), right: right.is_some() }
     }
 
-    fn look_for_picture(&mut self) {
-        let Some((zap, gone)) = &mut self.pending else { return };
+    /// How long a channel may take to show one.
+    const PICTURE_TIME: Duration = Duration::from_secs(10);
+
+    fn look_for_picture(&mut self) -> Result<(), Box<dyn Error>> {
+        let Some((zap, gone)) = &mut self.pending else { return Ok(()) };
         match self.hal.video_size() {
+            None if zap.begun.elapsed() > Self::PICTURE_TIME => {
+                self.pending = None;
+                let effects = self.state.no_picture();
+                self.run(effects)?;
+            }
             None => *gone = true,
             Some((w, h)) if *gone => {
                 println!("[zap] picture {w}x{h} after {} ms", zap.begun.elapsed().as_millis());
@@ -1342,6 +1354,7 @@ impl Program {
             }
             Some(_) => {}
         }
+        Ok(())
     }
 }
 
@@ -1740,6 +1753,9 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
         without_cec: false,
         exit: None,
     };
+    if ["WAYLAND_DISPLAY", "DISPLAY"].iter().all(|name| std::env::var_os(name).is_none()) {
+        system::choose_output(&program.data, program.state.settings.get(table::AUDIO_OUTPUT));
+    }
     if options.web {
         let fixed = remote::Fixed {
             shown: program.shown.clone(),
@@ -1994,6 +2010,6 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
             Ok(Event::Quit) | Err(RecvTimeoutError::Disconnected) => return program.end(Exit::Quit),
             Err(RecvTimeoutError::Timeout) => {}
         }
-        program.look_for_picture();
+        program.look_for_picture()?;
     }
 }

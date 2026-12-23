@@ -88,6 +88,8 @@ pub struct Viewing {
     pub wall_time: Option<Duration>,
     /// How long a note from outside stays.
     pub message_time: Option<Duration>,
+    /// The same for what needs no answer.
+    pub hint_time: Option<Duration>,
     /// How long to wait for another digit.
     pub number_time: Duration,
     /// A text beside the list of programmes.
@@ -115,6 +117,7 @@ impl Viewing {
             menu_time: time(settings.get(table::TIMING_MENU)),
             wall_time: time(settings.get(table::TIMING_FILEBROWSER)),
             message_time: time(settings.get(table::TIMING_STATIC_MESSAGES)),
+            hint_time: time(settings.get(table::TIMING_POPUP_MESSAGES)),
             number_time: time(settings.get(table::TIMING_NUMERICZAP)).unwrap_or_default(),
             about: settings.get(table::EVENTLIST_ADDITIONAL),
             sides: match settings.get(table::MODE_LEFT_RIGHT_KEY_TV) {
@@ -620,6 +623,21 @@ impl State {
                 self.found(channel, tuner, pmt)
             }
         }
+    }
+
+    /// The channel is there, but nothing of it can be seen.
+    pub fn no_picture(&mut self) -> Vec<Effect> {
+        let is_radio = self.current().is_some_and(|id| self.lists.channel(id).is_some_and(|c| c.is_radio()));
+        if is_radio || self.film.is_some() || self.is_away() {
+            return Vec::new();
+        }
+        // it would only keep what cannot be played
+        let mut effects = self.end_shift();
+        if self.settings.get(table::SCRAMBLED_MESSAGE) {
+            let screen = self.dialog(self.text("messagebox.info"), self.text("scrambled_channel"), Vec::new(), 0);
+            effects.extend(self.note(screen, Duration::from_secs(5)));
+        }
+        effects
     }
 
     pub fn not_found(&mut self) -> Vec<Effect> {

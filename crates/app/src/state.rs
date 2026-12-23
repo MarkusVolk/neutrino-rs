@@ -899,6 +899,9 @@ impl State {
                 }
                 // the keys that need no command on the screen
                 (Content::Channels | Content::Shelves { .. }, Action::Command(name)) => self.command(&name),
+                (Content::Films(_), Action::Digit(digit)) if self.settings.get(table::SMS_MOVIE) => {
+                    self.film_with_letter(digit)
+                }
                 (Content::Shelves { .. }, Action::Left) => self.turn_kind(-1),
                 (Content::Shelves { .. }, Action::Right) => self.turn_kind(1),
                 (Content::Events(_) | Content::About(_), Action::Left) => self.turn_page(-1),
@@ -1403,6 +1406,8 @@ mod film_wall_tests;
 mod game_tests;
 #[cfg(test)]
 mod media_tests;
+#[cfg(test)]
+mod option_tests;
 #[cfg(test)]
 mod scan_tests;
 #[cfg(test)]

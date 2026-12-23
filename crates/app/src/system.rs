@@ -4,7 +4,7 @@ use crate::state::Exit;
 use std::io::{self, Write};
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
 use std::sync::mpsc::{self, Sender};
 use std::thread::JoinHandle;
 
@@ -82,6 +82,24 @@ pub fn tell_exit(exit: Exit) -> u8 {
     });
     let posix = std::env::var("NEUTRINO_EXIT_CODES").is_ok_and(|mode| mode == "posix");
     if told.is_ok() && posix { 0 } else { code }
+}
+
+/// Where the sound goes, by the number of the setting. WirePlumber switches to it and keeps it.
+pub fn choose_output(data: &Path, number: i64) {
+    const KINDS: [&str; 6] = ["auto", "hdmi", "spdif", "analog", "usb", "bt"];
+    let Some(kind) = usize::try_from(number).ok().and_then(|at| KINDS.get(at)) else { return };
+    // otherwise it is the choice of the desktop
+    if !nn_hal::is_root() {
+        return;
+    }
+    let mut command = Command::new("wpexec");
+    command.arg(data.join("scripts/audio-output.lua")).arg(format!("{{\"output\":\"{kind}\"}}"));
+    // another profile of a card takes a moment
+    std::thread::spawn(move || match command.stdin(Stdio::null()).status() {
+        Ok(status) if status.success() => {}
+        Ok(status) => eprintln!("[sound] output: {status}"),
+        Err(e) => eprintln!("[sound] output: {e}"),
+    });
 }
 
 /// Runs the scripts of the box, one after the other.

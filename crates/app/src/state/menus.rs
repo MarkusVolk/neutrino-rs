@@ -420,6 +420,16 @@ impl State {
         effects
     }
 
+    pub(super) fn reset_times(&mut self) -> Vec<Effect> {
+        for setting in table::ALL.iter().filter(|setting| setting.key.starts_with("timing.")) {
+            if let nn_config::Kind::Int { default, .. } = setting.kind {
+                self.settings.set_number(setting, default);
+            }
+        }
+        self.settings_changed();
+        vec![Effect::Draw]
+    }
+
     /// Takes over all settings the state goes by.
     pub fn settings_changed(&mut self) {
         self.viewing = Viewing::new(&self.settings);

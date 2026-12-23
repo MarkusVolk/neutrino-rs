@@ -71,6 +71,7 @@ pub struct Guide {
     tell: Tell,
     /// Where it is saved, if the settings want that.
     save: Option<PathBuf>,
+    options: Options,
     upkeep: Upkeep,
     asked: Duration,
     /// The guides in the XMLTV format, and whose they are.
@@ -97,6 +98,28 @@ fn limits(settings: &Settings) -> Limits {
     )
 }
 
+/// What of the guide is wanted besides the limits.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+struct Options {
+    /// It is saved every hour, not only at the end.
+    saves_often: bool,
+    /// So often the saved one is read again, which another box may write.
+    reads_often: Option<PathBuf>,
+    /// Only the guide of the favourites is kept.
+    favourites: bool,
+}
+
+impl Options {
+    fn new(settings: &Settings) -> Self {
+        let reads = settings.get(table::EPG_READ) && settings.get(table::EPG_READ_FREQUENTLY);
+        Self {
+            saves_often: settings.get(table::EPG_SAVE_FREQUENTLY),
+            reads_often: reads.then(|| settings.get(table::EPG_DIR).into()),
+            favourites: settings.get(table::EPG_SAVE_MODE),
+        }
+    }
+}
+
 fn save_dir(settings: &Settings) -> Option<PathBuf> {
     settings.get(table::EPG_SAVE).then(|| settings.get(table::EPG_DIR).into())
 }
@@ -110,6 +133,7 @@ fn maps(config: &Path) -> Maps {
 impl Guide {
     pub fn settings_changed(&mut self, settings: &Settings) {
         self.save = save_dir(settings);
+        self.options = Options::new(settings);
         self.store.write().set_limits(limits(settings));
     }
 
@@ -126,6 +150,7 @@ impl Guide {
             trust: Arc::new(TimeFilter::load(&zapit.join("dvbtimefilter.xml"))),
             tell: Arc::new(tell),
             save: save_dir(settings),
+            options: Options::new(settings),
             upkeep: Upkeep::new(Duration::ZERO),
             asked: Duration::ZERO,
             clock,
@@ -163,6 +188,7 @@ impl Guide {
 
     /// For the questions of the screens. Reads the guides of the settings and of the lists if there are others now.
     pub fn programmes(&mut self, config: &Path, lists: &Lists, settings: &Settings) -> Programmes {
+        self.keep_favourites(config, lists);
         let mut maps = maps(config);
         for (channel, web) in &lists.web {
             if let Some(guide) = web.guide {
@@ -182,6 +208,16 @@ impl Guide {
         }
         let languages = Languages::load(&config.join("epglanguages.conf"));
         Programmes::new(self.store.clone(), languages, maps.channels)
+    }
+
+    /// Which channels have a guide; to be called when the setting or the favourites change.
+    pub fn keep_favourites(&self, config: &Path, lists: &Lists) {
+        let mut filter = Filter::load(&config.join("zapit/epgfilter.xml"));
+        if self.options.favourites {
+            let favourites = lists.tv.iter().chain(&lists.radio).filter(|bouquet| bouquet.is_favourites());
+            filter = filter.with_favourites(favourites.flat_map(|bouquet| bouquet.channels.iter().copied()));
+        }
+        self.store.write().set_filter(filter);
     }
 
     /// Reads the guides in the XMLTV format, in place of a reading that still goes on.
@@ -269,7 +305,14 @@ impl Guide {
             self.store.write().forget_sections();
         }
         if due.save {
-            self.save();
+            if self.options.saves_often {
+                self.save_aside();
+            }
+            if let Some(dir) = self.options.reads_often.clone()
+                && let Err(e) = self.load(dir)
+            {
+                eprintln!("[guide] {e}");
+            }
         }
         if due.xmltv {
             self.read_guides();

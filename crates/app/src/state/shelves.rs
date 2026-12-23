@@ -131,13 +131,24 @@ pub fn channels_of(lists: &Lists, radio: bool) -> Vec<ChannelId> {
 
 /// The next row whose name begins with a letter of this key of a phone.
 pub(super) fn next_with_letter(list: &ListScreen, digit: u8) -> Option<usize> {
+    let rows = list.rows();
+    next_letter(rows.len(), |at| &rows[at].name, list.selected(), digit)
+}
+
+/// The next of so many names behind one that begins with a letter on this key.
+pub(super) fn next_letter<'a>(
+    count: usize,
+    name: impl Fn(usize) -> &'a str,
+    selected: usize,
+    digit: u8,
+) -> Option<usize> {
     const KEYS: [&str; 10] = ["0", "1", "abcä2", "def3", "ghi4", "jkl5", "mnoö6", "pqrsß7", "tuvü8", "wxyz9"];
-    let (rows, from) = (list.rows(), list.selected() + 1);
+    let from = selected + 1;
     let begins = |at: &usize| {
-        let first = rows[at % rows.len()].name.to_lowercase().chars().next();
+        let first = name(at % count).to_lowercase().chars().next();
         first.is_some_and(|letter| KEYS[usize::from(digit) % 10].contains(letter))
     };
-    (from..from + rows.len()).find(begins).map(|at| at % rows.len())
+    (from..from + count).find(begins).map(|at| at % count)
 }
 
 impl State {
@@ -228,6 +239,12 @@ impl State {
         let mut shelf = Shelf { kind, groups: Rc::new(groups), open: first };
         shelf.go_to(channel);
         shelf
+    }
+
+    /// The list goes to where the channel is found first, the favourites before all others.
+    pub(super) fn show_first_shelf(&mut self, channel: usize) {
+        self.shelf = self.home_of(Kind::Favourites, channel);
+        self.fill_list(self.current);
     }
 
     /// Of this kind if the channel is there, else of one that has it.

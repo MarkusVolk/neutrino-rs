@@ -166,6 +166,7 @@ static MEDIA: Page = Page {
         Entry::Value(value(table::PICVIEWER_SLIDE_TIME.info(), "menu.hint_pictureviewer_slide_time")),
         Entry::Heading("filebrowser.head"),
         Entry::Value(value(table::FILEBROWSER_DENYDIRECTORYLEAVE.info(), "menu.hint_filebrowser_denydirectoryleave")),
+        Entry::Value(value(table::FILEBROWSER_SHOWRIGHTS.info(), "menu.hint_filebrowser_showrights")),
     ],
 };
 
@@ -320,6 +321,7 @@ static AUDIO: Page = Page {
     icon: "settings",
     plugins: Integration::List,
     entries: &[
+        Entry::Value(value(table::AUDIO_OUTPUT.info(), "menu.hint_audio_output")),
         Entry::Value(value(table::AUDIO_DOLBY_DIGITAL.info(), "menu.hint_audio_dd")),
         Entry::Value(value(table::CURRENT_VOLUME_STEP.info(), "menu.hint_audio_volstep")),
         Entry::Value(Value {
@@ -428,6 +430,8 @@ pub(super) static OSD: Page = Page {
         time(table::TIMING_EPG.info(), "menu.hint_osd_timing"),
         time(table::TIMING_NUMERICZAP.info(), "menu.hint_osd_timing"),
         time(table::TIMING_STATIC_MESSAGES.info(), "menu.hint_timeouts_static_messages"),
+        time(table::TIMING_POPUP_MESSAGES.info(), "menu.hint_osd_timing"),
+        Entry::Order("options.default", "menu.hint_timeouts", None, Order::OldTimes),
     ],
 };
 
@@ -440,6 +444,7 @@ static INFO: Page = Page {
         time(table::TIMING_INFOBAR_RADIO.info(), "menu.hint_osd_behavior_infobar"),
         time(table::TIMING_INFOBAR_MEDIA_VIDEO.info(), "menu.hint_osd_behavior_infobar"),
         Entry::Value(value(table::INFOBAR_SHOW.info(), "menu.hint_infobar_on_epg")),
+        Entry::Value(value(table::SCRAMBLED_MESSAGE.info(), "menu.hint_scrambled_message")),
         Entry::Line,
         Entry::Value(value(table::INFOBAR_SHOW_CHANNELLOGO.info(), "menu.hint_infobar_logo")),
         folder(table::LOGO_HDD_DIR.info(), "menu.hint_infobar_logo_dir"),
@@ -474,6 +479,7 @@ static LIST: Page = Page {
         Entry::Value(value(table::CHANNELLIST_SHOW_NUMBERS.info(), "menu.hint_channellist_show_channelnumber")),
         Entry::Value(value(table::CHANNELLIST_SHOW_RES_ICON.info(), "menu.hint_channellist_show_res_icon")),
         Entry::Value(value(table::CHANNELLIST_EPGTEXT_ALIGNMENT.info(), "menu.hint_channellist_epg_align")),
+        Entry::Value(value(table::CHANNELLIST_NUMERIC_ADJUST.info(), "menu.hint_numeric_adjust")),
     ],
 };
 
@@ -953,13 +959,22 @@ static GUIDE: Page = Page {
             active: saves_guide,
             ..value(table::EPG_SAVE_STANDBY.info(), "menu.hint_epg_save_standby")
         }),
+        Entry::Value(Value {
+            active: saves_guide,
+            ..value(table::EPG_SAVE_FREQUENTLY.info(), "menu.hint_epg_save_frequently")
+        }),
         Entry::Value(value(table::EPG_READ.info(), "menu.hint_epg_read")),
+        Entry::Value(Value {
+            active: |s| s.get(table::EPG_READ),
+            ..value(table::EPG_READ_FREQUENTLY.info(), "menu.hint_epg_read_frequently")
+        }),
         folder(table::EPG_DIR.info(), "menu.hint_epg_dir"),
         Entry::Line,
         Entry::Value(value(table::EPG_CACHE_TIME.info(), "menu.hint_epg_cache")),
         Entry::Value(value(table::EPG_EXTENDEDCACHE_TIME.info(), "menu.hint_epg_extendedcache")),
         Entry::Value(value(table::EPG_OLD_EVENTS.info(), "menu.hint_epg_old_events")),
         Entry::Value(value(table::EPG_MAX_EVENTS.info(), "menu.hint_epg_max_events")),
+        Entry::Value(value(table::EPG_SAVE_MODE.info(), "menu.hint_epg_save_mode")),
         Entry::Line,
         Entry::Order("xmltv.xml", "menu.hint_xmltv_setup", None, Order::Source(Sources::Guides, SourceOrder::Open)),
     ],

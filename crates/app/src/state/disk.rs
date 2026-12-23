@@ -30,6 +30,11 @@ pub(super) fn slot(kind: Option<Kind>) -> usize {
     kind.map_or(3, |kind| kind as usize)
 }
 
+/// As ls shows them.
+fn rights(mode: u32) -> String {
+    (0..9).map(|at| if mode & 0o400 >> at == 0 { '-' } else { ['r', 'w', 'x'][at % 3] }).collect()
+}
+
 fn size(bytes: u64) -> String {
     match bytes {
         0..=1023 => format!("{bytes} B"),
@@ -125,6 +130,7 @@ impl State {
     fn fill_disk(&mut self) {
         let at = self.layers.iter().rposition(|layer| matches!(layer.content, Content::Disk(_)));
         let Some(Content::Disk(disk)) = at.map(|at| &self.layers[at].content) else { return };
+        let shows_rights = self.settings.get(table::FILEBROWSER_SHOWRIGHTS);
         let row = |item: &Item| {
             let is_folder = item.is_folder();
             let lead = match &item.goes {
@@ -140,7 +146,8 @@ impl State {
             };
             let date = if item.time > 0 { self.date(item.time) } else { String::new() };
             let size = if is_folder || item.size == 0 { String::new() } else { size(item.size) };
-            let about = [length, size, date].into_iter().filter(|text| !text.is_empty()).collect::<Vec<_>>();
+            let rights = item.mode.filter(|_| shows_rights && !is_folder).map_or_else(String::new, rights);
+            let about = [length, rights, size, date].into_iter().filter(|text| !text.is_empty()).collect::<Vec<_>>();
             Row { name: item.name.clone(), event: about.join("  "), lead: Some(lead), ..Row::default() }
         };
         let mut rows: Vec<_> = disk.items.iter().map(row).collect();

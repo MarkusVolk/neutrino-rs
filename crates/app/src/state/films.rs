@@ -39,6 +39,19 @@ pub(super) fn changed(entry: &Entry) -> i64 {
 }
 
 impl State {
+    /// The next film with a letter on this key.
+    pub(super) fn film_with_letter(&mut self, digit: u8) -> Vec<Effect> {
+        let Some(Content::Films(list)) = self.layers.last_mut().map(|layer| &mut layer.content) else {
+            return Vec::new();
+        };
+        let rows = list.screen.rows();
+        let next = super::shelves::next_letter(rows.len(), |at| &rows[at].title, list.screen.selected(), digit);
+        let Some(at) = next else { return Vec::new() };
+        list.screen.select(at);
+        list.moved = true;
+        vec![Effect::Draw]
+    }
+
     pub(super) fn show_films(&mut self) -> Vec<Effect> {
         self.searching = true;
         let mut effects =

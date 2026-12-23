@@ -4,6 +4,7 @@ use crate::upnp;
 use crate::webchannels::curl;
 use std::cmp::Ordering;
 use std::io;
+use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering::SeqCst};
@@ -98,6 +99,8 @@ pub struct Item {
     pub size: u64,
     /// When it was changed, 0 if nobody knows.
     pub time: i64,
+    /// Who may do what with it, on a disk.
+    pub mode: Option<u32>,
 }
 
 impl Item {
@@ -139,6 +142,7 @@ pub fn look(place: Place, filter: Filter) -> Found {
                 goes: Goes::Into(Place::Shared(folder)),
                 size: 0,
                 time: 0,
+                mode: None,
             };
             Found {
                 place: Place::Servers,
@@ -184,7 +188,7 @@ fn look_in(dir: &Path, filter: Filter) -> Found {
             let Some(kind) = kind else { continue };
             Goes::Plays(kind, Track { time, ..Track::file(&path) })
         };
-        items.push(Item { name, goes, size: about.len(), time });
+        items.push(Item { name, goes, size: about.len(), time, mode: Some(about.mode()) });
     }
     let above = dir.parent().map(|dir| Place::Dir(dir.to_owned()));
     Found { place: Place::Dir(dir.to_owned()), title: dir.display().to_string(), above, items, trouble: None }

@@ -58,6 +58,8 @@ pub(crate) enum Order {
     Key(usize, super::own_menus::KeyOrder),
     Bind(super::bindings::BindOrder),
     Drive(super::drives::DriveOrder),
+    /// All times windows stay open are those of the beginning.
+    OldTimes,
     /// Takes the channel lists that came with the program.
     InitialChannels,
     Subtitles,
@@ -190,9 +192,9 @@ pub(crate) struct Pick {
     /// None for a number nobody has.
     pub channel: Option<usize>,
     /// The number as far as it is typed.
-    typed: Option<u32>,
+    pub typed: Option<u32>,
     /// How many programmes after the running one.
-    later: usize,
+    pub later: usize,
 }
 
 impl Pick {
@@ -441,6 +443,7 @@ impl State {
             Order::StartScan(what) => return self.start_scan(what),
             Order::TestSignal(kind) => return self.test_signal(kind),
             Order::Finder => return self.show_finder(),
+            Order::OldTimes => return self.reset_times(),
             Order::ReloadPlugins => {
                 let mut effects = vec![Effect::FindPlugins];
                 effects.extend(self.tell_of("service.plugins_read"));
@@ -462,6 +465,7 @@ impl State {
 
     /// Does it, with the menus gone. `index` is the place of the entry.
     pub(super) fn follow(&mut self, order: Order, index: usize) -> Vec<Effect> {
+        self.keep_power_choice(&order);
         match order {
             Order::Sound(pid) => self.choose_sound(pid),
             Order::Zap(id) => self.zap_to_channel(id),
@@ -678,9 +682,15 @@ impl State {
     }
 
     pub(super) fn take_pick(&mut self) -> Vec<Effect> {
-        let channel = self.pick.take().and_then(|pick| pick.channel);
+        let pick = self.pick.take();
+        let is_typed = pick.as_ref().is_some_and(|pick| pick.typed.is_some());
         let mut effects = self.pop();
-        effects.extend(channel.map(|at| self.zap_to(at)).unwrap_or_default());
+        if let Some(at) = pick.and_then(|pick| pick.channel) {
+            effects.extend(self.zap_to(at));
+            if is_typed && self.settings.get(table::CHANNELLIST_NUMERIC_ADJUST) {
+                self.show_first_shelf(at);
+            }
+        }
         effects
     }
 }

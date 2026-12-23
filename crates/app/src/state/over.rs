@@ -141,7 +141,8 @@ impl State {
         let answers = if has_answer { vec![choice(&self.texts, Button::Ok)] } else { Vec::new() };
         let screen = self.dialog(self.text("messagebox.info"), &message.text, answers, 0);
         let given = Some(Duration::from_secs(message.timeout.into())).filter(|time| !time.is_zero());
-        let until = given.or(self.viewing.message_time).map(|time| Instant::now() + time);
+        let usual = if has_answer { self.viewing.message_time } else { self.viewing.hint_time };
+        let until = given.or(usual).map(|time| Instant::now() + time);
         self.put_note(Over { screen, until, question: None, asks: None, then: None, has_answer })
     }
 

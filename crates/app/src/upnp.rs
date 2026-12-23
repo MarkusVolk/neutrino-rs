@@ -159,7 +159,7 @@ fn item(node: Node, folder: &Folder) -> Option<Item> {
     if node.tag_name().name() == "container" {
         let above = Some(Box::new(folder.clone()));
         let into = Folder { name: name.clone(), id: node.attribute("id")?.to_owned(), above, ..folder.clone() };
-        return Some(Item { name, goes: Goes::Into(Place::Shared(into)), size: 0, time: 0 });
+        return Some(Item { name, goes: Goes::Into(Place::Shared(into)), size: 0, time: 0, mode: None });
     }
     let source = node.children().find(|child| child.tag_name().name() == "res" && child.text().is_some())?;
     let class = text(node, "class");
@@ -181,7 +181,7 @@ fn item(node: Node, folder: &Folder) -> Option<Item> {
         time: 0,
     };
     let size = source.attribute("size").and_then(|size| size.parse().ok()).unwrap_or(0);
-    Some(Item { name, goes: Goes::Plays(kind, track), size, time: 0 })
+    Some(Item { name, goes: Goes::Plays(kind, track), size, time: 0, mode: None })
 }
 
 /// Hours, minutes and seconds.

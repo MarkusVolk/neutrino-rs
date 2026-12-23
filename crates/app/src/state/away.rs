@@ -46,6 +46,7 @@ impl State {
     pub(super) fn end_all(&mut self, why: &'static str) -> Vec<Effect> {
         let mut effects = self.drop_page(why);
         effects.extend(self.end_film());
+        effects.extend(self.end_shift());
         self.drop_info();
         effects.extend(self.forget_playing());
         effects.extend(self.forget_teletext());

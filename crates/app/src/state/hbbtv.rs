@@ -319,7 +319,9 @@ impl State {
         };
         self.layers.clear();
         self.rearranged = true;
-        vec![self.launch(app, launch, None)]
+        let mut effects = self.end_shift();
+        effects.push(self.launch(app, launch, None));
+        effects
     }
 
     fn launch(&mut self, app: App, launch: Launch, resolver: Option<String>) -> Effect {
@@ -346,6 +348,7 @@ impl State {
         };
         let app = App { organisation: 0, application: 0, autostart: false, name: page.name, url: page.url };
         let mut effects = self.end_film();
+        effects.extend(self.end_shift());
         effects.extend(self.forget_playing());
         effects.extend(self.forget_teletext());
         effects.push(Effect::LeaveLive);

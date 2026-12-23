@@ -856,7 +856,7 @@ fn a_recording_from_key_to_end() {
     let (job, _) = s.recording_job(id, pmt(&[(0x101, AudioCodec::Mpeg, false)])).unwrap();
     assert_eq!((job.channel, job.channel_name.as_str(), job.track_names.len()), (channel, "One", 1));
     assert!(!s.is_recording());
-    s.recording_news(News::Started(id));
+    s.recording_news(News::Started(id, PathBuf::new()));
     assert!(s.is_recording() && s.info_shown());
     // the timer is kept, so that others see it
     assert!(s.tick(Moment { now: 1_000_001, right: true }).contains(&Effect::SaveTimers));
@@ -892,7 +892,7 @@ fn a_recording_without_tuner_waits() {
     use nn_dvb::allocate::Refusal;
     let Some(mut s) = with_timers("record-wait") else { return };
     let (first, _) = asks_for_recording(&s.act(Action::Command("record".into()))).unwrap();
-    s.recording_news(News::Started(first));
+    s.recording_news(News::Started(first, PathBuf::new()));
     // no tuner is left for the next one
     s.act(Action::Up);
     assert!(matches!(s.top(), Some(Content::Choice { .. })));
@@ -984,7 +984,7 @@ fn with_film(name: &str, info: nn_record::MovieInfo) -> Option<(State, PathBuf, 
     use crate::films::Found;
     let mut s = state(name)?;
     s.start();
-    assert!(s.act(Action::PlayPause).contains(&Effect::FindFilms(Vec::new())));
+    assert!(s.show_films().contains(&Effect::FindFilms(Vec::new())));
     let entry = film(name, info);
     let path = entry.path.clone();
     s.films_found(Found::Some(vec![entry]));
@@ -1230,7 +1230,10 @@ fn notes_lie_below_a_question_and_let_keys_pass() {
 fn deleting_a_film_is_for_the_viewer() {
     let Some(mut s) = state("delete-question") else { return };
     let screen = s.dialog("Delete?", "Film", [Button::Yes, Button::No].map(|b| choice(&s.texts, b)).to_vec(), 1);
-    s.layers.push(Layer { content: Content::Ask { screen, order: quick::Order::DeleteFilm("/x".into()) }, depth: 0 });
+    s.layers.push(Layer {
+        content: Content::Ask { screen, order: quick::Order::DeleteFilm("/x".into()), other: None },
+        depth: 0,
+    });
     assert!(s.is_for_viewer() && !s.screen_text().contains("Film"));
     assert!(s.select("yes").is_err());
 }

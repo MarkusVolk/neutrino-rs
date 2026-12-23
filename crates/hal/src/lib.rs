@@ -12,6 +12,7 @@ use std::ffi::CStr;
 use std::marker::PhantomData;
 use std::os::fd::{AsRawFd, FromRawFd, IntoRawFd, OwnedFd};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
 
 mod ffi {
     use std::ffi::{c_char, c_int, c_void};
@@ -62,6 +63,9 @@ mod ffi {
             audio_format: c_int,
         ) -> bool;
         pub fn nn_live_stop(blank: bool);
+        pub fn nn_live_pause(on: bool) -> bool;
+        pub fn nn_live_catch_up() -> bool;
+        pub fn nn_live_buffered_ms() -> c_int;
         pub fn nn_video_size(width: *mut c_int, height: *mut c_int);
         pub fn nn_live_pts() -> i64;
         pub fn nn_video_window(x: c_int, y: c_int, w: c_int, h: c_int, osd_w: c_int, osd_h: c_int);
@@ -249,6 +253,21 @@ impl Hal {
 
     pub fn live_stop(&mut self, blank: bool) {
         unsafe { ffi::nn_live_stop(blank) }
+    }
+
+    /// Holds the picture while the stream is read on, or lets it run again. False if that is not possible.
+    pub fn live_pause(&mut self, on: bool) -> bool {
+        unsafe { ffi::nn_live_pause(on) }
+    }
+
+    /// To the newest picture.
+    pub fn live_catch_up(&mut self) -> bool {
+        unsafe { ffi::nn_live_catch_up() }
+    }
+
+    /// What was read and is not shown yet.
+    pub fn live_buffered(&self) -> Duration {
+        Duration::from_millis(u64::try_from(unsafe { ffi::nn_live_buffered_ms() }).unwrap_or(0))
     }
 
     /// None before the first picture.

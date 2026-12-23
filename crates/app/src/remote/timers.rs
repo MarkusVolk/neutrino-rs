@@ -109,8 +109,9 @@ impl Recordings for Remote {
         self.ask(|host| host.state().is_recording()).unwrap_or(true)
     }
 
-    /// There is no timeshift yet.
-    fn stop_timeshift(&self) {}
+    fn stop_timeshift(&self) {
+        self.act(|state| ((), state.stop_shift()));
+    }
 
     fn is_playing(&self) -> bool {
         self.ask(|host| host.state().is_playing()).unwrap_or(true)

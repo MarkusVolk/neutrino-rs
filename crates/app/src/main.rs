@@ -75,6 +75,8 @@ use tuner::{Failure, Tuned, Tuner, Zap};
 const DEFAULT_THEME: &str = "Tuxbox";
 /// Those the viewer has made.
 const OWN_THEMES: &str = "/var/tuxbox/themes";
+/// The clock of a held picture and what was read of it differ by so much at most.
+const BUFFER_SLACK: Duration = Duration::from_secs(1);
 const SCREENSHOT: &str = "/tmp/neutrino-rs.ppm";
 
 enum Event {
@@ -507,10 +509,25 @@ impl Program {
                 }
                 Effect::Clear => self.clear(),
                 Effect::Record(id, channel) => {
-                    let serial = self.tuner.tune(Use::Recording, channel)?;
+                    let kind = if state::is_shift(id) { Use::Timeshift } else { Use::Recording };
+                    let serial = self.tuner.tune(kind, channel)?;
                     self.recorded.insert(id, serial);
                 }
                 Effect::StopRecording(id) => self.recorder.stop(id),
+                Effect::DiscardRecording(id) => self.recorder.discard(id),
+                Effect::KeepShift { from, to, from_start } => self.recorder.keep(from, to, from_start),
+                Effect::Hold => {
+                    let behind = self.hal.live_buffered();
+                    let held = self.hal.live_pause(true).then_some(behind);
+                    let effects = self.state.live_held(held);
+                    self.run(effects)?;
+                }
+                Effect::GoOn(needed) => {
+                    let has_all = self.hal.live_buffered() + BUFFER_SLACK >= needed;
+                    let effects = self.state.live_goes_on(has_all && self.hal.live_pause(false));
+                    self.run(effects)?;
+                }
+                Effect::CatchUp => drop(self.hal.live_catch_up()),
                 Effect::SaveTimers => {
                     if let Err(e) = self.state.save_timers(&self.config) {
                         eprintln!("[timer] {e}");
@@ -1061,6 +1078,7 @@ impl Program {
 
     /// A tuner for a recording is there, or not.
     fn recording_tuned(&mut self, tuned: Tuned) -> Result<(), Box<dyn Error>> {
+        self.tell_of_lost_shift(&tuned)?;
         // stopped meanwhile
         let Some(id) = self.recorded.iter().find(|(_, serial)| **serial == tuned.serial).map(|(id, _)| *id) else {
             return Ok(());
@@ -1084,7 +1102,21 @@ impl Program {
         self.run(effects)
     }
 
+    fn tell_of_lost_shift(&mut self, tuned: &Tuned) -> Result<(), Box<dyn Error>> {
+        if tuned.ended.iter().any(|task| task.kind == Use::Timeshift) {
+            let effects = self.state.shift_lost();
+            self.run(effects)?;
+        }
+        Ok(())
+    }
+
     fn recording_news(&mut self, news: recorder::News) -> Result<(), Box<dyn Error>> {
+        if let recorder::News::Kept(from, to, Ok(_)) = &news
+            && let Some(serial) = self.recorded.remove(from)
+        {
+            self.recorded.insert(*to, serial);
+            self.tuner.keep(serial);
+        }
         if let recorder::News::Ended(id) | recorder::News::Failed(id, _) = &news
             && let Some(serial) = self.recorded.remove(id)
         {
@@ -1095,9 +1127,10 @@ impl Program {
     }
 
     fn tuned(&mut self, tuned: Tuned) -> Result<(), Box<dyn Error>> {
-        if tuned.kind == Use::Recording {
+        if matches!(tuned.kind, Use::Recording | Use::Timeshift) {
             return self.recording_tuned(tuned);
         }
+        self.tell_of_lost_shift(&tuned)?;
         // a zap that was overtaken
         if self.pending.is_none_or(|(zap, _)| zap.serial != tuned.serial) {
             return Ok(());
@@ -1157,6 +1190,15 @@ impl Program {
             Some(_) => {}
         }
     }
+}
+
+/// What the last run has left. The drive may need some time.
+fn clean_timeshift(dir: PathBuf) -> std::io::Result<()> {
+    let clean = move || match nn_record::timeshift::clean(&dir) {
+        Ok(kept) => kept.iter().for_each(|path| println!("[timeshift] kept: {}", path.display())),
+        Err(e) => eprintln!("[timeshift] {}: {e}", dir.display()),
+    };
+    std::thread::Builder::new().name("timeshift".into()).spawn(clean).map(drop)
 }
 
 fn hal_rect(r: nn_ui::Rect) -> nn_hal::Rect {
@@ -1402,6 +1444,7 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
         let _ = tuned.send(Event::Tuned(t));
     })?;
     state.set_schedule(Schedule::new(&state.settings, &options.config, tuner.reach())?);
+    clean_timeshift(nn_record::Options::from_settings(&state.settings).timeshift_directory)?;
     let recording = sender.clone();
     let recorder = Recorder::new(state.settings.get(table::RECORDING_SLOW_WARNING), move |news| {
         let _ = recording.send(Event::Recording(news));

@@ -84,6 +84,7 @@ impl State {
             self.before_web = Some(channel);
             return vec![Effect::Zap(channel)];
         };
+        let ended = self.end_shift();
         let restarts = self.settings.get(table::WEBTV_STREAM_RESTART_ATTEMPTS);
         self.stream = Some(Stream {
             id: 0,
@@ -100,11 +101,15 @@ impl State {
         });
         let script = self.lists.web.get(&channel).map_or("", |web| &web.script);
         if script.is_empty() {
-            return self.open_stream(Film { address: url, ..Film::default() });
+            let mut effects = ended;
+            effects.extend(self.open_stream(Film { address: url, ..Film::default() }));
+            return effects;
         }
         let name = self.lists.channel(channel).map_or("", |channel| channel.display_name()).to_owned();
         let wanted = Wanted { script: script.to_owned(), address: url, name, radio: self.radio };
-        vec![Effect::LeaveLive, Effect::FindStream(Box::new(wanted))]
+        let mut effects = ended;
+        effects.extend([Effect::LeaveLive, Effect::FindStream(Box::new(wanted))]);
+        effects
     }
 
     fn open_stream(&mut self, film: Film) -> Vec<Effect> {

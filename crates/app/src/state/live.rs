@@ -424,6 +424,7 @@ impl State {
             self.page_until(),
             self.ask_again_at(),
             self.stream_due(),
+            self.shift.wake_at(),
         ]
         .into_iter()
         .flatten()
@@ -452,6 +453,9 @@ impl State {
         if self.stream_due().is_some_and(|at| at <= now) {
             return self.reopen_stream();
         }
+        if self.shift.wake_at().is_some_and(|at| at <= now) {
+            return self.shift_due();
+        }
         if self.flash().is_some_and(|at| at <= now) {
             return vec![Effect::Draw];
         }
@@ -479,6 +483,7 @@ impl State {
     #[must_use]
     pub(super) fn forget_playing(&mut self) -> Vec<Effect> {
         self.playing = None;
+        self.shift.forget_held();
         self.forget_apps();
         self.trouble = None;
         self.silent = false;
@@ -492,6 +497,7 @@ impl State {
         let (subtitle, chosen) = before.map_or((None, false), |before| (before.subtitle, before.chosen));
         let mut effects = self.play(Playing { channel, tuner, pmt, audio, subtitle, chosen });
         effects.extend(self.follow_texts());
+        effects.extend(self.shift_zapped());
         effects
     }
 
@@ -508,6 +514,7 @@ impl State {
         let audio = track.and_then(|track| Some((track.pid, codec(track.codec)?)));
         let live = nn_hal::Live { frontend: playing.tuner.number as i32, pcr: zap::clock(&playing.pmt), video, audio };
         self.playing = Some(playing);
+        self.shift.forget_held();
         vec![Effect::Play(live)]
     }
 
@@ -576,6 +583,7 @@ impl State {
     }
 
     pub fn not_found(&mut self) -> Vec<Effect> {
+        self.shift_not_zapped();
         self.trouble = Some(self.text("infoviewer.notavailable").to_owned());
         if !self.has_page() && (self.layers.is_empty() || self.info_shown()) { self.show_info() } else { Vec::new() }
     }

@@ -17,6 +17,23 @@
 - `marks::Timeline` makes marks of the running status in the guide, for `finish`.
 - Not here: choosing a tuner, waiting for one, timers, scripts, covers, finding breaks by the logo, cutting files.
 
+# Timeshift
+
+`state/shift.rs` in the app carries out what `Timeshift` orders.
+
+- Pause holds the live picture at once, while the player reads on; the file is begun behind it. Pressed again, the picture
+  goes on from what was read. If that does not reach far enough, the film player goes on in the file.
+- The key that winds back opens the file a minute before now. There the keys that wind jump 1, 3, 10 and 20 minutes, and
+  a jump past the end leads to live TV, as Back and Stop do. The file goes on until the next zap.
+- A recording of the channel serves as well, so no second file is written.
+- It has a use of its own among those of the tuners: everything the viewer or a timer wants takes its tuner.
+- Record asks whether to begin with what the timeshift has. Then it gets the number of a timer, and its tuner is one of a
+  recording.
+- The numbers of timeshifts begin at 2^31, those of the timers are smaller.
+- With few keys the quick menu has both, pause and the way back.
+- Other than in the old program: play and pause no longer open the films; the quick menu has them. A web channel is only
+  held, there is no file of it.
+
 # Films on the screen
 
 - `state/films.rs` in the app has the list, `state/film_wall.rs` the wall of covers; yellow changes from one to the other,

@@ -89,14 +89,15 @@ fn who_gives_way() {
             }
         }
     };
-    let all = [Use::Live, Use::Recording, Use::Stream, Use::Pip, Use::Guide, Use::Web];
+    let all = [Use::Live, Use::Recording, Use::Stream, Use::Pip, Use::Guide, Use::Web, Use::Timeshift];
     let gives_way = |kind| all.map(|by| ask(kind, by));
-    assert_eq!(gives_way(Use::Live), [true, false, false, true, true, true]);
-    assert_eq!(gives_way(Use::Recording), [true, false, true, true, true, true]);
-    assert_eq!(gives_way(Use::Stream), [false, false, false, true, true, true]);
-    assert_eq!(gives_way(Use::Pip), [false, false, false, true, true, true]);
-    assert_eq!(gives_way(Use::Guide), [false, false, false, false, true, false]);
-    assert_eq!(gives_way(Use::Web), [false, false, false, false, true, false]);
+    assert_eq!(gives_way(Use::Live), [true, false, false, true, true, true, true]);
+    assert_eq!(gives_way(Use::Recording), [true, false, true, true, true, true, true]);
+    assert_eq!(gives_way(Use::Stream), [false, false, false, true, true, true, true]);
+    assert_eq!(gives_way(Use::Pip), [false, false, false, true, true, true, false]);
+    assert_eq!(gives_way(Use::Guide), [false, false, false, false, true, false, false]);
+    assert_eq!(gives_way(Use::Web), [false, false, false, false, true, false, false]);
+    assert_eq!(gives_way(Use::Timeshift), [false, false, false, false, true, true, true]);
 }
 
 #[test]

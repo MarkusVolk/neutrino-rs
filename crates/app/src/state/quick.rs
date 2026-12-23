@@ -50,6 +50,11 @@ pub(crate) enum Order {
     Command(String),
     /// The channel that is on; true even if it is recorded already.
     Record(bool),
+    /// Holds live TV, or lets it go on.
+    Hold,
+    BackInTime,
+    /// The timeshift becomes a recording; true with all of it.
+    KeepShift(bool),
     StopRecording(u32),
     /// True without a question.
     StopAll(bool),
@@ -211,6 +216,9 @@ impl State {
         text.1.take_if(|_| !self.has_teletext());
         let mut apps = entry("infoviewer.hbbtv", Order::Apps);
         apps.1.take_if(|_| !self.has_apps());
+        let hold = if self.is_held() { "mpkey.play" } else { "mpkey.pause" };
+        let mut back = entry("extra.key_timeshift_back", Order::BackInTime);
+        back.1.take_if(|_| !self.has_tape());
         let entries = vec![
             entry("eventlist.name", Order::Events),
             entry("EPGMenu.eventinfo", Order::About),
@@ -218,6 +226,8 @@ impl State {
             entry("subtitles.head", Order::Subtitles),
             text,
             apps,
+            entry(hold, Order::Hold),
+            back,
             entry("recordingmenu.multimenu.rec_akt", Order::Record(false)),
             entry("timerlist.name", Order::Timers),
             entry("moviebrowser.head", Order::Films),
@@ -418,6 +428,9 @@ impl State {
             Order::AddMark => self.add_mark(),
             Order::Plugin(name) => self.start_from_menu(&name),
             Order::Record(again) => self.record_channel(again),
+            Order::Hold => self.hold_live(),
+            Order::BackInTime => self.go_back_in_time(),
+            Order::KeepShift(from_start) => self.keep_shift(from_start),
             Order::StopRecording(id) => self.end_recording(id),
             Order::StopAll(sure) => self.end_all_recordings(sure),
             Order::AddTimer(new) => self.add_timer(*new),

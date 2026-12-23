@@ -35,7 +35,6 @@ error.
 | bouquets | edits are written at once; a lock is refused |
 | loading the settings again | refused |
 | sending timers to another box | refused |
-| timeshift | there is none to stop |
 | logos under the names Enigma2 uses | not found |
 
 Channel lists are read at the start, so clients see changes after the next one.

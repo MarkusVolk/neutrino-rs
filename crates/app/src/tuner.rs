@@ -21,6 +21,8 @@ enum Request {
     },
     /// Who asked with this number needs the tuner no longer.
     Release(u64),
+    /// The timeshift with this number is a recording now.
+    Keep(u64),
     Lists(Arc<Lists>),
     /// Closes them all for somebody else, who gets their setup.
     Lend(Sender<Tuners>),
@@ -189,6 +191,11 @@ impl Worker {
         self.close_unused();
     }
 
+    fn keep(&mut self, serial: u64) {
+        let mut tasks = self.tasks.iter_mut();
+        tasks.find(|(number, _)| *number == serial).into_iter().for_each(|(_, task)| task.kind = Use::Recording);
+    }
+
     fn close_unused(&mut self) {
         let tasks = &self.tasks;
         self.open.retain(|id, _| tasks.iter().any(|(_, task)| task.tuner == *id));
@@ -263,6 +270,7 @@ impl Tuner {
                         done(worker.tune(serial, kind, channel, &cancel));
                     }
                     Some(Request::Release(serial)) => worker.release(serial),
+                    Some(Request::Keep(serial)) => worker.keep(serial),
                     Some(Request::Lists(lists)) => worker.lists = lists,
                     Some(Request::Lend(to)) => {
                         worker.close_all();
@@ -309,6 +317,11 @@ impl Tuner {
             cancel.cancel();
         }
         let _ = self.send(Request::Release(serial));
+    }
+
+    /// Nobody but a recording may take the tuner of this timeshift from now on.
+    pub fn keep(&self, serial: u64) {
+        let _ = self.send(Request::Keep(serial));
     }
 
     fn ask(&mut self, kind: Use, channel: ChannelId, cancel: Cancel) -> std::io::Result<u64> {

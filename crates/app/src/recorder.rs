@@ -3,9 +3,12 @@
 use nn_dvb::psi::{Demux, Pmt};
 use nn_dvb::ts::PacketReader;
 use nn_dvb::watch::PmtWatch;
-use nn_record::{Change, Drives, End, Job, LocalTime, Now, Options, Recording, Status, Warning, Warnings};
+use nn_record::{Change, Drives, End, Job, Kind, LocalTime, Now, Options, Recording, Status, Warning, Warnings};
 use std::collections::{BTreeMap, HashMap};
 use std::io;
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
@@ -16,11 +19,18 @@ const CHECK: Duration = Duration::from_secs(5);
 /// The number is that of the timer.
 #[derive(Debug)]
 pub enum News {
-    Started(u32),
+    /// It is written to this file.
+    Started(u32, PathBuf),
+    /// The picture is another one, and so is the file.
+    Moved(u32, PathBuf),
     /// Nothing was recorded, or it ended by itself; the text says why.
     Failed(u32, String),
-    /// All is on the drive.
+    /// All is on the drive, or the timeshift is gone.
     Ended(u32),
+    /// The timeshift is written no longer; it is still there.
+    Broke(u32),
+    /// The first one, a timeshift, is the second one now, in this file; or the reason why not.
+    Kept(u32, u32, Result<PathBuf, String>),
     /// It cannot be decoded.
     Scrambled(u32),
     Warning(Warning),
@@ -36,6 +46,9 @@ enum Command {
     Start(u32, Box<(Job, Input, Options)>),
     Tables(u32, Pmt),
     Stop(u32),
+    Discard(u32),
+    /// The timeshift gets another number; true if the recording begins with it.
+    Keep(u32, u32, bool),
     Quit,
 }
 
@@ -45,9 +58,17 @@ pub struct Recorder {
 }
 
 struct Running {
+    /// Its number, which changes when a timeshift is kept.
+    id: Arc<AtomicU32>,
     recording: Recording,
     /// Looks for other tracks.
     _watch: Option<PmtWatch>,
+}
+
+impl Running {
+    fn is_shift(&self) -> bool {
+        self.recording.job().kind == Kind::Timeshift
+    }
 }
 
 struct Worker {
@@ -83,6 +104,11 @@ impl Worker {
                 }
                 Ok(Command::Tables(id, pmt)) => self.change(id, &pmt),
                 Ok(Command::Stop(id)) => self.finish(id),
+                Ok(Command::Discard(id)) => self.discard(id),
+                Ok(Command::Keep(from, to, from_start)) => {
+                    let kept = self.keep(from, to, from_start);
+                    (self.tell)(News::Kept(from, to, kept));
+                }
                 Ok(Command::Quit) | Err(RecvTimeoutError::Disconnected) => break,
                 Err(RecvTimeoutError::Timeout) => {}
             }
@@ -91,8 +117,8 @@ impl Worker {
                 check = Instant::now() + CHECK;
             }
         }
-        while let Some((&id, _)) = self.running.first_key_value() {
-            self.finish(id);
+        while let Some((&id, running)) = self.running.first_key_value() {
+            if running.is_shift() { self.discard(id) } else { self.finish(id) }
         }
     }
 
@@ -101,26 +127,37 @@ impl Worker {
         let pmt = job.pmt.clone();
         let recording = Recording::start(Box::new(source), job, options, &Drives::default(), &now());
         let recording = recording.map_err(|e| e.to_string())?;
-        println!("[record] {id}: {}", recording.path().display());
+        let path = recording.path();
+        println!("[record] {id}: {}", path.display());
         let commands = self.commands.clone();
+        let number = Arc::new(AtomicU32::new(id));
+        let current = number.clone();
         let changed = move |pmt| {
-            let _ = commands.send(Command::Tables(id, pmt));
+            let _ = commands.send(Command::Tables(current.load(Ordering::Relaxed), pmt));
         };
         let watch = pmt.map(|pmt| PmtWatch::start(input.demux, input.pmt_pid, pmt, changed)).transpose();
         let watch = watch.unwrap_or_else(|e| {
             eprintln!("[record] {id}: changes of the tracks are not seen: {e}");
             None
         });
-        self.running.insert(id, Running { recording, _watch: watch });
+        self.running.insert(id, Running { id: number, recording, _watch: watch });
         self.warnings.reset();
-        (self.tell)(News::Started(id));
+        (self.tell)(News::Started(id, path));
         Ok(())
     }
 
     fn change(&mut self, id: u32, pmt: &Pmt) {
         let Some(running) = self.running.get_mut(&id) else { return };
         match running.recording.update(pmt, HashMap::new(), &now()) {
-            Ok(Change::NewFile(_)) => println!("[record] {id}: {}", running.recording.path().display()),
+            Ok(Change::NewFile(old)) => {
+                let path = running.recording.path();
+                println!("[record] {id}: {}", path.display());
+                if running.is_shift() {
+                    let _ = std::fs::remove_file(&old.path);
+                    let _ = std::fs::remove_file(old.path.with_extension("xml"));
+                }
+                (self.tell)(News::Moved(id, path));
+            }
             Ok(_) => {}
             Err(e) => self.fail(id, &e.to_string()),
         }
@@ -134,7 +171,12 @@ impl Worker {
         }
         for (id, status) in status {
             if let Some(End { detail, .. }) = status.end {
-                self.fail(id, &detail);
+                if self.running.get(&id).is_some_and(Running::is_shift) {
+                    println!("[record] {id}: {detail}");
+                    (self.tell)(News::Broke(id));
+                } else {
+                    self.fail(id, &detail);
+                }
             } else if self.running.get_mut(&id).is_some_and(|r| r.recording.became_scrambled(&now)) {
                 (self.tell)(News::Scrambled(id));
             }
@@ -152,8 +194,26 @@ impl Worker {
         (self.tell)(News::Ended(id));
     }
 
+    fn discard(&mut self, id: u32) {
+        if let Some(Running { recording, .. }) = self.running.remove(&id) {
+            println!("[record] {id}: discarded");
+            recording.discard();
+        }
+        (self.tell)(News::Ended(id));
+    }
+
+    fn keep(&mut self, from: u32, to: u32, from_start: bool) -> Result<PathBuf, String> {
+        let running = self.running.get_mut(&from).ok_or("it is over")?;
+        running.recording.keep(from_start, &now()).map_err(|e| e.to_string())?;
+        let path = running.recording.path();
+        println!("[record] {from}: kept as {to}, {}", path.display());
+        running.id.store(to, Ordering::Relaxed);
+        self.running.remove(&from).into_iter().for_each(|running| drop(self.running.insert(to, running)));
+        Ok(path)
+    }
+
     fn close(&mut self, id: u32) {
-        let Some(Running { recording, _watch }) = self.running.remove(&id) else { return };
+        let Some(Running { recording, _watch, .. }) = self.running.remove(&id) else { return };
         let finished = recording.finish(&now(), |_| {});
         let status = &finished.status;
         println!(
@@ -181,6 +241,15 @@ impl Recorder {
 
     pub fn start(&self, id: u32, job: Job, input: Input, options: Options) {
         let _ = self.commands.send(Command::Start(id, Box::new((job, input, options))));
+    }
+
+    /// A timeshift nobody wants any more.
+    pub fn discard(&self, id: u32) {
+        let _ = self.commands.send(Command::Discard(id));
+    }
+
+    pub fn keep(&self, from: u32, to: u32, from_start: bool) {
+        let _ = self.commands.send(Command::Keep(from, to, from_start));
     }
 
     pub fn stop(&self, id: u32) {

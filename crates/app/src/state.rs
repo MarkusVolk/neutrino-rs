@@ -25,6 +25,7 @@ pub mod scan;
 pub(crate) mod series;
 mod setup;
 mod shelves;
+mod shift;
 mod skips;
 mod sources;
 mod streams;
@@ -41,6 +42,7 @@ mod web;
 pub use live::{Moment, Programmes, Viewing, Voices};
 pub use power::Exit;
 pub use shelves::channels_of;
+pub use shift::is_shift;
 pub use streams::Wanted as StreamWanted;
 pub use timers::{NoTimer, Schedule};
 
@@ -117,6 +119,20 @@ pub enum Effect {
     /// Look for a tuner and record this channel, for the timer with this number.
     Record(u32, ChannelId),
     StopRecording(u32),
+    /// With its files.
+    DiscardRecording(u32),
+    /// The timeshift becomes the recording of a timer.
+    KeepShift {
+        from: u32,
+        to: u32,
+        from_start: bool,
+    },
+    /// Holds the live picture; `live_held` wants to know how it went.
+    Hold,
+    /// Lets it run again if so much was read meanwhile; `live_goes_on` has to follow.
+    GoOn(Duration),
+    /// To the newest picture.
+    CatchUp,
     SaveTimers,
     /// Reads what is recorded, for this.
     FindRecorded(series::Wants),
@@ -263,10 +279,11 @@ pub(crate) enum Content {
     Line(InputScreen),
     /// A short word to the viewer.
     Told(DialogScreen),
-    /// The order is for yes.
+    /// The order is for yes, the other one for no.
     Ask {
         screen: DialogScreen,
         order: Order,
+        other: Option<Box<Order>>,
     },
     /// `id` as the plugin counts; `face` tells it from other menus to the viewer.
     Menu {
@@ -383,6 +400,7 @@ pub struct State {
     playing: Option<live::Playing>,
     teletext: Teletext,
     schedule: Option<Schedule>,
+    shift: shift::Shift,
     /// The timer on its page.
     edited: Option<timer_page::Edited>,
     screenings: Option<series::Screenings>,
@@ -579,6 +597,7 @@ impl State {
             playing: None,
             teletext,
             schedule: None,
+            shift: Default::default(),
             edited: None,
             screenings: None,
             rest: power::Rest::new(),
@@ -843,8 +862,10 @@ impl State {
             Action::Confirm if self.depth == 0 => self.show_channels(),
             Action::Context if self.depth == 0 => self.show_quick(),
             Action::MainMenu if self.depth == 0 => self.show_main(),
-            Action::PlayPause if self.depth == 0 => self.show_films(),
-            Action::Stop if self.depth == 0 => self.show_recordings(),
+            Action::PlayPause if self.depth == 0 => self.hold_live(),
+            Action::SeekBack if self.depth == 0 => self.go_back_in_time(),
+            Action::SeekForward => self.catch_up().unwrap_or_default(),
+            Action::Stop if self.depth == 0 => self.catch_up().unwrap_or_else(|| self.show_recordings()),
             Action::Command(name) if self.depth == 0 => self.command(&name),
             _ => self.act_on_sound(action),
         }
@@ -951,10 +972,10 @@ impl State {
                 self.send_line(&text)
             }
             Content::Told(_) => self.pop(),
-            Content::Ask { order, .. } => {
-                let order = order.clone();
+            Content::Ask { order, other, .. } => {
+                let order = if index == 0 { Some(order) } else { other.as_deref().filter(|_| index == 1) }.cloned();
                 let mut effects = self.pop();
-                if index == 0 {
+                if let Some(order) = order {
                     effects.extend(self.follow(order, index));
                 }
                 effects
@@ -1235,6 +1256,8 @@ mod shelf_tests;
 #[cfg(test)]
 mod stream_tests;
 
+#[cfg(test)]
+mod shift_tests;
 #[cfg(test)]
 mod timer_tests;
 #[cfg(test)]

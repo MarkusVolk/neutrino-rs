@@ -97,6 +97,7 @@ impl State {
         let mut effects = self.drop_page("standby or shutdown");
         effects.extend(self.end_plugins());
         effects.extend(self.end_film());
+        effects.extend(self.end_shift());
         // a question for the viewer counts as answered with no
         self.over.clear();
         while !self.layers.is_empty() {

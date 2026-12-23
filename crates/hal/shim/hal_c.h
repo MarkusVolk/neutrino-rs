@@ -17,6 +17,12 @@ void nn_osd_blit(int x0, int y0, int x1, int y1);
 /* codec: 0 MPEG2, 1 H.264, 6 HEVC; audio: AudioCodec in lib.rs; a pid of 0 is not there */
 bool nn_live_start(int frontend, uint16_t pcr, uint16_t video, int codec, uint16_t audio, int audio_format);
 void nn_live_stop(bool blank);
+/* holds the picture while the stream is read on, or lets it run again; false where that is not possible */
+bool nn_live_pause(bool on);
+/* to the newest picture */
+bool nn_live_catch_up(void);
+/* what was read and is not shown yet */
+int nn_live_buffered_ms(void);
 /* 0x0 before the first picture */
 void nn_video_size(int *width, int *height);
 

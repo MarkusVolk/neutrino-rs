@@ -8,6 +8,8 @@ use crate::{ChannelId, Lists, TransponderId};
 pub enum Use {
     Live,
     Recording,
+    /// What the viewer may have missed of live TV.
+    Timeshift,
     /// To another device.
     Stream,
     Pip,
@@ -22,9 +24,9 @@ impl Use {
     /// stream; a stream does neither.
     fn displaces(self) -> &'static [Self] {
         match self {
-            Self::Recording => &[Self::Guide, Self::Web, Self::Pip, Self::Live, Self::Stream],
-            Self::Live | Self::Stream => &[Self::Guide, Self::Web, Self::Pip],
-            Self::Pip => &[Self::Guide, Self::Web],
+            Self::Recording => &[Self::Guide, Self::Web, Self::Pip, Self::Timeshift, Self::Live, Self::Stream],
+            Self::Live | Self::Stream => &[Self::Guide, Self::Web, Self::Pip, Self::Timeshift],
+            Self::Pip | Self::Timeshift => &[Self::Guide, Self::Web],
             Self::Web => &[Self::Guide],
             Self::Guide => &[],
         }
@@ -32,7 +34,7 @@ impl Use {
 
     /// There is only one of these, so a new one lets go of the tuner of the last.
     fn moves(self) -> bool {
-        matches!(self, Self::Live | Self::Pip | Self::Guide)
+        matches!(self, Self::Live | Self::Timeshift | Self::Pip | Self::Guide)
     }
 }
 

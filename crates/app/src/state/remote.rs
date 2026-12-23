@@ -263,9 +263,9 @@ impl State {
             if self.is_in_standby() {
                 self.text("mainmenu.standby").into()
             } else {
-                self.film.as_ref().map_or(if self.is_radio() { "Radio" } else { "TV" }.into(), |film| {
-                    format!("Playback: {}", film.about().0)
-                })
+                let live = if self.is_radio() { "Radio" } else { "TV" };
+                let held = if self.is_held() { ", held" } else { "" };
+                self.film.as_ref().map_or(format!("{live}{held}"), |film| format!("Playback: {}", film.about().0))
             },
         );
         if let Some(channel) = self.current().and_then(|id| self.lists.channel(id)) {
@@ -861,9 +861,9 @@ fn menu_text(title: &str, items: &[MenuItem], selected: Option<usize>) -> String
 fn answers(content: &Content) -> Vec<&'static str> {
     match content {
         Content::Message { buttons, .. } => buttons.iter().map(|button| name_of(*button)).collect(),
-        Content::Ask { .. } => vec!["yes", "no"],
+        Content::Ask { other: None, .. } => vec!["yes", "no"],
         Content::Discard(_) => vec!["yes", "cancel"],
-        Content::Keep(..) => vec!["yes", "no", "cancel"],
+        Content::Ask { .. } | Content::Keep(..) => vec!["yes", "no", "cancel"],
         Content::Notice(_) | Content::Told(_) => vec!["ok"],
         _ => Vec::new(),
     }

@@ -1,6 +1,7 @@
 //! A film: the bar with its title and place, the keys, marks, and the way back to live TV.
 
 use super::quick::Order;
+use super::shift::{AT_END, Tape};
 use super::skips::Skips;
 use super::{Answer, Content, Effect, Layer, State};
 use crate::films::{self, Film, News, Note, Tracks};
@@ -13,8 +14,11 @@ use std::time::{Duration, Instant, SystemTime};
 
 /// A jump is made this long after the last press.
 const JUMP_DELAY: Duration = Duration::from_millis(750);
-/// The seconds of the presses of one jump; from then on each adds as much as the last one.
+/// The seconds of the presses of one jump, and those each further one adds.
 const JUMPS: [u64; 6] = [10, 30, 60, 180, 300, 600];
+const FURTHER: u64 = 600;
+/// The same for the keys that wind, in live TV from before.
+const MINUTES: [u64; 4] = [60, 180, 600, 1200];
 /// The end of a film can only be reached by watching it.
 const BEFORE_END: Duration = Duration::from_secs(10);
 /// How long before a mark the viewer learns of it, and how long marks are off when they are not wanted.
@@ -57,6 +61,8 @@ pub(super) struct Showing {
     seeking: Option<(Duration, Instant)>,
     skips: Skips,
     asker: Option<Asker>,
+    /// It is live TV from before.
+    tape: Option<Tape>,
 }
 
 /// What there is to hear and to read.
@@ -103,10 +109,10 @@ impl Jump {
 }
 
 /// How far so many presses lead.
-fn jump_length(steps: u32) -> Duration {
-    let last = JUMPS.len() as u32;
-    let further = u64::from(steps.saturating_sub(last)) * JUMPS[JUMPS.len() - 1];
-    let first = steps.min(last).checked_sub(1).map_or(0, |at| JUMPS[at as usize]);
+fn jump_length(steps: u32, lengths: &[u64]) -> Duration {
+    let last = lengths.len() as u32;
+    let further = u64::from(steps.saturating_sub(last)) * FURTHER;
+    let first = steps.min(last).checked_sub(1).map_or(0, |at| lengths[at as usize]);
     Duration::from_secs(first + further)
 }
 
@@ -120,8 +126,27 @@ impl Showing {
         (&self.title, self.at, self.length, self.speed == 0)
     }
 
-    /// The last place that can be jumped to.
+    pub(super) fn tape(&self) -> Option<&Tape> {
+        self.tape.as_ref()
+    }
+
+    /// What was opened is live TV from before; it may have to stand at first.
+    pub(super) fn put_on(&mut self, tape: Tape, stands: bool) {
+        self.length = tape.since.elapsed();
+        self.speed = i32::from(!stands);
+        self.tape = Some(tape);
+    }
+
+    /// Its file gets no longer.
+    pub(super) fn leave_over(&mut self) {
+        self.tape.iter_mut().for_each(|tape| tape.is_left_over = true);
+    }
+
+    /// The last place that can be jumped to. After that of a timeshift comes live TV.
     fn last(&self) -> Duration {
+        if self.tape.is_some() {
+            return self.length;
+        }
         self.length.saturating_sub(BEFORE_END)
     }
 
@@ -158,6 +183,7 @@ impl State {
     pub(super) fn play_film(&mut self, path: PathBuf, info: MovieInfo, growing: bool, start: Duration) -> Vec<Effect> {
         let mut effects = self.wake(true);
         effects.extend(self.drop_page("the channel or the mode changed"));
+        effects.extend(self.end_shift());
         effects.extend(self.end_film());
         self.films += 1;
         let title = if info.title.is_empty() {
@@ -198,7 +224,13 @@ impl State {
         Some(effects)
     }
 
-    fn begin_film(&mut self, title: String, path: Option<PathBuf>, info: MovieInfo, film: Film) -> Vec<Effect> {
+    pub(super) fn begin_film(
+        &mut self,
+        title: String,
+        path: Option<PathBuf>,
+        info: MovieInfo,
+        film: Film,
+    ) -> Vec<Effect> {
         let start = film.start;
         self.film = Some(Showing {
             id: self.films,
@@ -218,6 +250,7 @@ impl State {
             seeking: None,
             skips: Skips::default(),
             asker: None,
+            tape: None,
         });
         let mut effects = self.forget_playing();
         effects.extend(self.forget_teletext());
@@ -232,7 +265,9 @@ impl State {
         let Some(film) = self.film.take() else { return Vec::new() };
         self.drop_bar();
         let mut effects = vec![Effect::Film(films::Order::Close)];
-        if let Some(path) = film.path.filter(|_| film.open) {
+        if let Some(tape) = film.tape {
+            effects.extend(tape.is_left_over.then_some(Effect::DeleteFilm(tape.path)));
+        } else if let Some(path) = film.path.filter(|_| film.open) {
             let now = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap_or_default().as_secs();
             // at the end of the film there is nothing to go on with
             let at =
@@ -263,9 +298,10 @@ impl State {
         self.rearranged = true;
         let asker = self.film.as_mut().and_then(|film| film.asker.as_mut());
         let is_asked_for = asker.map(|asker| asker.played = played).is_some();
+        let was_live = self.film.as_ref().is_some_and(|film| film.tape.is_some());
         let mut effects = self.end_film();
         effects.extend(self.current().map(|channel| self.tune_in(channel)).unwrap_or_default());
-        if is_asked_for {
+        if is_asked_for || was_live {
             return effects;
         }
         effects.extend(self.show_films());
@@ -290,7 +326,12 @@ impl State {
                 let known = |id: &i32| tracks.audio.iter().any(|track| track.id == *id);
                 film.audio = chosen.filter(known).or(tracks.audio.first().map(|track| track.id));
                 film.tracks = *tracks;
-                self.offer_bar()
+                let mut effects = Vec::new();
+                if film.speed == 0 {
+                    effects.push(Effect::Film(films::Order::Speed(0)));
+                }
+                effects.extend(self.offer_bar());
+                effects
             }
             News::Failed(_, why) => {
                 let title = film.title.clone();
@@ -331,9 +372,13 @@ impl State {
         }
         film.seeking = None;
         let before = std::mem::replace(&mut film.at, at);
-        if !length.is_zero() {
-            film.length = length;
+        match &film.tape {
+            Some(tape) if !tape.is_left_over => film.length = tape.since.elapsed(),
+            _ if !length.is_zero() => film.length = length,
+            _ => {}
         }
+        self.name_film_on_tape(at);
+        let Some(film) = &mut self.film else { return Vec::new() };
         if let Some(to) = film.skips.at(at) {
             return self.go_to(to);
         }
@@ -352,6 +397,18 @@ impl State {
             return self.offer_bar();
         }
         self.bar_changed()
+    }
+
+    /// The programmes change while live TV from before is on.
+    fn name_film_on_tape(&mut self, at: Duration) {
+        let Some(mut tape) = self.film.as_mut().and_then(|film| film.tape.take()) else { return };
+        let info = self.programme_on_tape(&mut tape, at);
+        let Some(film) = &mut self.film else { return };
+        film.tape = Some(tape);
+        if let Some(info) = info {
+            film.title.clone_from(&info.title);
+            film.info = info;
+        }
     }
 
     // --- the bar ---
@@ -410,6 +467,16 @@ impl State {
         let middle = film.length / 2;
         let before_end = film.length.saturating_sub(Duration::from_secs(60));
         let jumping = film.jump.is_some();
+        if film.tape.is_some() {
+            match &action {
+                Action::SeekBack => return self.jump_further(-1, &MINUTES),
+                Action::SeekForward => return self.jump_further(1, &MINUTES),
+                Action::ChannelUp | Action::PageUp => return self.step(1),
+                Action::ChannelDown | Action::PageDown => return self.step(-1),
+                Action::Command(name) if name == "epg" => return self.show_events(self.current),
+                _ => {}
+            }
+        }
         match action {
             Action::Stop => self.leave_film(),
             Action::Back if self.bar_shown() => {
@@ -423,8 +490,8 @@ impl State {
             Action::Confirm | Action::PlayPause => self.set_speed(if speed == 1 { 0 } else { 1 }),
             Action::SeekForward => self.set_speed(if speed > 1 { (speed * 2).min(FASTEST) } else { 2 }),
             Action::SeekBack => self.set_speed(if speed < 0 { (speed * 2).max(-FASTEST) } else { -2 }),
-            Action::Left => self.jump_further(-1),
-            Action::Right => self.jump_further(1),
+            Action::Left => self.jump_further(-1, &JUMPS),
+            Action::Right => self.jump_further(1, &JUMPS),
             Action::PageUp => self.jump_by(10),
             Action::PageDown => self.jump_by(-10),
             Action::Digit(0) => {
@@ -468,6 +535,9 @@ impl State {
     pub(super) fn go_to(&mut self, to: Duration) -> Vec<Effect> {
         let Some(film) = self.film.as_mut().filter(|film| film.open) else { return Vec::new() };
         film.jump = None;
+        if film.tape.is_some() && to + AT_END >= film.length {
+            return self.leave_film();
+        }
         film.skips.jumped(to);
         let old = std::mem::replace(&mut film.at, to);
         film.seeking = (old.abs_diff(to) > NEAR).then(|| (old, Instant::now() + SEEK_TIME));
@@ -488,7 +558,7 @@ impl State {
     }
 
     /// Each press leads further, one the other way takes a step back.
-    fn jump_further(&mut self, by: i32) -> Vec<Effect> {
+    fn jump_further(&mut self, by: i32, lengths: &[u64]) -> Vec<Effect> {
         let Some(film) = self.film.as_mut().filter(|film| film.open) else { return Vec::new() };
         let last = film.last().max(film.at);
         let (at, now) = (film.at, Instant::now());
@@ -497,7 +567,7 @@ impl State {
         let at_end = if by > 0 { jump.steps > 0 && jump.to >= last } else { jump.steps < 0 && jump.to.is_zero() };
         if !at_end {
             jump.steps += by;
-            let length = jump_length(jump.steps.unsigned_abs());
+            let length = jump_length(jump.steps.unsigned_abs(), lengths);
             jump.to = if jump.steps < 0 { jump.from.saturating_sub(length) } else { (jump.from + length).min(last) };
         }
         self.show_bar()
@@ -680,7 +750,7 @@ mod tests {
 
     #[test]
     fn presses_lead_further() {
-        let seconds: Vec<_> = (0..9).map(|n| jump_length(n).as_secs()).collect();
+        let seconds: Vec<_> = (0..9).map(|n| jump_length(n, &JUMPS).as_secs()).collect();
         assert_eq!(seconds, [0, 10, 30, 60, 180, 300, 600, 1200, 1800]);
     }
 }

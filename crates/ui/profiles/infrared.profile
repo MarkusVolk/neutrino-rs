@@ -42,6 +42,7 @@ KEY_PROGRAM = command timers
 KEY_FORWARD = seek-forward
 KEY_FASTFORWARD = seek-forward
 KEY_REWIND = seek-back
+KEY_PREVIOUS = seek-back
 KEY_NEXT = command next
 KEY_RED = command red
 KEY_GREEN = command green

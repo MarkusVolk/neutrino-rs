@@ -144,6 +144,21 @@ void nn_live_stop(bool blank)
 	videoDecoder->Stop(blank);
 }
 
+bool nn_live_pause(bool on)
+{
+	return get_hwcaps()->can_live_pause && videoDecoder->LivePause(on);
+}
+
+bool nn_live_catch_up(void)
+{
+	return videoDecoder->LiveCatchUp();
+}
+
+int nn_live_buffered_ms(void)
+{
+	return videoDecoder->LiveBufferedMs();
+}
+
 void nn_video_size(int *width, int *height)
 {
 	int rate;

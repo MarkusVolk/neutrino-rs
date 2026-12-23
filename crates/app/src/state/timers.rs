@@ -2,6 +2,7 @@
 
 use super::live::{Programmes, time_of_day};
 use super::quick::Order;
+use super::shift::{Tape, is_shift};
 use super::{Content, Effect, State};
 use crate::recorder::News;
 use crate::tuner::{Failure, Reach};
@@ -10,6 +11,7 @@ use nn_dvb::ChannelId;
 use nn_dvb::allocate::Refusal;
 use nn_dvb::psi::Pmt;
 use nn_epg::Entry;
+use nn_record::timeshift::Rules;
 use nn_record::{Job, Kind, MAX_RECORDINGS, Options, Warning};
 use nn_timer::{Action, Event, NewTimer, Programme, SeriesRules, Target, Timer, Timers};
 use nn_ui::{Answer as Choice, Colour, MenuItem, Shortcut};
@@ -66,6 +68,8 @@ struct Taken {
     id: u32,
     target: Target,
     stage: Stage,
+    /// Its file.
+    tape: Option<Tape>,
 }
 
 pub struct Schedule {
@@ -127,6 +131,10 @@ impl Schedule {
         busy.map(|taken| taken.target.channel).collect()
     }
 
+    pub(super) fn tape_of(&self, channel: ChannelId) -> Option<&Tape> {
+        self.recordings.iter().filter(|taken| taken.target.channel == channel).find_map(|taken| taken.tape.as_ref())
+    }
+
     pub(super) fn recordings_of(&self, channel: ChannelId) -> Vec<u32> {
         self.recordings.iter().filter(|taken| taken.target.channel == channel).map(|taken| taken.id).collect()
     }
@@ -159,6 +167,7 @@ impl Schedule {
 impl State {
     pub fn set_schedule(&mut self, schedule: Schedule) {
         self.schedule = Some(schedule);
+        self.shift.set_rules(Rules::from(&self.settings));
     }
 
     /// The tuners are set up in another way.
@@ -177,6 +186,7 @@ impl State {
     pub(super) fn take_recording_options(&mut self) {
         if let Some(schedule) = &mut self.schedule {
             schedule.take(&self.settings);
+            self.shift.set_rules(Rules::from(&self.settings));
         }
     }
 
@@ -281,7 +291,7 @@ impl State {
         let scans = self.scanning.as_ref().is_some_and(|scan| scan.is_search());
         let stage = if busy < MAX_RECORDINGS && !scans { Stage::Tuning } else { Stage::Waiting };
         let channel = target.channel;
-        schedule.recordings.push(Taken { id, target, stage });
+        schedule.recordings.push(Taken { id, target, stage, tape: None });
         // it is more important than a search or a test
         let mut effects = self.end_scan(None);
         effects.extend((stage == Stage::Tuning).then_some(Effect::Record(id, channel)));
@@ -313,7 +323,9 @@ impl State {
     /// The channel of a recording is there. None if nobody wants it any more.
     pub fn recording_job(&self, id: u32, pmt: Pmt) -> Option<(Job, Options)> {
         let schedule = self.schedule.as_ref()?;
-        let target = &schedule.recordings.iter().find(|taken| taken.id == id)?.target;
+        let shifted = self.shift.channel_of(id).map(|channel| self.running_target(channel).0);
+        let recording = schedule.recordings.iter().find(|taken| taken.id == id).map(|taken| &taken.target);
+        let target = shifted.as_ref().or(recording)?;
         let channel = self.lists.channel(target.channel)?;
         let list = self.programmes.list(target.channel);
         let entry = list.iter().find(|e| e.start == target.epg_start && target.epg_start != 0);
@@ -336,7 +348,7 @@ impl State {
         let mut options = schedule.options.clone();
         options.selection = options.selection.with_audio(target.tracks.0);
         let job = Job {
-            kind: Kind::Recording,
+            kind: if shifted.is_some() { Kind::Timeshift } else { Kind::Recording },
             channel: target.channel,
             channel_name: channel.display_name().to_owned(),
             programme,
@@ -351,6 +363,9 @@ impl State {
 
     /// No tuner for a recording. It waits if one may become free.
     pub fn recording_refused(&mut self, id: u32, why: &Failure) -> Vec<Effect> {
+        if is_shift(id) {
+            return self.shift_news(News::Failed(id, why.to_string()));
+        }
         let waits = matches!(why, Failure::Refused(Refusal::Busy));
         match self.schedule.as_mut().and_then(|s| s.taken(id)).filter(|_| waits) {
             Some(taken) => {
@@ -363,12 +378,21 @@ impl State {
 
     pub fn recording_news(&mut self, news: News) -> Vec<Effect> {
         match news {
-            News::Started(id) => {
+            News::Started(id, _) | News::Moved(id, _) | News::Ended(id) | News::Failed(id, _) if is_shift(id) => {
+                self.shift_news(news)
+            }
+            News::Broke(_) => self.shift_news(news),
+            News::Kept(_, id, kept) => self.shift_kept(id, kept),
+            News::Started(id, path) => {
+                let tape = Tape::new(path, self.moment.now);
+                self.recording_runs(id, Some(tape))
+            }
+            News::Moved(id, path) => {
+                let tape = Tape::new(path, self.moment.now);
                 if let Some(taken) = self.schedule.as_mut().and_then(|s| s.taken(id)) {
-                    taken.stage = Stage::Running;
+                    taken.tape = Some(tape);
                 }
-                let tells = self.layers.is_empty() && self.settings.get(table::RECORDING_STARTSTOP_MSG);
-                if tells || self.info_shown() { self.show_info() } else { Vec::new() }
+                Vec::new()
             }
             News::Ended(id) => self.recording_over(id),
             News::Failed(id, why) => {
@@ -393,12 +417,28 @@ impl State {
         }
     }
 
+    pub(super) fn recording_runs(&mut self, id: u32, tape: Option<Tape>) -> Vec<Effect> {
+        let taken = self.schedule.as_mut().and_then(|s| s.taken(id));
+        let channel = taken.map(|taken| {
+            (taken.stage, taken.tape) = (Stage::Running, tape);
+            taken.target.channel
+        });
+        let mut effects = channel.map(|channel| self.shift_recorded(channel, true)).unwrap_or_default();
+        let tells = self.layers.is_empty() && self.film.is_none() && self.settings.get(table::RECORDING_STARTSTOP_MSG);
+        if tells || self.info_shown() {
+            effects.extend(self.show_info());
+        }
+        effects
+    }
+
     fn recording_over(&mut self, id: u32) -> Vec<Effect> {
         // if it ended by itself, its timer is not to go on
         self.with_timers(|timers, _| timers.stop(id));
         let Some(schedule) = &mut self.schedule else { return Vec::new() };
+        let channel = schedule.taken(id).map(|taken| taken.target.channel);
         schedule.recordings.retain(|taken| taken.id != id);
         let mut effects = self.start_waiting();
+        effects.extend(channel.map(|channel| self.shift_recorded(channel, false)).unwrap_or_default());
         if self.info_shown() {
             effects.extend(self.show_info());
         }
@@ -422,23 +462,49 @@ impl State {
         if !self.moment.right {
             return self.tell_of("infoviewer.waittime");
         }
+        if !again && let Some(effects) = self.ask_to_keep_shift() {
+            return effects;
+        }
         if self.recorded(channel) && !again {
             let text = self.text("recording.is_running").to_owned();
             return self.ask(&text, true, Order::Record(true));
         }
-        let now = self.moment.now;
-        let current = self.programmes.now_next(channel, now).current;
-        let Some(schedule) = &self.schedule else { return Vec::new() };
-        let lag = schedule.timers.margins().1;
-        let end = current.as_ref().map(|entry| entry.end() + lag).filter(|_| schedule.with_programme);
-        let stop = end.filter(|end| *end > now).unwrap_or(now + schedule.hours * 3600);
+        let new = self.add_running_timer(channel);
+        new.map(|(id, target)| self.start_recording(id, target)).unwrap_or_default()
+    }
+
+    /// The channel with its programme of now, and when that ends.
+    fn running_target(&self, channel: ChannelId) -> (Target, Option<i64>) {
         let mut target = Target { channel, margins: false, adjust: false, ..Target::default() };
-        if let Some(entry) = current {
-            (target.epg_id, target.epg_start, target.title) = (entry.id.0, entry.start, entry.title);
-        }
+        let Some(entry) = self.programmes.now_next(channel, self.moment.now).current else { return (target, None) };
+        let end = entry.end();
+        (target.epg_id, target.epg_start, target.title) = (entry.id.0, entry.start, entry.title);
+        (target, Some(end))
+    }
+
+    fn add_running_timer(&mut self, channel: ChannelId) -> Option<(u32, Target)> {
+        let now = self.moment.now;
+        let (target, end) = self.running_target(channel);
+        let schedule = self.schedule.as_ref()?;
+        let end = end.map(|end| end + schedule.timers.margins().1).filter(|_| schedule.with_programme);
+        let stop = end.filter(|end| *end > now).unwrap_or(now + schedule.hours * 3600);
         let new = target.clone();
-        let id = self.with_timers(|timers, world| timers.add_running(new, now, stop, world));
-        id.map(|id| self.start_recording(id, target)).unwrap_or_default()
+        let id = self.with_timers(|timers, world| timers.add_running(new, now, stop, world))?;
+        Some((id, target))
+    }
+
+    /// One that goes on with what runs already; the answer is its number.
+    pub(super) fn add_recording(&mut self, channel: ChannelId) -> Option<u32> {
+        let (id, target) = self.add_running_timer(channel)?;
+        let schedule = self.schedule.as_mut()?;
+        schedule.recordings.push(Taken { id, target, stage: Stage::Tuning, tape: None });
+        Some(id)
+    }
+
+    /// It has to look for its channel itself.
+    pub(super) fn begin_recording(&mut self, id: u32) -> Vec<Effect> {
+        let taken = self.schedule.as_mut().and_then(|schedule| schedule.taken(id));
+        taken.map(|taken| Effect::Record(id, taken.target.channel)).into_iter().collect()
     }
 
     /// What is recorded now, to be stopped.
@@ -625,6 +691,6 @@ impl State {
             Choice::new(self.text("messagebox.no")).on(Colour::Red).leaving(),
         ];
         let screen = self.dialog(self.text("messagebox.info"), text, choices, usize::from(!yes));
-        self.push(Content::Ask { screen, order })
+        self.push(Content::Ask { screen, order, other: None })
     }
 }

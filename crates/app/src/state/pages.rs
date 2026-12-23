@@ -269,6 +269,7 @@ static RECORDING: Page = Page {
         Entry::Value(value(table::RECORDING_SLOW_WARNING.info(), "menu.hint_record_slow_warn")),
         Entry::Value(value(table::RECORDING_ALREADY_FOUND_CHECK.info(), "menu.hint_record_already_found_check")),
         Entry::Value(value(table::RECORDING_STARTSTOP_MSG.info(), "menu.hint_record_startstop_msg")),
+        Entry::Page(&TIMESHIFT, "menu.hint_record_timeshift"),
         Entry::Order(
             "timersettings.separator",
             "menu.hint_record_timer",
@@ -278,6 +279,24 @@ static RECORDING: Page = Page {
         Entry::Heading("recordingmenu.data_pids"),
         Entry::Value(value(table::RECORDINGMENU_STREAM_VTXT_PID.info(), "menu.hint_record_data_vtxt")),
         Entry::Value(value(table::RECORDINGMENU_STREAM_SUBTITLE_PIDS.info(), "menu.hint_record_data_dvbsub")),
+    ],
+};
+
+static TIMESHIFT: Page = Page {
+    title: "recordingmenu.timeshift",
+    icon: "settings",
+    plugins: Integration::List,
+    entries: &[
+        folder(table::TIMESHIFTDIR.info(), "menu.hint_record_tdir"),
+        Entry::Value(value(table::TIMESHIFT_PAUSE.info(), "menu.hint_record_timeshift_pause")),
+        Entry::Value(Value {
+            unit: "unit.short.second",
+            ..value(table::TIMESHIFT_AUTO.info(), "menu.hint_record_timeshift_auto")
+        }),
+        Entry::Value(Value {
+            unit: "unit.short.hour",
+            ..value(table::TIMESHIFT_HOURS.info(), "menu.hint_record_time_ts")
+        }),
     ],
 };
 

@@ -85,6 +85,8 @@ pub(crate) enum Order {
     RecordMarked,
     /// Holds live TV, or lets it go on.
     Hold,
+    /// The arrows change it for a while.
+    Volume,
     BackInTime,
     /// The timeshift becomes a recording; true with all of it.
     KeepShift(bool),
@@ -287,6 +289,7 @@ impl State {
             entry("channellist.history", Order::History),
             entry("adzap", Order::Ads(if self.ads.is_some() { AdOrder::End } else { AdOrder::Open })),
             entry("plugins.title", Order::Plugins),
+            entry("keybindingmenu.volume", Order::Volume),
         ];
         let title = self.text("quick.title").to_owned();
         self.show_choice(&title, entries, 0)
@@ -544,6 +547,7 @@ impl State {
             Order::Record(again) => self.record_channel(again),
             Order::RecordMarked => self.record_marked(true),
             Order::Hold => self.hold_live(),
+            Order::Volume => self.volume_by_arrows(),
             Order::BackInTime => self.go_back_in_time(),
             Order::KeepShift(from_start) => self.keep_shift(from_start),
             Order::StopRecording(id) => self.end_recording(id),

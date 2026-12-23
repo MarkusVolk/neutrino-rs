@@ -423,6 +423,25 @@ pub fn is_root() -> bool {
     unsafe { libc::geteuid() == 0 }
 }
 
+/// Memory of our own in kB.
+fn own_memory() -> Option<i64> {
+    let text = std::fs::read_to_string("/proc/self/smaps_rollup").ok()?;
+    let line = text.lines().find_map(|line| line.strip_prefix("Private_Dirty:"))?;
+    line.split_whitespace().next()?.parse().ok()
+}
+
+/// What was freed goes back to the system; the allocator keeps it otherwise. For after something large.
+pub fn trim_memory(after: &str) {
+    let before = own_memory();
+    // SAFETY: it takes only what nobody uses
+    unsafe { libc::malloc_trim(0) };
+    if let (Some(before), Some(now)) = (before, own_memory())
+        && before - now >= 1024
+    {
+        println!("[memory] {after}: {} MB given back, {} MB in use", (before - now) / 1024, now / 1024);
+    }
+}
+
 /// The time zone of the system is another one now.
 pub fn read_time_zone() {
     unsafe extern "C" {

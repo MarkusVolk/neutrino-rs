@@ -183,6 +183,7 @@ impl Guide {
             let begun = Instant::now();
             let count = saved::load(&dir, &store, nn_hal::now(), &cancel);
             println!("[guide] {count} programmes from {} in {} ms", dir.display(), begun.elapsed().as_millis());
+            nn_hal::trim_memory("guide read");
             tell(News::Changed);
         })?);
         Ok(())
@@ -237,7 +238,10 @@ impl Guide {
             kept: self.kept.clone(),
             tell: self.tell.clone(),
         };
-        let task = Task::start("epg-xmltv", move |cancel| import.run(&cancel));
+        let task = Task::start("epg-xmltv", move |cancel| {
+            import.run(&cancel);
+            nn_hal::trim_memory("guides read");
+        });
         self.importing = task.inspect_err(|e| eprintln!("[guide] {e}")).ok();
     }
 
@@ -354,7 +358,10 @@ impl Guide {
         };
         self.saved = Some(now);
         let store = self.store.clone();
-        let task = Task::start("epg-save", move |_| write(&dir, &store));
+        let task = Task::start("epg-save", move |_| {
+            write(&dir, &store);
+            nn_hal::trim_memory("guide saved");
+        });
         self.saving = task.inspect_err(|e| eprintln!("[guide] {e}")).ok();
     }
 }

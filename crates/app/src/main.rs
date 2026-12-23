@@ -811,6 +811,7 @@ impl Program {
                 Effect::Program(programs::Order::Start { script, args, exit_key }) => {
                     self.clear();
                     self.hal.hand_over(true);
+                    nn_hal::trim_memory("a program begins");
                     println!("[program] {}", script.display());
                     let sender = self.sender.clone();
                     let tell = move |news| {
@@ -990,6 +991,7 @@ impl Program {
         }
         self.scripts.run(if on { "standby.on" } else { "standby.off" });
         if on {
+            nn_hal::trim_memory("standby");
             if let Err(e) = self.state.settings.save() {
                 eprintln!("[power] {e}");
             }

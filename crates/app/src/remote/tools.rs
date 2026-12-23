@@ -87,9 +87,9 @@ const KEYS: &[(&str, u16)] = &[
 ];
 
 /// Ok is what was done, Err why it was not.
-type Told = Result<String, String>;
+pub(super) type Told = Result<String, String>;
 
-fn text<'a>(input: &'a Map<String, Value>, name: &str) -> &'a str {
+pub(super) fn text<'a>(input: &'a Map<String, Value>, name: &str) -> &'a str {
     input.get(name).and_then(Value::as_str).unwrap_or_default().trim()
 }
 
@@ -247,9 +247,8 @@ impl Assistant for Remote {
             "tv_series_timers" => Ok(self.list_series()),
             "tv_series_timer_add" => self.series_add(input),
             "tv_series_timer_remove" => self.series_remove(input),
-            "tv_media" | "tv_media_play" => {
-                Err("this version cannot list media folders yet; tv_recordings has the recordings".into())
-            }
+            "tv_media" => self.list_media(input),
+            "tv_media_play" => self.play_media(input),
             "tv_hbbtv" => self.hbbtv(input, end)?,
             "tv_menu" => self.walk(input, end)?,
             _ => Err("unknown tool".into()),
@@ -262,7 +261,7 @@ impl Assistant for Remote {
 }
 
 /// When the main loop does not get to it.
-fn late() -> String {
+pub(super) fn late() -> String {
     "the box did not get to the tool in time".into()
 }
 

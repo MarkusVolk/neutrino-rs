@@ -94,6 +94,25 @@ impl State {
         }
     }
 
+    /// One file for a client; what is in the lists of the viewer stays there.
+    pub fn play_track(&mut self, kind: Kind, track: Track) -> Vec<Effect> {
+        let mut effects = self.wake(true);
+        effects.extend(self.close_menus());
+        match kind {
+            Kind::Film => effects.extend(self.start_reel(vec![track], 0)),
+            Kind::Music => {
+                effects.extend(self.show_music(false));
+                effects.extend(self.add_titles(vec![track], true));
+            }
+            Kind::Picture => {
+                effects.extend(self.show_gallery());
+                effects.extend(self.add_pictures(vec![track], false));
+                effects.extend(self.show_last_photo());
+            }
+        }
+        effects
+    }
+
     fn collected(&mut self, kind: Kind, tracks: Vec<Track>, plays: bool) -> Vec<Effect> {
         if tracks.is_empty() {
             let text = self.text("media.nothing").to_owned();

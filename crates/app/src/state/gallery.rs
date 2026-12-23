@@ -157,6 +157,10 @@ impl State {
 
     // --- on the whole screen ---
 
+    pub(super) fn show_last_photo(&mut self) -> Vec<Effect> {
+        self.show_photo(self.media.gallery.pictures.len().saturating_sub(1), false)
+    }
+
     pub(super) fn show_photo(&mut self, at: usize, slides: bool) -> Vec<Effect> {
         if at >= self.media.gallery.pictures.len() {
             return Vec::new();

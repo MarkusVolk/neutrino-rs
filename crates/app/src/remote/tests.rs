@@ -378,7 +378,7 @@ fn keys_and_choices() {
     let one = lock(&b.remote.pressing);
     assert_eq!(b.bad("tv_key", json!({"key": "ok"})), "another client presses keys");
     drop(one);
-    for tool in ["tv_media", "tv_media", "tv_nothing"] {
+    for tool in ["tv_media", "tv_media_play", "tv_nothing"] {
         b.bad(tool, json!({}));
     }
     b.good("tv_standby", json!({}));
@@ -579,6 +579,33 @@ fn the_assistant_on_the_box_uses_the_same_tools() {
     b.remote.act(|state| ((), state.return_to_assistant()));
     assert!(!run("tv_plugin_start").0);
     assert!(b.remote.leave_assistant() && !b.remote.leave_assistant());
+}
+
+#[test]
+fn media_folders() {
+    let Some(b) = bench("media") else { return };
+    let dir = b.dir.join("music");
+    fs::create_dir_all(dir.join("album")).unwrap();
+    for name in ["a.mp3", ".hidden.mp3", "list.m3u", "notes.txt", "album/b.flac", "album/c.jpg"] {
+        fs::write(dir.join(name), "x").unwrap();
+    }
+    fs::write(b.dir.join("outside.mp3"), "x").unwrap();
+    std::os::unix::fs::symlink(b.dir.join("outside.mp3"), dir.join("link.mp3")).unwrap();
+    let setting = dir.display().to_string();
+    b.remote.ask(move |host| host.settings().set(table::NETWORK_NFS_AUDIOPLAYERDIR, setting));
+    assert_eq!(b.good("tv_media", json!({"folder": "music"})), "music:\nalbum/\na.mp3\n");
+    let album = b.good("tv_media", json!({"folder": "music", "path": "album"}));
+    assert_eq!(album, "music/album:\nb.flac\nc.jpg\n");
+    for path in ["..", "../outside.mp3", "link.mp3"] {
+        assert_eq!(
+            b.bad("tv_media_play", json!({"folder": "music", "path": path})),
+            "that is outside the music folder"
+        );
+    }
+    b.bad("tv_media_play", json!({"folder": "music", "path": "notes.txt"}));
+    b.bad("tv_media", json!({"folder": "elsewhere"}));
+    assert_eq!(b.good("tv_media_play", json!({"folder": "music", "path": "a.mp3"})), "plays a.mp3");
+    assert_eq!(b.good("tv_media_play", json!({"folder": "music", "path": "album/c.jpg"})), "shows c.jpg");
 }
 
 #[test]

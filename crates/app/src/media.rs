@@ -39,6 +39,14 @@ impl Kind {
         }
     }
 
+    /// What a single file is; lists of others are nothing.
+    pub fn of(path: &Path) -> Option<Self> {
+        if ["m3u", "m3u8", "pls", "xml", "url"].contains(&ending(path).as_str()) {
+            return None;
+        }
+        [Self::Film, Self::Music, Self::Picture].into_iter().find(|kind| kind.has(path))
+    }
+
     fn has(self, path: &Path) -> bool {
         let ending = ending(path);
         self.endings().contains(&ending.as_str())

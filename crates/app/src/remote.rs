@@ -4,6 +4,7 @@
 mod bouquets;
 mod drives;
 mod lists;
+mod media;
 pub mod picture;
 mod timers;
 mod tools;

@@ -607,9 +607,18 @@ impl State {
                     Content::Films(list) => (&list.screen, self.films_title()),
                     _ => return None,
                 };
+                let is_films = matches!(content, Content::Films(_));
                 let line = |row: &nn_ui::EventRow| {
-                    let mark = if row.symbols.is_empty() { "" } else { "  (timer or recording)" };
-                    format!("{}  {}  {}{mark}", row.when, row.title, row.length).trim().to_owned()
+                    let mut line = format!("{}  {}  {}", row.when, row.title, row.length).trim().to_owned();
+                    for symbol in &row.symbols {
+                        line += match *symbol {
+                            "btn_checked" => "  (marked)",
+                            _ if is_films => "  (being recorded)",
+                            "marker_record" => "  (will be recorded)",
+                            _ => "  (timer)",
+                        };
+                    }
+                    line
                 };
                 let rows = screen.rows().iter().map(line).collect();
                 Entries { title, lines: lines(rows), selected: Some(screen.selected()) }

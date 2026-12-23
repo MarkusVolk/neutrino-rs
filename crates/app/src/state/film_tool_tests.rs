@@ -86,6 +86,7 @@ fn several_films() {
     assert_eq!(list(&s).marked_ones().len(), 2);
     assert_eq!(list(&s).screen.selected(), 2);
     assert_eq!(list(&s).screen.rows()[0].symbols, ["btn_checked"]);
+    assert!(s.screen_text().contains("(marked)"));
 
     s.act(Action::Confirm);
     s.film_news(opened());

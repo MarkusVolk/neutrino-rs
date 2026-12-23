@@ -941,6 +941,7 @@ fn timers_for_a_programme() {
     assert_eq!(symbols(&s), ["marker_record"]);
     s.act(Action::Command("yellow".into()));
     assert_eq!(symbols(&s), ["marker_record", "marker_zap"]);
+    assert!(s.screen_text().contains("(will be recorded)  (timer)"));
     s.act(Action::Command("red".into()));
     assert_eq!(symbols(&s), ["marker_zap"]);
 

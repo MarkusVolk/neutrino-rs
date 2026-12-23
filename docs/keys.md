@@ -13,4 +13,4 @@ the settings, in the words of the profiles, and only the differences: `KEY_HELP 
 - Holding the help key switches the speech on and off, on all screens.
 - Which formats the format keys step through cannot be chosen: they go through all of them. The key for the next
   resolution takes only what the display can show, and asks whether it is seen.
-- Not there: keys for picture in picture, for the bookmarks and for cutting recordings, unlocking the remote control.
+- Not there: keys for picture in picture, for the bookmarks and for cutting recordings.

@@ -29,8 +29,6 @@ and loads them, `crates/app/src/state/streams.rs` plays them.
 - An error in a script unwinds through LuaJIT. So the program must not be built with `panic = "abort"`; `main` ends it
   after a panic itself.
 
-Not built: asking the name servers why a stream does not come, tuners shared with other boxes.
-
 Other than in the old program: a channel can be added to the favourites, and the bouquet editor be opened, from the
 options of the list instead of an edit mode of the list itself.
 
@@ -38,5 +36,4 @@ options of the list instead of an edit mode of the list itself.
 below, the logo in the head, and the keys that act on that channel. The small picture is the video itself, in the part
 `State::window` names; the list leaves a hole there.
 
-Not built: jumping to a bouquet by its number, resetting the "new" marks one by one, radio text. After typing a number
-the kind of the bouquets only changes if the channel is in none of the kind that is open.
+After typing a number the kind of the bouquets only changes if the channel is in none of the kind that is open.

@@ -15,7 +15,7 @@
   start of the program.
 - `library::Scan` searches in the background. Give it the entries of the last search, then it reads only what is new.
 - `marks::Timeline` makes marks of the running status in the guide, for `finish`.
-- Not here: choosing a tuner, waiting for one, timers, scripts, covers, finding breaks by the logo, cutting files.
+- `cut` writes a film without the parts between its marks. Not here: choosing a tuner, timers, covers.
 
 # Timeshift
 
@@ -41,5 +41,4 @@
 - `nn_record::episodes` has the rules that tell episodes from films. The web interface goes by the same ones.
 - A group (a series, or films with the same title) opens as a wall of its own above that with all. After an episode the
   viewer is there again.
-- Still missing: sorting by more than date and title, the filter, marking several films, search by letters, editing what is
-  known of a film, copying and cutting, covers from TMDB, the menu of the folders.
+- Folders for films are set on the page of the drives, not in a menu of the list.

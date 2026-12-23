@@ -24,7 +24,6 @@ because scripts and plugins read it.
   do something. A setting that starts to work gets its line there.
 - A change works at once: `State::settings_changed` takes over what the state goes by, `Program::setting_changed` does
   the rest (CEC, guide, language). The file is written when the last page closes, and at the end.
-- Still missing: video, front panel, storage, multimedia, fonts, screen, start channel, key bindings, personalization.
 - Themes (`state/manage.rs`): all screens draw with `Skin::theme`, which can change while they are open. A theme is seen
   at once and stays; the old program asked on leaving whether to keep it. Colours have a page of their own, in percent.
   Those of the old program that nothing here is painted with are missing: subtitle, hint box, CA display, frames.

@@ -1,0 +1,26 @@
+# Smaller parts, and where they differ from the old program
+
+- **First start** (`state/wizard.rs`): works without any channel list.
+- **Speech** (`crates/speech`, `state/speech.rs`): eSpeak NG and ALSA, both loaded when the first text comes. Holding the
+  help key switches it on and off.
+- **AdZap** (`state/ad_zap.rs`): once, or each time the channel is left until its programme ends; said 15 seconds before.
+- **Guide of other transponders** (`state/guide_scan.rs`): read by a free tuner. What a recording needs is never taken.
+- **Service table**: compared with the lists while a channel is on; what changed counts at once, not only in standby.
+- **Streaming**: a channel goes out over HTTP with a PAT and a PMT of its own. Boxes at home find each other by SSDP.
+- **Covers**: from the guide, the pictures of the stations and, with a key given to the build (`TMDB_API_KEY`), TMDB.
+  A cover chosen by hand stays.
+- **Marks at advertisements**: found after a recording by the logo of the channel that is missing meanwhile.
+- **Radio text**: of MPEG and AAC stations, in a box above the infobar.
+- **Search** (`state/finder.rs`; `state/timeline.rs` is the view side by side): a programme that several channels share is
+  there once.
+- **Lock of the remote control**: menu, then OK, ends it. Clients of the web interface are not locked out.
+- **Hidden menu entries and own menus** (`state/own_menus.rs`): there is no PIN; the parental lock is gone altogether.
+- **Films** (`state/film_tools.rs`): a cut film gets new times from its beginning, so that every player can jump in it.
+  What is changed of a film is saved at once, for all that are marked if some are.
+- **Timers of other boxes** (`state/other_boxes.rs`): the name of the box stands in front. They can be fetched, sent and
+  deleted, but not edited in place. If fetching one leads to a question about a conflict, it stays on the other box, too.
+- **Volume by the arrows**: in the quick menu, for a remote control without keys for it.
+- **Web channels**: if one does not play because the name of its address is unknown or blocked, a message says so.
+
+Left out: picture in picture, subchannels with the director mode, fading of windows, the dots behind the encryption bar,
+weather, OMDb, YouTube and Shoutcast (each needs a key of its own), plugins as `.so`.

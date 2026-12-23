@@ -18,5 +18,3 @@ Other than in the old program:
 - A new timer in the past is refused with a message, unless it repeats.
 - The message at the start of a recording is the infobar, if nothing else is open; there is none at the end.
 - A list of broadcasts names those no tuner is free for.
-
-Not there yet: timers of other boxes, moving a timer to one of them.

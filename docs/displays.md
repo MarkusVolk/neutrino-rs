@@ -23,5 +23,5 @@ starts, restarts or stops the systemd unit `lcd4linux.service`.
 - A menu that is open is shown as a picture, 150 ms after the last key and every 300 ms at most, only while lcd4linux
   runs.
 - What only the viewer may read, as a pairing code, is not written as text.
-- `radiotext`, `mode_cam` and `tuner_ber` always say no or 0. The weather files are not written yet, and there is no
+- `mode_cam` and `tuner_ber` always say no or 0. The weather files are not written yet, and there is no
   switch for the analog clock, as no image has its pictures.

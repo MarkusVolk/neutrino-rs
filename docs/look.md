@@ -15,4 +15,4 @@
 - Pictures of the screen: the command `screenshot`, on `KEY_GAMES` or `KEY_SYSRQ`. They have the size the box gives;
   `screenshot_mode` and `screenshot_scale` are not used. Several in a row only with nothing open.
 - The time zone is offered where the program runs as root and `/etc/timezone.xml` names zones the box has.
-- Not there: fading of windows, speech.
+- Not there: fading of windows.

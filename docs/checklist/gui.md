@@ -2011,72 +2011,17 @@ Items of a menu that also have a colour or a digit are not listed: the arrows re
 
 # Functions without a way in the plan
 
-The plan needs a decision for each of these.
+The table above is the plan of the beginning; what it marks with NO WAY was decided since:
 
-- Channels of the transponder (today: configurable key, live TV): the quick menu does not name it. GUI-LIVE-12
-- Screenshot (today: games key): it must catch the open window, so no menu fits; (e) only binds a key. GUI-LIVE-24
-- Hold live TV, run on (today: pause, play): the quick menu names recording, not pause; OK is taken by the channel list. GUI-LIVE-30
-- Back into the timeshift, return to live (today: rewind; stop, forward): (b) covers the player, not live TV that runs behind. GUI-LIVE-35, GUI-LIVE-34
-- Picture format, 4:3 mode, video mode (today: configurable keys): settings, picture, an item exists for the choice, but no quick change. GUI-LIVE-37
-- Spoken output (today: help held): holding may only be a second way; the settings have an item. GUI-LIVE-41
-- AdZap (today: yellow menu; yellow, EPG view): only in user menus today, the quick menu does not name it. GUI-USER-03, GUI-EPG-43
-- Subchannels as a list, with director mode (today: yellow menu): left and right zap through them (a); the list with the director mode: the quick menu does not name it. GUI-USER-03, GUI-SUB-03
-- Remote lock, web resolution, add current channel to favourites (today: blue menu): favourites: (b) channel list; remote lock and web resolution: only in user menus today. GUI-USER-04
-- Volume (today: volume): named nowhere; left and right only with `mode_left_right_key_tv` set to it. GUI-AUDIO-07, GUI-HBBTV-06
-- Mute (today: mute): named nowhere. GUI-AUDIO-15, GUI-HBBTV-06
-- Front display off in standby (today: mute, standby): no screen and no menu in standby. GUI-AUDIO-18
-- Colours, digits, media keys in HbbTV (today: these keys): (d) colours and digits; play, pause, stop, jumps: no on-screen media keys named. GUI-HBBTV-05
-- Leave HbbTV (today: exit, home, power): (a) back at the start of an application; no way where the application takes Back for itself. GUI-HBBTV-07
-- Unlock the remote (today: red, then menu): red comes first; needs another sequence, such as Menu and OK. GUI-IDLE-10
-- Main menu over a film (today: menu): menu opens the context menu there; the main menu needs an entry in it. GUI-PLAY-39
-- Zoom and move the picture (today: 1-9, picture): arrows change the picture, and a context menu is closed after each step; needs a zoom mode in which the arrows move. GUI-PIC-12
-- Volume and mute (today: volume, mute, everywhere): no screen of the plan offers them; (e) only assigns a key that must exist. GUI-WIDGET-14
-- Number of EPG events (today: info or help, EPG settings): a settings page has no context menu; an item on the page would do. GUI-SET-20
-- Test the network (today: help, Network): a settings page has no context menu; an item on the page would do. GUI-NET-06
-- Show the active network settings (today: info, Network): a settings page has no context menu; an item on the page would do. GUI-NET-07
-- Choose the corner to move (today: red and green, Screen setup): the arrows move the corner and OK saves; OK could go on to the second corner first. GUI-OSD-19
-- Stop the motor (today: red or 2, satellite finder): the arrows and OK are taken, and the screen is no list. GUI-SCAN-21
-- Store the motor position (today: green or 5, satellite finder): as above. GUI-SCAN-22
-- Drive to a motor position (today: yellow or 7, satellite finder): as above. GUI-SCAN-23
-- Size of a step (today: 6 and 9, satellite finder): as above. GUI-SCAN-24
-- Kind of movement (today: blue, satellite finder): as above. GUI-SCAN-25
-- Name of the satellite (today: info or help, satellite finder): as above. GUI-SCAN-27
-- Limits, reference position, compute positions (today: 4 to 9, green, yellow, installer menu of the satellite finder): as above. GUI-SCAN-29
-- Licence or build information (today: red, Image info): a text window has no context menu; OK closes it today. GUI-INFO2-04
-- Privacy policy (today: green, Image info): as above. GUI-INFO2-05
-- Uptime of the device or of Neutrino (today: info or help, Box info): an information window has no context menu; both values could be shown. GUI-INFO2-12
-- Open decision of the plan: zap history and last channel in the quick menu. GUI-LIVE-11, GUI-LIVE-09
-
-# Decided against
-
-No parental lock in the new program (2026-12-22). The age rating is still shown in the programme info and for recordings.
-
-- Not taken over: GUI-CHAN-62 to 65, GUI-MOVIE-30, GUI-MOVIE-53, GUI-MENU-19, GUI-LOCK-01 to 03, GUI-BEDIT-11.
-- Taken over without the lock and its PIN: GUI-CHAN-40, GUI-CHAN-47, GUI-POWER-18, GUI-MOVIE-52, GUI-BEDIT-01, GUI-BEDIT-15.
-- Core: BOU-10 is not taken over, PWR-29 without the PIN. BOU-09 and REC-37 stay: the files keep the lock of a bouquet and the age.
-- The PIN for menu entries (GUI-PERS) is a question of its own, still open.
-
-# Left out
-
-- Coolstream (HAVE_CST_HARDWARE) and code for armbox and mipsbox only.
-- Quad PiP.
-- CI modules: the CI items in user menus, bouquet menu and main menu.
-- Test menu and GraphLCD.
-- `src/gui/streaminfo1.cpp`: not built, `streaminfo2.cpp` takes its place.
-- The keys inside the teletext (lib/libtuxtxt): only its start is in this part.
-- Code for Coolstream, armbox and mipsbox only models, GraphLCD, opkg menus and their shell window, test menu
-- Bookmark list of its own (bookmarkmanager.cpp): the code is switched off
-- Weather window on the screen: nothing opens it
-- Search for advertising by halving steps and stream info on red in the player, pictures from the audio player: switched off
-- Mount chooser, record icon box and the bar with previous/next: no window of their own here
-- Start and end scripts of the players (movieplayer.start and others): not visible
-- Items for HDMI input, SCART, analog video output, colour sliders, SD OSD, zapping mode, HDMI colorimetry, automatic video modes (hardware of other boxes).
-- Conditional access menu, CI modules and the CA items of the streaming page.
-- Fan, processor frequency, display brightness, LED and backlight menus (hardware of other boxes).
-- Coolstream info and other items for Coolstream only.
-- MTD flashing: expert functions, reading and writing partitions, flashing of .img files; extended update with a settings backup (update_ext.cpp).
-- opkg menus, test menu, GraphLCD, quad PiP, fast scan.
-- Entry of API keys for weather, TMDb, OMDb, SHOUTcast and YouTube (not built in).
-- Network mounts and network services inside the network menu (not built in or not reachable).
-- Plugin page of the personalization and the own window with build information (not reachable).
-- Helpers without a screen of their own: src/gui/components, the Lua bindings, osd_helpers, sixel, remote_*.
+- In the quick menu: channels of the transponder, pause and the way back to live TV, picture format, AdZap, remote lock,
+  web resolution, favourites, volume and mute by the arrows, zap history and last channel.
+- Main menu over a film: the last entry of the film's menu.
+- Pictures: enlarging in the menu, after which the arrows move the picture.
+- Satellite finder: all the motor does is in its menu.
+- Entries of their own on the pages: testing the network and its active settings; licence and privacy policy; the uptime
+  of box and program and the number of programmes in the guide are on the page about the box.
+- The visible area: OK goes on to the second corner.
+- Screenshots and media keys in HbbTV: only with a key, which can be chosen on the page of the keys.
+- Unlocking the remote control: menu, then OK. Leaving HbbTV: the exit key always ends it.
+- Speech: holding the help key, or the settings.
+- Left out: subchannels with the director mode, the front display off in standby by a key.

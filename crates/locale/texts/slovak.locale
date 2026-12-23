@@ -105,3 +105,6 @@ network.internet Internet
 network.names Internet podľa mena
 network.wrong_address Chýba alebo je nesprávne
 network.password_not_kept Heslo sa nepodarilo uložiť.
+web.new_cert_ask Zariadenia, ktoré dôverujú terajšiemu certifikátu, musia dôverovať novému. Vytvoriť nový?
+web.no_https HTTPS nebeží. Zapnite ho, opustite stránku a uložte.
+web.off Webový server bol pri štarte vypnutý.

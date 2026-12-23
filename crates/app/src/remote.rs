@@ -66,6 +66,7 @@ pub trait Host {
 pub type Job = Box<dyn FnOnce(&mut dyn Host) + Send>;
 
 /// What does not change while the program runs, or only by way of the web server.
+#[derive(Clone)]
 pub struct Fixed {
     pub shown: Shown,
     pub texts: Arc<Texts>,

@@ -42,6 +42,7 @@ pub(crate) enum Words {
     HiddenPassphrase(String),
     /// Of a device that is paired.
     Pin,
+    Web(super::web::Text),
     /// Kept where passwords are, under this key; and its name.
     Secret(&'static str, &'static str),
 }
@@ -301,6 +302,7 @@ impl State {
             Words::Passphrase(_) | Words::HiddenPassphrase(_) => ("networkmenu.password", true),
             Words::HiddenName => ("networkmenu.ssid", false),
             Words::Pin => ("bluetooth.pin", false),
+            Words::Web(text) => (text.name(), *text == super::web::Text::Password),
             Words::Secret(_, name) => (*name, true),
         };
         let (skin, profile, title) = (self.skin.clone(), self.profile.clone(), self.text(title).to_owned());

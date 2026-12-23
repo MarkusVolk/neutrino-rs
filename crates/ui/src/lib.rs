@@ -3,6 +3,7 @@
 pub mod action;
 mod bar;
 pub mod canvas;
+pub mod code;
 mod cursor;
 pub mod details;
 pub mod dialog;
@@ -31,6 +32,7 @@ mod window;
 
 pub use action::{Action, Colour};
 pub use canvas::{Canvas, Corners, Ink, Mask, Paint};
+pub use code::CodeScreen;
 pub use details::{Details, DetailsScreen};
 pub use dialog::{Answer, DialogScreen};
 pub use events::{EventRow, EventsScreen};

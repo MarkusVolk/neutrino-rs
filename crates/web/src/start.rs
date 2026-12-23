@@ -3,6 +3,7 @@
 use crate::cert::Names;
 use crate::config::{Config, HTTP_FALLBACK, HTTP_PORT, HTTPS_FALLBACK, HTTPS_PORT};
 use crate::http::{Limits, Server, listen};
+use crate::pairing::Pairing;
 use crate::site::{Ports, Site};
 use crate::tls;
 use rustls::ServerConfig;
@@ -56,10 +57,29 @@ impl Servers {
     }
 }
 
-fn certificate(site: &Site) -> Result<Arc<ServerConfig>> {
+impl Site {
+    pub fn pairing(&self) -> &Pairing {
+        &self.access.pairing
+    }
+
+    /// Of the certificate that devices trust.
+    pub fn fingerprint(&self) -> Option<String> {
+        self.certificates.fingerprint()
+    }
+
+    /// It counts from the next start of the servers.
+    pub fn renew_certificate(&self) -> Result<()> {
+        self.certificates.renew(&names(self), self.access.surroundings().now()).map(drop)
+    }
+}
+
+fn names(site: &Site) -> Names {
     let surroundings = site.access.surroundings();
-    let names = Names { host: surroundings.host_name(), addresses: surroundings.addresses() };
-    let pair = site.certificates.server(&names, surroundings.now())?;
+    Names { host: surroundings.host_name(), addresses: surroundings.addresses() }
+}
+
+fn certificate(site: &Site) -> Result<Arc<ServerConfig>> {
+    let pair = site.certificates.server(&names(site), site.access.surroundings().now())?;
     tls::server_config(&pair.key, &pair.chain).map_err(Error::other)
 }
 

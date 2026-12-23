@@ -105,3 +105,6 @@ network.internet Internet
 network.names Internet met naam
 network.wrong_address Ontbreekt of is onjuist
 network.password_not_kept Het wachtwoord kon niet worden opgeslagen.
+web.new_cert_ask Apparaten die het huidige certificaat vertrouwen, moeten het nieuwe vertrouwen. Een nieuw maken?
+web.no_https HTTPS draait niet. Schakel het in, verlaat de pagina en sla op.
+web.off De webserver is bij de start uitgeschakeld.

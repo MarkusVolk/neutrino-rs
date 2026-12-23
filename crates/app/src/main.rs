@@ -22,6 +22,7 @@ mod sysinfo;
 mod system;
 mod tuner;
 mod update;
+mod webserver;
 
 use browser::Browser;
 use films::Films;
@@ -109,6 +110,8 @@ enum Event {
     Picture(Wanted, Option<nn_ui::Image>),
     Update(update::News),
     Network(network::News),
+    /// The web server has ended, to start anew.
+    WebStopped,
     Screenshot,
     Quit,
 }
@@ -228,6 +231,7 @@ struct Program {
     scripts: Scripts,
     updates: update::Updates,
     networker: network::Networker,
+    web: Option<webserver::WebServer>,
     secrets: Arc<Mutex<nn_secrets::Secrets>>,
     /// CEC stays off until the box leaves standby, as the TV set is to stay off.
     without_cec: bool,
@@ -543,6 +547,10 @@ impl Program {
                     self.networker.start(job, move |news| {
                         let _ = sender.send(Event::Network(news));
                     })?;
+                }
+                Effect::Web(job) => {
+                    let effects = self.work_on_web(job);
+                    self.run(effects)?;
                 }
                 Effect::PairingAnswer(answer) => self.networker.answer(answer),
                 Effect::Secret(key, text) => {
@@ -1088,6 +1096,45 @@ fn paint(hal: &mut Hal, draw: impl FnOnce(&mut Canvas)) {
     }
 }
 
+impl Program {
+    fn start_web(&mut self) {
+        let asked = self.sender.clone();
+        if let Some(web) = &mut self.web {
+            web.start(&self.state.settings, move |job| asked.send(Event::Ask(job)).is_ok());
+        }
+    }
+
+    fn work_on_web(&mut self, job: webserver::WebJob) -> Vec<Effect> {
+        use webserver::WebJob;
+        let Some(web) = &mut self.web else { return self.state.tell_of("web.off") };
+        let sender = self.sender.clone();
+        let stopped = move || drop(sender.send(Event::WebStopped));
+        let done = match job {
+            WebJob::Look => match web.look() {
+                Ok(seen) => return self.state.web_seen(seen),
+                Err(e) => Err(e),
+            },
+            WebJob::Save(config) => web.save(&config).and_then(|()| web.stop(stopped)),
+            WebJob::NewCertificate => web.renew_certificate().and_then(|()| web.stop(stopped)),
+            WebJob::Pair => {
+                let invitation = web.invite();
+                return self.state.show_invitation(invitation);
+            }
+            WebJob::Remove(id) => {
+                web.remove(Some(&id));
+                Ok(())
+            }
+            WebJob::RemoveAll => {
+                web.remove(None);
+                Ok(())
+            }
+        };
+        let Err(e) = done else { return Vec::new() };
+        eprintln!("[web] {e}");
+        self.state.tell_of("networkmenu.httpd_save_failed")
+    }
+}
+
 /// All that loads something finds it in the environment, also the programs started from here.
 fn use_proxy(settings: &Settings, secrets: &mut nn_secrets::Secrets) {
     let server = settings.get(table::SOFTUPDATE_PROXYSERVER);
@@ -1258,11 +1305,12 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
         scripts: Scripts::start()?,
         updates: Default::default(),
         networker: Default::default(),
+        web: None,
         secrets: secrets.clone(),
         without_cec: false,
         exit: None,
     };
-    let _servers = if options.web {
+    if options.web {
         let fixed = remote::Fixed {
             shown: program.shown.clone(),
             texts,
@@ -1276,18 +1324,9 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
             channel_dir: program.zapit.clone(),
             languages: program.iso_codes.clone(),
         };
-        let asked = program.sender.clone();
-        let send = move |job| asked.send(Event::Ask(job)).is_ok();
-        let remote = remote::Remote::new(fixed, &program.state.settings, secrets, send);
-        let places = remote::Places { config: &options.config, data: &options.data, run: "/run/neutrino".as_ref() };
-        // the TV works without it
-        remote::config(&places)
-            .and_then(|config| remote::start(remote, &config, &places))
-            .inspect_err(|e| eprintln!("[web] {e}"))
-            .ok()
-    } else {
-        None
-    };
+        program.web = Some(webserver::WebServer::new(fixed, options.config.clone(), options.data.clone(), secrets));
+        program.start_web();
+    }
     println!("[start] ready after {} ms", started.elapsed().as_millis());
     program.find_plugins()?;
     let moment = program.moment();
@@ -1342,6 +1381,13 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
         }
         if let Some(at) = program.state.next_timer() {
             wait = wait.min(Duration::from_secs(at.saturating_sub(moment.now).max(0) as u64));
+        }
+        if program.state.shows_code() {
+            wait = wait.min(Duration::from_millis(500));
+            if program.web.as_ref().is_some_and(|web| web.code_was_used()) {
+                let effects = program.state.device_was_paired();
+                program.run(effects)?;
+            }
         }
         if program.pending.is_some() {
             wait = wait.min(Duration::from_millis(10));
@@ -1453,6 +1499,7 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
                 }
             }
             Ok(Event::Scan(message)) => program.scan_message(message)?,
+            Ok(Event::WebStopped) => program.start_web(),
             Ok(Event::Network(news)) => {
                 let effects = program.state.network_news(news);
                 program.run(effects)?;

@@ -105,3 +105,6 @@ network.internet Internet
 network.names Internet mit Namen
 network.wrong_address Fehlt oder ist falsch
 network.password_not_kept Das Passwort konnte nicht gespeichert werden.
+web.new_cert_ask Geräte, die dem jetzigen Zertifikat vertrauen, müssen dem neuen vertrauen. Ein neues erstellen?
+web.no_https HTTPS läuft nicht. Bitte einschalten, die Seite verlassen und speichern.
+web.off Der Webserver wurde beim Start abgeschaltet.

@@ -105,3 +105,6 @@ network.internet Internet
 network.names Internet by name
 network.wrong_address Missing or wrong
 network.password_not_kept The password could not be saved.
+web.new_cert_ask Devices that trust the certificate of now have to trust the new one. Make a new one?
+web.no_https HTTPS is not running. Switch it on, leave the page and save.
+web.off The web server was switched off at the start.

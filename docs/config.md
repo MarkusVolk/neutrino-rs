@@ -30,7 +30,10 @@ because scripts and plugins read it.
   what neither of them cares for is only shown. They are taken up on leaving the page, after a question. WLAN is by iwd,
   Bluetooth by BlueZ. The proxy goes into the environment at the start, so a change counts from the next one.
   There are no settings for the time: the clock comes from timesyncd or from the channels.
-  Still missing: the web server, pairing, network volumes.
+  Still missing: network volumes.
+- The web server (`webserver.rs`, `state/web.rs`): its settings stay in nhttpd.conf. After a change the servers end on a
+  thread of their own, as a client may still wait for the main loop, and start anew; so do they with a new certificate.
+  The code for pairing is for the viewer alone. The log level of the old program had nothing to do here.
 - The service page reads the channel lists (`Program::reload_lists`) and the plugins again; whoever keeps a copy of the
   lists gets the new ones there. The running channel stays on, also on another frequency; if it is gone, the first one
   comes. Information (`state/about.rs`, `sysinfo.rs`) shows the image and the box; the program asks for the numbers of

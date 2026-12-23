@@ -387,6 +387,7 @@ impl State {
             Content::Facts(told) if told.kind == super::about::Kind::Box => self.viewing.menu_time,
             Content::Films(_) | Content::FilmWall(_) | Content::Games(_) => self.viewing.wall_time,
             Content::Message { time, .. } => *time,
+            Content::Code(_) => Some(Duration::from_secs(300)),
             Content::Terminal(screen) => self.time_of_terminal(screen),
             _ => None,
         }

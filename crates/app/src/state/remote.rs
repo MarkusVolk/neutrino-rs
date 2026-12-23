@@ -109,6 +109,7 @@ impl State {
         let deletes = |content: &Content| matches!(content, Content::Ask { order: Order::DeleteFilm(_), .. });
         self.has_question()
             || self.has_shell()
+            || self.shows_code()
             || self.view().is_some_and(|view| view.for_viewer)
             || self.layers.iter().any(|layer| deletes(&layer.content))
     }
@@ -491,6 +492,7 @@ impl State {
             Content::Scanning(screen) | Content::Busy(_, screen) => {
                 format!("Window: {}\n{}\nAnswers: back\n", screen.title(), screen.text())
             }
+            Content::Code(screen) => format!("Window: {}\nAnswers: back\n", screen.title()),
             Content::Teletext(_) => "Window: Teletext\nThe page can be seen with tv_screenshot; keys: 0 to 9 choose a \
                                      page, up and down turn pages.\nAnswers: back\n"
                 .into(),

@@ -29,6 +29,7 @@ mod timers;
 mod tuners;
 mod update;
 pub mod walk;
+mod web;
 
 pub use live::{Moment, Programmes, Viewing, Voices};
 pub use power::Exit;
@@ -131,6 +132,7 @@ pub enum Effect {
     Network(crate::network::Job),
     /// To the device that is paired.
     PairingAnswer(crate::network::Answer),
+    Web(crate::webserver::WebJob),
     /// Keep it where passwords are.
     Secret(&'static str, crate::network::Hidden),
     /// Show what is in this directory.
@@ -163,6 +165,7 @@ pub enum Effect {
 pub(crate) enum Keeps {
     Bouquets,
     Addresses,
+    Web,
 }
 
 pub(crate) enum Content {
@@ -198,6 +201,8 @@ pub(crate) enum Content {
         takes: setup::Takes,
     },
     Scanning(Box<nn_ui::FactsScreen>),
+    /// For a device that is to be paired.
+    Code(Box<nn_ui::CodeScreen>),
     /// Something is done that takes its time.
     Busy(busy::With, Box<nn_ui::FactsScreen>),
     /// A text of a page whose settings are kept elsewhere.
@@ -369,6 +374,7 @@ pub struct State {
     editor: Option<Box<bouquets::Editor>>,
     update: update::Update,
     net: network::Net,
+    web: web::Web,
 }
 
 /// What all screens are made with.
@@ -411,6 +417,7 @@ impl Content {
             Self::Films(list) => &mut list.screen,
             Self::FilmAbout(screen) => &mut **screen,
             Self::Facts(told) => &mut told.screen,
+            Self::Code(screen) => screen.as_mut(),
             Self::Scanning(screen) | Self::Busy(_, screen) => &mut **screen,
             Self::Edit { screen, .. } => &mut **screen,
             Self::FilmWall(wall) => &mut wall.screen,
@@ -544,6 +551,7 @@ impl State {
             editor: None,
             update: Default::default(),
             net: Default::default(),
+            web: Default::default(),
         };
         state.name_list();
         state.take_power_options();
@@ -735,7 +743,7 @@ impl State {
                 (
                     Content::Page { .. } | Content::Form { .. } | Content::Choice { .. } | Content::Games(_),
                     Action::MainMenu,
-                ) => self.leave_addresses().unwrap_or_else(|| self.close_menus()),
+                ) => self.leave_form().unwrap_or_else(|| self.close_menus()),
                 (_, action) => self.act_on_sound(action),
             },
         }
@@ -829,7 +837,7 @@ impl State {
             Some(Content::Notice(_)) => return self.answer(Answer::Cancel, false),
             Some(Content::Terminal(_)) => return self.abort(),
             Some(Content::Edit { .. }) => return self.leave_editor(),
-            Some(Content::Form { .. }) => return self.leave_addresses().unwrap_or_else(|| self.pop()),
+            Some(Content::Form { .. }) => return self.leave_form().unwrap_or_else(|| self.pop()),
             // the plugin does not learn of these
             _ => return self.pop(),
         };
@@ -874,6 +882,7 @@ impl State {
                 match (index, what) {
                     (0 | 1, Keeps::Bouquets) => self.end_editor(index == 0),
                     (0 | 1, Keeps::Addresses) => self.end_addresses(index == 0),
+                    (0 | 1, Keeps::Web) => self.end_web(index == 0),
                     _ => effects,
                 }
             }
@@ -922,6 +931,7 @@ impl State {
             | Content::Facts(_)
             | Content::Scanning(_)
             | Content::Busy(..)
+            | Content::Code(_)
             | Content::Terminal(_)
             | Content::Teletext(_) => Vec::new(),
             Content::Notice(_) => self.answer(Answer::Cancel, false),
@@ -1144,6 +1154,8 @@ mod bouquet_tests;
 mod network_tests;
 #[cfg(test)]
 mod update_tests;
+#[cfg(test)]
+mod web_tests;
 
 #[cfg(test)]
 mod menu_tests;

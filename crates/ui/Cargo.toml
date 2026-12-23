@@ -6,6 +6,7 @@ license.workspace = true
 
 [dependencies]
 png = "0.18.1"
+qrcodegen = "1.8.0"
 ttf-parser = { version = "0.25.1", default-features = false, features = ["std"] }
 
 [lints]

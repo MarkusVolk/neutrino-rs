@@ -4,6 +4,7 @@ use super::Exit;
 use super::about::Kind;
 use super::network::NetOrder;
 use super::quick::Order;
+use super::web::WebOrder;
 use nn_config::{Settings, table};
 use nn_script::Integration;
 use nn_ui::Colour;
@@ -133,6 +134,7 @@ static NETWORK: Page = Page {
             Some(Colour::Yellow),
             Order::Net(NetOrder::Bluetooth),
         ),
+        Entry::Order("networkmenu.httpd", "menu.hint_net_httpd", None, Order::Net(NetOrder::Web(WebOrder::Open))),
         Entry::Page(&PROXY, "network.proxy_hint"),
         Entry::Line,
         Entry::Order("networkmenu.test", "menu.hint_net_test", Some(Colour::Blue), Order::Net(NetOrder::Check)),

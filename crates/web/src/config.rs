@@ -88,6 +88,24 @@ impl Config {
         Ok(config)
     }
 
+    /// Writes what the menus on the TV can change; all else in the file stays.
+    pub fn save(&self, path: &Path) -> Result<()> {
+        let mut file = KeyValues::load(path)?.unwrap_or_default();
+        for (key, value) in [
+            ("WebsiteMain.port", self.port.to_string()),
+            ("WebsiteMain.host", self.host.clone()),
+            ("WebsiteMain.https", self.https.to_string()),
+            ("WebsiteMain.https_port", self.https_port.to_string()),
+            ("mod_auth.authenticate", self.authenticate.to_string()),
+            ("mod_auth.username", self.user.clone()),
+            ("mod_auth.password", self.password.clone()),
+            ("mod_auth.no_auth_client", self.trusted_client.clone()),
+        ] {
+            file.set(key, &value);
+        }
+        file.save(path)
+    }
+
     fn read(file: &KeyValues, dirs: &Directories) -> Self {
         let text = |key: &str, default: &str| file.get(key).unwrap_or(default).to_owned();
         let on = |key: &str, default| file.get(key).map_or(default, |value| value != "false" && value != "0");
@@ -268,5 +286,17 @@ mod tests {
         let (config, file) = load(&dir, None);
         assert_eq!(config.logos, dir.path().join("own/logos").to_str().unwrap());
         assert_eq!(file.get("Tuxbox.LogosURL"), Some(config.logos.as_str()));
+    }
+
+    #[test]
+    fn saving_keeps_all_else() {
+        let dir = TestDir::new();
+        let (mut config, _) = load(&dir, Some("configfile.version=7\napi.tokens=abc\nWebsiteMain.port=80\n"));
+        (config.port, config.authenticate, config.password) = (8081, true, "a=b".into());
+        let path = dir.path().join("nhttpd.conf");
+        config.save(&path).unwrap();
+        let file = KeyValues::load(&path).unwrap().unwrap();
+        assert_eq!((file.get("api.tokens"), file.get("mod_auth.password")), (Some("abc"), Some("a=b")));
+        assert_eq!(Config::read(&file, &Directories::default()).port, 8081);
     }
 }

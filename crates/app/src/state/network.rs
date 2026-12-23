@@ -4,6 +4,7 @@ use super::busy::With;
 use super::over::Then;
 use super::quick::Order;
 use super::setup::{Does, Form, Line, Takes, Words};
+use super::web::WebOrder;
 use super::{Content, Effect, Keeps, State};
 use crate::network::{Answer, BluetoothJob, Bluetooths, Hidden, Job, Known, News, Seen, WlanJob};
 use nn_net::bluetooth::{self, Device, Kind};
@@ -18,6 +19,8 @@ pub(crate) enum Page {
     Addresses,
     Wlan,
     Bluetooth,
+    Web,
+    Devices,
 }
 
 impl From<Page> for Form {
@@ -31,6 +34,10 @@ pub(crate) enum Place {
     /// The interface whose addresses are on the page.
     Interface,
     Dhcp,
+    Port,
+    Https,
+    HttpsPort,
+    Authenticate,
 }
 
 impl From<Place> for super::setup::Place {
@@ -61,6 +68,7 @@ pub(crate) enum NetOrder {
     Do(BluetoothJob),
     Remove(Box<Device>, bool),
     Answer(Answer),
+    Web(WebOrder),
 }
 
 /// The texts of an address page, by their place.
@@ -218,6 +226,7 @@ impl State {
                 self.ask(&text, false, Order::Net(NetOrder::Remove(device, true)))
             }
             NetOrder::Remove(device, true) => vec![Effect::Network(Job::Bluetooth(BluetoothJob::Remove(device)))],
+            NetOrder::Web(order) => self.web_order(order),
             NetOrder::Answer(answer) => vec![Effect::PairingAnswer(answer)],
         });
         effects
@@ -308,7 +317,7 @@ impl State {
     }
 
     /// With other lines if there are others.
-    fn renew_net(&mut self) -> Vec<Effect> {
+    pub(super) fn renew_net(&mut self) -> Vec<Effect> {
         if !self.layers.iter().any(|layer| matches!(layer.content, Content::Form { form: Form::Net(_), .. })) {
             return Vec::new();
         }
@@ -355,6 +364,8 @@ impl State {
             Page::Addresses => "network.addresses",
             Page::Wlan => "networkmenu.wlan",
             Page::Bluetooth => "networkmenu.bluetooth",
+            Page::Web => "networkmenu.httpd",
+            Page::Devices => "networkmenu.httpd_devices",
         };
         self.text(key).to_owned()
     }
@@ -364,6 +375,8 @@ impl State {
             Page::Addresses => self.address_lines(),
             Page::Wlan => self.wlan_lines(),
             Page::Bluetooth => self.bluetooth_lines(),
+            Page::Web => self.web_lines(),
+            Page::Devices => self.device_lines(),
         }
     }
 
@@ -371,6 +384,7 @@ impl State {
         match place {
             Place::Interface => self.net.chosen as i64,
             Place::Dhcp => self.net.edits.get(self.net.chosen).map_or(1, |edit| i64::from(edit.dhcp)),
+            place => self.web_number(place),
         }
     }
 
@@ -382,6 +396,7 @@ impl State {
                     edit.dhcp = number != 0;
                 }
             }
+            place => self.set_web_number(place, number),
         }
     }
 
@@ -429,7 +444,7 @@ impl State {
         lines
     }
 
-    fn order_line(&self, name: &str, hint: &str, colour: Colour, order: NetOrder) -> Line {
+    pub(super) fn order_line(&self, name: &str, hint: &str, colour: Colour, order: NetOrder) -> Line {
         let item = MenuItem { key: Some(Shortcut::Colour(colour)), ..self.named(name, hint) };
         (item, Does::Do(Order::Net(order)))
     }
@@ -549,6 +564,7 @@ impl State {
             Words::Address(at) => self.net.edits.get(self.net.chosen).map(|edit| edit.texts[*at].clone()),
             Words::Host => Some(self.net.host.clone()),
             Words::Pin => Some("0000".into()),
+            Words::Web(text) => Some(self.web_text(*text)),
             _ => None,
         }
         .unwrap_or_default()
@@ -561,6 +577,7 @@ impl State {
                     text.trim().clone_into(&mut edit.texts[at]);
                 }
             }
+            Words::Web(of) => self.set_web_text(of, &text),
             Words::Host => text.trim().clone_into(&mut self.net.host),
             Words::Pin => {
                 let pin = Some(text.trim().to_owned()).filter(|pin| !pin.is_empty());
@@ -590,8 +607,13 @@ impl State {
 
     // --- leaving the addresses ---
 
+    /// The page on top may have something to ask first.
+    pub(super) fn leave_form(&mut self) -> Option<Vec<Effect>> {
+        self.leave_addresses().or_else(|| self.leave_web())
+    }
+
     /// Asks whether to take up what was set; None if there is nothing to ask.
-    pub(super) fn leave_addresses(&mut self) -> Option<Vec<Effect>> {
+    fn leave_addresses(&mut self) -> Option<Vec<Effect>> {
         let on_top = self.layers.last().map(|layer| &layer.content);
         if !matches!(on_top, Some(Content::Form { form: Form::Net(Page::Addresses), .. })) || !self.net.is_edited() {
             return None;

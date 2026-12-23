@@ -258,7 +258,7 @@ impl Live for Remote {
     }
 
     fn zap(&self, channel: ChannelId) -> bool {
-        if !self.known().watchable.contains(&channel) {
+        if !self.known().can_play(channel) {
             return false;
         }
         let zapped = self.act(move |state| {

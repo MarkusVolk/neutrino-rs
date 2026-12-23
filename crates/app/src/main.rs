@@ -1063,7 +1063,7 @@ impl Program {
                 println!("[zap] {name}: {timings}");
                 let effects = self.state.found(tuned.channel, tuner, pmt.clone());
                 self.run(effects)?;
-                self.last.store(tuned.channel, false);
+                self.last.store(tuned.channel, self.state.is_radio());
                 let (sender, serial) = (self.sender.clone(), tuned.serial);
                 let changed = move |pmt| {
                     let _ = sender.send(Event::Tables(serial, pmt));
@@ -1286,7 +1286,13 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
     let last = LastChannels::load(&zapit)?;
     let first = match &options.channel {
         Some(name) => Some(lists.find(name).ok_or(format!("no channel {name}"))?.id),
-        None => last.start(&lists, false, None),
+        None => {
+            let fixed = |id: i64| (id != 0 && !settings.get(table::USELASTCHANNEL)).then_some(ChannelId(id as u64));
+            let tv = fixed(settings.get(table::STARTCHANNELTV_ID));
+            let radio = fixed(settings.get(table::STARTCHANNELRADIO_ID));
+            let first = if last.radio_mode { last.start(&lists, true, radio) } else { None };
+            first.or_else(|| last.start(&lists, false, tv))
+        }
     };
     if options.theme.is_some() || !settings.file().contains(look::FIRST) {
         let name = options.theme.as_deref().unwrap_or(DEFAULT_THEME);
@@ -1309,6 +1315,7 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
     let mut hal = Hal::open()?;
     let (_, w, h, _) = hal.osd();
     let size = (w as i32, h as i32);
+    let radio_picture = options.data.join("neutrino/icons/radiomode.jpg");
     let voices = Voices::load(&settings, &options.data, &zapit);
     let fonts = [PathBuf::from(settings.get(table::FONT_FILE_MONOSPACE)), options.data.join("fonts/tuxtxt.ttf")];
     let font = Rc::new(CellFont::load(&[&fonts[..], &[options.data.join("fonts/neutrino.ttf")]].concat())?);
@@ -1318,6 +1325,7 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
     let look = Look { skin, profile: profile.clone(), size, texts: texts.clone() };
     let mut state = State::new(lists.clone(), first, look, settings, voices, teletext);
     state.set_config_dir(options.config.clone());
+    state.set_radio_picture(radio_picture);
     state.set_can_shutdown(hal.can_shutdown());
     let browser_setup = browser::Setup::find(&options.config, hal.render_node(), hal.is_windowed());
     state.set_slots(update::has_slots());

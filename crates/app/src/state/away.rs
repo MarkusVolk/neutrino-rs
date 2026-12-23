@@ -145,8 +145,8 @@ impl State {
         self.kept.clear();
         let mut effects = self.end_plugins();
         // a search may have found it on another frequency, or not at all
-        let place = |id| self.channels.iter().position(|other| *other == id);
-        match self.lists.find_moved(channel).and_then(|id| Some((id, place(id)?))) {
+        let channel = self.lists.find_moved(channel);
+        match channel.and_then(|id| Some((id, self.place_of(id)?))) {
             Some((channel, at)) => {
                 self.mark(at);
                 effects.extend(self.tune_in(channel));

@@ -23,6 +23,7 @@ mod quick;
 pub mod remote;
 pub mod scan;
 mod setup;
+mod shelves;
 mod skips;
 pub mod teletext;
 mod terminal;
@@ -35,6 +36,7 @@ mod web;
 
 pub use live::{Moment, Programmes, Viewing, Voices};
 pub use power::Exit;
+pub use shelves::channels_of;
 pub use timers::{NoTimer, Schedule};
 
 use crate::films::Order as FilmOrder;
@@ -53,8 +55,8 @@ use nn_locale::Texts;
 use nn_script::{Button, Key, Played, View};
 use nn_terminal::TerminalScreen;
 use nn_ui::{
-    Action, Answer as Choice, Canvas, Colour, Command, DetailsScreen, DialogScreen, InfoBar, InputScreen, ListScreen,
-    MenuData, MenuItem, MenuScreen, PanelScreen, PlayerBar, Profile, ProgressScreen, Reply, Row, Screen, Skin,
+    Action, Answer as Choice, Canvas, Colour, DetailsScreen, DialogScreen, InfoBar, InputScreen, ListScreen, MenuData,
+    MenuItem, MenuScreen, PanelScreen, PlayerBar, Profile, ProgressScreen, Reply, Screen, Skin,
 };
 use pages::Page;
 use programmes::{About, Events};
@@ -175,6 +177,11 @@ pub(crate) enum Keeps {
 pub(crate) enum Content {
     /// The channel list, which is always there and only shown now.
     Channels,
+    /// The bouquets, and what the channel list showed before.
+    Shelves {
+        screen: Box<ListScreen>,
+        before: shelves::Shelf,
+    },
     /// Always the topmost: whatever opens takes its place.
     Info(Box<InfoBar>),
     /// A menu of the program itself. What has no order leads back.
@@ -296,7 +303,17 @@ pub struct State {
     /// Those the viewer can choose, named as their files.
     languages: Vec<String>,
     lists: Arc<Lists>,
+    /// All of the mode that is on; everything else goes by the places here.
     channels: Vec<ChannelId>,
+    radio: bool,
+    /// What was on last in television and in radio.
+    last_of: [Option<ChannelId>; 2],
+    /// The bouquet the viewer zaps in.
+    home: shelves::Shelf,
+    /// What the channel list shows.
+    shelf: shelves::Shelf,
+    when: shelves::When,
+    radio_picture: Option<PathBuf>,
     current: usize,
     list: ListScreen,
     skin: Rc<Skin>,
@@ -411,6 +428,7 @@ impl Content {
     fn screen<'s>(&'s mut self, list: &'s mut ListScreen) -> &'s mut dyn Screen {
         match self {
             Self::Channels => list,
+            Self::Shelves { screen, .. } => &mut **screen,
             Self::Info(bar) => &mut **bar,
             Self::Choice { screen, .. }
             | Self::Menu { screen, .. }
@@ -475,15 +493,6 @@ fn choice(texts: &Texts, button: Button) -> Choice {
     }
 }
 
-/// What can be watched, in the order of the channel list.
-pub fn tv_channels(lists: &Lists) -> Vec<ChannelId> {
-    // a favourite is in its provider's bouquet, too
-    let mut seen = HashSet::new();
-    let all = lists.tv.iter().flat_map(|bouquet| lists.channels_of(bouquet));
-    let good = all.filter(|channel| channel.present && channel.url.is_none() && seen.insert(channel.id));
-    good.map(|channel| channel.id).collect()
-}
-
 impl State {
     pub fn new(
         lists: Arc<Lists>,
@@ -494,8 +503,10 @@ impl State {
         teletext: Teletext,
     ) -> Self {
         let Look { skin, profile, size, texts } = look;
-        let channels = tv_channels(&lists);
+        let radio = first.and_then(|id| lists.channel(id)).is_some_and(|channel| channel.is_radio());
+        let channels = channels_of(&lists, radio);
         let current = first.and_then(|id| channels.iter().position(|c| *c == id)).unwrap_or(0);
+        let shelf = shelves::Shelf::default();
         let list = ListScreen::new(skin.clone(), profile.clone(), size.0, size.1);
         let sound = Sound::new(&settings);
         let mut state = Self {
@@ -505,6 +516,12 @@ impl State {
             languages: Vec::new(),
             lists,
             channels,
+            radio,
+            last_of: [None; 2],
+            home: shelf.clone(),
+            shelf,
+            when: Default::default(),
+            radio_picture: None,
             current,
             list,
             skin,
@@ -559,28 +576,23 @@ impl State {
             web: Default::default(),
             volumes: Default::default(),
         };
-        state.name_list();
         state.take_power_options();
+        state.set_home(state.first_kind());
         state.fill_list(current);
         state
     }
 
     /// With the look of now.
     fn renew_list(&mut self) {
-        let selected = self.list.selected();
+        let selected = self.listed_now().unwrap_or(self.current);
         self.list = ListScreen::new(self.skin.clone(), self.profile.clone(), self.size.0, self.size.1);
-        self.name_list();
         self.fill_list(selected);
-    }
-
-    fn fill_list(&mut self, selected: usize) {
-        self.list.set_rows((0..self.channels.len()).map(|i| self.row(i)).collect());
-        self.list.select(selected);
     }
 
     /// Other channel lists. Who looks at a channel goes on with it, wherever it is now.
     pub fn set_lists(&mut self, lists: Arc<Lists>, reach: Reach) -> Vec<Effect> {
-        let before = std::mem::replace(&mut self.channels, tv_channels(&lists));
+        let before = std::mem::replace(&mut self.channels, channels_of(&lists, self.radio));
+        let selected = self.listed_now();
         self.lists = lists;
         let place = |at: usize| {
             let id = self.lists.find_moved(*before.get(at)?)?;
@@ -595,10 +607,11 @@ impl State {
         if let Some(pick) = &mut self.pick {
             pick.channel = pick.channel.and_then(place);
         }
-        let selected = place(self.list.selected());
+        let selected = selected.and_then(place);
         let current = place(self.current).unwrap_or(0);
         let was = before.get(self.current).copied();
         self.current = current;
+        self.renew_shelves();
         self.fill_list(selected.unwrap_or(current));
         if let Some(schedule) = &mut self.schedule {
             schedule.set_reach(reach);
@@ -620,31 +633,6 @@ impl State {
             effects.extend(self.tune_in_again());
         }
         effects
-    }
-
-    /// The texts of the channel list.
-    fn name_list(&mut self) {
-        let texts = &self.texts;
-        self.list.set_title(texts.get("channellist.head"));
-        let commands = vec![
-            Command::new("epg", texts.get("eventlist.name")).on(Colour::Red),
-            Command::new("favourite", texts.get("favorites.menueadd")).on(Colour::Yellow),
-            Command::new("about", texts.get("EPGMenu.eventinfo")),
-        ];
-        self.list.set_commands(texts.get("action.watch"), texts.get("action.options"), commands);
-    }
-
-    fn row(&self, index: usize) -> Row {
-        let channel = self.lists.channel(self.channels[index]);
-        let (event, progress) = self.on_air(self.channels[index]);
-        Row {
-            number: channel.map_or(0, |c| c.number),
-            name: channel.map_or(String::new(), |c| c.display_name().to_owned()),
-            event,
-            progress,
-            marked: index == self.current,
-            ..Row::default()
-        }
     }
 
     /// Of the picture.
@@ -671,6 +659,7 @@ impl State {
 
     pub fn start(&mut self) -> Vec<Effect> {
         let mut effects = vec![Effect::Volume(self.volume)];
+        self.rearranged = self.radio;
         effects.extend(self.current().map(|channel| self.zap(channel)).unwrap_or_default());
         effects
     }
@@ -745,6 +734,20 @@ impl State {
             Reply::Run(name) => self.command(&name),
             Reply::Ignored => match (&layer.content, action) {
                 (Content::Channels | Content::Games(_), Action::Info) => self.command("about"),
+                (Content::Channels, Action::Left) => self.turn_shelf(-1),
+                (Content::Channels, Action::Right) => self.turn_shelf(1),
+                (Content::Channels, Action::Digit(digit)) => {
+                    if self.settings.get(table::SMS_CHANNEL) {
+                        return self.jump_to_letter(digit);
+                    }
+                    let mut effects = self.pop();
+                    effects.extend(self.act_live(Action::Digit(digit)));
+                    effects
+                }
+                // the keys that need no command on the screen
+                (Content::Channels | Content::Shelves { .. }, Action::Command(name)) => self.command(&name),
+                (Content::Shelves { .. }, Action::Left) => self.turn_kind(-1),
+                (Content::Shelves { .. }, Action::Right) => self.turn_kind(1),
                 (Content::Events(_) | Content::About(_), Action::Left) => self.turn_page(-1),
                 (Content::Events(_) | Content::About(_), Action::Right) => self.turn_page(1),
                 (Content::Page { .. }, Action::Left) => self.step_value(-1),
@@ -805,16 +808,12 @@ impl State {
             }
             Action::Info => self.show_info(),
             Action::Digit(0) => {
-                let before = self.history.previous().and_then(|(id, _)| self.channels.iter().position(|c| *c == id));
-                before.map(|index| self.zap_to(index)).unwrap_or_default()
+                let before = self.history.previous();
+                before.map(|(id, _)| self.zap_to_channel(id)).unwrap_or_default()
             }
             Action::Digit(digit) => self.type_digit(digit),
             // the rest would lie on the screens of a plugin
-            Action::Confirm if self.depth == 0 => {
-                self.list.select(self.current);
-                self.fill_rows();
-                self.push(Content::Channels)
-            }
+            Action::Confirm if self.depth == 0 => self.show_channels(),
             Action::Context if self.depth == 0 => self.show_quick(),
             Action::MainMenu if self.depth == 0 => self.show_main(),
             Action::PlayPause if self.depth == 0 => self.show_films(),
@@ -869,11 +868,8 @@ impl State {
     fn choose(&mut self, index: usize) -> Vec<Effect> {
         let Some(layer) = self.layers.last() else { return Vec::new() };
         match &layer.content {
-            Content::Channels => {
-                let mut effects = self.pop();
-                effects.extend(self.zap_to(index));
-                effects
-            }
+            Content::Channels => self.choose_listed(index),
+            Content::Shelves { .. } => self.choose_shelf(index),
             Content::Choice { .. } => self.order(index),
             Content::Page { .. } => self.choose_on_page(index),
             Content::Value { screen, setting } => {
@@ -1023,6 +1019,7 @@ impl State {
                 effects.push(Effect::PairingAnswer(crate::network::Answer::Pin(None)));
             }
             Some(Content::Scanning(_)) => self.scanning = None,
+            Some(Content::Shelves { before, .. }) => self.put_shelf_back(before),
             _ => {}
         }
         effects
@@ -1034,6 +1031,9 @@ impl State {
             (false, _) => Vec::new(),
             (true, false) => vec![Effect::Draw],
             (true, true) => {
+                if self.has_radio_picture() {
+                    return vec![Effect::Draw];
+                }
                 self.rearranged = false;
                 vec![Effect::Clear]
             }
@@ -1050,6 +1050,7 @@ impl State {
             return;
         }
         canvas.fill(canvas.bounds(), 0);
+        self.draw_radio_picture(canvas);
         let list = &mut self.list;
         let covering = self.layers.iter_mut().rposition(|l| l.content.screen(list).covers());
         let menu = self.layers.iter().rposition(|l| l.content.hides_menus()).unwrap_or(0);
@@ -1097,12 +1098,16 @@ impl State {
         if self.channels.is_empty() {
             return Vec::new();
         }
-        self.zap_to(self.beside(self.current, by))
+        let (bouquet, at) = self.next_to(self.current, by);
+        if !self.can_zap(self.channels[at]) {
+            return self.show_history();
+        }
+        self.home.open = bouquet;
+        self.zap_to(at)
     }
 
-    /// The place so many channels further, around the ends.
     fn beside(&self, at: usize, by: isize) -> usize {
-        (at as isize + by).rem_euclid(self.channels.len().max(1) as isize) as usize
+        self.next_to(at, by).1
     }
 
     fn zap_to(&mut self, index: usize) -> Vec<Effect> {
@@ -1126,9 +1131,12 @@ impl State {
     /// It is the one that is on.
     fn mark(&mut self, index: usize) {
         let old = std::mem::replace(&mut self.current, index);
-        for i in [old, index] {
-            let row = self.row(i);
-            self.list.set_row(i, row);
+        self.go_home();
+        for (at, channel) in self.shelf.clone().channels().iter().enumerate() {
+            if [old, index].contains(channel) {
+                let row = self.row(*channel);
+                self.list.set_row(at, row);
+            }
         }
         self.renew_editor();
     }
@@ -1146,7 +1154,7 @@ impl State {
         self.forget_playing();
         let closed = self.forget_teletext();
         self.pick = None;
-        self.history.store(channel, false, Instant::now());
+        self.history.store(channel, self.radio, Instant::now());
         let mut effects = page;
         effects.push(Effect::Zap(channel));
         effects.extend(closed);
@@ -1190,6 +1198,8 @@ mod film_wall_tests;
 mod game_tests;
 #[cfg(test)]
 mod scan_tests;
+#[cfg(test)]
+mod shelf_tests;
 
 #[cfg(test)]
 mod tuner_tests;

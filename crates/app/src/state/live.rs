@@ -73,6 +73,8 @@ pub enum Sides {
 pub struct Viewing {
     /// How long the infobar stays. Without a time it does not come by itself.
     pub stays: Option<Duration>,
+    /// The same for radio.
+    pub radio_stays: Option<Duration>,
     pub place: BarPlace,
     /// With the name of the satellite or provider.
     pub source: bool,
@@ -96,6 +98,7 @@ impl Viewing {
         let time = |seconds: i64| u64::try_from(seconds).ok().filter(|s| *s != 0).map(Duration::from_secs);
         Self {
             stays: time(settings.get(table::TIMING_INFOBAR_TV)),
+            radio_stays: time(settings.get(table::TIMING_INFOBAR_RADIO)),
             place: BarPlace::from_number(settings.get(table::INFOBAR_PROGRESSBAR) as i32),
             source: settings.get(table::INFOBAR_SAT_DISPLAY),
             bar_time: time(settings.get(table::TIMING_INFOBAR_MEDIA_VIDEO)),
@@ -247,7 +250,7 @@ impl State {
 
     /// Brings what is on the screen up to date.
     pub(super) fn guide_shown(&mut self) -> Vec<Effect> {
-        let data = self.info();
+        let (data, clock) = (self.info(), self.clock());
         match self.layers.last_mut().map(|l| &mut l.content) {
             Some(Content::Channels) => {
                 self.fill_rows();
@@ -267,6 +270,10 @@ impl State {
                 self.refresh_guide_screens();
                 vec![Effect::Draw]
             }
+            Some(Content::Shelves { screen, .. }) => {
+                screen.set_clock(clock);
+                vec![Effect::Draw]
+            }
             Some(Content::Info(bar)) => bar.set(data).then_some(Effect::Draw).into_iter().collect(),
             _ => Vec::new(),
         }
@@ -275,7 +282,7 @@ impl State {
     /// What is on, for the rows that can be seen.
     pub(super) fn fill_rows(&mut self) {
         for index in self.list.shown() {
-            let row = self.row(index);
+            let Some(row) = self.listed(index).map(|at| self.row(at)) else { break };
             self.list.set_row(index, row);
         }
     }
@@ -359,7 +366,7 @@ impl State {
         if self.is_in_standby() {
             return Vec::new();
         }
-        self.close_at = self.pick_time().or(self.viewing.stays).map(|time| Instant::now() + time);
+        self.close_at = self.pick_time().or(self.info_time()).map(|time| Instant::now() + time);
         let data = self.info();
         if let Some(Content::Info(bar)) = self.layers.last_mut().map(|l| &mut l.content) {
             return bar.set(data).then_some(Effect::Draw).into_iter().collect();
@@ -368,10 +375,14 @@ impl State {
         self.push(Content::Info(Box::new(bar)))
     }
 
+    fn info_time(&self) -> Option<Duration> {
+        if self.is_radio() { self.viewing.radio_stays } else { self.viewing.stays }
+    }
+
     /// The same where nobody asked for it.
     pub(super) fn offer_info(&mut self) -> Vec<Effect> {
         let shown = self.info_shown();
-        if shown || self.layers.is_empty() && self.viewing.stays.is_some() { self.show_info() } else { Vec::new() }
+        if shown || self.layers.is_empty() && self.info_time().is_some() { self.show_info() } else { Vec::new() }
     }
 
     pub(super) fn info_shown(&self) -> bool {
@@ -381,7 +392,7 @@ impl State {
     /// How long the topmost screen stays without a key; the infobar has a time of its own.
     fn time_of_top(&self) -> Option<Duration> {
         match &self.layers.last()?.content {
-            Content::Channels => self.viewing.list_time,
+            Content::Channels | Content::Shelves { .. } => self.viewing.list_time,
             Content::Events(_) | Content::About(_) => self.viewing.guide_time,
             Content::Choice { .. } | Content::Page { .. } | Content::Form { .. } => self.viewing.menu_time,
             Content::Facts(told) if told.kind == super::about::Kind::Box => self.viewing.menu_time,

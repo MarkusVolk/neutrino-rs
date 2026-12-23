@@ -128,14 +128,15 @@ impl State {
     pub(super) fn tune_in_again(&mut self) -> Vec<Effect> {
         let channel = self.current().filter(|channel| self.can_zap(*channel));
         let Some(channel) = channel.or_else(|| self.recorded_channel()) else { return Vec::new() };
-        self.channels.iter().position(|id| *id == channel).into_iter().for_each(|at| self.mark(at));
+        let at = self.place_of(channel);
+        at.into_iter().for_each(|at| self.mark(at));
         self.tune_in(channel)
     }
 
     /// The first recorded one that can be watched.
     fn recorded_channel(&self) -> Option<ChannelId> {
         let recorded = self.schedule.as_ref()?.recorded_now();
-        recorded.into_iter().find(|id| self.channels.contains(id))
+        recorded.into_iter().find(|id| self.is_known(*id))
     }
 
     /// Somebody is there.

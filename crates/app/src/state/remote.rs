@@ -148,6 +148,8 @@ impl State {
             Mode::Standby
         } else if self.is_playing() {
             Mode::Playback
+        } else if self.is_radio() {
+            Mode::Radio
         } else {
             Mode::Tv
         }
@@ -168,9 +170,9 @@ impl State {
 
     /// The number is for `zapped`; None if the channel cannot be watched.
     pub fn zap_from_outside(&mut self, channel: ChannelId) -> Option<(u64, Vec<Effect>)> {
-        let at = self.channels.iter().position(|id| *id == channel)?;
         // the zap comes after the program
         let ahead = u64::from(self.is_elsewhere());
+        let at = self.place_of(channel)?;
         let effects = self.zap_to(at);
         self.stay();
         Some((self.zaps + ahead, effects))
@@ -254,7 +256,9 @@ impl State {
             if self.is_in_standby() {
                 self.text("mainmenu.standby").into()
             } else {
-                self.film.as_ref().map_or("TV".into(), |film| format!("Playback: {}", film.about().0))
+                self.film.as_ref().map_or(if self.is_radio() { "Radio" } else { "TV" }.into(), |film| {
+                    format!("Playback: {}", film.about().0)
+                })
             },
         );
         if let Some(channel) = self.current().and_then(|id| self.lists.channel(id)) {
@@ -435,7 +439,8 @@ impl State {
             );
         }
         let ended = self.page_ended().map(|why| format!("HbbTV ended: {why}.\n")).unwrap_or_default();
-        format!("No menu is open; live TV.\n{}\n{ended}{}", self.osd(), self.status())
+        let live = if self.is_radio() { "radio" } else { "TV" };
+        format!("No menu is open; live {live}.\n{}\n{ended}{}", self.osd(), self.status())
     }
 
     /// What is painted without a window to read.
@@ -479,6 +484,7 @@ impl State {
             | Content::Page { screen, .. }
             | Content::Form { screen, .. } => menu_text(screen.title(), screen.items(), screen.selected()),
             Content::Channels
+            | Content::Shelves { .. }
             | Content::Edit { .. }
             | Content::Events(_)
             | Content::Films(_)
@@ -534,9 +540,17 @@ impl State {
                 let line =
                     |row: &nn_ui::Row| format!("{} {}  {}", row.number, row.name, row.event).trim_end().to_owned();
                 Entries {
-                    title: self.text("channellist.head").to_owned(),
+                    title: self.list.title().to_owned(),
                     lines: lines(self.list.rows().iter().map(line).collect()),
                     selected: Some(self.list.selected()),
+                }
+            }
+            Content::Shelves { screen, .. } => {
+                let line = |row: &nn_ui::Row| format!("{} ({})", row.name, row.event);
+                Entries {
+                    title: screen.title().to_owned(),
+                    lines: lines(screen.rows().iter().map(line).collect()),
+                    selected: Some(screen.selected()),
                 }
             }
             Content::Edit { screen, .. } => {
@@ -622,6 +636,7 @@ impl State {
         }
         let (does, commands) = match content {
             Content::Channels => ("switches to the channel", self.list.commands()),
+            Content::Shelves { screen, .. } => ("shows its channels", screen.commands()),
             Content::Edit { level, screen } => {
                 let does = match level {
                     super::bouquets::Level::Bouquets => "shows its channels",
@@ -731,6 +746,10 @@ impl State {
             Some(Content::Events(events)) => {
                 events.screen.select(at);
                 self.events_moved();
+                true
+            }
+            Some(Content::Shelves { screen, .. }) => {
+                screen.select(at);
                 true
             }
             Some(Content::Edit { screen, .. }) => {

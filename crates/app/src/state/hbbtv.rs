@@ -258,7 +258,7 @@ impl State {
 
     /// Those that can be started.
     fn startable(&self) -> &[App] {
-        if self.hbbtv.is_there { self.apps().unwrap_or_default() } else { &[] }
+        if self.hbbtv.is_there && !self.is_radio() { self.apps().unwrap_or_default() } else { &[] }
     }
 
     pub(super) fn apps_line(&self) -> Option<String> {

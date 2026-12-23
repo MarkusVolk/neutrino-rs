@@ -116,6 +116,12 @@ impl State {
         self.open_level(Level::Bouquets)
     }
 
+    pub(super) fn mark_bouquet(&mut self, name: &str) -> Vec<Effect> {
+        let at = self.editor.as_ref().and_then(|editor| editor.bouquets.iter().position(|b| b.name == name));
+        at.into_iter().for_each(|at| self.select_edited(at));
+        vec![Effect::Draw]
+    }
+
     pub fn is_editing(&self) -> bool {
         self.layers.iter().any(|layer| matches!(layer.content, Content::Edit { .. }))
     }
@@ -280,8 +286,7 @@ impl State {
                 self.open_level(Level::Channels)
             }
             (Level::Channels, Some(id)) => {
-                let place = self.channels.iter().position(|other| *other == id);
-                let mut effects = place.map(|place| self.zap_to(place)).unwrap_or_default();
+                let mut effects = self.zap_to_channel(id);
                 self.renew_editor();
                 effects.push(Effect::Draw);
                 effects

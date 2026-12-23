@@ -317,10 +317,7 @@ impl Remote {
             Err(why) => return Ok(Err(why)),
         };
         let (id, name) = (channel.id, channel.display_name().to_owned());
-        if channel.is_radio() {
-            return Ok(Err(format!("{name} {}", self.say("assistant.tool_is_radio"))));
-        }
-        if !self.known().watchable.contains(&id) {
+        if !self.known().can_play(id) {
             return Ok(Err(format!("{name} comes from the internet, which this version cannot play yet")));
         }
         let begun = self.act(move |state| {

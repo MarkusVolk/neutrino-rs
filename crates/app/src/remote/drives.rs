@@ -116,9 +116,12 @@ impl Drives for Remote {
 
 /// What the program cannot do yet answers with false or nothing.
 impl Extras for Remote {
-    /// There is no radio yet: only TV is.
     fn set_mode(&self, radio: bool) -> bool {
-        !radio
+        self.act(move |state| {
+            let effects = state.set_radio(radio);
+            (state.is_radio() == radio, effects)
+        })
+        .unwrap_or(false)
     }
 
     fn record(&self, on: bool) -> bool {

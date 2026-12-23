@@ -109,6 +109,11 @@ impl State {
             Entry::Language => {
                 MenuItem { value: titled(self.language()), ..named("languagesetup.osd", "menu.hint_osd_language") }
             }
+            Entry::Start(radio, name, hint) => MenuItem {
+                value: self.start_channel(*radio),
+                disabled: !super::pages::has_start_channel(&self.settings),
+                ..named(name, hint)
+            },
             Entry::Dear(kind, name, at) => MenuItem {
                 name: format!("{} {}", self.text(name), at + 1),
                 value: match self.dear(kind, *at) {
@@ -193,6 +198,7 @@ impl State {
                 let names = self.languages.iter().map(|name| (titled(name), name.clone())).collect();
                 self.show_texts("languagesetup.osd", table::LANGUAGE.info().key.to_owned(), names, &own)
             }
+            Some(Entry::Start(radio, ..)) => self.show_start(*radio, None),
             Some(Entry::Dear(kind, name, at)) => {
                 let own = self.dear(kind, *at).to_owned();
                 let names = self.dear_languages();
@@ -315,6 +321,7 @@ impl State {
         self.take_recording_options();
         self.take_power_options();
         self.renew_look();
+        self.renew_shelves();
         self.update_pages();
     }
 
@@ -337,7 +344,8 @@ impl State {
     /// Another language: all that is open is made anew.
     pub fn set_texts(&mut self, texts: std::sync::Arc<nn_locale::Texts>) -> Vec<Effect> {
         self.texts = texts;
-        self.name_list();
+        self.renew_shelves();
+        self.fill_list(self.current);
         self.kept.clear();
         self.renew_pages();
         self.refresh()

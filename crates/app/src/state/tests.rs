@@ -132,7 +132,7 @@ fn what_is_known_about_the_box() {
     assert!(s.ask_again_at().is_none() && matches!(s.top(), Some(Content::Facts(_))));
 }
 
-fn zapped(effects: &[Effect]) -> Option<ChannelId> {
+pub(super) fn zapped(effects: &[Effect]) -> Option<ChannelId> {
     effects.iter().find_map(|e| if let Effect::Zap(id) = e { Some(*id) } else { None })
 }
 
@@ -887,7 +887,11 @@ fn a_recording_without_tuner_waits() {
     let Some(mut s) = with_timers("record-wait") else { return };
     let (first, _) = asks_for_recording(&s.act(Action::Command("record".into()))).unwrap();
     s.recording_news(News::Started(first));
+    // no tuner is left for the next one
     s.act(Action::Up);
+    assert!(matches!(s.top(), Some(Content::Choice { .. })));
+    s.act(Action::Back);
+    s.zap_to(1);
     let (second, channel) = asks_for_recording(&s.act(Action::Command("record".into()))).unwrap();
     assert!(s.recording_refused(second, &Failure::Refused(Refusal::Busy)).is_empty());
     assert_eq!(asks_for_recording(&s.recording_news(News::Ended(first))), Some((second, channel)));

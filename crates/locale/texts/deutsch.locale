@@ -128,3 +128,6 @@ manage.name Name der Datei
 manage.load_ask Alle Einstellungen werden durch die dieser Datei ersetzt, und das Programm startet neu. Fortfahren?
 manage.saved Gespeichert.
 manage.no_backup Die Datei enthält keine Einstellungen dieses Programms.
+bouquetlist.open Kanäle zeigen
+channellist.web Webkanäle
+menu.hint_bouquetlist_mode Was OK beim Fernsehen öffnet

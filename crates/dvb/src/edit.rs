@@ -16,7 +16,7 @@ use std::path::Path;
 use xml::{Element, Item};
 
 /// The name of the favourites bouquet in the file; shown is one in the language of the viewer.
-const FAVOURITES: &str = "Favorites";
+pub(crate) const FAVOURITES: &str = "Favorites";
 
 const PROVIDERS: &str = "bouquets.xml";
 const USERS: &str = "ubouquets.xml";

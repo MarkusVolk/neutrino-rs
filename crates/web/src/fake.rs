@@ -529,6 +529,7 @@ pub fn channel(id: u64, number: u32, name: &str, service_type: u8) -> Channel {
         locked: false,
         url: id.is_web().then(|| format!("http://stream.example/{number}")),
         present: true,
+        is_new: false,
     }
 }
 

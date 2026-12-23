@@ -19,7 +19,8 @@ pub(crate) const QAM_AUTO: u32 = 6;
 pub(crate) const INVERSION_AUTO: u32 = 2;
 
 /// Values of the `f` attribute that mean the channel is on air: new or updated.
-const PRESENT: i64 = 1 | 4;
+const NEW: i64 = 1;
+const PRESENT: i64 = NEW | 4;
 
 #[derive(Default, Debug)]
 pub struct Lists {
@@ -54,6 +55,8 @@ pub struct Channel {
     pub url: Option<String>,
     /// Whether the last scan found the channel.
     pub present: bool,
+    /// The last search found it for the first time.
+    pub is_new: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -240,6 +243,13 @@ pub struct InputStream {
     pub scrambling_code: u32,
     /// 0 root, 1 gold, 2 combo.
     pub mode: u32,
+}
+
+impl Bouquet {
+    /// The favourites are known by their name; shown is one in the language of the viewer.
+    pub fn is_favourites(&self) -> bool {
+        self.kind == BouquetKind::User && self.name.eq_ignore_ascii_case(crate::edit::FAVOURITES)
+    }
 }
 
 impl Lists {
@@ -629,6 +639,7 @@ impl Builder {
                 locked: false,
                 url: None,
                 present: flags == 0 || flags & PRESENT != 0,
+                is_new: flags & NEW != 0,
             });
         }
     }
@@ -719,6 +730,7 @@ impl Builder {
                     locked: false,
                     url: url.map(str::to_owned),
                     present: url.is_some(),
+                    is_new: false,
                 });
                 id
             }

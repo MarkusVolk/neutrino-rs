@@ -128,3 +128,6 @@ manage.name Name of the file
 manage.load_ask All settings are replaced by those of this file, and the program starts again. Continue?
 manage.saved Saved.
 manage.no_backup The file has no settings of this program.
+bouquetlist.open Show channels
+channellist.web Web channels
+menu.hint_bouquetlist_mode What OK opens while watching television

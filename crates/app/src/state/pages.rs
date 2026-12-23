@@ -29,6 +29,8 @@ pub(crate) enum Entry {
     Line,
     Value(Value),
     Language,
+    /// The channel to start with, of radio or not: text and hint.
+    Start(bool, &'static str, &'static str),
     /// One of the languages the viewer understands: beginning of the key, text, place in the list.
     Dear(&'static str, &'static str, usize),
 }
@@ -89,6 +91,7 @@ pub(crate) static MAIN: Page = Page {
     plugins: Integration::Main,
     entries: &[
         Entry::Order("quick.title", "quick.hint", None, Order::Quick),
+        Entry::Order("mainmenu.tvradio_switch", "menu.hint_tvradio_switch", None, Order::Radio),
         Entry::Order("timerlist.name", "menu.hint_timers", Some(Colour::Yellow), Order::Timers),
         Entry::Order("moviebrowser.head", "menu.hint_movie", Some(Colour::Blue), Order::Films),
         Entry::Page(&MULTIMEDIA, "multimedia.hint"),
@@ -120,6 +123,8 @@ static SETTINGS: Page = Page {
         Entry::Line,
         Entry::Page(&GENERAL, "menu.hint_misc_general"),
         Entry::Page(&ENERGY, "menu.hint_misc_energy"),
+        Entry::Page(&CHANNELS, "menu.hint_misc_channellist"),
+        Entry::Page(&START, "menu.hint_misc_zapit"),
         Entry::Page(&GUIDE, "menu.hint_misc_epg"),
         Entry::Page(&CEC, "menu.hint_misc_cec"),
         Entry::Line,
@@ -456,6 +461,40 @@ static GENERAL: Page = Page {
     icon: "settings",
     plugins: Integration::List,
     entries: &[Entry::Value(value(table::POWER_STANDBY.info(), "menu.hint_start_tostandby"))],
+};
+
+static CHANNELS: Page = Page {
+    title: "miscsettings.channellist",
+    icon: "settings",
+    plugins: Integration::List,
+    entries: &[
+        Entry::Value(value(table::MAKE_HD_LIST.info(), "menu.hint_make_hdlist")),
+        Entry::Value(value(table::MAKE_NEW_LIST.info(), "menu.hint_make_newlist")),
+        Entry::Value(value(table::MAKE_REMOVED_LIST.info(), "menu.hint_make_removedlist")),
+        Entry::Value(value(table::KEEP_CHANNEL_NUMBERS.info(), "menu.hint_keep_numbers")),
+        Entry::Line,
+        Entry::Value(value(table::ZAP_CYCLE.info(), "menu.hint_zap_cycle")),
+        Entry::Value(value(table::BOUQUETLIST_MODE.info(), "menu.hint_bouquetlist_mode")),
+        Entry::Value(value(table::SMS_CHANNEL.info(), "menu.hint_sms_channel")),
+    ],
+};
+
+pub(super) fn has_start_channel(settings: &Settings) -> bool {
+    !settings.get(table::USELASTCHANNEL)
+}
+
+static START: Page = Page {
+    title: "zapitsetup.head",
+    icon: "settings",
+    plugins: Integration::List,
+    entries: &[
+        Entry::Value(value(table::USELASTCHANNEL.info(), "menu.hint_last_use")),
+        Entry::Start(false, "zapitsetup.last_tv", "menu.hint_last_tv"),
+        Entry::Start(true, "zapitsetup.last_radio", "menu.hint_last_radio"),
+        Entry::Line,
+        Entry::Value(value(table::CHANNEL_MODE_INITIAL.info(), "menu.hint_channellist_mode")),
+        Entry::Value(value(table::CHANNEL_MODE_INITIAL_RADIO.info(), "menu.hint_channellist_mode_radio")),
+    ],
 };
 
 static ENERGY: Page = Page {

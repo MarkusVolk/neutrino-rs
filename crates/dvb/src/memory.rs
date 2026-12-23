@@ -346,6 +346,7 @@ mod tests {
                 locked: false,
                 url: None,
                 present: true,
+                is_new: false,
             };
             lists.channels.insert(id, channel);
         }

@@ -244,7 +244,7 @@ impl State {
 
     /// Zaps to a channel that something else than the viewer has chosen.
     pub fn zap_to_channel(&mut self, channel: ChannelId) -> Vec<Effect> {
-        self.channels.iter().position(|id| *id == channel).map(|at| self.zap_to(at)).unwrap_or_default()
+        self.place_of(channel).map(|at| self.zap_to(at)).unwrap_or_default()
     }
 
     // --- recordings ---

@@ -90,6 +90,11 @@ pub(crate) enum Order {
     AbortScan,
     TestSignal(nn_dvb::sources::Kind),
     Bouquets,
+    /// Television or radio, the one that is not on.
+    Radio,
+    /// Choosing the channel to start with, for radio or not: the bouquets or the channels of one.
+    StartBouquet(bool, Option<usize>),
+    StartChannel(bool, ChannelId),
     /// In the bouquet editor, after a question.
     Remove(super::bouquets::Removal),
     /// All, or those that are gone; the second is true once the viewer was asked.
@@ -143,7 +148,7 @@ impl Pick {
     const TIME: Duration = Duration::from_secs(15);
 }
 
-fn colour(name: &str) -> Option<Colour> {
+pub(super) fn colour(name: &str) -> Option<Colour> {
     [Colour::Red, Colour::Green, Colour::Yellow, Colour::Blue].into_iter().find(|c| c.name() == name)
 }
 
@@ -240,12 +245,12 @@ impl State {
     }
 
     /// The channels seen last, but for the one that is on.
-    fn show_history(&mut self) -> Vec<Effect> {
+    pub(super) fn show_history(&mut self) -> Vec<Effect> {
         let current = self.current();
         let seen = self.history.iter().map(|(id, _)| id).filter(|id| Some(*id) != current);
         let entry = |id: ChannelId| {
             let name = self.lists.channel(id)?.display_name();
-            let order = self.channels.contains(&id).then_some(Order::Zap(id));
+            let order = self.is_known(id).then_some(Order::Zap(id));
             Some((MenuItem { value: self.on_air(id).0, ..MenuItem::entry(name) }, order))
         };
         let entries = seen.filter_map(entry).collect();
@@ -256,6 +261,7 @@ impl State {
     pub(super) fn show_options(&mut self) -> Vec<Effect> {
         let commands = match self.layers.last().map(|l| &l.content) {
             Some(Content::Channels) => self.list.commands(),
+            Some(Content::Shelves { screen, .. }) => screen.commands(),
             Some(Content::Edit { screen, .. }) => screen.commands(),
             Some(Content::Events(events)) => events.screen.commands(),
             Some(Content::Films(list)) => list.screen.commands(),
@@ -314,6 +320,8 @@ impl State {
             Order::Scan => return self.show_scan(),
             Order::Tuners => return self.show_tuners(),
             Order::Bouquets => return self.show_editor(),
+            Order::StartBouquet(radio, at) => return self.show_start(radio, at),
+            Order::StartChannel(radio, id) => return self.take_start(radio, id),
             Order::DeleteChannels(gone_only, sure) => return self.delete_channels(gone_only, sure),
             Order::OnlineImages => return self.find_images(),
             Order::LocalImage => return self.choose_zip(),
@@ -358,10 +366,8 @@ impl State {
     pub(super) fn follow(&mut self, order: Order, index: usize) -> Vec<Effect> {
         match order {
             Order::Sound(pid) => self.choose_sound(pid),
-            Order::Zap(id) => {
-                let at = self.channels.iter().position(|c| *c == id);
-                at.map(|at| self.zap_to(at)).unwrap_or_default()
-            }
+            Order::Zap(id) => self.zap_to_channel(id),
+            Order::Radio => self.switch_mode(),
             Order::Subtitle(subtitle) => self.choose_subtitle(subtitle),
             Order::Teletext => self.show_teletext(),
             Order::Apps => self.show_apps(),
@@ -423,13 +429,25 @@ impl State {
             (None, _) if colour(name) == Some(Colour::Red) => self.press_red(),
             (None, _) if colour(name) == Some(Colour::Green) => self.show_sounds(),
             (None, _) if colour(name) == Some(Colour::Blue) => self.show_plugins(),
-            (Some(Content::Channels), "epg") => self.show_events(self.list.selected()),
+            (None | Some(Content::Channels), "television") => self.set_mode(false),
+            (None | Some(Content::Channels), "radio") => self.set_mode(true),
+            (
+                None | Some(Content::Channels | Content::Shelves { .. }),
+                "satellites" | "favourites" | "web-channels",
+            ) => self.shelf_command(name),
+            (None, "shelves") => self.show_shelves(),
+            (Some(Content::Shelves { .. }), name) => self.shelf_command(name),
+            (Some(Content::Channels), "epg") => self.listed_now().map(|at| self.show_events(at)).unwrap_or_default(),
+            (Some(Content::Channels), "shelves") => self.show_shelves(),
+            (Some(Content::Channels), "sort") => self.sort_channels(),
+            (Some(Content::Channels), "when") => self.turn_when(),
+            (Some(Content::Channels), "edit") => self.edit_listed(),
             (Some(Content::Edit { .. }), name) => self.edit_command(name),
             (Some(Content::Channels), "favourite") => {
-                let channel = self.channels.get(self.list.selected());
+                let channel = self.listed_now().and_then(|at| self.channels.get(at));
                 channel.map(|id| Effect::AddFavourite(*id)).into_iter().collect()
             }
-            (Some(Content::Channels), "about") => self.show_running(self.list.selected()),
+            (Some(Content::Channels), "about") => self.listed_now().map(|at| self.show_running(at)).unwrap_or_default(),
             (Some(Content::Films(_)), "sort") => self.sort_films(),
             (Some(Content::Films(_) | Content::FilmWall(_)), "delete") => self.delete_selected(),
             (Some(Content::Films(_) | Content::FilmWall(_)), "about") => self.show_selected_film(),

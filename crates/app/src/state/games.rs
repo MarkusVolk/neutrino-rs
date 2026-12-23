@@ -352,7 +352,11 @@ impl State {
     }
 
     /// One that was missing on the screen has been read.
-    pub fn picture_read(&self) -> Vec<Effect> {
+    pub fn picture_read(&mut self) -> Vec<Effect> {
+        if self.has_radio_picture() {
+            self.rearranged = true;
+            return self.refresh();
+        }
         let shows =
             self.layers.last().is_some_and(|layer| matches!(layer.content, Content::Games(_) | Content::FilmWall(_)));
         shows.then_some(Effect::Draw).into_iter().collect()

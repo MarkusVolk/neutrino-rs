@@ -13,6 +13,7 @@ pub struct Known {
     pub channels: Arc<Channels>,
     /// What can be watched, in the order of the channel list.
     pub watchable: Vec<ChannelId>,
+    pub radio: Vec<ChannelId>,
 }
 
 /// The main loop exchanges what is in it.
@@ -36,11 +37,16 @@ impl Shown {
 
 impl Known {
     fn new(lists: &Lists, bouquets: Option<&Bouquets>, guides: HashMap<ChannelId, ChannelId>) -> Self {
-        Self { channels: Arc::new(channels(lists, bouquets, guides)), watchable: crate::state::tv_channels(lists) }
+        let [watchable, radio] = [false, true].map(|radio| crate::state::channels_of(lists, radio));
+        Self { channels: Arc::new(channels(lists, bouquets, guides)), watchable, radio }
     }
 
     pub fn name(&self, channel: ChannelId) -> String {
         self.channels.get(channel).map_or_else(|| channel.to_string(), |channel| channel.display_name().to_owned())
+    }
+
+    pub fn can_play(&self, channel: ChannelId) -> bool {
+        self.watchable.contains(&channel) || self.radio.contains(&channel)
     }
 
     pub fn watched(&self) -> impl Iterator<Item = &Channel> {
@@ -69,7 +75,12 @@ impl Known {
     /// The channels that can be watched, by the id their guide is under.
     pub fn by_guide(&self) -> HashMap<ChannelId, ChannelId> {
         // the first in the list counts
-        self.watchable.iter().rev().map(|id| (EventId::new(self.channels.guide(*id), 0).channel(), *id)).collect()
+        self.watchable
+            .iter()
+            .chain(&self.radio)
+            .rev()
+            .map(|id| (EventId::new(self.channels.guide(*id), 0).channel(), *id))
+            .collect()
     }
 }
 

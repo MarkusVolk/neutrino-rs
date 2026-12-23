@@ -1,7 +1,7 @@
 use super::*;
+use crate::state::channels_of;
 use crate::state::hbbtv::BrowserOrder;
 use crate::state::tests as states;
-use crate::state::tv_channels;
 use crate::state::{Moment, Schedule};
 use nn_dvb::Lists;
 use nn_epg::{Code, Event, Text};
@@ -149,7 +149,7 @@ fn guide(lists: &Lists) -> nn_epg::Shared {
         texts: vec![Text { language: Code::new(*b"deu"), title: title.into(), text: text.into(), extended: "".into() }],
         ..Event::default()
     };
-    let channel = ChannelId(tv_channels(lists)[1].without_place());
+    let channel = ChannelId(channels_of(lists, false)[1].without_place());
     assert!(store.add_event(channel, &event(1, now - 600, "Morning", ""), now));
     assert!(store.add_event(channel, &event(2, tomorrow(), "The Hill: Part One", "About a hill"), now));
     nn_epg::shared(store)

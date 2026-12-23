@@ -6,7 +6,7 @@ use crate::pictures::Known;
 use crate::theme::{BarDesign, Theme};
 use crate::window::{Metrics, Scale};
 use crate::window::{colour_icon, draw_framed};
-use crate::{Action, Canvas, Colour, Corners, Face, Image, Rect, Reply, Screen, Skin};
+use crate::{Action, Canvas, Colour, Corners, Face, Image, Rect, Reply, Screen, Skin, Text};
 use std::borrow::Cow;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -168,9 +168,13 @@ pub struct InfoBar {
 impl InfoBar {
     pub fn new(skin: Rc<Skin>, (width, height): (i32, i32), look: InfoLook, data: InfoData) -> Self {
         let s = Scale(height);
-        let face = |size, bold| skin.fonts.face(s.px(size), bold);
-        let faces =
-            Faces { number: face(50, true), name: face(30, true), info: face(20, false), source: face(14, false) };
+        let face = |text, bold| skin.face(s.0, text, bold);
+        let faces = Faces {
+            number: face(Text::BarNumber, true),
+            name: face(Text::BarName, true),
+            info: face(Text::BarInfo, false),
+            source: face(Text::BarSmall, false),
+        };
         let layout = Layout::new(&faces, s, (width, height), &look, Metrics::new(s, &skin.theme));
         let bar = Bar::new(&skin.theme, skin.theme.bar, layout.bar.w, layout.bar.h);
         let gauge = Bar::new(&skin.theme, BarDesign::Colour, layout.gauge, (faces.source.height() / 2).max(2));

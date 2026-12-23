@@ -48,6 +48,8 @@ pub(crate) enum Entry {
     Line,
     Value(Value),
     Language,
+    /// The time zone of the box.
+    Zone,
     /// What the display shows, tried before it is kept.
     Resolution,
     /// The channel to start with, of radio or not: text and hint.
@@ -384,6 +386,7 @@ static LANGUAGE: Page = Page {
     plugins: Integration::List,
     entries: &[
         Entry::Language,
+        Entry::Zone,
         Entry::Heading("audiomenu.pref_lang_head"),
         Entry::Value(value(table::AUTO_LANG.info(), "menu.hint_auto_lang")),
         Entry::Value(value(table::AUDIO_DESCRIPTION.info(), "menu.hint_audio_description")),
@@ -404,11 +407,17 @@ static OSD: Page = Page {
     plugins: Integration::List,
     entries: &[
         Entry::Page(&THEMES, "menu.hint_colors"),
+        Entry::Page(&FONTS, "menu.hint_fonts"),
+        Entry::Page(&MENUS, "menu.hint_menus"),
+        Entry::Page(&WINDOWS, "menu.hint_window_size"),
+        Entry::Page(&AREA, "menu.hint_screensetup"),
         Entry::Page(&BARS, "menu.hint_progressbar"),
         Entry::Page(&VOLUME, "menu.hint_volume"),
         Entry::Page(&SCREEN_CLOCK, "menu.hint_infoclock_setup"),
         Entry::Page(&INFO, "menu.hint_infobar_setup"),
         Entry::Page(&LIST, "menu.hint_channellist_setup"),
+        Entry::Page(&SAVER, "menu.hint_screensaver_setup"),
+        Entry::Page(&SCREENSHOT, "menu.hint_screenshot_setup"),
         Entry::Heading("eventlist.name"),
         Entry::Value(value(table::EVENTLIST_ADDITIONAL.info(), "menu.hint_eventlist_additional")),
         Entry::Heading("colormenu.timing"),
@@ -572,6 +581,152 @@ static THEMES: Page = Page {
     ],
 };
 
+fn saves_screen(settings: &Settings) -> bool {
+    settings.get(table::SCREENSAVER_DELAY) != 0
+}
+
+fn saves_by_pictures(settings: &Settings) -> bool {
+    saves_screen(settings) && settings.get(table::SCREENSAVER_MODE) == 0
+}
+
+static SAVER: Page = Page {
+    title: "screensaver.menu",
+    icon: "settings",
+    plugins: Integration::List,
+    entries: &[
+        Entry::Value(Value {
+            names: &[(0, "options.off")],
+            unit: "unit.short.minute",
+            ..value(table::SCREENSAVER_DELAY.info(), "menu.hint_screensaver_delay")
+        }),
+        Entry::Value(Value {
+            active: saves_screen,
+            ..value(table::SCREENSAVER_MODE.info(), "menu.hint_screensaver_mode")
+        }),
+        Entry::Value(Value {
+            names: &[(0, "options.off")],
+            unit: "unit.short.second",
+            active: saves_screen,
+            ..value(table::SCREENSAVER_TIMEOUT.info(), "menu.hint_screensaver_timeout")
+        }),
+        Entry::Value(Value {
+            active: saves_by_pictures,
+            chosen: Chosen::Folder,
+            ..value(table::SCREENSAVER_DIR.info(), "menu.hint_screensaver_dir")
+        }),
+        Entry::Value(Value {
+            active: saves_by_pictures,
+            ..value(table::SCREENSAVER_RANDOM.info(), "menu.hint_screensaver_random")
+        }),
+        Entry::Value(Value {
+            active: saves_by_pictures,
+            ..value(table::AUDIOPLAYER_COVER_AS_SCREENSAVER.info(), "menu.hint_audioplayer_cover_as_screensaver")
+        }),
+        Entry::Value(Value {
+            active: saves_screen,
+            ..value(table::SCREENSAVER_MODE_TEXT.info(), "menu.hint_screensaver_enable_text_info")
+        }),
+    ],
+};
+
+static SCREENSHOT: Page = Page {
+    title: "screenshot.menu",
+    icon: "settings",
+    plugins: Integration::List,
+    entries: &[
+        folder(table::SCREENSHOT_DIR.info(), "menu.hint_screenshot_dir"),
+        Entry::Value(value(table::SCREENSHOT_COUNT.info(), "menu.hint_screenshot_count")),
+        Entry::Value(value(table::SCREENSHOT_FORMAT.info(), "menu.hint_screenshot_format")),
+        Entry::Value(value(table::SCREENSHOT_VIDEO.info(), "menu.hint_screenshot_video")),
+        Entry::Value(value(table::SCREENSHOT_COVER.info(), "menu.hint_screenshot_cover")),
+    ],
+};
+
+static MENUS: Page = Page {
+    title: "settings.menus",
+    icon: "settings",
+    plugins: Integration::List,
+    entries: &[
+        Entry::Value(value(table::MENU_POS.info(), "menu.hint_menu_pos")),
+        Entry::Value(value(table::SHOW_MENU_HINTS.info(), "menu.hint_menu_hints")),
+        Entry::Value(value(table::MENU_NUMBERS.info(), "menu.hint_menu_numbers")),
+        Entry::Value(value(table::MENU_LEFT_EXIT.info(), "menu.hint_menu_left_exit")),
+    ],
+};
+
+static WINDOWS: Page = Page {
+    title: "window_size",
+    icon: "settings",
+    plugins: Integration::List,
+    entries: &[
+        percent(table::WINDOW_WIDTH.info(), "menu.hint_window_size"),
+        percent(table::WINDOW_HEIGHT.info(), "menu.hint_window_size"),
+    ],
+};
+
+/// The border of the picture is shown with it.
+pub(super) static AREA: Page = Page {
+    title: "videomenu.screensetup",
+    icon: "settings",
+    plugins: Integration::List,
+    entries: &[
+        Entry::Value(value(table::MARGIN_LEFT.info(), "menu.hint_screensetup")),
+        Entry::Value(value(table::MARGIN_TOP.info(), "menu.hint_screensetup")),
+        Entry::Value(value(table::MARGIN_RIGHT.info(), "menu.hint_screensetup")),
+        Entry::Value(value(table::MARGIN_BOTTOM.info(), "menu.hint_screensetup")),
+    ],
+};
+
+static FONTS: Page = Page {
+    title: "fontmenu.head",
+    icon: "settings",
+    plugins: Integration::List,
+    entries: &[
+        Entry::Value(Value {
+            chosen: Chosen::File(&["ttf", "otf"]),
+            ..value(table::FONT_FILE.info(), "menu.hint_font_gui")
+        }),
+        Entry::Value(Value {
+            chosen: Chosen::File(&["ttf", "otf"]),
+            ..value(table::FONT_FILE_MONOSPACE.info(), "menu.hint_font_ttx")
+        }),
+        Entry::Heading("fontmenu.scaling"),
+        percent(table::FONT_SCALING_X.info(), "menu.hint_font_scaling"),
+        percent(table::FONT_SCALING_Y.info(), "menu.hint_font_scaling"),
+        Entry::Heading("fontmenu.sizes"),
+        Entry::Page(&SIZES_MENU, "menu.hint_menu_fonts"),
+        Entry::Page(&SIZES_CHANNELS, "menu.hint_channellist_fonts"),
+        Entry::Page(&SIZES_EVENTS, "menu.hint_eventlist_fonts"),
+        Entry::Page(&SIZES_EPG, "menu.hint_epg_fonts"),
+        Entry::Page(&SIZES_BAR, "menu.hint_infobar_fonts"),
+        Entry::Page(&SIZES_MESSAGES, "menu.hint_message_fonts"),
+    ],
+};
+
+macro_rules! sizes {
+    ($($page:ident: $title:literal, $group:literal [$($size:ident)*];)*) => {
+        $(static $page: Page = Page {
+            title: $title,
+            icon: "settings",
+            plugins: Integration::List,
+            entries: &[
+                $(Entry::Value(value(table::$size.info(), "menu.hint_fonts")),)*
+                Entry::Line,
+                Entry::Order("options.default", "options.hint_default", Some(Colour::Red), Order::DefaultSizes($group)),
+            ],
+        };)*
+    };
+}
+
+sizes! {
+    SIZES_MENU: "fontmenu.menu", "fontsize.menu" [FONTSIZE_MENU_TITLE FONTSIZE_MENU FONTSIZE_MENU_FOOT FONTSIZE_MENU_HINT];
+    SIZES_CHANNELS: "fontmenu.channellist", "fontsize.channel" [FONTSIZE_CHANNELLIST FONTSIZE_CHANNELLIST_DESCR FONTSIZE_CHANNELLIST_NUMBER FONTSIZE_CHANNELLIST_EVENT];
+    SIZES_EVENTS: "fontmenu.eventlist", "fontsize.eventlist" [FONTSIZE_EVENTLIST_ITEMLARGE FONTSIZE_EVENTLIST_ITEMSMALL FONTSIZE_EVENTLIST_DATETIME FONTSIZE_EVENTLIST_EVENT];
+    SIZES_EPG: "fontmenu.epg", "fontsize.epg" [FONTSIZE_EPG_INFO1 FONTSIZE_EPG_INFO2 FONTSIZE_EPG_DATE];
+    SIZES_BAR: "fontmenu.infobar", "fontsize.infobar" [FONTSIZE_INFOBAR_NUMBER FONTSIZE_INFOBAR_CHANNAME FONTSIZE_INFOBAR_INFO FONTSIZE_INFOBAR_SMALL];
+    SIZES_MESSAGES: "fontmenu.messages", "fontsize.message" [FONTSIZE_MESSAGE_TEXT];
+}
+
 static BARS: Page = Page {
     title: "miscsettings.progressbar",
     icon: "settings",
@@ -731,6 +886,7 @@ static ENERGY: Page = Page {
             unit: "unit.short.minute",
             ..value(table::SHUTDOWN_MIN.info(), "menu.hint_inact_timer")
         }),
+        Entry::Value(value(table::SLEEPTIMER_MIN.info(), "menu.hint_sleeptimer_min")),
     ],
 };
 

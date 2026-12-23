@@ -65,4 +65,14 @@ pub struct Skin {
     pub fonts: Fonts,
     pub icons: Icons,
     pub pictures: Pictures,
+    /// Screens take it when they are made.
+    pub style: std::cell::Cell<crate::Style>,
+}
+
+impl Skin {
+    /// The face for a kind of text on a picture of this height.
+    pub(crate) fn face(&self, height: i32, text: crate::Text, bold: bool) -> std::rc::Rc<crate::Face> {
+        let size = crate::window::Scale(height).px(self.fonts.size_of(text));
+        self.fonts.face(size, bold)
+    }
 }

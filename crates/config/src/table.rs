@@ -128,8 +128,14 @@ settings! {
     WIDGET_FADE: Bool = "widget_fade", Some("colormenu.fade"), Kind::Bool { default: false };
     INFOBAR_SUBCHAN_DISP_POS: Choice = "infobar_subchan_disp_pos", Some("infoviewer.subchan_disp_pos"), Kind::Choice { default: 4, values: &[(0, "settings.pos_top_right"), (1, "settings.pos_top_left"), (2, "settings.pos_bottom_left"), (3, "settings.pos_bottom_right"), (4, "infoviewer.subchan_infobar")] };
     SCRAMBLED_MESSAGE: Bool = "scrambled_message", Some("extra.scrambled_message"), Kind::Bool { default: true };
-    WINDOW_WIDTH: Int = "window_width", Some("window_size"), Kind::Int { default: 100, min: 50, max: 100 };
-    WINDOW_HEIGHT: Int = "window_height", Some("window_size"), Kind::Int { default: 100, min: 50, max: 100 };
+    WINDOW_WIDTH: Int = "window_width", Some("window.width"), Kind::Int { default: 100, min: 50, max: 100 };
+    WINDOW_HEIGHT: Int = "window_height", Some("window.height"), Kind::Int { default: 100, min: 50, max: 100 };
+
+    /// What is left free at the sides of a picture of 1280x720.
+    MARGIN_LEFT: Int = "margin_left", Some("margin.left"), Kind::Int { default: 0, min: 0, max: 200 };
+    MARGIN_TOP: Int = "margin_top", Some("margin.top"), Kind::Int { default: 0, min: 0, max: 200 };
+    MARGIN_RIGHT: Int = "margin_right", Some("margin.right"), Kind::Int { default: 0, min: 0, max: 200 };
+    MARGIN_BOTTOM: Int = "margin_bottom", Some("margin.bottom"), Kind::Int { default: 0, min: 0, max: 200 };
 
     // miscsettings.general
     CACHE_TXT: Bool = "cacheTXT", Some("extra.cache_txt"), Kind::Bool { default: true };

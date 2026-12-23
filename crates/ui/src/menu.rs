@@ -2,7 +2,7 @@
 
 use crate::canvas::Paint;
 use crate::window::{LINK, Metrics, Scale, Window, colour_icon, draw_framed, draw_link, draw_scrollbar};
-use crate::{Action, Canvas, Colour, Corners, Face, Image, Profile, Rect, Reply, Screen, Skin};
+use crate::{Action, Canvas, Colour, Corners, Face, Image, Profile, Rect, Reply, Screen, Skin, Text};
 use std::ops::Range;
 use std::rc::Rc;
 
@@ -106,13 +106,19 @@ impl MenuScreen {
     pub fn new(skin: Rc<Skin>, profile: Rc<Profile>, (width, height): (i32, i32), data: MenuData) -> Self {
         let MenuData { title, icon, mut items, selected, mut foot } = data;
         foot.retain(|_| profile.has_colours);
-        number(&mut items, &profile);
+        let style = skin.style.get();
+        if !style.hints {
+            items.iter_mut().for_each(|item| item.hint.clear());
+        }
+        if style.numbers {
+            number(&mut items, &profile);
+        }
         let s = Scale(height);
         let m = Metrics::new(s, &skin.theme);
         let faces = Faces {
-            item: skin.fonts.face(s.px(20), true),
-            hint: skin.fonts.face(s.px(16), false),
-            foot: skin.fonts.face(s.px(14), false),
+            item: skin.face(height, Text::Menu, true),
+            hint: skin.face(height, Text::MenuHint, false),
+            foot: skin.face(height, Text::MenuFoot, false),
         };
         let foot_h = if foot.is_empty() { 0 } else { (faces.foot.height() + s.px(6)).max(m.icon + s.px(4)) };
         let line = s.px(LINK);
@@ -141,7 +147,9 @@ impl MenuScreen {
         let window = Window::new(&skin, s, title, &icon, body, room);
         let outer = window.outer();
         let below = if hinted { m.small_gap + hint_h + m.shadow } else { 0 };
-        let window = window.at((width - outer.w) / 2, (height - outer.h - below) / 2);
+        let edge = (line + 2 * m.gap, s.px(12));
+        let (x, y) = style.menus.of((outer.w, outer.h + below), (width, height), edge);
+        let window = window.at(x, y);
         let hint_box =
             hinted.then(|| Rect::new(window.body.x, window.outer().bottom() + m.small_gap, window.body.w, hint_h));
 
@@ -168,7 +176,13 @@ impl MenuScreen {
     /// The same items with other values.
     pub fn update(&mut self, mut items: Vec<MenuItem>) {
         debug_assert_eq!(items.len(), self.items.len());
-        number(&mut items, &self.profile);
+        let style = self.skin.style.get();
+        if !style.hints {
+            items.iter_mut().for_each(|item| item.hint.clear());
+        }
+        if style.numbers {
+            number(&mut items, &self.profile);
+        }
         self.items = items;
         if !matches!(self.stale, Stale::All) {
             self.stale = Stale::Page;

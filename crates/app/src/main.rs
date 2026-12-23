@@ -28,6 +28,7 @@ mod update;
 mod upnp;
 mod webchannels;
 mod webserver;
+mod zone;
 
 use crate::state::reception::{self, Reception};
 use browser::Browser;
@@ -248,6 +249,8 @@ struct Program {
     teletext: Option<(u16, Reading)>,
     /// The part of the screen with the picture of the TV, if it is not all of it.
     window: Option<nn_ui::Rect>,
+    /// The part of the screen that is used.
+    area: nn_ui::Rect,
     /// The zap whose picture is not there yet, and whether the old picture has gone.
     pending: Option<(Zap, bool)>,
     /// What went wrong while something was done for the web server.
@@ -511,6 +514,7 @@ impl Program {
                 Effect::LargeText(on) => self.state.settings.set(table::BIG_FONTS, on),
                 Effect::Subtitles(track) => self.read_subtitles(track),
                 Effect::Teletext(source) => self.read_teletext(source),
+                Effect::Screenshot(path, whole, count) => self.keep_screen(&path, whole, count),
                 Effect::SaveTeletext => {
                     if let Err(e) = self.state.teletext().save() {
                         eprintln!("[teletext] {e}");
@@ -704,7 +708,8 @@ impl Program {
         }
         let window = self.state.window();
         if std::mem::replace(&mut self.window, window) != window {
-            self.hal.video_window(window.map(hal_rect));
+            let area = self.state.area();
+            self.hal.video_window(window.map(|window| hal_rect(window.moved(area.x, area.y))));
         }
         if self.state.wants_typing() != self.keyboard.is_some() {
             self.keyboard = if self.keyboard.is_none() { self.open_keyboard() } else { None };
@@ -744,6 +749,11 @@ impl Program {
             let effects = self.state.set_texts(Arc::new(texts));
             self.run(effects)?;
             return self.find_plugins();
+        }
+        if key == table::TIMEZONE.info().key
+            && let Err(e) = zone::set(&self.state.settings.get(table::TIMEZONE))
+        {
+            eprintln!("[time] {e}");
         }
         if look::is_of_theme(key) {
             *self.theme.lock().unwrap_or_else(PoisonError::into_inner) = remote::theme(self.state.theme());
@@ -816,6 +826,7 @@ impl Program {
     }
 
     fn clear(&mut self) {
+        self.state.screen_cleared();
         self.subtitles.overdrawn();
         let (pixels, w, h, _) = self.hal.osd();
         pixels.fill(0);
@@ -1093,10 +1104,49 @@ impl Program {
 
     fn draw(&mut self) {
         let state = &mut self.state;
-        paint(&mut self.hal, |canvas| state.draw(canvas));
+        let area = state.area();
+        if std::mem::replace(&mut self.area, area) != area {
+            self.clear();
+        }
+        let state = &mut self.state;
+        paint_in(&mut self.hal, area, |canvas| state.draw(canvas));
         if let Some(wanted) = self.state.pictures().next() {
             self.pictures.read(wanted);
         }
+    }
+
+    /// Pictures of the screen as the viewer sees it. They are written beside the main loop.
+    fn keep_screen(&mut self, path: &Path, is_whole: bool, count: i64) {
+        let video = self.state.settings.get(table::SCREENSHOT_VIDEO);
+        let shot = Shot { osd: true, video, crop: false, jpeg: true };
+        let format = if is_whole { 1 } else { self.state.settings.get(table::SCREENSHOT_FORMAT) };
+        let captures: Vec<_> = (0..count).map_while(|_| remote::Host::capture(self, shot)).collect();
+        if captures.is_empty() {
+            eprintln!("[screenshot] no picture");
+        }
+        let at = recorder::local(nn_hal::now()).stamp();
+        let path = path.to_owned();
+        std::thread::spawn(move || {
+            for (number, capture) in captures.into_iter().enumerate() {
+                let (data, ending) = match format {
+                    0 => (capture.encode(false), "png"),
+                    2 => (Ok(capture.encode_bmp()), "bmp"),
+                    _ => (capture.encode(true), "jpg"),
+                };
+                let mut file = path.clone();
+                if !is_whole {
+                    file.as_mut_os_string().push(format!("{at}_{number}.{ending}"));
+                }
+                let written = data.and_then(|data| {
+                    std::fs::create_dir_all(file.parent().unwrap_or(&file))?;
+                    Ok(nn_config::write(&file, &data, 0o644)?)
+                });
+                match written {
+                    Ok(()) => println!("[screenshot] {}", file.display()),
+                    Err(e) => eprintln!("[screenshot] {}: {e}", file.display()),
+                }
+            }
+        });
     }
 
     fn screenshot(&mut self, path: &std::path::Path) -> std::io::Result<()> {
@@ -1246,11 +1296,18 @@ fn hal_rect(r: nn_ui::Rect) -> nn_hal::Rect {
 
 /// Draws on the OSD and shows what has changed.
 fn paint(hal: &mut Hal, draw: impl FnOnce(&mut Canvas)) {
-    let (pixels, w, h, stride) = hal.osd();
-    let mut canvas = Canvas::new(pixels, w, h, stride);
+    let (_, w, h, _) = hal.osd();
+    paint_in(hal, nn_ui::Rect::new(0, 0, w as i32, h as i32), draw);
+}
+
+/// Only in this part of the screen, which has its own origin.
+fn paint_in(hal: &mut Hal, area: nn_ui::Rect, draw: impl FnOnce(&mut Canvas)) {
+    let (pixels, _, _, stride) = hal.osd();
+    let first = area.y as usize * stride + area.x as usize;
+    let mut canvas = Canvas::new(&mut pixels[first..], area.w as usize, area.h as usize, stride);
     draw(&mut canvas);
     if let Some(damage) = canvas.take_damage() {
-        hal.blit(hal_rect(damage));
+        hal.blit(hal_rect(damage.moved(area.x, area.y)));
     }
 }
 
@@ -1437,6 +1494,10 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
         let file = std::fs::read_to_string(options.data.join(format!("neutrino/themes/{name}.theme")))?;
         manage::put_theme(&mut settings, name, &file);
     }
+    state::style::import_margins(&mut settings);
+    if let Err(e) = zone::set(&settings.get(table::TIMEZONE)) {
+        eprintln!("[time] {e}");
+    }
     let profile = Rc::new(match options.profile.as_str() {
         "infrared" => Profile::parse(Profile::INFRARED)?,
         "dpad" => Profile::parse(Profile::DPAD)?,
@@ -1448,6 +1509,7 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
         fonts: Fonts::load(options.data.join("fonts/neutrino.ttf"), &[options.data.join("fonts/UnDotum.ttf")])?,
         icons: Icons::new(vec![plugins::ICONS_BEFORE.into(), options.data.join("neutrino/icons")], nn_pictures::load),
         pictures: Default::default(),
+        style: Default::default(),
     });
 
     let mut hal = Hal::open()?;
@@ -1469,6 +1531,7 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
     state.set_slots(update::has_slots());
     state.set_browser(browser_setup.is_some());
     state.set_languages(nn_locale::languages(&locales));
+    state.set_zones(zone::all().into_iter().map(|(name, _)| name).collect());
 
     let (sender, events) = mpsc::channel();
     let asked = sender.clone();
@@ -1571,6 +1634,7 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
         osd_size: (size.0 as usize, size.1 as usize),
         iso_codes: options.data.join("iso-codes/iso-639.tab"),
         window: None,
+        area: nn_ui::Rect::new(0, 0, size.0, size.1),
         pending: None,
         broken: None,
         scripts: Scripts::start()?,

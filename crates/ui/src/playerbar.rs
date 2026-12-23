@@ -2,7 +2,7 @@
 
 use crate::bar::Bar;
 use crate::window::{Button, Metrics, Scale};
-use crate::{Action, Canvas, Corners, Face, Paint, Rect, Reply, Screen, Skin};
+use crate::{Action, Canvas, Corners, Face, Paint, Rect, Reply, Screen, Skin, Text};
 use std::rc::Rc;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -50,8 +50,8 @@ impl PlayerBar {
     ) -> Self {
         let s = Scale(height);
         let m = Metrics::new(s, &skin.theme);
-        let face = |size, bold| skin.fonts.face(s.px(size), bold);
-        let (title, text, small) = (face(30, true), face(20, false), face(14, false));
+        let face = |text, bold| skin.face(s.0, text, bold);
+        let (title, text, small) = (face(Text::BarName, true), face(Text::BarInfo, false), face(Text::BarSmall, false));
         let margin = s.px(16) + m.gap;
         let foot_h = (small.height() + s.px(6)).max(m.icon + s.px(4));
         let (title_h, text_h) = (title.height() + m.small_gap, text.height() + m.small_gap);

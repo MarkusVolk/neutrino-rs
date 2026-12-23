@@ -1,6 +1,6 @@
 //! What the screens are built from: sizes, heads, scrollbars, buttons and windows.
 
-use crate::{Action, Canvas, Colour, Corners, Face, Icons, Image, Paint, Profile, Rect, Skin, Theme};
+use crate::{Action, Canvas, Colour, Corners, Face, Icons, Image, Paint, Profile, Rect, Skin, Text, Theme};
 use std::rc::Rc;
 
 /// Sizes for a picture height of 720 lines, scaled to the real one.
@@ -205,7 +205,7 @@ impl Window {
     /// It gets as wide as its title needs, but not wider than `max`.
     pub fn new(skin: &Skin, s: Scale, title: String, icon: &str, body: (i32, i32), max: i32) -> Self {
         let m = Metrics::new(s, &skin.theme);
-        let face = skin.fonts.face(s.px(30), true);
+        let face = skin.face(s.0, Text::MenuTitle, true);
         let icon = skin.icons.get(icon, s.px(28));
         let icon_w = icon.as_ref().map_or(0, |i| i.width() + m.gap);
         let w = body.0.max(face.width(&title) + icon_w + 2 * m.gap).min(max);
@@ -215,7 +215,7 @@ impl Window {
 
     /// The height of the head of any window.
     pub fn head_height(skin: &Skin, s: Scale) -> i32 {
-        skin.fonts.face(s.px(30), true).height().max(s.px(39))
+        skin.face(s.0, Text::MenuTitle, true).height().max(s.px(39))
     }
 
     pub fn at(mut self, x: i32, y: i32) -> Self {

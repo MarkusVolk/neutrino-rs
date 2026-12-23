@@ -177,6 +177,18 @@ impl State {
     }
 
     /// What is said about the title that is on.
+    /// The title that is on, or what the station says it plays.
+    pub(super) fn music_on(&self) -> Option<String> {
+        let on = self.media.jukebox.on.as_ref()?;
+        let says = on.says("icy-title");
+        Some(if says.is_empty() { self.full_name(&on.track) } else { says.to_owned() })
+    }
+
+    pub(super) fn cover_on(&mut self) -> Option<std::path::PathBuf> {
+        let logo = self.media.jukebox.on.as_ref()?.track.logo.clone();
+        if logo.is_empty() { None } else { self.picture_of(&logo).0 }
+    }
+
     fn fill_title(&mut self) {
         let mut lines = nn_ui::Below::default();
         let (mut about, mut logo) = (String::new(), None);

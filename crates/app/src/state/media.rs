@@ -76,6 +76,10 @@ impl State {
                 effects.extend(self.stations_read(found));
                 effects
             }
+            News::Saver(pictures) => {
+                self.saver_pictures(pictures);
+                vec![Effect::Draw]
+            }
             News::Found(..) | News::Collected(..) | News::Stations(..) => Vec::new(),
             News::Picture(address, path) => {
                 self.media.loaded.insert(address, path);

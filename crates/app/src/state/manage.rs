@@ -89,10 +89,13 @@ impl State {
     /// What the pages say about colours is what is seen.
     pub(super) fn renew_look(&mut self) {
         let theme = theme_of(&self.settings);
-        if *self.skin.theme == theme {
+        let has_style = self.take_style();
+        if *self.skin.theme == theme && !has_style {
             return;
         }
-        self.skin.theme.set(theme);
+        if *self.skin.theme != theme {
+            self.skin.theme.set(theme);
+        }
         self.renew_list();
         self.kept.clear();
         self.renew_pages();

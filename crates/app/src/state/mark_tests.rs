@@ -2,14 +2,14 @@ use super::tests::{TUNER, pmt, with_timers};
 use super::*;
 use nn_dvb::psi::AudioCodec;
 
-fn canvas_of(s: &mut State) -> Vec<u32> {
+pub(super) fn canvas_of(s: &mut State) -> Vec<u32> {
     let (w, h) = (s.size.0 as usize, s.size.1 as usize);
     let mut pixels = vec![0; w * h];
     s.draw(&mut Canvas::new(&mut pixels, w, h, w));
     pixels
 }
 
-fn live(name: &str) -> Option<State> {
+pub(super) fn live(name: &str) -> Option<State> {
     let mut s = with_timers(name)?;
     let channel = s.current().unwrap();
     s.found(channel, TUNER, pmt(&[(0x101, AudioCodec::Mpeg, false), (0x102, AudioCodec::Ac3, false)]));

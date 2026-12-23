@@ -127,6 +127,15 @@ impl State {
             Entry::Language => {
                 MenuItem { value: titled(self.language()), ..self.named("languagesetup.osd", "menu.hint_osd_language") }
             }
+            Entry::Zone => MenuItem {
+                value: if self.zones.is_empty() {
+                    crate::zone::of_system()
+                } else {
+                    self.settings.get(table::TIMEZONE)
+                },
+                disabled: self.zones.is_empty(),
+                ..self.named("mainsettings.timezone", "menu.hint_timezone")
+            },
             Entry::Resolution => MenuItem {
                 value: self.video_mode(self.settings.get(table::VIDEO_MODE)).to_owned(),
                 disabled: self.video_modes == 0,
@@ -220,6 +229,11 @@ impl State {
                 let own = self.language().to_owned();
                 let names = self.languages.iter().map(|name| (titled(name), name.clone())).collect();
                 self.show_texts("languagesetup.osd", table::LANGUAGE.info().key.to_owned(), names, &own)
+            }
+            Some(Entry::Zone) => {
+                let own = self.settings.get(table::TIMEZONE);
+                let names = self.zones.iter().map(|name| (name.clone(), name.clone())).collect();
+                self.show_texts("mainsettings.timezone", table::TIMEZONE.info().key.to_owned(), names, &own)
             }
             Some(Entry::Resolution) => self.choose_video_mode(),
             Some(Entry::Start(radio, ..)) => self.pick_bouquet(super::timer_page::Picks::Start(*radio), None),
@@ -341,7 +355,11 @@ impl State {
         let Some(index) = screen.selected() else { return Vec::new() };
         let Some(Entry::Value(value)) = self.page_entry(index) else {
             // Right goes where OK goes
-            return if by > 0 { self.choose_on_page(index) } else { Vec::new() };
+            return match by > 0 {
+                true => self.choose_on_page(index),
+                false if self.settings.get(table::MENU_LEFT_EXIT) => self.pop(),
+                false => Vec::new(),
+            };
         };
         let setting = value.setting;
         let Some(number) = self.settings.number_of(setting) else { return Vec::new() };
@@ -408,6 +426,11 @@ impl State {
                 screen.update(items);
             }
         }
+    }
+
+    /// The time zones to choose from, if the box lets us.
+    pub fn set_zones(&mut self, zones: Vec<String>) {
+        self.zones = zones;
     }
 
     /// The languages there are, named as their files.

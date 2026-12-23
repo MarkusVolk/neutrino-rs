@@ -36,7 +36,7 @@ impl LocalTime {
     }
 
     /// As it stands at the end of a name.
-    pub(crate) fn stamp(&self) -> String {
+    pub fn stamp(&self) -> String {
         format!("_{}_{}", self.date(), self.time())
     }
 }

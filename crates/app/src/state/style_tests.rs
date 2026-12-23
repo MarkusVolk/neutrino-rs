@@ -1,0 +1,128 @@
+//! Sizes, margins, the screensaver and pictures of the screen.
+
+use super::mark_tests::{canvas_of, live};
+use super::pages;
+use super::quick::Order;
+use super::*;
+use std::time::Duration;
+
+fn minutes(count: u64) -> Instant {
+    Instant::now() + Duration::from_secs(count * 60 + 1)
+}
+
+/// GUI-OSD-14
+#[test]
+fn sizes_and_their_defaults() {
+    let Some(mut s) = live("sizes") else { return };
+    let height = |s: &State| s.skin.fonts.face(40, false).height();
+    let before = height(&s);
+    s.set_number(table::FONT_SCALING_Y.info(), 150);
+    assert!(height(&s) > before);
+    s.set_number(table::FONTSIZE_MENU.info(), 33);
+    s.set_number(table::FONTSIZE_EPG_DATE.info(), 33);
+    s.obey(Order::DefaultSizes("fontsize.menu"), 0);
+    assert_eq!((s.settings.get(table::FONTSIZE_MENU), s.settings.get(table::FONTSIZE_EPG_DATE)), (20, 33));
+    // a file that is none changes nothing
+    s.set_text(table::FONT_FILE.info().key, "/dev/null");
+    assert!(height(&s) > before);
+}
+
+/// GUI-OSD-18 to 21
+#[test]
+fn the_part_that_is_used() {
+    let Some(mut s) = live("area") else { return };
+    s.set_number(table::MARGIN_LEFT.info(), 40);
+    s.set_number(table::MARGIN_BOTTOM.info(), 20);
+    assert_eq!((s.area(), s.size()), (nn_ui::Rect::new(40, 0, 1240, 700), (1240, 700)));
+    s.show_page(&pages::AREA);
+    assert_eq!(s.size(), (1240, 700));
+
+    let old =
+        "screen_preset=1\nscreen_StartX_b_0=30\nscreen_StartY_b_0=10\nscreen_EndX_b_0=1249\nscreen_EndY_b_0=719\n";
+    for line in old.lines() {
+        let (key, value) = line.split_once('=').unwrap();
+        s.settings.set_raw(key, value);
+    }
+    s.settings.set_raw(table::MARGIN_LEFT.info().key, "5");
+    style::import_margins(&mut s.settings);
+    // only once
+    assert_eq!(s.settings.get(table::MARGIN_LEFT), 5);
+}
+
+/// GUI-IDLE-02 to 07
+#[test]
+fn the_first_key_only_ends_the_screensaver() {
+    let Some(mut s) = live("saver") else { return };
+    // live TV moves
+    assert_eq!(s.saver_due(), None);
+    s.radio = true;
+    assert!(s.saver_due().is_some_and(|due| due <= minutes(1)));
+    s.timeout(minutes(1));
+    assert!(s.is_saving());
+    let next = s.saver_due().unwrap();
+    canvas_of(&mut s);
+    // what comes from the guide does not end it
+    s.guide_shown();
+    canvas_of(&mut s);
+    assert!(s.is_saving());
+    s.timeout(next);
+    assert!(s.is_saving() && s.saver_due().unwrap() > next);
+    s.act(Action::MainMenu);
+    assert!(!s.is_saving() && s.layers.is_empty());
+    s.act(Action::MainMenu);
+    // a menu that is open is no reason
+    assert_eq!(s.saver_due(), None);
+    s.layers.clear();
+    s.settings.set(table::SCREENSAVER_DELAY, 0);
+    assert_eq!(s.saver_due(), None);
+}
+
+/// GUI-IDLE-03, 05
+#[test]
+fn pictures_come_from_a_folder() {
+    let Some(mut s) = live("saver-pictures") else { return };
+    s.radio = true;
+    s.settings.set(table::SCREENSAVER_MODE, 0);
+    let wanted = crate::media::Job::Saver(s.settings.get(table::SCREENSAVER_DIR).into());
+    assert!(s.timeout(minutes(1)).contains(&Effect::Media(wanted)));
+    assert!(!s.saver_picture_read());
+    s.media_news(crate::media::News::Saver(vec!["/a.png".into(), "/b.png".into()]));
+    assert!(s.saver_picture_read());
+    s.settings.set(table::SCREENSAVER_RANDOM, true);
+    s.settings.set(table::SCREENSAVER_TIMEOUT, 0);
+    s.timeout(s.saver_due().unwrap());
+    // it stays now
+    assert_eq!(s.saver_due(), None);
+    // a message has to be seen
+    s.show_note(&nn_web::tv::Message { text: "News".into(), ..Default::default() });
+    canvas_of(&mut s);
+    assert!(!s.is_saving());
+}
+
+/// A walk through the menus clears the screen between two drawings.
+#[test]
+fn what_was_cleared_is_drawn_again() {
+    let Some(mut s) = live("cleared") else { return };
+    s.act(Action::MainMenu);
+    let shown = canvas_of(&mut s);
+    assert!(canvas_of(&mut s).iter().all(|pixel| *pixel == 0), "nothing is new");
+    s.screen_cleared();
+    assert!(canvas_of(&mut s) == shown);
+}
+
+/// GUI-OSD-38
+#[test]
+fn a_picture_of_the_screen_is_named_after_what_is_on() {
+    let Some(mut s) = live("screenshot") else { return };
+    s.settings.set(table::SCREENSHOT_COUNT, 3);
+    s.settings.set(table::SCREENSHOT_DIR, "/shots".into());
+    let shot = Action::Command("screenshot".into());
+    let [Effect::Screenshot(path, false, 3)] = &s.act(shot.clone())[..] else { panic!("no picture") };
+    assert_eq!(path.parent(), Some("/shots".as_ref()));
+    assert!(!path.file_name().unwrap().to_string_lossy().contains(' '));
+    s.act(Action::MainMenu);
+    let open = s.layers.len();
+    // once, and what is open stays
+    assert!(matches!(&s.act(shot)[..], [Effect::Screenshot(_, false, 1)]));
+    assert_eq!(s.layers.len(), open);
+}

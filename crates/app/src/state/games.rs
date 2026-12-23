@@ -353,6 +353,9 @@ impl State {
 
     /// One that was missing on the screen has been read.
     pub fn picture_read(&mut self) -> Vec<Effect> {
+        if self.is_saving() {
+            return self.saver_picture_read().then_some(Effect::Draw).into_iter().collect();
+        }
         let is_info = matches!(self.layers.last().map(|layer| &layer.content), Some(Content::Info(_)));
         self.list.renew_logo();
         if matches!(self.layers.last().map(|layer| &layer.content), Some(Content::Channels)) {

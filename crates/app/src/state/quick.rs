@@ -22,6 +22,8 @@ use std::time::Duration;
 pub(crate) enum Order {
     Quick,
     Power,
+    /// The sizes of a group of texts.
+    DefaultSizes(&'static str),
     /// The setting gets this number.
     Set(&'static nn_config::Setting, i64),
     /// The same for the key of a text.
@@ -404,6 +406,7 @@ impl State {
             Order::Bouquets => return self.show_editor(),
             Order::PickBouquet(picks, at) => return self.pick_bouquet(picks, at),
             Order::PickChannel(picks, id) => return self.pick_channel(picks, id),
+            Order::DefaultSizes(group) => return self.reset_sizes(group),
             Order::Open(form) => return self.show_form(form),
             Order::DeleteChannels(gone_only, sure) => return self.delete_channels(gone_only, sure),
             Order::OnlineImages => return self.find_images(),

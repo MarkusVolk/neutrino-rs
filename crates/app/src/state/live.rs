@@ -453,6 +453,7 @@ impl State {
             self.stream_due(),
             self.slide_due(),
             self.shift.wake_at(),
+            self.saver_due(),
         ]
         .into_iter()
         .flatten()
@@ -484,6 +485,9 @@ impl State {
         }
         if self.slide_due().is_some_and(|at| at <= now) {
             return self.next_slide();
+        }
+        if self.saver_due().is_some_and(|at| at <= now) {
+            return self.run_saver(now);
         }
         if self.shift.wake_at().is_some_and(|at| at <= now) {
             return self.shift_due();

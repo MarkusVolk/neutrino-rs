@@ -3,7 +3,8 @@
 use crate::Canvas;
 use crate::canvas::{Ink, Mask};
 use crate::outline::Outline;
-use std::cell::{OnceCell, RefCell};
+use crate::style::{Sizes, Text};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::HashMap;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -19,15 +20,15 @@ impl Font {
         Ok(Self(bytes))
     }
 
-    fn glyph(&self, c: char, size: f32) -> Option<Glyph> {
+    fn glyph(&self, c: char, size: (f32, f32)) -> Option<Glyph> {
         let face = ttf_parser::Face::parse(&self.0, 0).ok()?;
         let id = face.glyph_index(c)?;
-        let scale = size / face.units_per_em() as f32;
-        let mut outline = Outline::new((scale, scale));
+        let units = face.units_per_em() as f32;
+        let mut outline = Outline::new((size.0 / units, size.1 / units));
         // none for a space
         face.outline_glyph(id, &mut outline);
         let (mask, left, top) = outline.mask();
-        let advance = face.glyph_hor_advance(id).unwrap_or(0) as f32 * scale;
+        let advance = face.glyph_hor_advance(id).unwrap_or(0) as f32 * size.0 / units;
         Some(Glyph { left, top: -top, advance: advance.round() as i32 + 1, mask })
     }
 }
@@ -40,7 +41,7 @@ struct Source {
 }
 
 impl Source {
-    fn glyph(&self, c: char, size: f32) -> Option<Glyph> {
+    fn glyph(&self, c: char, size: (f32, f32)) -> Option<Glyph> {
         self.main.glyph(c, size).or_else(|| {
             self.fallbacks.iter().find_map(|(path, font)| {
                 font.get_or_init(|| Font::new(std::fs::read(path).ok()?).ok()).as_ref()?.glyph(c, size)
@@ -51,27 +52,69 @@ impl Source {
 
 /// The faces of a font by size and weight, each made once.
 pub struct Fonts {
-    source: Rc<Source>,
+    source: RefCell<Rc<Source>>,
+    /// The file that was loaded first, and the one that is in use.
+    first: PathBuf,
+    file: RefCell<PathBuf>,
+    sizes: Cell<Sizes>,
+    /// Width and height of the letters in percent.
+    zoom: Cell<(i32, i32)>,
     faces: RefCell<HashMap<(u16, bool), Rc<Face>>>,
 }
 
 impl Fonts {
     pub fn load(path: impl AsRef<Path>, fallbacks: &[PathBuf]) -> io::Result<Self> {
-        Self::from_bytes(std::fs::read(path)?, fallbacks)
+        let path = path.as_ref();
+        let fonts = Self::from_bytes(std::fs::read(path)?, fallbacks)?;
+        Ok(Self { first: path.into(), file: RefCell::new(path.into()), ..fonts })
     }
 
     pub fn from_bytes(bytes: Vec<u8>, fallbacks: &[PathBuf]) -> io::Result<Self> {
         let fallbacks = fallbacks.iter().map(|p| (p.clone(), OnceCell::new()));
         Ok(Self {
-            source: Rc::new(Source { main: Font::new(bytes)?, fallbacks: fallbacks.collect() }),
+            source: RefCell::new(Rc::new(Source { main: Font::new(bytes)?, fallbacks: fallbacks.collect() })),
+            first: PathBuf::new(),
+            file: RefCell::default(),
+            sizes: Cell::default(),
+            zoom: Cell::new((100, 100)),
             faces: RefCell::default(),
         })
+    }
+
+    /// Another font, or the first one again; the fallbacks are the same. Faces that are in use stay as they are.
+    pub fn change(&self, path: Option<&Path>) -> io::Result<()> {
+        let path = path.unwrap_or(&self.first);
+        if *self.file.borrow() == path {
+            return Ok(());
+        }
+        let main = Font::new(std::fs::read(path)?)?;
+        let fallbacks =
+            self.source.borrow().fallbacks.iter().map(|(path, _)| (path.clone(), OnceCell::new())).collect();
+        path.clone_into(&mut self.file.borrow_mut());
+        *self.source.borrow_mut() = Rc::new(Source { main, fallbacks });
+        self.faces.borrow_mut().clear();
+        Ok(())
+    }
+
+    /// The sizes for the faces from now on, and the width and height of all letters in percent.
+    pub fn resize(&self, sizes: Sizes, zoom: (i32, i32)) {
+        let zoom = (zoom.0.clamp(50, 200), zoom.1.clamp(50, 200));
+        self.sizes.set(sizes);
+        if self.zoom.replace(zoom) != zoom {
+            self.faces.borrow_mut().clear();
+        }
+    }
+
+    pub(crate) fn size_of(&self, text: Text) -> i32 {
+        self.sizes.get().of(text)
     }
 
     pub fn face(&self, size: i32, bold: bool) -> Rc<Face> {
         let size = size.clamp(1, 500) as u16;
         let mut faces = self.faces.borrow_mut();
-        let new = || Rc::new(Face::new(self.source.clone(), size, bold));
+        let (wide, high) = self.zoom.get();
+        let of = |percent: i32| f32::from(size) * percent as f32 / 100.0;
+        let new = || Rc::new(Face::new(self.source.borrow().clone(), (of(wide), of(high)), bold));
         faces.entry((size, bold)).or_insert_with(new).clone()
     }
 }
@@ -154,7 +197,8 @@ struct Cache {
 /// which measures them on the letters M and g.
 pub struct Face {
     source: Rc<Source>,
-    size: f32,
+    /// Width and height.
+    size: (f32, f32),
     /// How many pixels bold text is wider; the fonts have no bold of their own.
     /// Less than in the old Neutrino, where the dots of an ä ran together.
     spread: usize,
@@ -165,11 +209,10 @@ pub struct Face {
 }
 
 impl Face {
-    fn new(source: Rc<Source>, size: u16, bold: bool) -> Self {
-        let size = size as f32;
+    fn new(source: Rc<Source>, size: (f32, f32), bold: bool) -> Self {
         // a font without these letters still gets lines of a sensible height
         let of = |c| source.main.glyph(c, size);
-        let (m_width, ascender) = of('M').map_or((size as i32, size as i32), |m| (m.mask.w, m.top));
+        let (m_width, ascender) = of('M').map_or((size.0 as i32, size.1 as i32), |m| (m.mask.w, m.top));
         let (g_height, descender) = of('g').map_or((0, 0), |g| (g.mask.h, (g.mask.h - g.top).max(0)));
         let half_gap = (descender + 1) / 2;
         Self {
@@ -322,6 +365,23 @@ pub(crate) mod tests {
         assert_eq!(f.width("ab"), f.width("a") + f.width("b"));
         assert!(f.width("ÄÖÜäöüß") > 0);
         assert!(Rc::ptr_eq(&f, &fonts.face(20, true)));
+    }
+
+    #[test]
+    fn letters_can_be_stretched() {
+        let Some(fonts) = fonts() else { return };
+        let before = fonts.face(40, false);
+        fonts.resize(Sizes::default(), (150, 100));
+        let wide = fonts.face(40, false);
+        assert_eq!(wide.height(), before.height());
+        assert!(wide.width("Text") > before.width("Text") * 5 / 4);
+        fonts.resize(Sizes::default(), (100, 150));
+        assert!(fonts.face(40, false).height() > before.height() * 5 / 4);
+        let mut sizes = Sizes::default();
+        sizes.set(Text::Menu, 33);
+        fonts.resize(sizes, (100, 100));
+        assert_eq!((fonts.size_of(Text::Menu), fonts.size_of(Text::MenuFoot)), (33, 14));
+        assert!(fonts.change(Some("/none".as_ref())).is_err());
     }
 
     #[test]

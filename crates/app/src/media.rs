@@ -429,6 +429,8 @@ pub enum Job {
     Picture(String),
     Save(PathBuf, Vec<Track>),
     Delete(PathBuf),
+    /// The pictures of a folder.
+    Saver(PathBuf),
     /// Nobody waits for the last one any more.
     Stop,
 }
@@ -440,8 +442,22 @@ pub enum News {
     Stations(u64, Result<Vec<Track>, String>),
     /// Where it is now.
     Picture(String, Option<PathBuf>),
+    Saver(Vec<PathBuf>),
     /// Something was written or deleted, or why not.
     Done(Result<(), String>),
+}
+
+/// In the order of their names.
+fn pictures_in(dir: &Path) -> Vec<PathBuf> {
+    let is_picture = |path: &PathBuf| {
+        let ending = path.extension().unwrap_or_default().to_string_lossy().to_lowercase();
+        Kind::Picture.endings().contains(&ending.as_str())
+    };
+    let entries = std::fs::read_dir(dir).inspect_err(|e| eprintln!("[screensaver] {}: {e}", dir.display()));
+    let mut found: Vec<_> =
+        entries.into_iter().flatten().flatten().map(|entry| entry.path()).filter(is_picture).collect();
+    found.sort_unstable();
+    found
 }
 
 /// Pictures of the network that are kept.
@@ -494,6 +510,7 @@ impl Worker {
                     }
                     News::Picture(address, loaded.is_ok().then_some(into))
                 }
+                Job::Saver(dir) => News::Saver(pictures_in(&dir)),
                 Job::Save(path, tracks) => done(save(&path, &tracks), &path),
                 Job::Delete(path) => done(delete(&path), &path),
                 Job::Stop => return,

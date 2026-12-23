@@ -168,3 +168,11 @@ media.repeat Wiederholen
 media.repeat_off aus
 media.repeat_one diese Datei
 media.repeat_all alle
+window.width Breite
+window.height Höhe
+margin.left Rand links
+margin.top Rand oben
+margin.right Rand rechts
+margin.bottom Rand unten
+sleeptimerbox.programme Ende der Sendung
+menu.hint_menu_left_exit Die Taste nach links verlässt ein Menü

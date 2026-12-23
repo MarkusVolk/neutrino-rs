@@ -30,6 +30,7 @@ mod quick;
 pub mod reception;
 mod reel;
 pub mod remote;
+mod saver;
 pub mod scan;
 pub(crate) mod series;
 mod setup;
@@ -38,6 +39,7 @@ mod shift;
 mod skips;
 mod sources;
 mod streams;
+pub mod style;
 pub mod teletext;
 mod terminal;
 mod timer_page;
@@ -187,6 +189,8 @@ pub enum Effect {
     DeleteChannels {
         gone_only: bool,
     },
+    /// Keep a picture of the screen: folder and beginning of the name, or the whole path, and how many.
+    Screenshot(PathBuf, bool, i64),
     /// Something of the viewer's films, music and pictures.
     Media(crate::media::Job),
     /// Find out what is known about the box or about the software.
@@ -353,6 +357,7 @@ pub struct State {
     pub settings: Settings,
     /// Those the viewer can choose, named as their files.
     languages: Vec<String>,
+    zones: Vec<String>,
     lists: Arc<Lists>,
     /// All of the mode that is on; everything else goes by the places here.
     channels: Vec<ChannelId>,
@@ -373,7 +378,11 @@ pub struct State {
     list: ListScreen,
     skin: Rc<Skin>,
     profile: Rc<Profile>,
+    /// Of the part that is used, and of the whole screen.
     size: (i32, i32),
+    screen: (i32, i32),
+    chosen: style::Chosen,
+    saver: saver::Saver,
     pub(crate) texts: Arc<Texts>,
     plugins: Vec<Found>,
     /// From the bottom up.
@@ -578,6 +587,10 @@ impl State {
         teletext: Teletext,
     ) -> Self {
         let Look { skin, profile, size, texts } = look;
+        let chosen = style::Chosen::of(&settings);
+        chosen.apply(&skin);
+        let (screen, area) = (size, chosen.area(size));
+        let size = (area.w, area.h);
         let logos = crate::logos::Logos::new(crate::logos::folders(&settings));
         let radio = first.and_then(|id| lists.channel(id)).is_some_and(|channel| channel.is_radio());
         let channels = channels_of(&lists, radio);
@@ -590,6 +603,7 @@ impl State {
             large: settings.get(table::BIG_FONTS),
             settings,
             languages: Vec::new(),
+            zones: Vec::new(),
             lists,
             channels,
             radio,
@@ -605,6 +619,9 @@ impl State {
             skin,
             profile,
             size,
+            screen,
+            chosen,
+            saver: Default::default(),
             texts,
             plugins: Vec::new(),
             layers: Vec::new(),
@@ -763,6 +780,13 @@ impl State {
     }
 
     fn react(&mut self, action: Action) -> Vec<Effect> {
+        if action == Action::Command("screenshot".into()) {
+            return self.take_screenshot();
+        }
+        if self.touch(&action) {
+            self.stay_awake();
+            return self.refresh();
+        }
         if let Some(effects) = self.act_on_power(&action) {
             return effects;
         }
@@ -1161,7 +1185,15 @@ impl State {
     }
 
     /// Draws what changed since the last time.
+    /// Nothing of what was drawn is there any more.
+    pub fn screen_cleared(&mut self) {
+        self.rearranged = true;
+    }
+
     pub fn draw(&mut self, canvas: &mut Canvas) {
+        if self.draw_saver(canvas) {
+            return;
+        }
         // what lies over a screen that draws itself again would be spoilt
         let is_new = std::mem::take(&mut self.rearranged) || !self.over.is_empty();
         if !is_new && self.layers.is_empty() && !self.has_radio_picture() {
@@ -1190,6 +1222,7 @@ impl State {
             over.screen.invalidate();
             over.screen.draw(canvas);
         }
+        self.draw_area(canvas);
         self.draw_marks(canvas, false);
     }
 
@@ -1341,6 +1374,8 @@ mod scan_tests;
 mod shelf_tests;
 #[cfg(test)]
 mod stream_tests;
+#[cfg(test)]
+mod style_tests;
 
 #[cfg(test)]
 mod shift_tests;

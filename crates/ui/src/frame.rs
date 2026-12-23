@@ -4,7 +4,7 @@ use crate::bar::Bar;
 use crate::canvas::Paint;
 use crate::pictures::Known;
 use crate::window::{Metrics, Scale, clear_corners, colour_icon, draw_head, icons_for};
-use crate::{Action, Canvas, Command, Corners, Face, Profile, Rect, Reply, Skin};
+use crate::{Action, Canvas, Command, Corners, Face, Profile, Rect, Reply, Skin, Text};
 use std::path::PathBuf;
 use std::rc::Rc;
 
@@ -55,14 +55,15 @@ impl Frame {
     ) -> Self {
         let s = Scale(height);
         let m = Metrics::new(s, &skin.theme);
-        let title_face = skin.fonts.face(s.px(30), true);
-        let foot_face = skin.fonts.face(s.px(14), false);
-        let margin = s.px(16);
+        let title_face = skin.face(height, Text::MenuTitle, true);
+        let foot_face = skin.face(height, Text::Button, false);
+        let windows = skin.style.get().windows;
+        let w = width * windows.0 / 100 - 2 * s.px(16);
+        let margin = (width - w) / 2;
         let head_h = title_face.height().max(s.px(39));
         let foot_h = (foot_face.height() + s.px(6)).max(m.icon + s.px(4));
-        let room = height - 2 * s.px(12) - head_h - foot_h - strip - below;
+        let room = height * windows.1 / 100 - 2 * s.px(12) - head_h - foot_h - strip - below;
         let body_h = (room / unit).max(1) * unit;
-        let w = width - 2 * margin;
         let head = Rect::new(margin, (height - head_h - foot_h - strip - below - body_h) / 2, w, head_h);
         let body = Rect::new(margin, head.bottom(), w, body_h);
         // digits differ in width, so a little more than the widest time

@@ -2,7 +2,7 @@
 
 use crate::frame::{Around, Frame, Strip};
 use crate::window::{Scale, draw_scrollbar};
-use crate::{Action, Canvas, Command, Face, Profile, Rect, Reply, Screen, Skin};
+use crate::{Action, Canvas, Command, Face, Profile, Rect, Reply, Screen, Skin, Text};
 use std::rc::Rc;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -33,10 +33,10 @@ impl DetailsScreen {
     /// `large` is for who does not see well.
     pub fn new(skin: Rc<Skin>, profile: Rc<Profile>, size: (i32, i32), large: bool) -> Self {
         let s = Scale(size.1);
-        let px = |size: i32| s.px(if large { size * 3 / 2 } else { size });
-        let summary_face = skin.fonts.face(px(17), true);
-        let text_face = skin.fonts.face(px(17), false);
-        let strip_face = skin.fonts.face(s.px(15), false);
+        let height = if large { size.1 * 3 / 2 } else { size.1 };
+        let summary_face = skin.face(height, Text::Summary, true);
+        let text_face = skin.face(height, Text::Description, false);
+        let strip_face = skin.face(s.0, Text::Date, false);
         let line_height = summary_face.height().max(text_face.height());
         let frame = Frame::new(skin, profile, size, line_height, Strip::height(&strip_face, s));
         let strip = Strip::new(&frame, strip_face, s);
@@ -144,6 +144,7 @@ mod tests {
             fonts,
             icons: Icons::default(),
             pictures: Default::default(),
+            style: Default::default(),
         });
         let mut d = DetailsScreen::new(skin, Rc::new(Profile::default()), (1280, 720), false);
         let text = "One line\n".repeat(d.page * 2);

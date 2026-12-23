@@ -78,6 +78,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         fonts: Fonts::load(font, &[fallback])?,
         icons: Icons::default(),
         pictures: Default::default(),
+        style: Default::default(),
     });
     println!("load font and theme  {:>9.3?}", start.elapsed());
 

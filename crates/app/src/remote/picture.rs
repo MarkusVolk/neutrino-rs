@@ -64,6 +64,24 @@ impl Capture {
         Self { bgra, width: part.width, ..self }
     }
 
+    /// Without any packing: 32 bits a point, from the top.
+    pub fn encode_bmp(self) -> Vec<u8> {
+        const HEAD: u32 = 54;
+        let size = HEAD + self.bgra.len() as u32;
+        let (width, height) = (self.width as i32, self.height() as i32);
+        let mut out = Vec::with_capacity(size as usize);
+        out.extend(b"BM");
+        for number in [size, 0, HEAD, 40] {
+            out.extend(number.to_le_bytes());
+        }
+        out.extend(width.to_le_bytes());
+        out.extend((-height).to_le_bytes());
+        out.extend([1, 0, 32, 0]);
+        out.extend([0; 24]);
+        out.extend(self.bgra);
+        out
+    }
+
     pub fn encode(self, jpeg: bool) -> Result<Vec<u8>, Box<dyn Error>> {
         let (width, height) = (self.width, self.height());
         let mut out = Vec::new();
@@ -123,6 +141,8 @@ mod tests {
         assert_eq!(data, [red, none, none, red].concat());
         let jpeg = capture().encode(true).unwrap();
         assert!(jpeg.starts_with(&[0xff, 0xd8]) && jpeg.ends_with(&[0xff, 0xd9]));
+        let bmp = capture().encode_bmp();
+        assert_eq!((bmp.len(), &bmp[54..58]), (54 + 16, &[0, 0, 255, 255][..]));
         let solid = Capture { bgra: vec![1, 2, 3, 0], width: 1, is_clear: false }.encode(false).unwrap();
         let mut reader = png::Decoder::new(std::io::Cursor::new(solid)).read_info().unwrap();
         let mut data = vec![0; reader.output_buffer_size().unwrap()];

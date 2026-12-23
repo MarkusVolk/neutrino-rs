@@ -13,7 +13,9 @@ use std::time::{Duration, Instant};
 /// The sleep timer can be skipped this many seconds before it is due.
 const SLEEP_NOTICE: i64 = 60;
 /// Minutes the menu offers for it.
-const SLEEP_CHOICES: [i64; 7] = [15, 30, 45, 60, 90, 120, 180];
+const SLEEP_CHOICES: [i64; 8] = [15, 30, 45, 60, 90, 120, 150, 180];
+/// Programmes end later than they say.
+const SLEEP_AFTER: i64 = 150;
 
 /// How the program ends.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -290,11 +292,28 @@ impl State {
     }
 
     pub(super) fn show_sleep(&mut self) -> Vec<Effect> {
-        let choices = std::iter::once(None).chain(SLEEP_CHOICES.map(Some));
         let entry = |minutes| (MenuItem::entry(self.sleep_text(minutes)), Some(Order::Sleep(minutes)));
-        let entries = choices.map(entry).collect();
+        let mut entries = vec![entry(None)];
+        let now = self.moment.now;
+        let current = self.current().and_then(|id| self.programmes.now_next(id, now).current);
+        let left = current.map(|current| (current.start + i64::from(current.duration) + SLEEP_AFTER - now) / 60);
+        let has_end = left.is_some_and(|left| self.moment.right && (1..1000).contains(&left));
+        if has_end {
+            let mut item = entry(left);
+            item.0.value = self.text("sleeptimerbox.programme").to_owned();
+            entries.push(item);
+        }
+        entries.extend(SLEEP_CHOICES.map(|minutes| entry(Some(minutes))));
+        // what is usual is marked, or what is set
+        let usual = match self.settings.get(table::SLEEPTIMER_MIN) {
+            _ if self.sleep_left().is_some() => 0,
+            0 => usize::from(has_end),
+            minutes => {
+                SLEEP_CHOICES.iter().position(|choice| *choice == minutes).map_or(0, |at| at + 1 + usize::from(has_end))
+            }
+        };
         let title = self.text("sleeptimerbox.title").to_owned();
-        self.show_choice(&title, entries, 0)
+        self.show_choice(&title, entries, usual)
     }
 
     pub(super) fn set_sleep(&mut self, minutes: Option<i64>) -> Vec<Effect> {

@@ -1,7 +1,7 @@
 //! A text in a window of its own: a message with buttons, or a hint without.
 
 use crate::window::{Button, Metrics, Scale, Window, colour_icon, draw_scrollbar};
-use crate::{Action, Canvas, Colour, Face, Profile, Rect, Reply, Screen, Skin};
+use crate::{Action, Canvas, Colour, Face, Profile, Rect, Reply, Screen, Skin, Text};
 use std::ops::Range;
 use std::rc::Rc;
 
@@ -79,8 +79,8 @@ impl DialogScreen {
     ) -> Self {
         let s = Scale(height);
         let m = Metrics::new(s, &skin.theme);
-        let text_face = skin.fonts.face(s.px(20), false);
-        let button_face = skin.fonts.face(s.px(14), false);
+        let text_face = skin.face(s.0, Text::Message, false);
+        let button_face = skin.face(s.0, Text::Button, false);
         let (title, text) = (title.into(), text.into());
         let edge = m.gap.max(m.radius);
         let max = width - m.shadow - 2 * m.gap;

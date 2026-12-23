@@ -168,3 +168,11 @@ media.repeat Herhalen
 media.repeat_off uit
 media.repeat_one dit bestand
 media.repeat_all alles
+window.width Breedte
+window.height Hoogte
+margin.left Rand links
+margin.top Rand boven
+margin.right Rand rechts
+margin.bottom Rand onder
+sleeptimerbox.programme einde van het programma
+menu.hint_menu_left_exit De toets naar links verlaat een menu

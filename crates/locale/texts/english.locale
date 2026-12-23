@@ -168,3 +168,11 @@ media.repeat Repeat
 media.repeat_off off
 media.repeat_one this one
 media.repeat_all all
+window.width Width
+window.height Height
+margin.left Left margin
+margin.top Top margin
+margin.right Right margin
+margin.bottom Bottom margin
+sleeptimerbox.programme end of the programme
+menu.hint_menu_left_exit Left leaves a menu

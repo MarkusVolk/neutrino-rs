@@ -3,7 +3,7 @@
 use crate::cursor::Cursor;
 use crate::frame::{Around, Frame, Strip};
 use crate::window::{Scale, draw_row_ground, draw_scrollbar};
-use crate::{Action, Canvas, Command, Face, Profile, Rect, Reply, Screen, Skin};
+use crate::{Action, Canvas, Command, Face, Profile, Rect, Reply, Screen, Skin, Text};
 use std::rc::Rc;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -44,9 +44,13 @@ impl EventsScreen {
     /// With `about` there is room for a text beside the list.
     pub fn new(skin: Rc<Skin>, profile: Rc<Profile>, size: (i32, i32), about: bool) -> Self {
         let s = Scale(size.1);
-        let face = |size, bold| skin.fonts.face(s.px(size), bold);
-        let faces =
-            Faces { when: face(16, false), small: face(14, false), title: face(20, true), about: face(17, false) };
+        let face = |text, bold| skin.face(s.0, text, bold);
+        let faces = Faces {
+            when: face(Text::EventTime, false),
+            small: face(Text::EventSmall, false),
+            title: face(Text::Event, true),
+            about: face(Text::EventAbout, false),
+        };
         let row_height = faces.when.height().max(faces.small.height()) + faces.title.height() + s.px(4);
         let frame = Frame::new(skin, profile, size, row_height, Strip::height(&faces.title, s));
         let strip = Strip::new(&frame, faces.title.clone(), s);
@@ -219,6 +223,7 @@ mod tests {
             fonts: fonts()?,
             icons: Icons::default(),
             pictures: Default::default(),
+            style: Default::default(),
         };
         let mut e = EventsScreen::new(Rc::new(skin), Rc::new(Profile::default()), (1280, 720), true);
         e.set_rows((0..n).map(row).collect());

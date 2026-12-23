@@ -405,6 +405,21 @@ pub fn zone_offset(at: i64) -> i64 {
     }
 }
 
+/// Whether the system is ours to set up.
+pub fn is_root() -> bool {
+    // SAFETY: it only answers
+    unsafe { libc::geteuid() == 0 }
+}
+
+/// The time zone of the system is another one now.
+pub fn read_time_zone() {
+    unsafe extern "C" {
+        fn tzset();
+    }
+    // SAFETY: the C library guards the zone by a lock of its own
+    unsafe { tzset() }
+}
+
 /// Seconds since 1970 by the clock of the box, right or not.
 pub fn now() -> i64 {
     // SAFETY: without a pointer it only answers

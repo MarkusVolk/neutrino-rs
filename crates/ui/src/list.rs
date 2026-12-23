@@ -4,7 +4,7 @@ use crate::bar::Bar;
 use crate::cursor::Cursor;
 use crate::frame::{Frame, Side};
 use crate::window::{LINK, Scale, draw_framed, draw_link, draw_row_ground, draw_scrollbar};
-use crate::{Action, Canvas, Command, Face, Profile, Rect, Reply, Screen, Skin};
+use crate::{Action, Canvas, Command, Face, Profile, Rect, Reply, Screen, Skin, Text};
 use std::ops::Range;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -97,9 +97,13 @@ impl ListScreen {
     /// A list for a picture of this size.
     pub fn new(skin: Rc<Skin>, profile: Rc<Profile>, size: (i32, i32), look: ListLook) -> Self {
         let s = Scale(size.1);
-        let face = |size, bold| skin.fonts.face(s.px(size), bold);
-        let faces =
-            Faces { name: face(20, true), event: face(20, false), number: face(14, true), small: face(17, false) };
+        let face = |text, bold| skin.face(s.0, text, bold);
+        let faces = Faces {
+            name: face(Text::Channel, true),
+            event: face(Text::ChannelEvent, false),
+            number: face(Text::ChannelNumber, true),
+            small: face(Text::ChannelAbout, false),
+        };
         let row_height = faces.name.height().max(faces.event.height());
         let number = &faces.number;
         let width = number.width("00:00");
@@ -470,6 +474,7 @@ mod tests {
             fonts: fonts()?,
             icons: Icons::default(),
             pictures: Default::default(),
+            style: Default::default(),
         };
         let profile = Rc::new(Profile::parse(profile).unwrap());
         let mut l = ListScreen::new(Rc::new(skin), profile, (1280, 720), ListLook::default());
@@ -624,6 +629,7 @@ mod tests {
             fonts,
             icons: Icons::default(),
             pictures: Default::default(),
+            style: Default::default(),
         });
         let profile = Rc::new(Profile::default());
         for (w, h) in [(1920, 1080), (720, 576), (100, 50), (1, 1)] {

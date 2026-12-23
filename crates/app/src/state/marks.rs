@@ -7,6 +7,7 @@ use nn_config::table;
 use nn_dvb::ChannelId;
 use nn_dvb::psi::AudioCodec;
 use nn_ui::{Canvas, ClockMark, Marks, MenuItem, Rect, VolumeMark, VolumePlace};
+use std::path::PathBuf;
 use std::time::{Duration, Instant, SystemTime};
 
 /// With no time set, a key takes the volume away.
@@ -102,6 +103,30 @@ impl State {
         let below = if self.layers.is_empty() { 0 } else { self.size.1 / 12 };
         self.standing.places = marks.draw(canvas, &self.skin, below);
         self.standing.drawn = marks;
+    }
+
+    // --- a picture of the screen ---
+
+    /// Named after what is on. While a recording is played it may become its cover.
+    pub(super) fn take_screenshot(&mut self) -> Vec<Effect> {
+        let film = self.film.as_ref();
+        let recording = film.and_then(|film| film.path()).filter(|_| self.settings.get(table::SCREENSHOT_COVER));
+        if let Some(path) = recording {
+            return vec![Effect::Screenshot(path.with_extension("jpg"), true, 1)];
+        }
+        let title = match film {
+            Some(film) => film.about().0.to_owned(),
+            None => {
+                let info = self.info();
+                let title = info.current.map(|programme| programme.title);
+                [info.name, title.unwrap_or_default()].join("_")
+            }
+        };
+        let title = nn_record::names::safe(&title);
+        let title = &title[..title.floor_char_boundary(180)];
+        let count = if self.is_bare() { self.settings.get(table::SCREENSHOT_COUNT) } else { 1 };
+        let path = PathBuf::from(self.settings.get(table::SCREENSHOT_DIR)).join(title);
+        vec![Effect::Screenshot(path, false, count)]
     }
 
     // --- how loud a track is made ---

@@ -168,3 +168,11 @@ media.repeat Opakovať
 media.repeat_off vypnuté
 media.repeat_one tento súbor
 media.repeat_all všetko
+window.width Šírka
+window.height Výška
+margin.left Ľavý okraj
+margin.top Horný okraj
+margin.right Pravý okraj
+margin.bottom Dolný okraj
+sleeptimerbox.programme koniec programu
+menu.hint_menu_left_exit Tlačidlo doľava opustí menu

@@ -117,6 +117,23 @@ fn a_choice_opens_a_list_above_its_page() {
     assert_eq!(s.viewing.sides, live::Sides::Zap);
 }
 
+#[test]
+fn on_and_off_are_switches() {
+    let Some(mut s) = open("menu-switch", &[SETTINGS, "miscsettings.energy"]) else { return };
+    let switch = |s: &State, entry| screen(s).items()[place(s, entry)].switch;
+    let standby = "miscsettings.shutdown_real";
+    assert_eq!(switch(&s, standby), Some(true));
+    choose(&mut s, standby);
+    assert_eq!(switch(&s, standby), Some(false));
+    // minutes, also when they are off
+    s.settings.set(table::SHUTDOWN_MIN, 0);
+    s.settings_changed();
+    assert_eq!(
+        (value(&s, "miscsettings.sleeptimer").as_str(), switch(&s, "miscsettings.sleeptimer")),
+        ("options.off", None)
+    );
+}
+
 /// GUI-SET-16, GUI-SET-39
 #[test]
 fn what_has_no_effect_is_greyed_out() {

@@ -1380,6 +1380,7 @@ impl State {
     }
 
     fn menu(&self, title: &str, icon: &str, items: Vec<MenuItem>, selected: usize) -> MenuScreen {
+        let items = self.with_switches(items);
         let data = MenuData { title: title.into(), icon: icon.into(), items, selected, foot: Vec::new() };
         MenuScreen::new(self.skin.clone(), self.profile.clone(), self.size, data)
     }

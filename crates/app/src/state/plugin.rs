@@ -90,6 +90,7 @@ fn menu_item(item: &nn_script::Item) -> MenuItem {
         hint: item.hint.clone(),
         picture: String::new(),
         longest: longest.unwrap_or_default(),
+        switch: None,
         key: item.key.and_then(shortcut),
         disabled: !item.enabled,
     }
@@ -253,7 +254,7 @@ impl State {
         let selected = menu.selected.or_else(first).unwrap_or(0);
         let data = MenuData {
             foot: foot.collect(),
-            items: menu.items.iter().map(menu_item).collect(),
+            items: self.with_switches(menu.items.iter().map(menu_item).collect()),
             title: menu.title,
             icon: menu.icon,
             selected,

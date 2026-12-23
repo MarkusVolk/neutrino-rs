@@ -168,6 +168,16 @@ impl State {
         }
     }
 
+    /// What can only be on or off, or yes or no, gets a switch.
+    pub(super) fn with_switches(&self, mut items: Vec<MenuItem>) -> Vec<MenuItem> {
+        let sides = [("options.on", true), ("messagebox.yes", true), ("options.off", false), ("messagebox.no", false)];
+        let side = |text: &str| sides.iter().find(|(name, _)| self.text(name) == text).map(|(_, is_on)| *is_on);
+        for item in &mut items {
+            item.switch = side(&item.value).filter(|_| item.longest.is_empty() || side(&item.longest).is_some());
+        }
+        items
+    }
+
     /// A number of a setting as the viewer reads it.
     pub(super) fn number_text(&self, value: &Value, number: i64) -> String {
         if let Some((_, name)) = value.names.iter().find(|(special, _)| *special == number) {
@@ -476,7 +486,7 @@ impl State {
     fn update_pages(&mut self) {
         for at in 0..self.layers.len() {
             let Content::Page { page, .. } = self.layers[at].content else { continue };
-            let items = self.page_items(page);
+            let items = self.with_switches(self.page_items(page));
             if let Content::Page { screen, .. } = &mut self.layers[at].content {
                 screen.update(items);
             }

@@ -31,6 +31,8 @@ pub struct MenuItem {
     pub value: String,
     /// The longest value it may get, so that the menu is wide enough for it.
     pub longest: String,
+    /// Drawn as a switch instead of the value.
+    pub switch: Option<bool>,
     /// Shown below the menu while the item is selected.
     pub hint: String,
     /// The icon beside the hint, by name or path.
@@ -92,6 +94,7 @@ pub struct MenuScreen {
     /// The width of the items and of the column of icons in them.
     item_width: i32,
     icon_width: i32,
+    switch_height: i32,
     /// The height of the highest page.
     content_h: i32,
     foot: Vec<(Colour, String)>,
@@ -132,8 +135,10 @@ impl MenuScreen {
         let scrollbar = if pages.len() > 2 { m.scrollbar } else { 0 };
 
         let icon_width = m.icon + m.gap;
+        let switch_height = s.px(21).min(faces.item.height());
         let text = |i: &MenuItem| {
-            let value = faces.item.width(&i.value).max(faces.item.width(&i.longest));
+            let switch = switch(&skin, i, switch_height).map_or(0, |image| image.width());
+            let value = faces.item.width(&i.value).max(faces.item.width(&i.longest)).max(switch);
             faces.item.width(&i.name) + if value == 0 { 0 } else { value + m.gap }
         };
         let widest = items.iter().map(text).max().unwrap_or(0) + 2 * m.gap;
@@ -164,6 +169,7 @@ impl MenuScreen {
             pages,
             item_width,
             icon_width,
+            switch_height,
             content_h,
             foot,
             hint_box,
@@ -309,7 +315,13 @@ impl MenuScreen {
         }
         let base = f.baseline(r.y, r.h);
         let (x, end) = (r.x + self.icon_width + m.gap, r.right() - m.gap);
-        let used = f.draw(canvas, x, base, end - x, &item.name, text);
+        let switch = switch(&self.skin, item, self.switch_height);
+        let room = end - x - switch.as_ref().map_or(0, |image| image.width() + m.gap);
+        let used = f.draw(canvas, x, base, room, &item.name, text);
+        if let Some(image) = switch {
+            canvas.blit(&image, end - image.width(), r.y + (r.h - image.height()) / 2);
+            return;
+        }
         // a long value starts right behind the name
         let value_x = (end - f.width(&item.value)).max(x + used + m.gap);
         f.draw(canvas, value_x, base, end - value_x, &item.value, text);
@@ -485,6 +497,12 @@ impl Screen for MenuScreen {
     fn covers(&self) -> bool {
         true
     }
+}
+
+/// None: the item has no switch, or the look has no picture of it.
+fn switch(skin: &Skin, item: &MenuItem, height: i32) -> Option<Rc<Image>> {
+    let (is_on, of) = (item.switch?, if item.disabled { "inactive" } else { "active" });
+    skin.icons.get(&format!("btn_option_{}_{of}", if is_on { "on" } else { "off" }), height)
 }
 
 #[cfg(test)]

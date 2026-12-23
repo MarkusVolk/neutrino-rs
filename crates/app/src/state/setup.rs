@@ -333,11 +333,12 @@ impl State {
             let Content::Form { screen, form, .. } = &self.layers[at].content else { continue };
             let (form, count, selected) = (*form, screen.items().len(), screen.selected().unwrap_or(HEAD));
             let (items, lines) = self.form_lines(form);
-            if all || items.len() != count {
+            let switched = self.with_switches(items);
+            if all || switched.len() != count {
                 self.layers[at].content = self.form(form, selected);
                 self.rearranged = true;
             } else if let Content::Form { screen, does, .. } = &mut self.layers[at].content {
-                screen.update(items);
+                screen.update(switched);
                 *does = lines;
             }
         }

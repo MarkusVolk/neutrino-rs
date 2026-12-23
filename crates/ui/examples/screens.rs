@@ -3,8 +3,8 @@
 
 use nn_ui::{
     Action, Answer, Around, BarPlace, Canvas, Colour, Command, Details, DetailsScreen, DialogScreen, EventRow,
-    EventsScreen, Fonts, Icons, Image, InfoBar, InfoData, InputScreen, MenuData, MenuItem, MenuScreen, Profile,
-    Programme, Screen, Shortcut, Skin, Theme,
+    EventsScreen, Fonts, Icons, Image, InfoBar, InfoData, InfoLook, InputScreen, MenuData, MenuItem, MenuScreen,
+    Profile, Programme, Screen, Shortcut, Skin, Theme,
 };
 use std::error::Error;
 use std::path::Path;
@@ -126,7 +126,12 @@ fn main() -> Result<(), Box<dyn Error>> {
             progress: Some(355),
             ..InfoData::default()
         };
-        let mut bar = InfoBar::new(skin.clone(), SIZE, BarPlace::from_number(number), data);
+        let mut bar = InfoBar::new(
+            skin.clone(),
+            SIZE,
+            InfoLook { bar: BarPlace::from_number(number), ..InfoLook::default() },
+            data,
+        );
         save(&file(&format!("infobar-{number}")), &mut [&mut bar])?;
     }
 

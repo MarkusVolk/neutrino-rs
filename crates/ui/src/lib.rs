@@ -40,7 +40,7 @@ pub use events::{EventRow, EventsScreen};
 pub use facts::{Fact, FactsScreen};
 pub use frame::Around;
 pub use image::{Icons, Image};
-pub use infobar::{BarPlace, InfoBar, InfoData, Programme};
+pub use infobar::{BarPlace, InfoBar, InfoData, InfoLook, LogoPlace, Programme};
 pub use input::InputScreen;
 pub use list::{ListScreen, Row};
 pub use marks::{ClockMark, Marks, VolumeMark, VolumePlace};

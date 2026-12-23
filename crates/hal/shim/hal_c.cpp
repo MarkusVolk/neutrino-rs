@@ -166,6 +166,11 @@ void nn_video_size(int *width, int *height)
 	videoDecoder->getPictureInfo(*width, *height, rate);
 }
 
+bool nn_video_is_wide(void)
+{
+	return videoDecoder->getAspectRatio() > 2;
+}
+
 int64_t nn_live_pts(void)
 {
 	int64_t pts;

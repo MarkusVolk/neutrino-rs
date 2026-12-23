@@ -151,3 +151,12 @@ sources.remove Odstrániť
 sources.resolution_hint Najväčšia šírka a výška obrazu webového kanála
 sources.restarts_hint Koľkokrát sa webový kanál po prerušení znova otvorí
 sound.loudness_forgotten Uložené hodnoty sú preč, všetky stopy sú také hlasné, ako je tu nastavené.
+keymenu.hint Čo otvárajú farebné tlačidlá pri sledovaní televízie
+keymenu.on Používať tlačidlo
+keymenu.on_hint Vypnuté tlačidlo nič nerobí a v infopaneli nemá názov
+keymenu.name_hint Názov v infopaneli a nad ponukou
+keymenu.add Pridať položku
+keymenu.add_hint Funkcia alebo doplnok; ponuka s jednou položkou ju spustí hneď
+reception.channel Kanál
+reception.source Príjem cez
+reception.ids Služba, sieť, transpondér

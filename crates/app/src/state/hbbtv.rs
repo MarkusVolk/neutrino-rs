@@ -284,11 +284,13 @@ impl State {
         self.startable().iter().find(|app| app.autostart)
     }
 
+    /// It comes before the menu of the key.
+    pub(super) fn red_starts_app(&self) -> bool {
+        self.settings.get(table::HBBTV_RED_KEY) && self.red_app().is_some()
+    }
+
     /// The red key in live TV.
     pub(super) fn press_red(&mut self) -> Vec<Effect> {
-        if !self.settings.get(table::HBBTV_RED_KEY) {
-            return Vec::new();
-        }
         self.red_app().cloned().map(|app| self.open_app(app)).unwrap_or_default()
     }
 

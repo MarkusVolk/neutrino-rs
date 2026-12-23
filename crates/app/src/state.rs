@@ -15,12 +15,14 @@ mod marks;
 mod menus;
 mod network;
 mod over;
+mod own_menus;
 mod pages;
 mod player;
 mod plugin;
 mod power;
 pub mod programmes;
 mod quick;
+pub mod reception;
 pub mod remote;
 pub mod scan;
 pub(crate) mod series;
@@ -379,6 +381,8 @@ pub struct State {
     step: u8,
     muted: bool,
     standing: marks::Standing,
+    seen: reception::Seen,
+    logos: crate::logos::Logos,
     /// What the display can show, a bit for each number of the setting.
     video_modes: u32,
     /// The keys clients in the network press.
@@ -551,6 +555,7 @@ impl State {
         teletext: Teletext,
     ) -> Self {
         let Look { skin, profile, size, texts } = look;
+        let logos = crate::logos::Logos::new(crate::logos::folders(&settings));
         let radio = first.and_then(|id| lists.channel(id)).is_some_and(|channel| channel.is_radio());
         let channels = channels_of(&lists, radio);
         let current = first.and_then(|id| channels.iter().position(|c| *c == id)).unwrap_or(0);
@@ -591,6 +596,8 @@ impl State {
             step: sound.step,
             muted: false,
             standing: marks::Standing::default(),
+            seen: reception::Seen::default(),
+            logos,
             video_modes: 0,
             pressed: 0,
             repeats: false,
@@ -650,6 +657,7 @@ impl State {
         let before = std::mem::replace(&mut self.channels, channels_of(&lists, self.radio));
         let selected = self.listed_now();
         self.lists = lists;
+        self.logos = crate::logos::Logos::new(crate::logos::folders(&self.settings));
         let place = |at: usize| {
             let id = self.lists.find_moved(*before.get(at)?)?;
             self.channels.iter().position(|other| *other == id)
@@ -1248,6 +1256,8 @@ mod power_tests;
 #[cfg(test)]
 mod bouquet_tests;
 
+#[cfg(test)]
+mod key_menu_tests;
 #[cfg(test)]
 mod manage_tests;
 #[cfg(test)]

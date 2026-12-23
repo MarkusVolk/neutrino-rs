@@ -57,7 +57,8 @@ pub struct Tuned {
 
 impl Tuned {
     pub fn pids(&self) -> Pids {
-        let Pmt { video, audio, scrambled, .. } = self.pmt.clone();
+        let scrambled = self.pmt.is_scrambled();
+        let Pmt { video, audio, .. } = self.pmt.clone();
         Pids { pcr: clock(&self.pmt), video, audio, pmt: self.pmt_pid, scrambled }
     }
 }

@@ -151,3 +151,12 @@ sources.remove Entfernen
 sources.resolution_hint Breite und Höhe, die ein Webkanal höchstens haben soll
 sources.restarts_hint Wie oft ein Webkanal nach einem Abbruch neu geöffnet wird
 sound.loudness_forgotten Die gespeicherten Werte sind weg, alle Tonspuren sind so laut wie hier eingestellt.
+keymenu.hint Was die Farbtasten beim Fernsehen öffnen
+keymenu.on Taste verwenden
+keymenu.on_hint Ausgeschaltet tut die Taste nichts und hat keinen Namen in der Infobar
+keymenu.name_hint Der Name in der Infobar und über dem Menü
+keymenu.add Eintrag hinzufügen
+keymenu.add_hint Eine Funktion oder ein Plugin; ein Menü mit einem Eintrag startet ihn sofort
+reception.channel Kanal
+reception.source Empfang über
+reception.ids Dienst, Netz, Transponder

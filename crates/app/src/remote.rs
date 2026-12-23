@@ -4,7 +4,6 @@
 mod bouquets;
 mod drives;
 mod lists;
-mod logo;
 pub mod picture;
 mod timers;
 mod tools;
@@ -12,6 +11,7 @@ mod tools;
 #[cfg(test)]
 mod tests;
 
+use crate::state::reception::Reception;
 use crate::state::{Effect, Exit, Programmes, State, programmes};
 use crate::{recorder, sysinfo};
 pub use lists::Shown;
@@ -57,8 +57,7 @@ pub trait Host {
     fn capture(&mut self, shot: Shot) -> Option<Capture>;
     /// Reads the channel lists again. False if they cannot be read; then the old ones stay.
     fn reload_lists(&mut self) -> bool;
-    /// Width and height of the picture of the TV.
-    fn video_size(&self) -> Option<(i32, i32)>;
+    fn reception(&self) -> Reception;
 }
 
 /// Something for the main loop to do.
@@ -312,7 +311,7 @@ impl Live for Remote {
     }
 
     fn logo(&self, channel: ChannelId) -> Option<PathBuf> {
-        logo::find(&self.fixed.logo_dirs, self.known().channels.get(channel)?)
+        crate::logos::find(&self.fixed.logo_dirs, self.known().channels.get(channel)?)
     }
 
     fn model(&self) -> Model {

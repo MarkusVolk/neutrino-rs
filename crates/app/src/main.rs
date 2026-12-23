@@ -11,6 +11,7 @@ mod films;
 mod games;
 mod guide;
 mod keys;
+mod logos;
 mod network;
 mod plugins;
 mod programs;
@@ -26,6 +27,7 @@ mod update;
 mod webchannels;
 mod webserver;
 
+use crate::state::reception::{self, Reception};
 use browser::Browser;
 use films::Films;
 use guide::{Guide, News};
@@ -346,8 +348,17 @@ impl remote::Host for Program {
         true
     }
 
-    fn video_size(&self) -> Option<(i32, i32)> {
-        self.hal.video_size()
+    fn reception(&self) -> Reception {
+        let signal = self.state.tuner().and_then(|tuner| nn_dvb::frontend::signal_of(tuner).ok());
+        Reception {
+            size: self.hal.video_size(),
+            is_wide: self.hal.video_is_wide(),
+            signal: signal.map(|signal| [signal.strength, signal.snr].map(reception::percent)),
+            used: self
+                .state
+                .shows_used()
+                .then(|| sysinfo::used(self.state.settings.get(table::NETWORK_NFS_RECORDINGDIR).as_ref())),
+        }
     }
 }
 
@@ -556,6 +567,7 @@ impl Program {
                             let info = sysinfo::of_box(&mut self.load, self.started, &tuners, recordings.as_ref());
                             self.state.box_known(&info)
                         }
+                        about::Kind::Channel => self.state.show_reception(),
                     };
                     self.run(effects)?;
                 }
@@ -1566,11 +1578,7 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
             texts,
             programmes,
             theme,
-            logo_dirs: vec![
-                program.state.settings.get(table::LOGO_HDD_DIR).into(),
-                "/var/tuxbox/icons/logo".into(),
-                options.data.join("neutrino/icons/logo"),
-            ],
+            logo_dirs: logos::folders(&program.state.settings),
             channel_dir: program.zapit.clone(),
             languages: program.iso_codes.clone(),
         };
@@ -1630,6 +1638,10 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
         program.load.tick(moment.now.div_euclid(60));
         let mut effects = program.state.tick(moment);
         effects.extend(program.state.timeout(Instant::now()));
+        if program.state.wants_reception().is_some_and(|at| at <= Instant::now()) {
+            let on = remote::Host::reception(&program);
+            effects.extend(program.state.receive(on));
+        }
         program.run(effects)?;
         if let Some(exit) = program.exit {
             return program.end(exit);
@@ -1638,7 +1650,7 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
         let minute = Duration::from_secs(60 - moment.now.rem_euclid(60) as u64);
         // the clock may become right at any time
         let mut wait = if moment.right { minute } else { Duration::from_secs(1) };
-        if let Some(end) = program.state.deadline() {
+        if let Some(end) = [program.state.deadline(), program.state.wants_reception()].into_iter().flatten().min() {
             wait = wait.min(end.saturating_duration_since(Instant::now()));
         }
         if let Some(at) = program.state.next_timer() {

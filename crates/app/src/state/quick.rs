@@ -46,8 +46,14 @@ pub(crate) enum Order {
     /// Something on the page of the teletext.
     Page(teletext::Action),
     Search,
-    /// The page of the picture.
-    Picture,
+    /// A page of settings.
+    Show(&'static super::pages::Page),
+    /// The running channel becomes a favourite.
+    Favourite,
+    /// Those of one kind.
+    PluginsOf(Kind),
+    /// The menu of a coloured key.
+    Key(usize, super::own_menus::KeyOrder),
     Subtitles,
     Subtitle(Option<Subtitle>),
     Apps,
@@ -238,7 +244,7 @@ impl State {
             entry("EPGMenu.eventinfo", Order::About),
             entry("AUDIOSelectMenue.head", Order::Sounds),
             entry("subtitles.head", Order::Subtitles),
-            entry("mainsettings.video", Order::Picture),
+            entry("mainsettings.video", Order::Show(&super::pages::PICTURE)),
             text,
             apps,
             entry(hold, Order::Hold),
@@ -257,6 +263,15 @@ impl State {
         let listed = self.plugins.iter().filter(|p| !p.about.hide && p.is_listed() && p.about.kind != Kind::Game);
         let entries = listed.map(plugin_entry).collect();
         self.show_list("plugins.title", entries, "plugins.none", 0)
+    }
+
+    fn show_plugins_of(&mut self, kind: Kind) -> Vec<Effect> {
+        let title = match kind {
+            Kind::Script => "mainmenu.scripts",
+            Kind::Tool => "mainmenu.tools",
+            _ => "mainmenu.lua",
+        };
+        self.show_list(title, self.plugins_of_kind(&[kind]), "plugins.none", 0)
     }
 
     /// The entries, or a text that there are none.
@@ -361,7 +376,9 @@ impl State {
             Order::Games => return self.show_games(),
             Order::Plugin(name) => return self.start_from_menu(&name),
             Order::Subtitles => return self.show_subtitles(),
-            Order::Picture => return self.show_page(&super::pages::PICTURE),
+            Order::Show(page) => return self.show_page(page),
+            Order::PluginsOf(kind) => return self.show_plugins_of(kind),
+            Order::Key(at, order) => return self.key_order(at, order),
             Order::Timers => return self.show_timers(),
             Order::Timer(id) => return self.show_timer(id),
             Order::NewTimer => return self.new_timer(),
@@ -410,6 +427,7 @@ impl State {
                 effects.extend(self.tell_of("service.plugins_read"));
                 return effects;
             }
+            Order::Tell(super::about::Kind::Channel) => return self.show_reception(),
             Order::Tell(kind) => return vec![Effect::Inquire(kind)],
             Order::Command(name) => {
                 let mut effects = self.pop();
@@ -438,6 +456,7 @@ impl State {
             // the first two entries lead back
             Order::Page(action) => self.act_on_page(action, index.saturating_sub(2)),
             Order::Search => self.ask_search(),
+            Order::Favourite => self.current().map(Effect::AddFavourite).into_iter().collect(),
             Order::Films => self.show_films(),
             Order::Film(path, at) => self.start_film(&path, at),
             Order::DeleteFilm(path) => self.delete_film(path),
@@ -493,9 +512,10 @@ impl State {
             (None, "subtitles") => self.show_subtitles(),
             (None, "record") => self.record_channel(false),
             (None, "timers") => self.show_timers(),
-            (None, _) if colour(name) == Some(Colour::Red) => self.press_red(),
-            (None, _) if colour(name) == Some(Colour::Green) => self.show_sounds(),
-            (None, _) if colour(name) == Some(Colour::Blue) => self.show_plugins(),
+            (None, "red") if self.red_starts_app() => self.press_red(),
+            (None, _) if colour(name).is_some() => {
+                colour(name).map(|colour| self.open_key_menu(colour)).unwrap_or_default()
+            }
             (None | Some(Content::Channels), "television") => self.set_mode(false),
             (None | Some(Content::Channels), "radio") => self.set_mode(true),
             (

@@ -119,7 +119,7 @@ mod tests {
         let pmt = Pmt::parse(&read(&data[PACKET..])).unwrap();
         assert_eq!((pmt.pcr, pmt.video), (0x1f0, Some((0x100, VideoCodec::Hevc))));
         assert_eq!((pmt.audio[0].codec, pmt.audio[0].language.as_str()), (AudioCodec::Ac3, "deu"));
-        assert!(!pmt.scrambled && pmt.streams[2].is_teletext());
+        assert!(!pmt.is_scrambled() && pmt.streams[2].is_teletext());
         // the rest is stuffing
         assert!(data[2 * PACKET..].chunks(PACKET).all(|p| p[..4] == [0x47, 0x1f, 0xff, 0x10]));
     }

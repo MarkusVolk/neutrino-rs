@@ -28,6 +28,12 @@ because scripts and plugins read it.
 - Themes (`state/manage.rs`): all screens draw with `Skin::theme`, which can change while they are open. A theme is seen
   at once and stays; the old program asked on leaving whether to keep it. Colours have a page of their own, in percent.
   Those of the old program that nothing here is painted with are missing: subtitle, hint box, CA display, frames.
+- The infobar (`nn_ui::InfoBar`, `state/reception.rs`): the main loop asks for size, signal and used space every second,
+  only while something shows them. Logos are looked for once by the name or the id of the channel (`logos.rs`) and read
+  by the thread for pictures. The dots behind the encryption systems and the line from /tmp/infobar.txt are left out.
+- The coloured keys open menus of the viewer (`state/own_menus.rs`), with the numbers the old program writes. Entries of
+  it that are not built here are kept and marked on the page. Only the menus of the four colours are there. An application
+  for the red key goes first. A function is in the menu only while it makes sense.
 - Copies (`state/manage.rs`, `copies.rs`): loaded or reset settings make the program start again, as much is only read
   then. A copy of the whole directory is made by `tar`; `tobackup.conf` names what else belongs to it. Only a copy of this
   program is taken back, not one of the old program, whose directory is another one.
@@ -47,7 +53,7 @@ because scripts and plugins read it.
   lists gets the new ones there. The running channel stays on, also on another frequency; if it is gone, the first one
   comes. Information (`state/about.rs`, `sysinfo.rs`) shows the image and the box; the program asks for the numbers of
   the box again every five seconds. Bouquets are edited in `state/bouquets.rs`.
-  Still missing there: the technical data of the channel.
+  The page about the running channel is in `state/reception.rs`; its numbers are asked for every second.
 - The update (`update.rs`, `state/update.rs`) writes an image from the net or from a directory into a slot. The
   parameters the old program sent to an `update.php` are gone; the check every six hours only marks the entry.
 - Settings that are not in neutrino.conf are on forms (`state/setup.rs`): lines made anew after each change, a `Place`

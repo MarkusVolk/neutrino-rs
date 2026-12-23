@@ -9,7 +9,7 @@ use nn_dvb::watch::{Change, change};
 use nn_dvb::{ChannelId, TunerId, zap};
 use nn_epg::read::Notice;
 use nn_epg::{Entry, Event, NowNext, Shared, Store, shared};
-use nn_ui::{BarPlace, InfoBar, InfoData, Programme};
+use nn_ui::{BarPlace, InfoBar, InfoData, InfoLook, LogoPlace, Programme};
 use std::collections::HashMap;
 use std::path::Path;
 use std::time::{Duration, Instant};
@@ -75,7 +75,9 @@ pub struct Viewing {
     pub stays: Option<Duration>,
     /// The same for radio.
     pub radio_stays: Option<Duration>,
-    pub place: BarPlace,
+    pub bar: InfoLook,
+    /// Shown when another programme begins.
+    pub at_change: bool,
     /// With the name of the satellite or provider.
     pub source: bool,
     /// The same for the bar of a film.
@@ -99,7 +101,13 @@ impl Viewing {
         Self {
             stays: time(settings.get(table::TIMING_INFOBAR_TV)),
             radio_stays: time(settings.get(table::TIMING_INFOBAR_RADIO)),
-            place: BarPlace::from_number(settings.get(table::INFOBAR_PROGRESSBAR) as i32),
+            bar: InfoLook {
+                bar: BarPlace::from_number(settings.get(table::INFOBAR_PROGRESSBAR) as i32),
+                logo: LogoPlace::from_number(settings.get(table::INFOBAR_SHOW_CHANNELLOGO)),
+                systems: settings.get(table::INFOBAR_CASYSTEM_DISPLAY) < 2,
+                framed: settings.get(table::INFOBAR_CASYSTEM_FRAME),
+            },
+            at_change: settings.get(table::INFOBAR_SHOW),
             source: settings.get(table::INFOBAR_SAT_DISPLAY),
             bar_time: time(settings.get(table::TIMING_INFOBAR_MEDIA_VIDEO)),
             list_time: time(settings.get(table::TIMING_CHANLIST)),
@@ -239,6 +247,7 @@ impl State {
                 effects.push(Effect::Draw);
             }
             effects.extend(self.guide_shown());
+            effects.extend(self.programme_changed());
         }
         effects
     }
@@ -308,14 +317,13 @@ impl State {
 
     // --- the infobar ---
 
-    fn info(&self) -> InfoData {
+    pub(super) fn info(&self) -> InfoData {
         let other = self.pick.is_some();
         let channel = self.looked_at().and_then(|at| self.lists.channel(self.channels[at]));
         let Some(channel) = channel else {
             let number = self.picked_number().unwrap_or_default();
             return InfoData { number, other, clock: self.clock(), ..InfoData::default() };
         };
-        let symbols = if self.is_recording() { vec!["marker_record"] } else { Vec::new() };
         let source = self.lists.sources.get(&channel.position).filter(|_| self.viewing.source);
         let mut data = InfoData {
             number: self.picked_number().unwrap_or_else(|| channel.number.to_string()),
@@ -323,9 +331,12 @@ impl State {
             name: channel.display_name().to_owned(),
             source: source.cloned().unwrap_or_default(),
             clock: self.clock(),
-            symbols,
+            logo: self.logos.of(channel),
             ..InfoData::default()
         };
+        if !other {
+            self.say_reception(&mut data);
+        }
         if let Some(trouble) = self.trouble.as_ref().filter(|_| !other) {
             data.message.clone_from(trouble);
             return data;
@@ -383,7 +394,7 @@ impl State {
         if let Some(Content::Info(bar)) = self.layers.last_mut().map(|l| &mut l.content) {
             return bar.set(data).then_some(Effect::Draw).into_iter().collect();
         }
-        let bar = InfoBar::new(self.skin.clone(), self.size, self.viewing.place, data);
+        let bar = InfoBar::new(self.skin.clone(), self.size, self.viewing.bar, data);
         self.push(Content::Info(Box::new(bar)))
     }
 

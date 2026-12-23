@@ -25,6 +25,8 @@ bool nn_live_catch_up(void);
 int nn_live_buffered_ms(void);
 /* 0x0 before the first picture */
 void nn_video_size(int *width, int *height);
+/* 16:9 or wider */
+bool nn_video_is_wide(void);
 
 /* the PTS of the picture that is shown, 0 without one */
 int64_t nn_live_pts(void);

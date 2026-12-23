@@ -169,7 +169,7 @@ impl Extras for Remote {
     }
 
     fn picture(&self) -> Picture {
-        let (width, height) = self.ask(|host| host.video_size()).flatten().unwrap_or_default();
+        let (width, height) = self.ask(|host| host.reception()).and_then(|on| on.size).unwrap_or_default();
         Picture { width: width as u32, height: height as u32, rate: "unknown", format: "unknown" }
     }
 
@@ -185,15 +185,17 @@ impl Extras for Remote {
     }
 
     fn ca_systems(&self) -> Vec<u16> {
-        Vec::new()
+        self.ask(|host| host.state().encryption().to_vec()).unwrap_or_default()
     }
 
     fn pids(&self) -> Pids {
         self.ask(|host| host.state().pids()).unwrap_or_default()
     }
 
+    /// Not every driver counts errors.
     fn signal(&self) -> Option<Signal> {
-        None
+        let [strength, quality] = self.ask(|host| host.reception())?.signal?.map(u32::from);
+        Some(Signal { strength, quality, errors: 0 })
     }
 
     fn sub_channels(&self) -> Vec<(ChannelId, String)> {

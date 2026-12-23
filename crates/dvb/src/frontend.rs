@@ -128,18 +128,7 @@ impl Frontend {
     }
 
     pub fn signal(&self) -> Signal {
-        let device = &self.device;
-        let stat = |cmd, scale| sys::get_property(device, cmd).ok().and_then(|data| statistic(&data, scale));
-        let relative = |cmd| stat(cmd, SCALE_RELATIVE).map(|v| v as u16).filter(|&v| v != 0);
-        // drivers without the newer statistics answer the older calls
-        Signal {
-            locked: !self.lost_lock(),
-            strength: relative(sys::DTV_STAT_SIGNAL_STRENGTH)
-                .or_else(|| sys::read_signal_strength(device).ok())
-                .unwrap_or(0),
-            snr: relative(sys::DTV_STAT_CNR).or_else(|| sys::read_snr(device).ok()).unwrap_or(0),
-            snr_db: stat(sys::DTV_STAT_CNR, SCALE_DECIBEL).map(|v| v as f32 / 1000.0),
-        }
+        read_signal(&self.device)
     }
 
     /// Makes the next zap tune again: what is locked is not the transponder, or delivers nothing.
@@ -350,6 +339,26 @@ fn terrestrial_commands(signal: &Terrestrial) -> Vec<(u32, u32)> {
     }
     commands.push((sys::DTV_TUNE, 0));
     commands
+}
+
+/// Of a tuner that is in use, without disturbing it.
+pub fn signal_of(id: TunerId) -> std::io::Result<Signal> {
+    let flags = rustix::fs::OFlags::NONBLOCK.bits() as i32;
+    Ok(read_signal(&OpenOptions::new().read(true).custom_flags(flags).open(device_path(id))?))
+}
+
+fn read_signal(device: &File) -> Signal {
+    let stat = |cmd, scale| sys::get_property(device, cmd).ok().and_then(|data| statistic(&data, scale));
+    let relative = |cmd| stat(cmd, SCALE_RELATIVE).map(|v| v as u16).filter(|&v| v != 0);
+    // drivers without the newer statistics answer the older calls
+    Signal {
+        locked: matches!(sys::read_status(device), Ok(status) if status & sys::FE_HAS_LOCK != 0),
+        strength: relative(sys::DTV_STAT_SIGNAL_STRENGTH)
+            .or_else(|| sys::read_signal_strength(device).ok())
+            .unwrap_or(0),
+        snr: relative(sys::DTV_STAT_CNR).or_else(|| sys::read_snr(device).ok()).unwrap_or(0),
+        snr_db: stat(sys::DTV_STAT_CNR, SCALE_DECIBEL).map(|v| v as f32 / 1000.0),
+    }
 }
 
 const SCALE_DECIBEL: u8 = 1;

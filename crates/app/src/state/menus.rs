@@ -388,6 +388,7 @@ impl State {
         self.viewing = Viewing::new(&self.settings);
         self.step = super::Sound::new(&self.settings).step;
         self.voices.wishes = Wishes::new(&self.settings);
+        self.logos = crate::logos::Logos::new(crate::logos::folders(&self.settings));
         self.take_recording_options();
         self.take_power_options();
         self.renew_look();

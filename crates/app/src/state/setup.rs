@@ -16,6 +16,8 @@ pub(crate) enum Form {
     Net(super::network::Page),
     Sources(Sources),
     Timer(super::timer_page::Page),
+    /// The menus of the coloured keys, or one of them.
+    Keys(Option<usize>),
 }
 
 impl Form {
@@ -54,6 +56,8 @@ pub(crate) enum Words {
     /// Kept where passwords are, under this key; and its name.
     Secret(String, &'static str),
     ThemeName,
+    /// Of the menu of a coloured key.
+    KeyTitle(usize),
     /// Of the timer that is edited.
     Reminder,
     /// The address of a list, a new one without a place.
@@ -214,6 +218,8 @@ impl State {
             Form::Net(page) => self.net_title(page),
             Form::Sources(of) => self.text(super::sources::title(of)).to_owned(),
             Form::Timer(page) => self.timer_page_title(page),
+            Form::Keys(None) => self.text("usermenus.head").to_owned(),
+            Form::Keys(Some(at)) => self.key_title(at),
         }
     }
 
@@ -224,6 +230,7 @@ impl State {
             Form::Net(page) => self.net_lines(page),
             Form::Sources(of) => self.source_lines(of),
             Form::Timer(page) => self.timer_page_lines(page),
+            Form::Keys(at) => self.key_lines(at),
         }
     }
 
@@ -353,6 +360,7 @@ impl State {
             Words::Web(text) => (text.name(), *text == super::web::Text::Password),
             Words::Volume(text) => (text.name(), false),
             Words::ThemeName => ("colorthememenu.name", false),
+            Words::KeyTitle(_) => ("usermenu.name", false),
             Words::Reminder => ("timerlist.message", false),
             Words::Source(..) => ("sources.address", false),
             Words::SaveAs(..) => ("manage.name", false),
@@ -362,6 +370,7 @@ impl State {
         let text = match &words {
             Words::SaveAs(what, _) => self.copy_name(*what),
             Words::Source(of, at) => self.source_words(*of, *at),
+            Words::KeyTitle(at) => self.key_title(*at),
             Words::Reminder => self.reminder(),
             words => self.net_words(words),
         };
@@ -385,6 +394,7 @@ impl State {
             }
             Words::SaveAs(what, dir) => self.save_copy(what, &dir, &text),
             Words::Source(of, at) => self.take_source(of, at, &text),
+            Words::KeyTitle(at) => self.set_key_title(at, &text),
             Words::Reminder => {
                 self.set_reminder(&text);
                 vec![Effect::Draw]

@@ -70,8 +70,8 @@ impl Host for Double {
         shot.osd.then(|| Capture { bgra: vec![0xff; 16], width: 2, is_clear: true })
     }
 
-    fn video_size(&self) -> Option<(i32, i32)> {
-        Some((1920, 1080))
+    fn reception(&self) -> Reception {
+        Reception { size: Some((1920, 1080)), ..Reception::default() }
     }
 }
 

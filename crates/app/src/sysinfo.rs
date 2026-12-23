@@ -168,6 +168,18 @@ fn visible(mounts: Vec<Mount>) -> Vec<Mount> {
     mounts.into_iter().zip(seen).filter_map(|(mount, seen)| seen.then_some(mount)).collect()
 }
 
+/// How full the system and the drive with the recordings are, in percent. None for one that is not there.
+pub fn used(recordings: &Path) -> [Option<u8>; 2] {
+    let system = Path::new("/");
+    let device = |path: &Path| std::fs::metadata(path).map(|data| std::os::unix::fs::MetadataExt::dev(&data)).ok();
+    let percent = |path: &Path| {
+        let space = rustix::fs::statvfs(path).ok().filter(|space| space.f_blocks > 0)?;
+        Some(((space.f_blocks - space.f_bfree) * 100 / space.f_blocks) as u8)
+    };
+    let is_drive = device(recordings).is_some_and(|at| Some(at) != device(system));
+    [percent(system), is_drive.then(|| percent(recordings)).flatten()]
+}
+
 fn disks(recordings: &Path) -> Vec<Disk> {
     let all = visible(mounts(&read("/proc/self/mounts")).collect());
     // the longest place that leads there

@@ -9,6 +9,8 @@ use std::time::{Duration, Instant};
 pub enum Kind {
     Image,
     Box,
+    /// The running channel, its signal and its streams.
+    Channel,
 }
 
 pub(crate) struct Told {
@@ -54,7 +56,7 @@ impl State {
         self.text(key).trim_end_matches([':', ' ']).to_owned()
     }
 
-    fn show_facts(&mut self, kind: Kind, title: &str, facts: Vec<Fact>) -> Vec<Effect> {
+    pub(super) fn show_facts(&mut self, kind: Kind, title: &str, facts: Vec<Fact>) -> Vec<Effect> {
         let clock = self.clock();
         let again = (kind == Kind::Box).then(|| Instant::now() + AGAIN);
         if let Some(Content::Facts(told)) = self.layers.last_mut().map(|layer| &mut layer.content)

@@ -418,6 +418,7 @@ pub(crate) fn plugin(stem: &str, cfg: &str) -> Found {
 #[test]
 fn context_lists_the_plugins() {
     let Some(mut s) = state("context") else { return };
+    s.settings.set_raw("usermenu_tv_blue", "15");
     s.set_plugins(vec![plugin("a", "type=4"), plugin("b", "type=4")]);
     let open = |s: &mut State| s.act(Action::Command("blue".into()));
     assert_eq!(open(&mut s), [Effect::Draw]);
@@ -431,8 +432,7 @@ fn context_lists_the_plugins() {
     open(&mut s);
     assert_eq!(s.act(Action::Back), [Effect::Clear]);
     s.set_plugins(Vec::new());
-    open(&mut s);
-    assert_eq!(s.act(Action::Confirm), [Effect::Clear]);
+    assert_eq!(open(&mut s), []);
 }
 
 /// Opens the entry of the quick menu that has this order.

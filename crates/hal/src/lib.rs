@@ -67,6 +67,7 @@ mod ffi {
         pub fn nn_live_catch_up() -> bool;
         pub fn nn_live_buffered_ms() -> c_int;
         pub fn nn_video_size(width: *mut c_int, height: *mut c_int);
+        pub fn nn_video_is_wide() -> bool;
         pub fn nn_live_pts() -> i64;
         pub fn nn_video_window(x: c_int, y: c_int, w: c_int, h: c_int, osd_w: c_int, osd_h: c_int);
         pub fn nn_set_volume(percent: c_int);
@@ -279,6 +280,11 @@ impl Hal {
         let (mut w, mut h) = (0, 0);
         unsafe { ffi::nn_video_size(&mut w, &mut h) };
         (w > 0 && h > 0).then_some((w, h))
+    }
+
+    /// 16:9 or wider.
+    pub fn video_is_wide(&self) -> bool {
+        unsafe { ffi::nn_video_is_wide() }
     }
 
     /// The time stamp of the picture that is shown, in ticks of 90 kHz.

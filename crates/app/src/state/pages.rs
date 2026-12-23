@@ -24,6 +24,21 @@ pub(crate) struct Page {
     pub plugins: Integration,
 }
 
+/// There is one of each.
+impl PartialEq for Page {
+    fn eq(&self, other: &Self) -> bool {
+        std::ptr::eq(self, other)
+    }
+}
+
+impl Eq for Page {}
+
+impl std::fmt::Debug for Page {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.title)
+    }
+}
+
 pub(crate) enum Entry {
     /// Text and hint.
     Order(&'static str, &'static str, Option<Colour>, Order),
@@ -140,7 +155,7 @@ static SETTINGS: Page = Page {
     ],
 };
 
-static NETWORK: Page = Page {
+pub(super) static NETWORK: Page = Page {
     title: "mainsettings.network",
     icon: "network",
     plugins: Integration::Network,
@@ -221,7 +236,7 @@ pub(crate) static SOFTWARE: Page = Page {
     ],
 };
 
-static UPDATE_SETTINGS: Page = Page {
+pub(super) static UPDATE_SETTINGS: Page = Page {
     title: "flashupdate.settings",
     icon: "update",
     plugins: Integration::List,
@@ -242,6 +257,7 @@ static INFORMATION: Page = Page {
     entries: &[
         Entry::Order("servicemenu.imageinfo", "menu.hint_imageinfo", Some(Colour::Red), Order::Tell(Kind::Image)),
         Entry::Order("extra.dboxinfo", "menu.hint_dboxinfo", Some(Colour::Green), Order::Tell(Kind::Box)),
+        Entry::Order("streaminfo.head", "menu.hint_streaminfo", Some(Colour::Yellow), Order::Tell(Kind::Channel)),
     ],
 };
 
@@ -352,12 +368,7 @@ static OSD: Page = Page {
         Entry::Page(&BARS, "menu.hint_progressbar"),
         Entry::Page(&VOLUME, "menu.hint_volume"),
         Entry::Page(&SCREEN_CLOCK, "menu.hint_infoclock_setup"),
-        Entry::Heading("miscsettings.infobar"),
-        Entry::Value(value(table::INFOBAR_SAT_DISPLAY.info(), "menu.hint_infobar_sat")),
-        time(table::TIMING_INFOBAR_TV.info(), "menu.hint_osd_behavior_infobar"),
-        time(table::TIMING_INFOBAR_MEDIA_VIDEO.info(), "menu.hint_osd_behavior_infobar"),
-        Entry::Heading("miscsettings.progressbar"),
-        Entry::Value(value(table::INFOBAR_PROGRESSBAR.info(), "menu.hint_progressbar_infobar_position")),
+        Entry::Page(&INFO, "menu.hint_infobar_setup"),
         Entry::Heading("eventlist.name"),
         Entry::Value(value(table::EVENTLIST_ADDITIONAL.info(), "menu.hint_eventlist_additional")),
         Entry::Heading("colormenu.timing"),
@@ -366,6 +377,34 @@ static OSD: Page = Page {
         time(table::TIMING_EPG.info(), "menu.hint_osd_timing"),
         time(table::TIMING_NUMERICZAP.info(), "menu.hint_osd_timing"),
         time(table::TIMING_STATIC_MESSAGES.info(), "menu.hint_timeouts_static_messages"),
+    ],
+};
+
+static INFO: Page = Page {
+    title: "miscsettings.infobar",
+    icon: "settings",
+    plugins: Integration::List,
+    entries: &[
+        time(table::TIMING_INFOBAR_TV.info(), "menu.hint_osd_behavior_infobar"),
+        time(table::TIMING_INFOBAR_RADIO.info(), "menu.hint_osd_behavior_infobar"),
+        time(table::TIMING_INFOBAR_MEDIA_VIDEO.info(), "menu.hint_osd_behavior_infobar"),
+        Entry::Value(value(table::INFOBAR_SHOW.info(), "menu.hint_infobar_on_epg")),
+        Entry::Line,
+        Entry::Value(value(table::INFOBAR_SHOW_CHANNELLOGO.info(), "menu.hint_infobar_logo")),
+        folder(table::LOGO_HDD_DIR.info(), "menu.hint_infobar_logo_dir"),
+        Entry::Value(value(table::INFOBAR_SAT_DISPLAY.info(), "menu.hint_infobar_sat")),
+        Entry::Value(value(table::INFOBAR_PROGRESSBAR.info(), "menu.hint_progressbar_infobar_position")),
+        Entry::Line,
+        Entry::Value(value(table::INFOBAR_BUTTONS_USERTITLE.info(), "menu.hint_infobar_buttons_usertitle")),
+        Entry::Value(value(table::INFOBAR_CASYSTEM_DISPLAY.info(), "menu.hint_infobar_casys")),
+        Entry::Value(Value {
+            active: |s| s.get(table::INFOBAR_CASYSTEM_DISPLAY) < 2,
+            ..value(table::INFOBAR_CASYSTEM_FRAME.info(), "menu.hint_infobar_casys_frame")
+        }),
+        Entry::Value(value(table::INFOBAR_SHOW_SYSFS_HDD.info(), "menu.hint_infobar_filesys")),
+        Entry::Value(value(table::INFOBAR_SHOW_TUNER.info(), "menu.hint_infobar_tuner")),
+        Entry::Value(value(table::INFOBAR_SHOW_RES.info(), "menu.hint_infobar_res")),
+        Entry::Value(value(table::INFOBAR_SHOW_DD_AVAILABLE.info(), "menu.hint_infobar_dd")),
     ],
 };
 
@@ -538,7 +577,10 @@ static KEYS: Page = Page {
     title: "mainsettings.keybinding",
     icon: "settings",
     plugins: Integration::List,
-    entries: &[Entry::Value(value(table::MODE_LEFT_RIGHT_KEY_TV.info(), "menu.hint_key_right"))],
+    entries: &[
+        Entry::Value(value(table::MODE_LEFT_RIGHT_KEY_TV.info(), "menu.hint_key_right")),
+        Entry::Order("usermenus.head", "keymenu.hint", Some(Colour::Green), Order::Open(Form::Keys(None))),
+    ],
 };
 
 static GENERAL: Page = Page {
@@ -548,7 +590,7 @@ static GENERAL: Page = Page {
     entries: &[Entry::Value(value(table::POWER_STANDBY.info(), "menu.hint_start_tostandby"))],
 };
 
-static WEB_TV: Page = Page {
+pub(super) static WEB_TV: Page = Page {
     title: "webtv.head",
     icon: "settings",
     plugins: Integration::List,

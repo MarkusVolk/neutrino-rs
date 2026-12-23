@@ -166,7 +166,7 @@ impl<S: Open + ?Sized> Reader<'_, S> {
         let programs = pat.iter().flat_map(|pat| &pat.programs);
         let Some(&(_, pid)) = programs.into_iter().find(|&&(id, _)| id == found.service) else { return Ok(()) };
         let Some(pmt) = self.pmt(found.service, pid)? else { return Ok(()) };
-        found.scrambled = pmt.scrambled;
+        found.scrambled = pmt.is_scrambled();
         if pids {
             let (video, format) = match pmt.video {
                 Some((pid, VideoCodec::Mpeg2)) => (pid, 0),

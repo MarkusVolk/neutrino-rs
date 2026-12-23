@@ -305,7 +305,8 @@ pub struct Pmt {
     pub pcr: u16,
     pub video: Option<(u16, VideoCodec)>,
     pub audio: Vec<Audio>,
-    pub scrambled: bool,
+    /// The numbers of the encryption systems, each once.
+    pub systems: Vec<u16>,
     /// All of them, in the order of the table.
     pub streams: Vec<Stream>,
     pub subtitles: Vec<Subtitle>,
@@ -334,9 +335,9 @@ impl Pmt {
             service: u16::from_be_bytes([section[3], section[4]]),
             version: section[5] >> 1 & 0x1f,
             pcr: pid(body[0], body[1]),
-            scrambled: descriptors(common).any(|(tag, _)| tag == CA),
             ..Default::default()
         };
+        pmt.encryption(common);
         while let [kind, high, low, rest @ ..] = streams {
             let (info, next) = sized(rest).ok_or(BAD)?;
             pmt.stream(*kind, pid(*high, *low), info);
@@ -346,8 +347,23 @@ impl Pmt {
         Ok(pmt)
     }
 
+    pub fn is_scrambled(&self) -> bool {
+        !self.systems.is_empty()
+    }
+
+    fn encryption(&mut self, info: &[u8]) {
+        for (tag, data) in descriptors(info) {
+            if let (CA, [high, low, ..]) = (tag, data) {
+                let system = u16::from_be_bytes([*high, *low]);
+                if !self.systems.contains(&system) {
+                    self.systems.push(system);
+                }
+            }
+        }
+    }
+
     fn stream(&mut self, kind: u8, pid: u16, info: &[u8]) {
-        self.scrambled |= descriptors(info).any(|(tag, _)| tag == CA);
+        self.encryption(info);
         for descriptor in descriptors(info) {
             self.data(kind, pid, descriptor);
         }
@@ -606,7 +622,7 @@ mod tests {
         let pmt = Pmt::parse(&data).unwrap();
         assert_eq!((pmt.service, pmt.version, pmt.pcr), (0x1234, 5, 0x100));
         assert_eq!(pmt.video, Some((0x100, VideoCodec::H264)));
-        assert!(!pmt.scrambled);
+        assert!(!pmt.is_scrambled());
         let audio: Vec<_> = pmt.audio.iter().map(|a| (a.pid, a.codec, a.language.as_str(), a.description)).collect();
         assert_eq!(
             audio,
@@ -667,8 +683,8 @@ mod tests {
         };
         assert_eq!((text(6, 0x56), text(6, 0x59), text(5, 0x56)), ((true, false), (false, true), (false, false)));
         let ca = [CA, 4, 0x18, 0x30, 0xe5, 0x00];
-        assert!(Pmt::parse(&pmt(&ca, &[])).unwrap().scrambled);
-        assert!(Pmt::parse(&pmt(&[], &[stream(2, 0x100, &ca)])).unwrap().scrambled);
+        assert!(Pmt::parse(&pmt(&ca, &[])).unwrap().is_scrambled());
+        assert!(Pmt::parse(&pmt(&[], &[stream(2, 0x100, &ca)])).unwrap().is_scrambled());
     }
 
     #[test]

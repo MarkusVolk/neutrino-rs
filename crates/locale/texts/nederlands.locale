@@ -151,3 +151,12 @@ sources.remove Verwijderen
 sources.resolution_hint Breedte en hoogte die een webkanaal hoogstens mag hebben
 sources.restarts_hint Hoe vaak een webkanaal na een onderbreking opnieuw wordt geopend
 sound.loudness_forgotten De opgeslagen waarden zijn weg, alle sporen zijn zo luid als hier ingesteld.
+keymenu.hint Wat de kleurtoetsen openen tijdens het tv-kijken
+keymenu.on Toets gebruiken
+keymenu.on_hint Uitgeschakeld doet de toets niets en heeft hij geen naam in de infobalk
+keymenu.name_hint De naam in de infobalk en boven het menu
+keymenu.add Item toevoegen
+keymenu.add_hint Een functie of een plug-in; een menu met één item start dat meteen
+reception.channel Zender
+reception.source Ontvangst via
+reception.ids Dienst, netwerk, transponder

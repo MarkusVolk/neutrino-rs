@@ -50,7 +50,10 @@ fn close() -> Effect {
 fn red_starts_the_application_that_wants_it() {
     let Some(mut s) = with_apps("red") else { return };
     s.settings.set(table::HBBTV_RED_KEY, false);
-    assert_eq!(red(&mut s), []);
+    // the menu of the key
+    red(&mut s);
+    assert!(matches!(s.top(), Some(Content::Choice { .. })));
+    s.layers.clear();
     s.settings.set(table::HBBTV_RED_KEY, true);
     let launch = Launch {
         url: "http://tv.example/2".into(),
@@ -62,7 +65,8 @@ fn red_starts_the_application_that_wants_it() {
     assert_eq!(red(&mut s), [Effect::Browser(BrowserOrder::Open(1, launch))]);
     assert!(!s.is_bare());
     assert!(s.close_page("done").contains(&close()));
-    // the next channel has not told yet
+    // the next channel has not told yet, so the key has its menu
+    s.settings.set_raw("personalize_redbutton", "0");
     s.act(Action::Up);
     assert_eq!(red(&mut s), []);
     // no browser, no applications

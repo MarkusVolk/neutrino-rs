@@ -628,7 +628,12 @@ impl State {
                 let job = WlanJob::Connect(network, Hidden(text));
                 return self.net_busy("networkmenu.wlan_connecting", Job::Wlan(job));
             }
-            Words::Source(..) | Words::Secret(..) | Words::ThemeName | Words::Reminder | Words::SaveAs(..) => {
+            Words::KeyTitle(_)
+            | Words::Source(..)
+            | Words::Secret(..)
+            | Words::ThemeName
+            | Words::Reminder
+            | Words::SaveAs(..) => {
                 return Vec::new();
             }
         }

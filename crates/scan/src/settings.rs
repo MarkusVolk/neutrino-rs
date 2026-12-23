@@ -290,6 +290,7 @@ impl Settings {
             unlisted_services: options.unlisted_services,
             pids: options.scan_pids,
             lists,
+            web: Vec::new(),
             encodings,
             providers,
         }

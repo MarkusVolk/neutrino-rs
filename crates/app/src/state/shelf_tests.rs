@@ -1,6 +1,7 @@
 use super::shelves::Kind;
 use super::tests::{state, zapped};
 use super::*;
+use nn_dvb::webchannels::WebList;
 
 const SERVICES: &str = r#"<zapit api="4">
   <sat name="East" position="192" diseqc="-1" uncommited="-1">
@@ -25,12 +26,16 @@ const OWN: &str = r#"<zapit><Bouquet name="Favorites">
 </Bouquet></zapit>"#;
 
 fn with_bouquets(name: &str) -> Option<State> {
+    with_web(name, &[])
+}
+
+pub(super) fn with_web(name: &str, web: &[WebList]) -> Option<State> {
     let mut s = state(name)?;
     let dir = std::env::temp_dir().join(format!("nn-shelves-{}-{name}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let files = [("services.xml", SERVICES), ("bouquets.xml", PROVIDED), ("ubouquets.xml", OWN)];
     files.iter().for_each(|(name, text)| std::fs::write(dir.join(name), text).unwrap());
-    let lists = Arc::new(nn_dvb::lists::load(&dir).unwrap());
+    let lists = Arc::new(nn_dvb::lists::load_with(&dir, false, web).unwrap());
     std::fs::remove_dir_all(dir).unwrap();
     let reach = Reach::new(nn_dvb::Tuners::default(), lists.clone());
     s.set_lists(lists, reach);

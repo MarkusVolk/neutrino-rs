@@ -250,6 +250,19 @@ impl Cache {
         self.0.join(format!("{hash:016x}.{}", if plain { kind } else { "data" }))
     }
 
+    /// Keeps a new download that is not in a file.
+    pub fn keep(&self, url: &str, data: &[u8]) -> Result<()> {
+        let kept = self.path(url);
+        let side = kept.with_added_extension("new");
+        let write = || {
+            let mut file = File::create(&side)?;
+            std::io::Write::write_all(&mut file, data)?;
+            file.sync_all()?;
+            fs::rename(&side, &kept)
+        };
+        write().inspect_err(|_| drop(fs::remove_file(&side)))
+    }
+
     /// Keeps a new download. False if it is the same as before and need not be read again.
     pub fn update(&self, url: &str, file: &Path) -> Result<bool> {
         let kept = self.path(url);

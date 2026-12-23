@@ -91,7 +91,7 @@ pub fn save(request: &Request, results: Vec<Result>) -> Done<()> {
         services.reset_numbers();
     }
     services.save(dir)?;
-    let lists = lists::load_with(dir, request.keep_numbers)?;
+    let lists = lists::load_with(dir, request.keep_numbers, &request.web)?;
 
     let mut bouquets = Bouquets::load(dir)?;
     for result in &results {
@@ -136,7 +136,7 @@ pub fn save(request: &Request, results: Vec<Result>) -> Done<()> {
     services.give_numbers(&numbers);
     services.save(dir)?;
     // the order of the bouquets makes the numbers
-    let lists = lists::load_with(dir, request.keep_numbers)?;
+    let lists = lists::load_with(dir, request.keep_numbers, &request.web)?;
     services.set_numbers(&lists);
     services.save(dir)?;
     if request.keep_numbers {

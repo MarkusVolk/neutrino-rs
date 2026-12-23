@@ -237,6 +237,9 @@ impl State {
     }
 
     pub(super) fn show_sounds(&mut self) -> Vec<Effect> {
+        if self.stream.is_some() {
+            return self.show_film_sounds();
+        }
         let sounds = self.sounds();
         let selected = sounds.iter().position(|(pid, _)| Some(*pid) == self.sound()).unwrap_or(0);
         let entry = |(pid, name)| (MenuItem::entry(name), Some(Order::Sound(pid)));

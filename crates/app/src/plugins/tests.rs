@@ -38,9 +38,9 @@ impl Bench {
         let wake = Arc::new(move || {
             let _ = ring.lock().unwrap().send(());
         });
-        let plugins = Plugins::new(&dir, wake, move |script, wake| {
+        let plugins = Plugins::new(&dir, wake, move |script, args, wake| {
             let thread = thread.clone();
-            Plugin::start(script, commands(), move || {
+            Plugin::start_with(script, args, commands(), move || {
                 let _ = &thread;
                 wake();
             })

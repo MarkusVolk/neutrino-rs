@@ -346,7 +346,7 @@ impl State {
         };
         let app = App { organisation: 0, application: 0, autostart: false, name: page.name, url: page.url };
         let mut effects = self.end_film();
-        self.forget_playing();
+        effects.extend(self.forget_playing());
         effects.extend(self.forget_teletext());
         effects.push(Effect::LeaveLive);
         effects.push(self.launch(app, launch, Some(page.resolver)));
@@ -380,7 +380,7 @@ impl State {
 
     /// The channel that was on before the video.
     fn live_again(&mut self) -> Vec<Effect> {
-        self.current().map(Effect::Zap).into_iter().collect()
+        self.current().map(|channel| self.bring_on(channel)).unwrap_or_default()
     }
 
     /// The browser has ended.
@@ -534,7 +534,7 @@ impl State {
         self.films = film;
         let mut effects: Vec<_> = before.map(|_| Effect::Film(films::Order::Close)).into_iter().collect();
         if effects.is_empty() {
-            self.forget_playing();
+            effects.extend(self.forget_playing());
             effects.extend(self.forget_teletext());
         }
         effects.extend(stopped);

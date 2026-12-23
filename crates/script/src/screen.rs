@@ -22,8 +22,8 @@ pub(crate) fn register(lua: &Lua, link: &Rc<Link>, ids: &Rc<Cell<u32>>) -> Resul
         let (width, height) = l.ask(Request::Screen).ok_or_else(aborted)?;
         match name.as_str() {
             "OFF_X" | "OFF_Y" => Ok(0),
-            "END_X" => Ok(width),
-            "END_Y" => Ok(height),
+            "END_X" | "X_RES" => Ok(width),
+            "END_Y" | "Y_RES" => Ok(height),
             _ => Err(missing("SCREEN", &name)),
         }
     })?;

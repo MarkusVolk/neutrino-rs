@@ -123,7 +123,7 @@ pub fn channels_of(lists: &Lists, radio: bool) -> Vec<ChannelId> {
     let shown = bouquets.iter().flat_map(|bouquet| lists.channels_of(bouquet)).filter(|channel| channel.present);
     let mut rest: Vec<_> = lists.channels.values().filter(|channel| channel.is_radio() == radio).collect();
     rest.sort_by_cached_key(|channel| (!channel.present, channel.display_name().to_lowercase()));
-    let good = shown.chain(rest).filter(|channel| channel.url.is_none() && seen.insert(channel.id));
+    let good = shown.chain(rest).filter(|channel| seen.insert(channel.id));
     good.map(|channel| channel.id).collect()
 }
 
@@ -155,21 +155,29 @@ impl State {
         };
         let mut groups = match kind {
             Kind::Favourites => return of(|kind| kind == BouquetKind::User),
-            Kind::Web => return Vec::new(),
-            Kind::Providers => of(|kind| kind != BouquetKind::User),
+            Kind::Web => return of(|kind| kind == BouquetKind::Web),
+            Kind::Providers => of(|kind| !matches!(kind, BouquetKind::User | BouquetKind::Web)),
             Kind::Satellites => {
                 let group = |(position, name): (&i16, &String)| Group {
                     name: name.clone(),
-                    channels: some(&|channel| channel.present && channel.position == *position),
+                    channels: some(&|channel| {
+                        channel.present && channel.url.is_none() && channel.position == *position
+                    }),
                 };
                 self.lists.sources.iter().map(group).collect()
             }
             Kind::All => {
                 type Has = dyn Fn(&Channel) -> bool;
-                let lists: [(&str, _, &Has); 5] = [
-                    ("channellist.head", None, &|channel| channel.present),
-                    ("bouquetname.hdtv", Some(table::MAKE_HD_LIST), &|c| c.present && c.quality() == Quality::Hd),
-                    ("bouquetname.uhdtv", Some(table::MAKE_HD_LIST), &|c| c.present && c.quality() == Quality::Uhd),
+                fn is(channel: &Channel, quality: Quality) -> bool {
+                    channel.present && channel.url.is_none() && channel.quality() == quality
+                }
+                let web = if self.radio { table::MAKE_WEBRADIO_LIST } else { table::MAKE_WEBTV_LIST };
+                let web_name = if self.radio { "bouquetname.webradio" } else { "bouquetname.webtv" };
+                let lists: [(&str, _, &Has); 6] = [
+                    ("channellist.head", None, &|channel| channel.present && channel.url.is_none()),
+                    ("bouquetname.hdtv", Some(table::MAKE_HD_LIST), &|channel| is(channel, Quality::Hd)),
+                    ("bouquetname.uhdtv", Some(table::MAKE_HD_LIST), &|channel| is(channel, Quality::Uhd)),
+                    (web_name, Some(web), &|channel| channel.url.is_some()),
                     ("bouquetname.new", Some(table::MAKE_NEW_LIST), &|channel| channel.is_new),
                     ("bouquetname.removed", Some(table::MAKE_REMOVED_LIST), &|channel| !channel.present),
                 ];
@@ -207,7 +215,7 @@ impl State {
 
     /// Of this kind if the channel is there, else of one that has it.
     fn home_of(&self, kind: Kind, channel: usize) -> Shelf {
-        let kinds = [kind, Kind::Providers, Kind::All];
+        let kinds = [kind, Kind::Providers, Kind::Web, Kind::All];
         let shelves = kinds.into_iter().map(|kind| self.shelf_of(kind, channel));
         let good = shelves.into_iter().find(|shelf| shelf.channels().contains(&channel));
         good.unwrap_or_else(|| self.shelf_of(Kind::All, channel))
@@ -575,7 +583,7 @@ impl State {
 
     /// Whether it can be watched or heard in one of the modes.
     pub(super) fn is_known(&self, channel: ChannelId) -> bool {
-        self.lists.channel(channel).is_some_and(|channel| channel.url.is_none())
+        self.lists.channel(channel).is_some()
     }
 
     /// Its place, in the mode it belongs to.
@@ -665,7 +673,7 @@ impl State {
                 (bouquets.iter().position(holds), bouquets.iter().enumerate().map(entry).collect())
             }
             Some(bouquet) => {
-                let channels: Vec<_> = self.lists.channels_of(bouquet).filter(|c| c.url.is_none()).collect();
+                let channels: Vec<_> = self.lists.channels_of(bouquet).collect();
                 let entry = |c: &&Channel| (MenuItem::entry(c.display_name()), Some(Order::StartChannel(radio, c.id)));
                 (channels.iter().position(|c| c.id.0 == now), channels.iter().map(entry).collect())
             }

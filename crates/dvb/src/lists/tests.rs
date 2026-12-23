@@ -264,3 +264,24 @@ fn when_transponders_are_the_same() {
     assert!(antenna(490_000, 0).is_same(&antenna(490_000, 0)) && !antenna(490_000, 0).is_near(&antenna(490_001, 0)));
     assert!(!antenna(490_000, 0).is_near(&antenna(490_000, 1)));
 }
+
+#[test]
+fn web_channels_come_last() {
+    let dir = Dir::new("web", &[("services.xml", SERVICES), ("ubouquets.xml", FAVOURITES)]);
+    let list = |radio: bool, text: &str| WebList::read("/x/w.xml", text.into(), radio).unwrap();
+    let tv = "<w name='W'><webtv title='Cinema' url='http://example.org/tv' epgid='auto' xmltv='http://g/a.xz'/>
+        <webtv title='Other' url='http://example.org/2' script='a.lua'/></w>";
+    let radio = "<w name='W'><webradio title='Song' url='http://example.org/3'/></w>";
+    let lists = load_with(&dir.0, false, &[list(false, tv), list(true, radio)]).unwrap();
+    let last = lists.tv.last().unwrap();
+    assert_eq!((last.name.as_str(), last.kind), ("W", BouquetKind::Web));
+    let names: Vec<_> = lists.channels_of(last).map(|c| (c.name.as_str(), c.number)).collect();
+    // the first one is a favourite, too
+    assert_eq!(names[0], ("Cinema", 3));
+    assert_eq!(names[1].0, "Other");
+    assert!(lists.channels_of(lists.radio.last().unwrap()).all(|c| c.is_radio() && c.name == "Song"));
+    let guide = lists.web[&ChannelId::from_url("http://example.org/tv")].guide.unwrap();
+    assert_eq!(lists.channel(guide).unwrap().name, "Cinema UHD");
+    assert_eq!(lists.web[&ChannelId::from_url("http://example.org/2")].script, "a.lua");
+    assert_eq!(lists.web_guides, ["http://g/a.xz"]);
+}

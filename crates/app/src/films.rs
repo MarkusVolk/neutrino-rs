@@ -21,6 +21,8 @@ pub struct Film {
     pub address: String,
     /// Where the sound is, if it comes from elsewhere.
     pub sound: String,
+    /// Lines for the server.
+    pub headers: String,
     pub start: Duration,
     /// It is still being recorded.
     pub growing: bool,
@@ -123,7 +125,7 @@ impl Worker {
 
     fn open(&mut self, id: u64, film: &Film, cancel: &Cancel) {
         (self.film, self.last) = (id, None);
-        let more = ("", film.sound.as_str());
+        let more = (film.headers.as_str(), film.sound.as_str());
         if let Err(why) = self.player.open(&film.address, film.start, film.growing, more, film.drm.as_ref(), cancel) {
             println!("[film] {}: {why}", film.address);
             (self.tell)(News::Failed(id, why));

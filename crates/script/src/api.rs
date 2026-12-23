@@ -1,6 +1,9 @@
 //! The part of the old Lua API (1.103) that is provided. What is missing raises an error in the
 //! script instead of being ignored, so that a gap shows.
 
+#[cfg(panic = "abort")]
+compile_error!("an error in a script would end the whole program");
+
 use std::cell::Cell;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -11,7 +14,7 @@ use mlua::{Error, HookTriggers, Lua, LuaString, Result, Table, UserData, UserDat
 
 use crate::menu::ScriptMenu;
 use crate::plugin::{Link, Request};
-use crate::{Abort, Button, Hint, Key, MessageBox, Outcome, Page, media, programs, screen};
+use crate::{Abort, Button, Hint, Key, MessageBox, Outcome, Page, files, media, programs, screen};
 
 const NONE: i64 = 0;
 pub(crate) const REPAINT: i64 = 1;
@@ -22,24 +25,33 @@ const EXIT_REPAINT: i64 = 5;
 /// Bounds the delay of an abort in a busy script.
 const HOOK_INSTRUCTIONS: u32 = 10_000;
 
-pub(crate) fn run(link: Link, script: PathBuf) {
+pub(crate) fn run(link: Link, script: PathBuf, args: Vec<String>) {
     let link = Rc::new(link);
-    let result = execute(&link, script);
+    let result = execute(&link, script, args);
     // the Lua state is gone here, and the hints it still had are closed
     link.send(Request::Ended(match result {
         _ if link.abort.is_set() => Outcome::Aborted,
-        Ok(()) => Outcome::Finished,
+        Ok(None) => Outcome::Finished,
+        Ok(Some(text)) => Outcome::Said(text),
         Err(e) => Outcome::Failed(e.to_string()),
     }));
 }
 
-fn execute(link: &Rc<Link>, script: PathBuf) -> Result<()> {
+fn execute(link: &Rc<Link>, script: PathBuf, args: Vec<String>) -> Result<Option<String>> {
     let lua = Lua::new();
     // compiled code runs no hooks, and the abort needs them
     lua.load("jit.off()").exec()?;
     hook(&lua, link.abort.clone(), HOOK_INSTRUCTIONS)?;
     register(&lua, link)?;
-    lua.load(script).exec()
+    let arg = lua.create_table()?;
+    arg.set(0, script.to_string_lossy().into_owned())?;
+    for (at, text) in args.into_iter().enumerate() {
+        arg.set(at + 1, text)?;
+    }
+    lua.globals().set("arg", arg)?;
+    let said: mlua::Value = lua.load(script).call(())?;
+    let text = said.as_string().map(|text| text.to_string_lossy());
+    Ok(text.filter(|text| !text.is_empty()))
 }
 
 fn hook(lua: &Lua, abort: Arc<Abort>, instructions: u32) -> Result<()> {
@@ -112,6 +124,7 @@ fn register(lua: &Lua, link: &Rc<Link>) -> Result<()> {
 
     programs::register(lua, link)?;
     screen::register(lua, link, &ids)?;
+    files::register(lua)?;
     media::register(lua, link)
 }
 

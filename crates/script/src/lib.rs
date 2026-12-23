@@ -8,6 +8,7 @@ mod abort;
 mod api;
 mod command;
 mod description;
+mod files;
 mod host;
 mod media;
 mod menu;

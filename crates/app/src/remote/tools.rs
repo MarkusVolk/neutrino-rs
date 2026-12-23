@@ -317,9 +317,6 @@ impl Remote {
             Err(why) => return Ok(Err(why)),
         };
         let (id, name) = (channel.id, channel.display_name().to_owned());
-        if !self.known().can_play(id) {
-            return Ok(Err(format!("{name} comes from the internet, which this version cannot play yet")));
-        }
         let begun = self.act(move |state| {
             if !state.can_zap(id) {
                 return (Err(()), Vec::new());

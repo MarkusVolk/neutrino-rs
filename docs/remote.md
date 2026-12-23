@@ -22,7 +22,6 @@ error.
 
 | What | Answer |
 |---|---|
-| web channels | not zapped to |
 | series timers | an empty list, no new ones |
 | streaming to clients | 501; the playlists of `/control` name port 0 |
 | mounting, search for hosts and shares | not supported; the settings of shares can be read and written |

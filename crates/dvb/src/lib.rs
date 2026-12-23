@@ -22,6 +22,7 @@ pub mod tracks;
 pub mod ts;
 pub mod tuners;
 pub mod watch;
+pub mod webchannels;
 pub mod zap;
 
 pub use cancel::Cancel;

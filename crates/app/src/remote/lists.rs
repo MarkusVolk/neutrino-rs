@@ -45,10 +45,6 @@ impl Known {
         self.channels.get(channel).map_or_else(|| channel.to_string(), |channel| channel.display_name().to_owned())
     }
 
-    pub fn can_play(&self, channel: ChannelId) -> bool {
-        self.watchable.contains(&channel) || self.radio.contains(&channel)
-    }
-
     pub fn watched(&self) -> impl Iterator<Item = &Channel> {
         self.watchable.iter().filter_map(|id| self.channels.get(*id))
     }
@@ -101,7 +97,8 @@ fn channels(lists: &Lists, files: Option<&Bouquets>, guides: HashMap<ChannelId, 
         let known = bouquets.iter().zip(&kinds).position(|(b, kind)| b.name == list.name && *kind == list.kind);
         let at = known.unwrap_or_else(|| {
             let (name, user) = (list.name.clone(), list.kind == BouquetKind::User);
-            bouquets.push(Bouquet { name, user, locked: list.locked, ..Bouquet::default() });
+            let web = list.kind == BouquetKind::Web;
+            bouquets.push(Bouquet { name, user, web, locked: list.locked, ..Bouquet::default() });
             kinds.push(list.kind);
             bouquets.len() - 1
         });
@@ -109,7 +106,14 @@ fn channels(lists: &Lists, files: Option<&Bouquets>, guides: HashMap<ChannelId, 
         *(if radio { &mut bouquets[at].radio } else { &mut bouquets[at].tv }) = ids;
     }
     let all = lists.channels.iter().filter(|(_, channel)| channel.present);
-    Channels { all: all.map(|(id, c)| (*id, c.clone())).collect(), guides, bouquets, ..Channels::default() }
+    let has_web = |radio| lists.channels.values().any(|channel| channel.url.is_some() && channel.is_radio() == radio);
+    Channels {
+        all: all.map(|(id, c)| (*id, c.clone())).collect(),
+        guides,
+        bouquets,
+        web_tv: has_web(false),
+        web_radio: has_web(true),
+    }
 }
 
 /// The one with this name, else the shortest name with it as a part.

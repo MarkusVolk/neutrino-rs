@@ -11,6 +11,7 @@ use nn_dvb::psi::Filter;
 use nn_dvb::si::{Family, Nit};
 use nn_dvb::sources::{Kind, Source};
 use nn_dvb::text::Encodings;
+use nn_dvb::webchannels::WebList;
 use nn_dvb::{Cancel, ChannelId, Error, Result, TransponderId, TunerId};
 use std::collections::HashMap;
 use std::collections::hash_map::Entry;
@@ -75,6 +76,8 @@ pub struct Request {
     pub pids: bool,
     /// The ZAPITDIR with the lists.
     pub lists: PathBuf,
+    /// The lists of web channels, whose numbers are kept, too.
+    pub web: Vec<WebList>,
     pub encodings: Encodings,
     pub providers: ProviderNames,
 }

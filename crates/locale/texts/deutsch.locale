@@ -131,3 +131,5 @@ manage.no_backup Die Datei enthält keine Einstellungen dieses Programms.
 bouquetlist.open Kanäle zeigen
 channellist.web Webkanäle
 menu.hint_bouquetlist_mode Was OK beim Fernsehen öffnet
+recording.no_web Webkanäle können nicht aufgenommen werden.
+channel.not_played Der Kanal kann nicht wiedergegeben werden.

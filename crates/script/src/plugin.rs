@@ -13,6 +13,8 @@ use crate::{
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Outcome {
     Finished,
+    /// The script has returned this text.
+    Said(String),
     Aborted,
     /// The script stopped with this error.
     Failed(String),
@@ -92,6 +94,16 @@ impl Plugin {
         commands: impl Commands + 'static,
         notify: impl Fn() + Send + 'static,
     ) -> io::Result<Self> {
+        Self::start_with(script, Vec::new(), commands, notify)
+    }
+
+    /// The same with arguments, which the script finds in `arg`.
+    pub fn start_with(
+        script: impl Into<PathBuf>,
+        args: Vec<String>,
+        commands: impl Commands + 'static,
+        notify: impl Fn() + Send + 'static,
+    ) -> io::Result<Self> {
         let script = script.into();
         let (tx, requests) = channel();
         let abort = Arc::new(Abort::default());
@@ -104,7 +116,7 @@ impl Plugin {
             keys,
             presses: presses.clone(),
         };
-        thread::Builder::new().name("plugin".into()).spawn(move || api::run(link, script))?;
+        thread::Builder::new().name("plugin".into()).spawn(move || api::run(link, script, args))?;
         Ok(Self { requests, abort, presses })
     }
 

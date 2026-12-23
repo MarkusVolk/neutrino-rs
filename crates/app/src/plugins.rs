@@ -4,7 +4,8 @@ mod found;
 
 pub use found::{Found, How, find, folders};
 
-use crate::state::{Answer, Effect, State};
+use crate::state::{Answer, Effect, State, StreamWanted};
+use crate::webchannels;
 use nn_script::{
     Abort, Button, Chosen, Commands, Hint, Host, Input, Key, Menu, MessageBox, Outcome, Page, Panel, Played, Plugin,
     Progress, Reply, Shell, Video, View, quoted,
@@ -16,7 +17,7 @@ use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
 
 /// Where the program has its files, by the names the old one gave the places.
-fn directory(name: &str, config: &Path) -> Option<String> {
+pub fn directory(name: &str, config: &Path) -> Option<String> {
     let known = match name {
         "CONFIGDIR" => return Some(config.to_string_lossy().into_owned()),
         "ZAPITDIR" => return Some(config.join("zapit").to_string_lossy().into_owned()),
@@ -70,6 +71,8 @@ struct Running {
     name: String,
     body: Body,
     waiting: Option<Waiting>,
+    /// It looks for the stream of a web channel.
+    finds: bool,
 }
 
 enum Body {
@@ -108,8 +111,8 @@ impl Drop for Script {
 /// Has the main loop look at what the plugins want.
 pub type Wake = Arc<dyn Fn() + Send + Sync>;
 
-/// Starts a Lua script on a thread of its own.
-type Launch = Box<dyn Fn(&Path, Wake) -> io::Result<Plugin>>;
+/// Starts a Lua script with its arguments on a thread of its own.
+type Launch = Box<dyn Fn(&Path, Vec<String>, Wake) -> io::Result<Plugin>>;
 
 pub struct Plugins {
     launch: Launch,
@@ -120,7 +123,11 @@ pub struct Plugins {
 }
 
 impl Plugins {
-    pub fn new(config: &Path, wake: Wake, launch: impl Fn(&Path, Wake) -> io::Result<Plugin> + 'static) -> Self {
+    pub fn new(
+        config: &Path,
+        wake: Wake,
+        launch: impl Fn(&Path, Vec<String>, Wake) -> io::Result<Plugin> + 'static,
+    ) -> Self {
         Self { launch: Box::new(launch), wake, config: config.to_owned(), running: Vec::new() }
     }
 
@@ -132,12 +139,12 @@ impl Plugins {
             How::Terminal { reads } => {
                 state.plugin_started();
                 match state.show_terminal(&name, &found.script, reads, self.wake.clone()) {
-                    Ok(()) => self.running.push(Running { name, body: Body::Terminal, waiting: None }),
+                    Ok(()) => self.running.push(Running { name, body: Body::Terminal, waiting: None, finds: false }),
                     Err(e) => state.terminal_failed(&name, &e),
                 }
                 return state.refresh();
             }
-            How::Lua => (self.launch)(&found.script, self.wake.clone()).map(Body::Lua),
+            How::Lua => (self.launch)(&found.script, Vec::new(), self.wake.clone()).map(Body::Lua),
             How::Script => Script::start(&found.script, self.wake.clone()).map(Body::Script),
         };
         match begun {
@@ -147,7 +154,7 @@ impl Plugins {
                     let text = state.text("plugins.wait").to_owned();
                     state.show_hint(Hint { id: 0, title: name.clone(), text });
                 }
-                self.running.push(Running { name, body, waiting: None });
+                self.running.push(Running { name, body, waiting: None, finds: false });
             }
             Err(e) => {
                 state.show_kept();
@@ -155,6 +162,23 @@ impl Plugins {
             }
         }
         state.refresh()
+    }
+
+    /// Has a script look for the stream of a web channel.
+    pub fn find_stream(&mut self, wanted: StreamWanted, state: &mut State) -> Vec<Effect> {
+        let Some(script) = webchannels::script(&wanted.script, wanted.radio) else {
+            return state.stream_found(Err(format!("{}: {}", wanted.script, io::Error::from(io::ErrorKind::NotFound))));
+        };
+        match (self.launch)(&script, vec![wanted.address], self.wake.clone()) {
+            Ok(plugin) => {
+                state.plugin_started();
+                let text = state.text("livestream.read_data").to_owned();
+                state.show_hint(Hint { id: 0, title: wanted.name.clone(), text });
+                self.running.push(Running { name: wanted.name, body: Body::Lua(plugin), waiting: None, finds: true });
+                state.refresh()
+            }
+            Err(e) => state.stream_found(Err(format!("{}: {e}", script.display()))),
+        }
     }
 
     /// Does what the plugins have asked for since the last time, without waiting.
@@ -194,13 +218,20 @@ impl Plugins {
         if let Some(outcome) = outcome {
             let ended = self.running.pop();
             state.plugin_ended();
+            if ended.as_ref().is_some_and(|running| running.finds) {
+                return state.stream_found(match outcome {
+                    Outcome::Said(text) => Ok(text),
+                    Outcome::Failed(error) => Err(error),
+                    Outcome::Finished | Outcome::Aborted => Err(String::new()),
+                });
+            }
             match outcome {
                 // the plugin that started it goes on when this was read
                 Outcome::Failed(error) => {
                     let name = ended.map(|r| r.name).unwrap_or_default();
                     state.show_notice(&name, &error);
                 }
-                Outcome::Finished | Outcome::Aborted => self.answer(Answer::Cancel),
+                Outcome::Finished | Outcome::Said(_) | Outcome::Aborted => self.answer(Answer::Cancel),
             }
             return state.refresh();
         }

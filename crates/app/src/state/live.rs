@@ -333,7 +333,8 @@ impl State {
             (false, false) => "infoviewer.epgwait",
         };
         if current.is_none() {
-            data.message = self.text(missing).to_owned();
+            let web = channel.url.is_some().then(|| self.web_description(channel.id).unwrap_or_default());
+            data.message = web.unwrap_or_else(|| self.text(missing)).to_owned();
         }
         data.current = current.map(|entry| self.programme(&entry, self.remaining(&entry)));
         data.next = next.map(|entry| {
@@ -421,6 +422,7 @@ impl State {
             self.power_deadline(),
             self.page_until(),
             self.ask_again_at(),
+            self.stream_due(),
         ]
         .into_iter()
         .flatten()
@@ -446,6 +448,9 @@ impl State {
         if self.page_until().is_some_and(|at| at <= now) {
             return self.keep_page(now);
         }
+        if self.stream_due().is_some_and(|at| at <= now) {
+            return self.reopen_stream();
+        }
         if self.flash().is_some_and(|at| at <= now) {
             return vec![Effect::Draw];
         }
@@ -469,11 +474,14 @@ impl State {
 
     // --- picture and sound ---
 
-    pub(super) fn forget_playing(&mut self) {
+    /// Nothing is on any more; the player of a web channel has to be told.
+    #[must_use]
+    pub(super) fn forget_playing(&mut self) -> Vec<Effect> {
         self.playing = None;
         self.forget_apps();
         self.trouble = None;
         self.silent = false;
+        self.end_stream()
     }
 
     /// The tuner has found the channel.

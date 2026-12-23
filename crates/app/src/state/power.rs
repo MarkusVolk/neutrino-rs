@@ -102,7 +102,7 @@ impl State {
         while !self.layers.is_empty() {
             effects.extend(self.pop());
         }
-        self.forget_playing();
+        effects.extend(self.forget_playing());
         // whoever waits for a channel need not wait any longer
         self.zaps += 1;
         self.rest.is_standby = true;

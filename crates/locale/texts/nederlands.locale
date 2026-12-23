@@ -131,3 +131,5 @@ manage.no_backup Het bestand bevat geen instellingen van dit programma.
 bouquetlist.open Zenders tonen
 channellist.web Webzenders
 menu.hint_bouquetlist_mode Wat OK opent tijdens het tv-kijken
+recording.no_web Webkanalen kunnen niet worden opgenomen.
+channel.not_played Het kanaal kan niet worden afgespeeld.

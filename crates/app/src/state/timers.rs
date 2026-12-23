@@ -391,6 +391,9 @@ impl State {
     /// The channel that is on, unless it is recorded and the viewer has not said to do so again.
     pub(super) fn record_channel(&mut self, again: bool) -> Vec<Effect> {
         let Some(channel) = self.current() else { return Vec::new() };
+        if self.is_web(channel) {
+            return self.tell_of("recording.no_web");
+        }
         if !self.moment.right {
             return self.tell_of("infoviewer.waittime");
         }

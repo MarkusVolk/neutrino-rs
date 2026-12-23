@@ -64,6 +64,7 @@ fn request(dir: &Dir, tunings: &[Tuning]) -> Request {
         merge: Merge::Update,
         reset_numbers: false,
         keep_numbers: false,
+        web: Vec::new(),
         unlisted_services: false,
         pids: false,
         lists: dir.0.clone(),
@@ -313,7 +314,7 @@ fn numbers_of_the_network() {
         let logical_numbers = Some(hd_first);
         let request = Request { logical_numbers, keep_numbers: true, ..request(&dir, &[tuning(11_000, false)]) };
         assert!(matches!(scan(request, &sky).1, End::Saved));
-        let lists = lists::load_with(&dir.0, true).unwrap();
+        let lists = lists::load_with(&dir.0, true, &[]).unwrap();
         assert_eq!(lists.tv[0].name, "Net");
         let shown: Vec<&str> = lists.channels_of(&lists.tv[0]).map(|channel| channel.name.as_str()).collect();
         assert_eq!(shown, order);

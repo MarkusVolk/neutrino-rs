@@ -131,3 +131,5 @@ manage.no_backup The file has no settings of this program.
 bouquetlist.open Show channels
 channellist.web Web channels
 menu.hint_bouquetlist_mode What OK opens while watching television
+recording.no_web Web channels cannot be recorded.
+channel.not_played The channel cannot be played.

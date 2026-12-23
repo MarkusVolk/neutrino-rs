@@ -54,6 +54,26 @@ fn missing_method_reads_as_nil() {
     assert_eq!(run("probe", "assert(menu.new{}.setColour == nil)", []).0, Outcome::Finished);
 }
 
+/// As the scripts of web channels do it.
+#[test]
+fn reads_files_of_settings() {
+    let file = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("read.conf");
+    std::fs::write(&file, "name=a=b\nnumber=1280\nyes=1\n").unwrap();
+    let text = format!(
+        "local path = '{}'
+        local files = filehelpers.new()
+        assert(files:exist(path, 'f') and not files:exist(path, 'd') and not files:exist(path .. 'x', 'f'))
+        local c = configfile.new()
+        assert(c:loadConfig(path) and c:getString('name', '#') == 'a=b' and c:getString('none', '#') == '#')
+        assert(c:getInt32('number', 5) == 1280 and c:getInt32('none', 5) == 5 and c:getBool('yes', false))
+        assert(not c:loadConfig(path .. 'x') and c:getString('name', '#') == '#')
+        assert(SCREEN.X_RES > SCREEN.Y_RES)
+        return 'said'",
+        file.display()
+    );
+    assert_eq!(run("settings", &text, []).0, Outcome::Said("said".into()));
+}
+
 #[test]
 fn failing_action_leaves_the_menu_open() {
     let text = "

@@ -25,6 +25,7 @@ pub mod scan;
 mod setup;
 mod shelves;
 mod skips;
+mod streams;
 pub mod teletext;
 mod terminal;
 mod timers;
@@ -37,6 +38,7 @@ mod web;
 pub use live::{Moment, Programmes, Viewing, Voices};
 pub use power::Exit;
 pub use shelves::channels_of;
+pub use streams::Wanted as StreamWanted;
 pub use timers::{NoTimer, Schedule};
 
 use crate::films::Order as FilmOrder;
@@ -91,6 +93,8 @@ pub enum Effect {
     Play(nn_hal::Live),
     /// The player is for something else now.
     LeaveLive,
+    /// Have a script find the stream of a web channel.
+    FindStream(Box<StreamWanted>),
     Volume(u8),
     Mute(bool),
     /// The viewer wants large letters, or no longer.
@@ -387,6 +391,13 @@ pub struct State {
     last_group: Option<film_wall::Item>,
     hbbtv: hbbtv::Hbbtv,
     wall: games::Games,
+    // --- web channels ---
+    /// The one that is on.
+    stream: Option<streams::Stream>,
+    /// The last channel of a tuner.
+    before_web: Option<ChannelId>,
+    /// The last zap to one that did not come on.
+    failed_zap: u64,
     // --- the channel search ---
     config: Option<PathBuf>,
     /// While its pages are open, and what was set there last.
@@ -567,6 +578,9 @@ impl State {
             last_group: None,
             hbbtv: hbbtv::Hbbtv::default(),
             wall: games::Games::default(),
+            stream: None,
+            before_web: None,
+            failed_zap: 0,
             config: None,
             setup: None,
             scanning: None,
@@ -627,7 +641,7 @@ impl State {
             && self.scanning.is_none();
         if is_live && self.current() != was {
             if self.channels.is_empty() {
-                self.forget_playing();
+                effects.extend(self.forget_playing());
                 effects.push(Effect::LeaveLive);
             }
             effects.extend(self.tune_in_again());
@@ -961,6 +975,9 @@ impl State {
         self.plugin_ended();
         let mut effects = self.refresh();
         effects.push(Effect::AbortPlugin);
+        if self.depth == 0 && self.stream.as_ref().is_some_and(streams::Stream::is_looked_for) {
+            effects.extend(self.give_up(""));
+        }
         effects
     }
 
@@ -1082,7 +1099,7 @@ impl State {
         self.layers.last().map(|l| &l.content)
     }
 
-    #[cfg(test)]
+    /// What a script has asked for is on the screen.
     pub(crate) fn asks(&self) -> bool {
         self.asked
     }
@@ -1118,7 +1135,7 @@ impl State {
         if let Some(channel) = self.channels.get(index).copied().filter(|_| self.is_elsewhere()) {
             return self.after_program(Later::Zap(channel)).unwrap_or_default();
         }
-        let plays = self.film.is_none() && !self.has_own_page() && self.scanning.is_none();
+        let plays = !self.has_lost_stream() && self.film.is_none() && !self.has_own_page() && self.scanning.is_none();
         self.close_scan_window();
         // from a film it is the way back
         if index == self.current && plays || index >= self.channels.len() {
@@ -1151,12 +1168,13 @@ impl State {
     fn tune_in(&mut self, channel: ChannelId) -> Vec<Effect> {
         let page = self.drop_page("the channel or the mode changed");
         self.zaps += 1;
-        self.forget_playing();
+        let ended = self.forget_playing();
         let closed = self.forget_teletext();
         self.pick = None;
         self.history.store(channel, self.radio, Instant::now());
         let mut effects = page;
-        effects.push(Effect::Zap(channel));
+        effects.extend(ended);
+        effects.extend(self.bring_on(channel));
         effects.extend(closed);
         effects.extend(self.offer_info());
         effects
@@ -1200,6 +1218,8 @@ mod game_tests;
 mod scan_tests;
 #[cfg(test)]
 mod shelf_tests;
+#[cfg(test)]
+mod stream_tests;
 
 #[cfg(test)]
 mod tuner_tests;

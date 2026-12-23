@@ -108,6 +108,10 @@ impl Curl {
             "data",
             "httpheader",
             "connectTimeout",
+            // these are followed anyway
+            "followRedir",
+            "maxRedirs",
+            "ipv4",
             "s",
             "silent",
             "v",
@@ -124,6 +128,9 @@ impl Curl {
             "curl -sSfLg --compressed --proto '=http,https' --max-redirs 20 --connect-timeout {time} --max-time {}",
             4 * time
         );
+        if t.get::<Option<bool>>("ipv4")? == Some(true) {
+            command.push_str(" -4");
+        }
         let mut add = |option: &str, value: &str| command.push_str(&format!(" {option} {}", quoted(value)));
         if let Some(agent) = either("A", "userAgent")? {
             add("-A", &agent);

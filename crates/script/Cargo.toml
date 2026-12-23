@@ -8,5 +8,6 @@ license.workspace = true
 workspace = true
 
 [dependencies]
+nn-config = { path = "../config" }
 mlua = { version = "0.12", features = ["luajit"] }
 rustix = { version = "1.1", default-features = false, features = ["std", "process"] }

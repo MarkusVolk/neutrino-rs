@@ -148,10 +148,13 @@ impl State {
             Mode::Standby
         } else if self.is_playing() {
             Mode::Playback
-        } else if self.is_radio() {
-            Mode::Radio
         } else {
-            Mode::Tv
+            match (self.current().is_some_and(|id| self.is_web(id)), self.is_radio()) {
+                (false, false) => Mode::Tv,
+                (false, true) => Mode::Radio,
+                (true, false) => Mode::WebTv,
+                (true, true) => Mode::WebRadio,
+            }
         }
     }
 
@@ -162,7 +165,7 @@ impl State {
 
     /// Whether a recording leaves a tuner for the channel.
     pub fn can_zap(&self, channel: ChannelId) -> bool {
-        let Some(schedule) = &self.schedule else { return true };
+        let Some(schedule) = self.schedule.as_ref().filter(|_| !self.is_web(channel)) else { return true };
         let mut channels = schedule.recorded_now();
         channels.push(channel);
         channels.len() == 1 || schedule.fit(&channels)
@@ -182,9 +185,13 @@ impl State {
         if self.zaps + 1 == number && self.is_elsewhere() {
             // until the program has ended
             Zapped::Waiting
+        } else if self.failed_zap == number {
+            Zapped::Failed
         } else if self.zaps != number {
             Zapped::Overtaken
-        } else if self.playing.is_some() {
+        } else if self.playing.is_some()
+            || self.stream.as_ref().is_some_and(|on| on.is_open() || on.is_looked_for() && self.asks())
+        {
             Zapped::Here
         } else if self.trouble.is_some() {
             Zapped::Failed

@@ -47,7 +47,7 @@ impl State {
         let mut effects = self.drop_page(why);
         effects.extend(self.end_film());
         self.drop_info();
-        self.forget_playing();
+        effects.extend(self.forget_playing());
         effects.extend(self.forget_teletext());
         self.zaps += 1;
         effects

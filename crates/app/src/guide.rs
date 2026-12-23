@@ -5,7 +5,7 @@ use nn_config::{Settings, table};
 use nn_dvb::psi::{Demux, SectionReader};
 use nn_dvb::text::Encodings;
 use nn_dvb::time::{self, CLOCK_PID};
-use nn_dvb::{Cancel, ChannelId};
+use nn_dvb::{Cancel, ChannelId, Lists};
 use nn_epg::map::Maps;
 use nn_epg::read::{Clock, DemuxSections, Notice, Reader, Task};
 use nn_epg::{Filter, Languages, Limits, PERIOD, Shared, Store, TimeFilter, Upkeep, saved, shared};
@@ -91,6 +91,12 @@ fn save_dir(settings: &Settings) -> Option<PathBuf> {
     settings.get(table::EPG_SAVE).then(|| settings.get(table::EPG_DIR).into())
 }
 
+/// Of the user and of the lists of web channels.
+fn maps(config: &Path) -> Maps {
+    let [own, system] = crate::webchannels::folders(false);
+    Maps::load(&[&config.join("zapit"), &system, &own])
+}
+
 impl Guide {
     pub fn settings_changed(&mut self, settings: &Settings) {
         self.save = save_dir(settings);
@@ -142,8 +148,13 @@ impl Guide {
     }
 
     /// For the questions of the screens.
-    pub fn programmes(&self, config: &Path) -> Programmes {
-        let maps = Maps::load(&[&config.join("zapit")]);
+    pub fn programmes(&self, config: &Path, lists: &Lists) -> Programmes {
+        let mut maps = maps(config);
+        for (channel, web) in &lists.web {
+            if let Some(guide) = web.guide {
+                maps.channels.entry(*channel).or_insert(guide);
+            }
+        }
         let languages = Languages::load(&config.join("epglanguages.conf"));
         Programmes::new(self.store.clone(), languages, maps.channels)
     }

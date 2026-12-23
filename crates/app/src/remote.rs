@@ -258,9 +258,6 @@ impl Live for Remote {
     }
 
     fn zap(&self, channel: ChannelId) -> bool {
-        if !self.known().can_play(channel) {
-            return false;
-        }
         let zapped = self.act(move |state| {
             let mut effects = state.end_plugins();
             let zapped = state.zap_from_outside(channel);

@@ -23,6 +23,7 @@ mod sysinfo;
 mod system;
 mod tuner;
 mod update;
+mod webchannels;
 mod webserver;
 
 use browser::Browser;
@@ -35,6 +36,7 @@ use nn_dvb::edit::Bouquets;
 use nn_dvb::memory::LastChannels;
 use nn_dvb::psi::{Demux, Pmt};
 use nn_dvb::watch::PmtWatch;
+use nn_dvb::webchannels::WebList;
 use nn_dvb::{ChannelId, Lists, zap};
 use nn_hal::{Cec, CecRequest, Hal, Input, KeyEvent, KeyState};
 use nn_locale::Texts;
@@ -89,6 +91,7 @@ enum Event {
     News(News),
     Recording(recorder::News),
     Film(films::News),
+    WebList(webchannels::News),
     Found(films::Found),
     /// It could not be deleted, and why.
     NotDeleted(String),
@@ -182,6 +185,8 @@ struct Program {
     /// The number of the film that has the video, and the channel that waits for it.
     film: Option<u64>,
     after_film: Option<ChannelId>,
+    /// The lists of web channels from the network.
+    loaded: webchannels::Loaded,
     /// Where films are looked for, and whether that is going on.
     film_dirs: Vec<PathBuf>,
     finding: bool,
@@ -314,7 +319,7 @@ impl remote::Host for Program {
     fn reload_lists(&mut self) -> bool {
         let begun = Instant::now();
         let keeps = self.state.settings.get(table::KEEP_CHANNEL_NUMBERS);
-        let lists = match read_lists(&self.zapit, keeps) {
+        let lists = match read_lists(&self.zapit, keeps, &self.web_lists()) {
             Ok(lists) => lists,
             Err(e) => {
                 eprintln!("[lists] {e}");
@@ -325,7 +330,7 @@ impl remote::Host for Program {
             eprintln!("[lists] {e}");
         }
         self.lists = lists.clone();
-        let programmes = self.guide.programmes(&self.config);
+        let programmes = self.guide.programmes(&self.config, &lists);
         self.shown.set(&lists, bouquets(&self.zapit).as_ref(), programmes.maps.clone());
         self.state.set_programmes(programmes);
         if let Err(e) = self.tuner.set_lists(lists.clone()) {
@@ -359,8 +364,8 @@ fn bouquets(zapit: &Path) -> Option<Bouquets> {
     Bouquets::load(zapit).inspect_err(|e| eprintln!("[lists] {e}")).ok()
 }
 
-fn read_lists(zapit: &Path, keep_numbers: bool) -> nn_dvb::Result<Arc<Lists>> {
-    let lists = nn_dvb::lists::load_with(zapit, keep_numbers)?;
+fn read_lists(zapit: &Path, keep_numbers: bool, web: &[WebList]) -> nn_dvb::Result<Arc<Lists>> {
+    let lists = nn_dvb::lists::load_with(zapit, keep_numbers, web)?;
     for problem in &lists.problems {
         eprintln!("[lists] left out: {problem}");
     }
@@ -368,6 +373,18 @@ fn read_lists(zapit: &Path, keep_numbers: bool) -> nn_dvb::Result<Arc<Lists>> {
 }
 
 impl Program {
+    fn web_lists(&self) -> Vec<WebList> {
+        self.loaded.read(&webchannels::wanted(&self.state.settings))
+    }
+
+    /// Has those of the network loaded.
+    fn load_web_lists(&mut self) -> std::io::Result<()> {
+        let sender = self.sender.clone();
+        self.loaded.load(&webchannels::wanted(&self.state.settings), move |news| {
+            let _ = sender.send(Event::WebList(news));
+        })
+    }
+
     fn run(&mut self, effects: Vec<Effect>) -> Result<(), Box<dyn Error>> {
         for effect in effects {
             match effect {
@@ -421,6 +438,10 @@ impl Program {
                 }
                 Effect::Browser(BrowserOrder::StopResolving) => self.resolver.stop(),
                 Effect::LeaveLive => self.leave_live(),
+                Effect::FindStream(wanted) => {
+                    let effects = self.plugins.find_stream(*wanted, &mut self.state);
+                    self.run(effects)?;
+                }
                 Effect::Zap(channel) => {
                     self.on = None;
                     self.apps = None;
@@ -860,9 +881,10 @@ impl Program {
     }
 
     fn start_scan(&mut self, tell: impl FnMut(nn_scan::Message) + Send + 'static) -> nn_dvb::Result<()> {
-        let Some(request) = self.state.scan_request()? else { return Ok(()) };
+        let Some(mut request) = self.state.scan_request()? else { return Ok(()) };
         let lent = self.tuner.lend().map_err(|source| nn_dvb::Error::Io { path: "tuner".into(), source })?;
         let tuner = BoxTuner::new(lent, &nn_dvb::Options::load(&self.zapit)?);
+        request.web = self.web_lists();
         println!("[scan] {} satellites or providers", request.targets.len());
         if self.state.is_whole_scan() {
             self.scripts.run("scan.start");
@@ -1268,6 +1290,12 @@ fn use_proxy(settings: &Settings, secrets: &mut nn_secrets::Secrets) {
 
 fn main() -> Result<ExitCode, Box<dyn Error>> {
     let started = Instant::now();
+    // a thread less would leave a program that does only half of its work; what started it starts it again
+    let report = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        report(info);
+        std::process::abort();
+    }));
     system::forget_exit();
     let options = Options::parse()?;
     if nn_config::import(&options.import, &options.config)? {
@@ -1276,13 +1304,19 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
     let mut settings = Settings::load(options.config.join("neutrino.conf"))?;
     let mut secrets = remote::secrets(&options.config);
     secrets.adopt(&mut settings);
+    if !settings.file().contains(webchannels::SCRIPTS) {
+        // the scripts read it themselves
+        settings.set_raw(webchannels::SCRIPTS, &webchannels::folders(false)[1].to_string_lossy());
+    }
     settings.save()?;
     use_proxy(&settings, &mut secrets);
     let secrets = Arc::new(Mutex::new(secrets));
     let locales: [PathBuf; 2] = ["/var/tuxbox/locale".into(), options.data.join("neutrino/locale")];
     let texts = Arc::new(Texts::load(&locales, &settings.get(table::LANGUAGE))?);
     let zapit = options.config.join("zapit");
-    let lists = read_lists(&zapit, settings.get(table::KEEP_CHANNEL_NUMBERS))?;
+    let loaded = webchannels::Loaded::default();
+    let web_lists = loaded.read(&webchannels::wanted(&settings));
+    let lists = read_lists(&zapit, settings.get(table::KEEP_CHANNEL_NUMBERS), &web_lists)?;
     let last = LastChannels::load(&zapit)?;
     let first = match &options.channel {
         Some(name) => Some(lists.find(name).ok_or(format!("no channel {name}"))?.id),
@@ -1337,7 +1371,9 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
     let wake = Arc::new(move || {
         let _ = asked.send(Event::Plugin);
     });
-    let plugins = Plugins::new(&options.config, wake, |script, wake| Plugin::start(script, Shell, move || wake()));
+    let plugins = Plugins::new(&options.config, wake, |script, args, wake| {
+        Plugin::start_with(script, args, Shell, move || wake())
+    });
     let tuned = sender.clone();
     let tuner = Tuner::start(lists.clone(), &zapit, move |t| {
         let _ = tuned.send(Event::Tuned(t));
@@ -1351,7 +1387,7 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
     let guide = Guide::start(&state.settings, &options.config, move |n| {
         let _ = news.send(Event::News(n));
     })?;
-    let programmes = guide.programmes(&options.config);
+    let programmes = guide.programmes(&options.config, &lists);
     let shown = remote::Shown::new(&lists, bouquets(&zapit).as_ref(), programmes.maps.clone());
     state.set_programmes(programmes.clone());
     let news = sender.clone();
@@ -1392,6 +1428,7 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
         films,
         film: None,
         after_film: None,
+        loaded,
         film_dirs: film_dirs(&state.settings),
         finding: false,
         hal,
@@ -1467,6 +1504,7 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
     network::mount_at_start(shares.map(at_start).collect())?;
     println!("[start] ready after {} ms", started.elapsed().as_millis());
     program.find_plugins()?;
+    program.load_web_lists()?;
     let moment = program.moment();
     program.state.tick(moment);
     let by_clock = system::woken_by_clock();
@@ -1576,6 +1614,11 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
             }
             Ok(Event::Recording(news)) => program.recording_news(news)?,
             Ok(Event::Film(news)) => program.film_news(news)?,
+            Ok(Event::WebList(news)) => {
+                if program.loaded.take(news) {
+                    remote::Host::reload_lists(&mut program);
+                }
+            }
             Ok(Event::Found(found)) => {
                 program.finding &= !matches!(found, films::Found::All(_));
                 let effects = program.state.films_found(found);

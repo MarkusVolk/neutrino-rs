@@ -10,6 +10,21 @@
   shows the list of the bouquets.
 - Radio has its picture on the OSD below everything else, as there is no video.
 
+# Web channels
+
+`crates/dvb/src/webchannels.rs` reads the lists (xml, m3u, bouquets of Enigma2), `crates/app/src/webchannels.rs` finds
+and loads them, `crates/app/src/state/streams.rs` plays them.
+
+- Lists from files and the kept copies of those from the network are there at the start. A thread loads the latter anew
+  and tries again after 10, 30 and 300 seconds; only a list with other content loads the channels again.
+- The channels are bouquets of the kind `Web` behind all others, so their numbers do not move those of the tuners.
+- `State::bring_on` decides whether a channel goes to a tuner, to the player, or first to a script. The script gets the
+  address in `arg` and returns the streams as JSON; `best` takes the one for the resolution that is set.
+- A stream that ends is opened again after 3 seconds, as often as is set, for the first channel after the start ten
+  times. One that never came on leads back to the last channel of a tuner.
+- An error in a script unwinds through LuaJIT. So the program must not be built with `panic = "abort"`; `main` ends it
+  after a panic itself.
+
 Other than in the old program: a channel can be added to the favourites, and the bouquet editor be opened, from the
 options of the list instead of an edit mode of the list itself.
 

@@ -238,7 +238,7 @@ fn numbers_are_kept() {
     // anew, from 1
     assert_eq!(numbers(&lists), [4, 2, 1, 3, 5, 6, 1]);
     // 7 is taken twice: the second channel gets one behind it, as those without
-    let lists = lists::load_with(&dir.0, true).unwrap();
+    let lists = lists::load_with(&dir.0, true, &[]).unwrap();
     assert_eq!(numbers(&lists), [7, 9, 8, 10, 11, 12, 3]);
 
     let mut services = Services::load(&dir.0).unwrap();
@@ -250,7 +250,7 @@ fn numbers_are_kept() {
     assert_eq!(read(&dir, "webchannels.xml"), format!("{layout}\t<S id=\"{web}\" num=\"10\"/>\n</webchannels>\n"));
 
     // the missing one has no place for its number, so it goes behind all others
-    let lists = lists::load_with(&dir.0, true).unwrap();
+    let lists = lists::load_with(&dir.0, true, &[]).unwrap();
     assert_eq!(numbers(&lists), [7, 9, 13, 10, 11, 12, 3]);
     assert_eq!(lists.by_number(9, false).map(|c| c.id), Some(id(&lists, "Alpha")));
     assert_eq!(lists.by_number(3, true).map(|c| c.id), Some(id(&lists, "Tune & Talk")));
@@ -259,10 +259,10 @@ fn numbers_are_kept() {
     // a number that is taken meanwhile is not for the web channel any more
     fs::write(dir.0.join("webchannels.xml"), format!("<webchannels><S id=\"{web}\" num=\"9\"/></webchannels>"))
         .unwrap();
-    assert_eq!(lists::load_with(&dir.0, true).unwrap().channels[&web].number, 14);
+    assert_eq!(lists::load_with(&dir.0, true, &[]).unwrap().channels[&web].number, 14);
     // after a scan nobody has a number, and the web channels wait for the others
     fs::write(dir.0.join("services.xml"), SERVICES.replace("num=\"7\"", "").replace("num=\"3\"", "")).unwrap();
-    assert_eq!(lists::load_with(&dir.0, true).unwrap().channels[&web].number, 3);
+    assert_eq!(lists::load_with(&dir.0, true, &[]).unwrap().channels[&web].number, 3);
 }
 
 #[test]
@@ -506,6 +506,6 @@ fn the_bouquet_of_a_network() {
     services.reset_numbers();
     services.give_numbers(&[(ids[0], 12)].into());
     services.save(&dir.0).unwrap();
-    let kept = lists::load_with(&dir.0, true).unwrap();
+    let kept = lists::load_with(&dir.0, true, &[]).unwrap();
     assert_eq!(kept.channels[&ids[0]].number, 12);
 }

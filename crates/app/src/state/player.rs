@@ -59,6 +59,14 @@ pub(super) struct Showing {
     asker: Option<Asker>,
 }
 
+/// What there is to hear and to read.
+struct Heard<'a> {
+    tracks: &'a Tracks,
+    info: &'a MovieInfo,
+    audio: Option<i32>,
+    subtitles: Option<i32>,
+}
+
 /// The plugin that waits for the end of the film.
 struct Asker {
     /// Its screens, which come back.
@@ -211,8 +219,8 @@ impl State {
             skips: Skips::default(),
             asker: None,
         });
-        self.forget_playing();
-        let mut effects = self.forget_teletext();
+        let mut effects = self.forget_playing();
+        effects.extend(self.forget_teletext());
         effects.push(Effect::Film(films::Order::Open(self.films, film)));
         self.rearranged = true;
         effects.extend(self.show_bar());
@@ -271,7 +279,7 @@ impl State {
         let id = match &news {
             News::Opened(id, _) | News::Failed(id, _) | News::At(id, ..) | News::Ended(id) | News::Closed(id) => *id,
         };
-        if let Some(effects) = self.page_film_news(id, &news) {
+        if let Some(effects) = self.page_film_news(id, &news).or_else(|| self.stream_news(id, &news)) {
             return effects;
         }
         let Some(film) = self.film.as_mut().filter(|film| film.id == id) else { return Vec::new() };
@@ -528,11 +536,25 @@ impl State {
         if name.is_empty() { code.to_owned() } else { name.to_owned() }
     }
 
-    fn show_film_sounds(&mut self) -> Vec<Effect> {
-        let Some(film) = &self.film else { return Vec::new() };
+    /// Of the film or of the web channel.
+    fn sound_of_player(&self) -> Option<Heard<'_>> {
+        if let Some(film) = &self.film {
+            return Some(Heard {
+                tracks: &film.tracks,
+                info: &film.info,
+                audio: film.audio,
+                subtitles: film.subtitles,
+            });
+        }
+        let on = self.stream.as_ref()?;
+        Some(Heard { tracks: &on.tracks, info: &on.info, audio: on.audio, subtitles: on.subtitles })
+    }
+
+    pub(super) fn show_film_sounds(&mut self) -> Vec<Effect> {
+        let Some(sound) = self.sound_of_player() else { return Vec::new() };
         let entry = |track: &nn_hal::AudioTrack| {
             // the recording knows them by their PID, and may have a name for it
-            let kept = film.info.audio.iter().find(|kept| i32::from(kept.pid) == track.id);
+            let kept = sound.info.audio.iter().find(|kept| i32::from(kept.pid) == track.id);
             let mut name = kept.map(|kept| kept.name.clone()).filter(|name| !name.is_empty()).unwrap_or_else(|| {
                 let codec = track.codec.map_or(String::new(), |codec| format!(" ({codec})"));
                 self.language_name(&track.language) + &codec
@@ -542,18 +564,18 @@ impl State {
             }
             (MenuItem::entry(name), Some(Order::FilmSound(track.id)))
         };
-        let tracks = &film.tracks.audio;
-        let selected = tracks.iter().position(|track| Some(track.id) == film.audio).unwrap_or(0);
+        let tracks = &sound.tracks.audio;
+        let selected = tracks.iter().position(|track| Some(track.id) == sound.audio).unwrap_or(0);
         let mut entries: Vec<_> = tracks.iter().map(entry).collect();
-        if !film.tracks.subtitles.is_empty() {
+        if !sound.tracks.subtitles.is_empty() {
             let item = MenuItem::entry(self.text("subtitles.head"));
             entries.push((item, Some(Order::Command("subtitles".into()))));
         }
         self.show_list("AUDIOSelectMenue.head", entries, "infoviewer.notavailable", selected)
     }
 
-    fn show_film_subtitles(&mut self) -> Vec<Effect> {
-        let Some(film) = &self.film else { return Vec::new() };
+    pub(super) fn show_film_subtitles(&mut self) -> Vec<Effect> {
+        let Some(film) = self.sound_of_player() else { return Vec::new() };
         let tracks = &film.tracks.subtitles;
         let mut entries: Vec<_> = tracks
             .iter()
@@ -572,14 +594,16 @@ impl State {
     }
 
     pub(super) fn choose_film_sound(&mut self, id: i32) -> Vec<Effect> {
-        let Some(film) = &mut self.film else { return Vec::new() };
-        film.audio = Some(id);
+        let audio = self.film.as_mut().map(|film| &mut film.audio);
+        let Some(audio) = audio.or(self.stream.as_mut().map(|on| &mut on.audio)) else { return Vec::new() };
+        *audio = Some(id);
         vec![Effect::Film(films::Order::Audio(id))]
     }
 
     pub(super) fn choose_film_subtitles(&mut self, id: Option<i32>) -> Vec<Effect> {
-        let Some(film) = &mut self.film else { return Vec::new() };
-        film.subtitles = id;
+        let subtitles = self.film.as_mut().map(|film| &mut film.subtitles);
+        let Some(subtitles) = subtitles.or(self.stream.as_mut().map(|on| &mut on.subtitles)) else { return Vec::new() };
+        *subtitles = id;
         vec![Effect::Film(films::Order::Subtitles(id))]
     }
 

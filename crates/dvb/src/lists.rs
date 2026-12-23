@@ -1,6 +1,7 @@
 //! The channel and bouquet lists of an existing installation, read only; see [`crate::edit`] for changes.
 
 use crate::tuners::Delivery;
+use crate::webchannels::{self, WebChannel, WebList};
 use crate::{ChannelId, Error, Result, TransponderId};
 use roxmltree::{Document, Node, ParsingOptions};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -28,9 +29,13 @@ pub struct Lists {
     pub transponders: BTreeMap<TransponderId, Transponder>,
     /// The names of the satellites and providers by position.
     pub sources: BTreeMap<i16, String>,
-    /// What the channel list shows, in this order: favourites, providers, the rest.
+    /// What the channel list shows, in this order: favourites, providers, the rest, the web.
     pub tv: Vec<Bouquet>,
     pub radio: Vec<Bouquet>,
+    /// The web channels of the lists. One that only a favourites file knows is not here.
+    pub web: HashMap<ChannelId, WebChannel>,
+    /// The addresses of the XMLTV guides the lists name.
+    pub web_guides: Vec<String>,
     /// Files that were left out because they are missing or broken.
     pub problems: Vec<Error>,
 }
@@ -95,6 +100,8 @@ pub enum BouquetKind {
     Provider,
     /// All channels that no provider bouquet holds; its name is up to the language.
     Rest,
+    /// From a list of web channels.
+    Web,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -283,13 +290,15 @@ impl Lists {
 ///
 /// The channels are numbered anew.
 pub fn load(dir: &Path) -> Result<Lists> {
-    load_with(dir, false)
+    load_with(dir, false, &[])
 }
 
 /// As [`load`]. With `keep_numbers`, the setting keep_channel_numbers, a stored number counts, and the others go
 /// on behind the highest. Then [`crate::edit::Services::set_numbers`] and [`crate::edit::save_web_numbers`] have to
 /// write them down.
-pub fn load_with(dir: &Path, keep_numbers: bool) -> Result<Lists> {
+///
+/// `web` are the lists of web channels in the order of the bouquets.
+pub fn load_with(dir: &Path, keep_numbers: bool, web: &[WebList]) -> Result<Lists> {
     let mut problems = Vec::new();
     let services = match read(dir, "services.xml") {
         Err(Error::Io { path, source }) if source.kind() == ErrorKind::NotFound && dir.is_dir() => {
@@ -328,6 +337,9 @@ pub fn load_with(dir: &Path, keep_numbers: bool) -> Result<Lists> {
             Err(e) => problems.push(e),
         }
     }
+    for list in webchannels::told_apart(web) {
+        builder.web(&list);
+    }
     match web_numbers.as_ref().map(File::parse).transpose() {
         Ok(Some(doc)) => builder.web_numbers(doc.root_element()),
         Ok(None) => {}
@@ -344,7 +356,7 @@ pub(crate) struct File {
 pub(crate) fn read(dir: &Path, name: &str) -> Result<Option<File>> {
     let path = dir.join(name);
     match std::fs::read(&path) {
-        Ok(bytes) => Ok(Some(File { path, text: without_comments(&decode(bytes)) })),
+        Ok(bytes) => Ok(Some(File::new(&path, &decode(bytes)))),
         Err(e) => Err(Error::io(path, e)),
     }
 }
@@ -369,6 +381,10 @@ pub(crate) fn without_comments(text: &str) -> String {
 }
 
 impl File {
+    pub fn new(path: &Path, text: &str) -> Self {
+        Self { path: path.into(), text: without_comments(text) }
+    }
+
     pub fn parse(&self) -> Result<Document<'_>> {
         let options = ParsingOptions { allow_dtd: true, ..Default::default() };
         Document::parse_with_options(&self.text, options)
@@ -588,6 +604,7 @@ struct Builder {
     same_service: HashMap<u64, Vec<ChannelId>>,
     favourites: Vec<Draft>,
     provided: Vec<Draft>,
+    web: Vec<Draft>,
 }
 
 impl Builder {
@@ -744,6 +761,46 @@ impl Builder {
         Some(id)
     }
 
+    fn web(&mut self, list: &WebList) {
+        self.lists.web_guides.extend(list.guides.iter().cloned());
+        for entry in &list.entries {
+            let id = ChannelId::from_url(&entry.url);
+            let more = entry.resolved(&self.lists);
+            let service_type = if list.radio { RADIO } else { 1 };
+            match self.lists.channels.get_mut(&id) {
+                // a favourite
+                Some(known) if known.url.as_ref() == Some(&entry.url) => {
+                    known.name.clone_from(&entry.name);
+                    known.service_type = service_type;
+                }
+                Some(_) => continue,
+                None => self.add(Channel {
+                    id,
+                    transponder: None,
+                    position: 0,
+                    name: entry.name.clone(),
+                    user_name: None,
+                    number: 0,
+                    service_type,
+                    scrambled: false,
+                    locked: false,
+                    url: Some(entry.url.clone()),
+                    present: true,
+                    is_new: false,
+                }),
+            }
+            self.lists.web.entry(id).or_insert(more);
+            let at = self.web.iter().position(|draft| draft.name == entry.bouquet).unwrap_or_else(|| {
+                let (name, kind) = (entry.bouquet.clone(), BouquetKind::Web);
+                self.web.push(Draft { name, kind, hidden: false, locked: false, channels: Vec::new() });
+                self.web.len() - 1
+            });
+            if !self.web[at].channels.contains(&id) {
+                self.web[at].channels.push(id);
+            }
+        }
+    }
+
     fn nearby(&self, place: Place) -> Option<ChannelId> {
         nearby(&self.lists, self.same_service.get(&place.id.without_place())?.iter().copied(), place)
     }
@@ -770,6 +827,7 @@ impl Builder {
         drafts.append(&mut self.provided);
         let name = if drafts.is_empty() { "All Channels" } else { "Other" }.to_owned();
         drafts.push(Draft { name, kind: BouquetKind::Rest, hidden: false, locked: false, channels: rest });
+        drafts.append(&mut self.web);
 
         let mut lists = self.lists;
         let [mut tv, mut radio] = self.taken.map(|taken| taken.last().map_or(1, |last| last.saturating_add(1)));

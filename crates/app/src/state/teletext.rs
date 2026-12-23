@@ -389,6 +389,9 @@ impl State {
     }
 
     pub(super) fn show_subtitles(&mut self) -> Vec<Effect> {
+        if self.stream.is_some() {
+            return self.show_film_subtitles();
+        }
         let on = self.playing.as_ref().and_then(|playing| playing.subtitle.clone());
         let list = self.playing.as_ref().map_or(Vec::new(), |playing| playing.pmt.subtitles.clone());
         let selected = list.iter().position(|subtitle| Some(subtitle) == on.as_ref()).map_or(0, |at| at + 1);

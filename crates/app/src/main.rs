@@ -922,6 +922,7 @@ impl Program {
         self.clear();
         self.hal.resize_osd(hbbtv::SIZE.0 as usize, hbbtv::SIZE.1 as usize);
         let display = self.hal.show_source();
+        nn_hal::trim_memory("the browser begins");
         let language = remote::language_code(&self.iso_codes, &self.state.settings.get(table::LANGUAGE));
         println!("[hbbtv] {} for {}", launch.url, launch.channel);
         let sender = self.sender.clone();

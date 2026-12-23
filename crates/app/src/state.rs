@@ -28,6 +28,7 @@ mod terminal;
 mod timers;
 mod tuners;
 mod update;
+mod volumes;
 pub mod walk;
 mod web;
 
@@ -134,7 +135,7 @@ pub enum Effect {
     PairingAnswer(crate::network::Answer),
     Web(crate::webserver::WebJob),
     /// Keep it where passwords are.
-    Secret(&'static str, crate::network::Hidden),
+    Secret(String, crate::network::Hidden),
     /// Show what is in this directory.
     Browse(browse::Aim, PathBuf),
     /// All channels, or only those the last scans did not find.
@@ -375,6 +376,7 @@ pub struct State {
     update: update::Update,
     net: network::Net,
     web: web::Web,
+    volumes: volumes::Volumes,
 }
 
 /// What all screens are made with.
@@ -552,6 +554,7 @@ impl State {
             update: Default::default(),
             net: Default::default(),
             web: Default::default(),
+            volumes: Default::default(),
         };
         state.name_list();
         state.take_power_options();
@@ -1154,6 +1157,8 @@ mod bouquet_tests;
 mod network_tests;
 #[cfg(test)]
 mod update_tests;
+#[cfg(test)]
+mod volume_tests;
 #[cfg(test)]
 mod web_tests;
 

@@ -4,6 +4,7 @@ use super::busy::With;
 use super::over::Then;
 use super::quick::Order;
 use super::setup::{Does, Form, Line, Takes, Words};
+use super::volumes::VolumeOrder;
 use super::web::WebOrder;
 use super::{Content, Effect, Keeps, State};
 use crate::network::{Answer, BluetoothJob, Bluetooths, Hidden, Job, Known, News, Seen, WlanJob};
@@ -21,6 +22,8 @@ pub(crate) enum Page {
     Bluetooth,
     Web,
     Devices,
+    Volumes,
+    Volume,
 }
 
 impl From<Page> for Form {
@@ -38,6 +41,8 @@ pub(crate) enum Place {
     Https,
     HttpsPort,
     Authenticate,
+    VolumeKind,
+    VolumeAtStart,
 }
 
 impl From<Place> for super::setup::Place {
@@ -69,6 +74,7 @@ pub(crate) enum NetOrder {
     Remove(Box<Device>, bool),
     Answer(Answer),
     Web(WebOrder),
+    Volume(VolumeOrder),
 }
 
 /// The texts of an address page, by their place.
@@ -168,7 +174,7 @@ impl Net {
 
 impl State {
     /// With a window that says what is done.
-    fn net_busy(&mut self, text: &str, job: Job) -> Vec<Effect> {
+    pub(super) fn net_busy(&mut self, text: &str, job: Job) -> Vec<Effect> {
         let fact = Fact::Text(self.text(text).to_owned());
         let mut effects = self.show_busy(With::Network, "mainsettings.network", vec![fact]);
         effects.push(Effect::Network(job));
@@ -226,6 +232,7 @@ impl State {
                 self.ask(&text, false, Order::Net(NetOrder::Remove(device, true)))
             }
             NetOrder::Remove(device, true) => vec![Effect::Network(Job::Bluetooth(BluetoothJob::Remove(device)))],
+            NetOrder::Volume(order) => self.volume_order(order),
             NetOrder::Web(order) => self.web_order(order),
             NetOrder::Answer(answer) => vec![Effect::PairingAnswer(answer)],
         });
@@ -298,6 +305,20 @@ impl State {
                 });
                 effects.extend(fault.map(|fault| self.tell_of(fault)).unwrap_or_default());
             }
+            News::Mounts(mounts) => effects.extend(self.volumes_seen(mounts)),
+            News::Mounted(done) => {
+                effects.extend(self.close_busy(With::Network));
+                effects.extend(self.volume_done(done));
+            }
+            News::Mac(mac) => {
+                effects.extend(self.close_busy(With::Network));
+                effects.extend(self.take_mac(mac));
+            }
+            News::Hosts(hosts) => {
+                let is_open = self.is_busy_with_network();
+                effects.extend(self.close_busy(With::Network));
+                effects.extend(self.hosts_found(hosts, is_open));
+            }
             News::Code(code) => {
                 let text = self.text("bluetooth.type_code").to_owned();
                 effects.extend(self.say_busy(With::Network, vec![Fact::Text(text), Fact::Heading(code, Vec::new())]));
@@ -365,6 +386,8 @@ impl State {
             Page::Wlan => "networkmenu.wlan",
             Page::Bluetooth => "networkmenu.bluetooth",
             Page::Web => "networkmenu.httpd",
+            Page::Volumes => "networkmenu.mount",
+            Page::Volume => "nfs.mount",
             Page::Devices => "networkmenu.httpd_devices",
         };
         self.text(key).to_owned()
@@ -376,6 +399,8 @@ impl State {
             Page::Wlan => self.wlan_lines(),
             Page::Bluetooth => self.bluetooth_lines(),
             Page::Web => self.web_lines(),
+            Page::Volumes => self.volumes_lines(),
+            Page::Volume => self.volume_lines(),
             Page::Devices => self.device_lines(),
         }
     }
@@ -384,6 +409,7 @@ impl State {
         match place {
             Place::Interface => self.net.chosen as i64,
             Place::Dhcp => self.net.edits.get(self.net.chosen).map_or(1, |edit| i64::from(edit.dhcp)),
+            Place::VolumeKind | Place::VolumeAtStart => self.volume_number(place),
             place => self.web_number(place),
         }
     }
@@ -396,6 +422,7 @@ impl State {
                     edit.dhcp = number != 0;
                 }
             }
+            Place::VolumeKind | Place::VolumeAtStart => self.set_volume_number(place, number),
             place => self.set_web_number(place, number),
         }
     }
@@ -565,6 +592,7 @@ impl State {
             Words::Host => Some(self.net.host.clone()),
             Words::Pin => Some("0000".into()),
             Words::Web(text) => Some(self.web_text(*text)),
+            Words::Volume(text) => Some(self.volume_text(*text)),
             _ => None,
         }
         .unwrap_or_default()
@@ -577,6 +605,7 @@ impl State {
                     text.trim().clone_into(&mut edit.texts[at]);
                 }
             }
+            Words::Volume(of) => self.set_volume_text(of, &text),
             Words::Web(of) => self.set_web_text(of, &text),
             Words::Host => text.trim().clone_into(&mut self.net.host),
             Words::Pin => {

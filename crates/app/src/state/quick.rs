@@ -318,7 +318,7 @@ impl State {
             Order::StartSlot { slot, own } => return self.ask_to_start(slot, own),
             Order::WriteSlot { zip, slot, own } => return self.ask_to_write(zip, slot, own),
             Order::Net(order) => return self.net_order(order),
-            Order::Password(key, name) => return self.write(super::setup::Words::Secret(key, name)),
+            Order::Password(key, name) => return self.write(super::setup::Words::Secret(key.into(), name)),
             Order::Browse(aim, dir) => return vec![Effect::Browse(aim, dir)],
             Order::Picked(aim, path) => return self.picked(aim, path),
             Order::Type(setting) => return self.type_path(setting),

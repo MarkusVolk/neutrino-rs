@@ -4,6 +4,7 @@ use super::Exit;
 use super::about::Kind;
 use super::network::NetOrder;
 use super::quick::Order;
+use super::volumes::VolumeOrder;
 use super::web::WebOrder;
 use nn_config::{Settings, table};
 use nn_script::Integration;
@@ -135,6 +136,7 @@ static NETWORK: Page = Page {
             Order::Net(NetOrder::Bluetooth),
         ),
         Entry::Order("networkmenu.httpd", "menu.hint_net_httpd", None, Order::Net(NetOrder::Web(WebOrder::Open))),
+        Entry::Order("networkmenu.mount", "menu.hint_net_mount", None, Order::Net(NetOrder::Volume(VolumeOrder::Open))),
         Entry::Page(&PROXY, "network.proxy_hint"),
         Entry::Line,
         Entry::Order("networkmenu.test", "menu.hint_net_test", Some(Colour::Blue), Order::Net(NetOrder::Check)),

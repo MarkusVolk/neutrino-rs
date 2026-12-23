@@ -108,3 +108,16 @@ network.password_not_kept The password could not be saved.
 web.new_cert_ask Devices that trust the certificate of now have to trust the new one. Make a new one?
 web.no_https HTTPS is not running. Switch it on, leave the page and save.
 web.off The web server was switched off at the start.
+volume.mounted mounted
+volume.free free
+volume.mounting The network volume is being mounted ...
+volume.search Search for servers
+volume.searching Searching the home network ...
+volume.hosts Servers found
+volume.no_hosts No server was found.
+volume.no_mac The address was not found. Is the computer switched on?
+volume.not_found There is no server of this name.
+volume.login The server refused the login.
+volume.no_share The server does not share this directory.
+volume.clear Clear this entry
+volume.clear_ask Clear this entry and its password?

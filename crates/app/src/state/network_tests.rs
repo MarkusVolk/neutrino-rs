@@ -217,11 +217,9 @@ fn the_password_of_the_proxy_is_kept_elsewhere() {
     choose(&mut s, "flashupdate.proxypassword");
     let effects = s.input("open sesame").unwrap();
     assert!(!format!("{effects:?}").contains("sesame"));
-    assert!(
-        effects
-            .iter()
-            .any(|e| matches!(e, Effect::Secret("softupdate_proxypassword", text) if text.0 == "open sesame"))
-    );
+    assert!(effects.iter().any(
+        |e| matches!(e, Effect::Secret(key, text) if key == "softupdate_proxypassword" && text.0 == "open sesame")
+    ));
 }
 
 #[test]

@@ -10,6 +10,7 @@ workspace = true
 [dependencies]
 dbus = "0.9"
 libc = "0.2"
+nn-config = { path = "../config" }
 
 [features]
 # networks made up for the tests of others

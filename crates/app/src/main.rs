@@ -542,7 +542,11 @@ impl Program {
                         let _ = sender.send(Event::Update(news));
                     })?;
                 }
-                Effect::Network(job) => {
+                Effect::Network(mut job) => {
+                    if let network::Job::Volume(network::VolumeJob::Mount { password, .. }) = &mut job {
+                        let mut secrets = self.secrets.lock().unwrap_or_else(PoisonError::into_inner);
+                        password.0 = secrets.get(&password.0).unwrap_or_default();
+                    }
                     let sender = self.sender.clone();
                     self.networker.start(job, move |news| {
                         let _ = sender.send(Event::Network(news));
@@ -554,7 +558,7 @@ impl Program {
                 }
                 Effect::PairingAnswer(answer) => self.networker.answer(answer),
                 Effect::Secret(key, text) => {
-                    let kept = self.secrets.lock().unwrap_or_else(PoisonError::into_inner).set(key, &text.0);
+                    let kept = self.secrets.lock().unwrap_or_else(PoisonError::into_inner).set(&key, &text.0);
                     if let Err(e) = kept {
                         eprintln!("[start] {key}: {e}");
                         let effects = self.state.tell_of("network.password_not_kept");
@@ -762,6 +766,7 @@ impl Program {
         if exit != Exit::Reboot {
             system::set_next_start(next.map_or(0, |wake| wake.at), moment.now);
         }
+        network::unmount_shares(&self.state.settings.shares());
         self.scripts.run("deepstandby.on");
         Ok(ExitCode::from(system::tell_exit(exit)))
     }
@@ -1327,6 +1332,14 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
         program.web = Some(webserver::WebServer::new(fixed, options.config.clone(), options.data.clone(), secrets));
         program.start_web();
     }
+    let at_start = |(slot, share): (usize, nn_config::lists::Share)| {
+        let mut secrets = program.secrets.lock().unwrap_or_else(PoisonError::into_inner);
+        let password = secrets.get(&nn_config::lists::Share::password_key(slot)).unwrap_or_default();
+        (share, network::Hidden(password))
+    };
+    let shares = program.state.settings.shares().into_iter().enumerate();
+    let shares = shares.filter(|(_, share)| share.mount_at_start && !share.host.is_empty());
+    network::mount_at_start(shares.map(at_start).collect())?;
     println!("[start] ready after {} ms", started.elapsed().as_millis());
     program.find_plugins()?;
     let moment = program.moment();

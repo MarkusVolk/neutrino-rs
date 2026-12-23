@@ -108,3 +108,16 @@ network.password_not_kept Das Passwort konnte nicht gespeichert werden.
 web.new_cert_ask Geräte, die dem jetzigen Zertifikat vertrauen, müssen dem neuen vertrauen. Ein neues erstellen?
 web.no_https HTTPS läuft nicht. Bitte einschalten, die Seite verlassen und speichern.
 web.off Der Webserver wurde beim Start abgeschaltet.
+volume.mounted eingehängt
+volume.free frei
+volume.mounting Das Netzlaufwerk wird eingehängt ...
+volume.search Server suchen
+volume.searching Das Heimnetz wird durchsucht ...
+volume.hosts Gefundene Server
+volume.no_hosts Es wurde kein Server gefunden.
+volume.no_mac Die Adresse wurde nicht gefunden. Ist der Rechner eingeschaltet?
+volume.not_found Einen Server mit diesem Namen gibt es nicht.
+volume.login Der Server hat die Anmeldung abgelehnt.
+volume.no_share Der Server gibt dieses Verzeichnis nicht frei.
+volume.clear Eintrag leeren
+volume.clear_ask Diesen Eintrag und sein Passwort löschen?

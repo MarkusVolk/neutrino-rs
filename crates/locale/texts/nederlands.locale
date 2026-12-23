@@ -108,3 +108,16 @@ network.password_not_kept Het wachtwoord kon niet worden opgeslagen.
 web.new_cert_ask Apparaten die het huidige certificaat vertrouwen, moeten het nieuwe vertrouwen. Een nieuw maken?
 web.no_https HTTPS draait niet. Schakel het in, verlaat de pagina en sla op.
 web.off De webserver is bij de start uitgeschakeld.
+volume.mounted gekoppeld
+volume.free vrij
+volume.mounting De netwerkmap wordt gekoppeld ...
+volume.search Servers zoeken
+volume.searching Het thuisnetwerk wordt doorzocht ...
+volume.hosts Gevonden servers
+volume.no_hosts Er is geen server gevonden.
+volume.no_mac Het adres is niet gevonden. Staat de computer aan?
+volume.not_found Er is geen server met deze naam.
+volume.login De server heeft de aanmelding geweigerd.
+volume.no_share De server deelt deze map niet.
+volume.clear Dit item wissen
+volume.clear_ask Dit item en het wachtwoord wissen?

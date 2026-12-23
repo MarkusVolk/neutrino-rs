@@ -1,14 +1,17 @@
 //! Does what the viewer wants with the network, on a thread of its own, as much of it takes seconds.
 
+use nn_config::lists::Share;
 use nn_net::bluetooth::{self, Bluetooth, Device};
-use nn_net::check;
 use nn_net::interfaces::{self, Interface};
 use nn_net::setup::{self, Files, Setup};
 use nn_net::wlan::{self, Network, Wlan};
+use nn_net::{check, hosts, mount};
+use nn_web::tv::Mount;
 use std::cell::RefCell;
 use std::fmt;
 use std::io;
 use std::net::Ipv4Addr;
+use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::{Duration, Instant};
@@ -17,6 +20,8 @@ use std::time::{Duration, Instant};
 const ANSWER_TIME: Duration = Duration::from_secs(80);
 /// Until an interface has got an address.
 const ADDRESS_TIME: Duration = Duration::from_secs(8);
+/// Until there is one after the start.
+const NETWORK_TIME: Duration = Duration::from_secs(60);
 const OUTSIDE: &str = "9.9.9.9";
 const OUTSIDE_NAME: &str = "dns.quad9.net";
 
@@ -42,6 +47,21 @@ pub enum Job {
     Check,
     Wlan(WlanJob),
     Bluetooth(BluetoothJob),
+    Volume(VolumeJob),
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum VolumeJob {
+    Look,
+    /// The password under its key; the main loop puts itself in its place.
+    Mount {
+        share: Box<Share>,
+        password: Hidden,
+    },
+    Unmount(PathBuf),
+    /// The hardware address of this computer.
+    Mac(String),
+    Find,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -104,6 +124,11 @@ pub enum News {
     /// None without an adapter.
     Wlan(Option<Vec<Network>>, Result<(), wlan::Fault>),
     Bluetooth(Option<Bluetooths>, Result<(), bluetooth::Fault>),
+    Mounts(Vec<Mount>),
+    Mounted(Result<(), mount::Fault>),
+    Mac(Option<String>),
+    /// None without a network.
+    Hosts(Option<Vec<hosts::Host>>),
     /// To be typed on the device.
     Code(String),
     /// Does the device show the same?
@@ -181,6 +206,19 @@ fn work(jobs: &Receiver<Job>, answers: Receiver<Answer>, tell: impl Fn(News) + C
                 tell(News::Seen(Box::new(look())));
             }
             Job::Check => tell(News::Checked(reach())),
+            Job::Volume(VolumeJob::Look) => tell(News::Mounts(mounts_now())),
+            Job::Volume(VolumeJob::Mount { share, password }) => {
+                let done = mount_share(&share, &password.0);
+                tell(News::Mounts(mounts_now()));
+                tell(News::Mounted(done));
+            }
+            Job::Volume(VolumeJob::Unmount(point)) => {
+                let done = mount::unmount(&point, false).map_err(mount::Fault::from);
+                tell(News::Mounts(mounts_now()));
+                tell(News::Mounted(done));
+            }
+            Job::Volume(VolumeJob::Mac(host)) => tell(News::Mac(hosts::hardware_address(&host))),
+            Job::Volume(VolumeJob::Find) => tell(News::Hosts(hosts::find())),
             Job::Wlan(job) => {
                 let Some(mut wlan) = Wlan::new() else {
                     tell(News::Wlan(None, Err(wlan::Fault::Unavailable)));
@@ -243,6 +281,53 @@ fn work_with(
         BluetoothJob::Remove(device) => bluetooth.remove(&device),
     }
     Ok(())
+}
+
+pub fn mounts_now() -> Vec<Mount> {
+    crate::sysinfo::mounts(&std::fs::read_to_string("/proc/self/mounts").unwrap_or_default()).collect()
+}
+
+pub fn mount_share(share: &Share, password: &str) -> Result<(), mount::Fault> {
+    let mounts = mounts_now();
+    // memory that lies there holds nothing
+    let points = mounts.iter().filter(|mount| mount.kind != "tmpfs").map(|mount| mount.point.as_path());
+    let done = mount::mount(share, password, points);
+    match &done {
+        Ok(()) => println!("[network] mounted {}", mount::device(share)),
+        Err(e) => eprintln!("[network] {}: {e}", mount::device(share)),
+    }
+    done
+}
+
+/// Mounts those that are to be there from the start, as soon as there is a network.
+pub fn mount_at_start(shares: Vec<(Share, Hidden)>) -> io::Result<()> {
+    if shares.is_empty() || !mount::is_allowed() {
+        return Ok(());
+    }
+    std::thread::Builder::new().name("volumes".into()).spawn(move || {
+        let begun = Instant::now();
+        while interfaces::default_route().is_none() && begun.elapsed() < NETWORK_TIME {
+            std::thread::sleep(Duration::from_secs(1));
+        }
+        for (share, password) in shares {
+            let _ = mount_share(&share, &password.0);
+        }
+    })?;
+    Ok(())
+}
+
+/// The system knows nothing of them and would wait for their servers when the network is gone.
+pub fn unmount_shares(shares: &[Share]) {
+    if !mount::is_allowed() {
+        return;
+    }
+    let ours =
+        |mount: &&Mount| shares.iter().any(|share| !share.host.is_empty() && mount::device(share) == mount.device);
+    for mount in mounts_now().iter().filter(ours) {
+        if let Err(e) = mount::unmount(&mount.point, true) {
+            eprintln!("[network] {}: {e}", mount.point.display());
+        }
+    }
 }
 
 /// iwd, if it gives this interface its addresses.

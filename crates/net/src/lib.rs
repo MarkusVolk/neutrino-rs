@@ -3,7 +3,9 @@
 pub mod bluetooth;
 mod bus;
 pub mod check;
+pub mod hosts;
 pub mod interfaces;
+pub mod mount;
 pub mod proxy;
 pub mod setup;
 pub mod wlan;

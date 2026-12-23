@@ -108,3 +108,16 @@ network.password_not_kept Heslo sa nepodarilo uložiť.
 web.new_cert_ask Zariadenia, ktoré dôverujú terajšiemu certifikátu, musia dôverovať novému. Vytvoriť nový?
 web.no_https HTTPS nebeží. Zapnite ho, opustite stránku a uložte.
 web.off Webový server bol pri štarte vypnutý.
+volume.mounted pripojené
+volume.free voľné
+volume.mounting Pripája sa sieťový priečinok ...
+volume.search Hľadať servery
+volume.searching Prehľadáva sa domáca sieť ...
+volume.hosts Nájdené servery
+volume.no_hosts Nenašiel sa žiadny server.
+volume.no_mac Adresa sa nenašla. Je počítač zapnutý?
+volume.not_found Server s týmto názvom neexistuje.
+volume.login Server odmietol prihlásenie.
+volume.no_share Server tento priečinok nezdieľa.
+volume.clear Vymazať túto položku
+volume.clear_ask Vymazať túto položku a jej heslo?

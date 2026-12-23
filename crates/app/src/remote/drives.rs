@@ -1,10 +1,12 @@
 //! Drives, shares, and what only the old interface asks for.
 
 use super::{Remote, lock};
+use crate::network;
 use crate::state::Effect;
 use crate::sysinfo::mounts;
 use nn_config::lists::{SHARES, Share};
 use nn_dvb::ChannelId;
+use nn_net::mount::{self, Fault};
 use nn_web::tv::*;
 use std::fs;
 use std::net::UdpSocket;
@@ -16,10 +18,10 @@ fn magic(mac: &str) -> Option<Vec<u8>> {
     (mac.len() == 6).then(|| [vec![0xff; 6], mac.repeat(16)].concat())
 }
 
-/// The program mounts nothing yet, so all but the settings of the shares says no.
+/// The drives of the box itself are mounted by the system.
 impl Drives for Remote {
     fn can_mount(&self) -> bool {
-        false
+        mount::is_allowed()
     }
 
     fn mounts(&self) -> Vec<Mount> {
@@ -73,16 +75,34 @@ impl Drives for Remote {
         saved.unwrap_or(false)
     }
 
-    fn mount_share(&self, _: usize) -> Result<(), (NoMount, String)> {
-        Err((NoMount::NotSupported, "this version cannot mount yet".into()))
+    fn mount_share(&self, slot: usize) -> Result<(), (NoMount, String)> {
+        let failed = || (NoMount::Failed, "there is no such share".to_owned());
+        let share = self.shares().into_iter().nth(slot).ok_or_else(failed)?;
+        let password = lock(&self.secrets).get(&Share::password_key(slot)).unwrap_or_default();
+        network::mount_share(&share, &password).map_err(|fault| {
+            let kind = match fault {
+                Fault::InUse => NoMount::AlreadyMounted,
+                Fault::NotSupported => NoMount::NotSupported,
+                Fault::NoAnswer => NoMount::Timeout,
+                _ => NoMount::Failed,
+            };
+            (kind, fault.to_string())
+        })
     }
 
-    fn unmount(&self, _: &Path) -> bool {
-        false
+    fn unmount(&self, point: &Path) -> bool {
+        mount::unmount(point, false).inspect_err(|e| eprintln!("[remote] {}: {e}", point.display())).is_ok()
     }
 
     fn find_hosts(&self) -> Result<Vec<Host>, String> {
-        Err("this version cannot search the network yet".into())
+        let hosts = nn_net::hosts::find().ok_or("the box has no IPv4 network")?;
+        let host = |host: nn_net::hosts::Host| Host {
+            address: host.address.to_string(),
+            name: host.name,
+            smb: host.smb,
+            nfs: host.nfs,
+        };
+        Ok(hosts.into_iter().map(host).collect())
     }
 
     fn can_list_shares(&self) -> bool {

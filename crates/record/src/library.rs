@@ -13,7 +13,7 @@ use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender, TryRecvError};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, SystemTime};
 
@@ -28,6 +28,9 @@ const FILMS: [&str; 9] = ["avi", "mkv", "mp4", "flv", "mov", "mpg", "mpeg", "m2t
 
 /// A file that was written to this short a time ago probably still is.
 const BUSY: Duration = Duration::from_secs(30);
+
+/// The recordings of this program that ended less than `BUSY` ago, with the time of their last change.
+static ENDED: Mutex<Vec<(PathBuf, SystemTime)>> = Mutex::new(Vec::new());
 
 /// Size and time of the last change: if both are the same, so is the file.
 type State = (u64, SystemTime);
@@ -51,15 +54,30 @@ impl Entry {
     }
 
     pub fn is_busy(&self, now: SystemTime) -> bool {
-        // a time in the future is that of a clock that was wrong
-        now.duration_since(self.modified).is_ok_and(|age| age < BUSY)
+        may_grow(&self.path, self.modified, now)
+    }
+}
+
+/// Nothing writes to this recording any more.
+pub(crate) fn has_ended(path: &Path) {
+    let Ok(modified) = fs::metadata(path).and_then(|meta| meta.modified()) else { return };
+    let mut ended = ENDED.lock().unwrap_or_else(PoisonError::into_inner);
+    ended.retain(|(old, at)| old != path && modified.duration_since(*at).is_ok_and(|age| age < BUSY));
+    ended.push((path.to_owned(), modified));
+}
+
+fn may_grow(path: &Path, modified: SystemTime, now: SystemTime) -> bool {
+    // a time in the future is that of a clock that was wrong
+    now.duration_since(modified).is_ok_and(|age| age < BUSY) && {
+        let ended = ENDED.lock().unwrap_or_else(PoisonError::into_inner);
+        !ended.iter().any(|(old, at)| old == path && modified <= *at)
     }
 }
 
 /// Whether a file may be a recording that is not finished, of this program or another one.
 pub fn is_busy(path: &Path, now: SystemTime) -> bool {
     let modified = fs::metadata(path).and_then(|meta| meta.modified());
-    modified.is_ok_and(|modified| now.duration_since(modified).is_ok_and(|age| age < BUSY))
+    modified.is_ok_and(|modified| may_grow(path, modified, now))
 }
 
 enum Message {

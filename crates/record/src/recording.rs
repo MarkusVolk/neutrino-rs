@@ -6,7 +6,7 @@ use crate::names::{self, Parts, TIMESHIFT, file_name, free_base, with_suffix};
 use crate::rules::ScrambleWatch;
 use crate::streams::{self, Selection};
 use crate::timeshift::KEEP;
-use crate::{Drives, End, LocalTime, MovieInfo, Options, Source, Status, Why, psi};
+use crate::{Drives, End, LocalTime, MovieInfo, Options, Source, Status, Why, library, psi};
 use nn_dvb::ChannelId;
 use nn_dvb::psi::{Pmt, Stream};
 use rustix::io::Errno;
@@ -374,6 +374,7 @@ impl Recording {
                 }
             }
         }
+        library::has_ended(&self.path());
         let info_error = written.err();
         (source, Finished { path: self.path(), info: self.info.clone(), status, info_error })
     }
@@ -487,6 +488,7 @@ mod tests {
     use nn_dvb::psi::{AudioCodec::*, VideoCodec};
     use nn_dvb::ts::PACKET;
     use std::sync::{Arc, Mutex};
+    use std::time::SystemTime;
 
     const LOCAL: LocalTime = LocalTime { year: 2033, month: 5, day: 8, hour: 1, minute: 2, second: 3 };
     const HEAD: u64 = 7 * PACKET as u64;
@@ -567,12 +569,14 @@ mod tests {
         assert_eq!(tracks, [(0x102, 1, false, "deu"), (0x103, 0, true, "German (AC3)")]);
         wait(&recording, 3);
         assert_eq!(recording.status().end, None);
+        assert!(library::is_busy(&path, SystemTime::now()));
 
         // a mark that is set meanwhile stays
         let mark = Bookmark { position: 5, jump: 0, name: "m".into() };
         MovieInfo::update(&path, || unreachable!(), |info| assert!(info.add_bookmark(mark.clone()))).unwrap();
         let finished = recording.finish(&test.later(60 * 90 + 30), |info| info.start = 9);
         assert_eq!((&finished.path, finished.info_error.is_none()), (&path, true));
+        assert!(!library::is_busy(&path, SystemTime::now()));
         let info = MovieInfo::load(&path).unwrap().unwrap();
         assert_eq!((info.minutes, info.start, info.bookmarks.as_slice()), (91, 9, &[mark][..]));
         assert_eq!(info, finished.info);

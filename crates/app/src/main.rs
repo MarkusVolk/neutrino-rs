@@ -1978,7 +1978,17 @@ fn use_proxy(settings: &Settings, secrets: &mut nn_secrets::Secrets) {
     }
 }
 
-fn main() -> Result<ExitCode, Box<dyn Error>> {
+/// What started it switches the box off at 1, the status Rust gives to an error of `main`.
+const FAILED: u8 = 4;
+
+fn main() -> ExitCode {
+    start().unwrap_or_else(|e| {
+        eprintln!("[start] {e}");
+        ExitCode::from(FAILED)
+    })
+}
+
+fn start() -> Result<ExitCode, Box<dyn Error>> {
     let started = Instant::now();
     // a thread less would leave a program that does only half of its work; what started it starts it again
     let report = std::panic::take_hook();

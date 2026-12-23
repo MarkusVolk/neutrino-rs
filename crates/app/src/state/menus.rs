@@ -360,12 +360,14 @@ impl State {
         self.push(Content::Value { screen, setting })
     }
 
-    /// What was typed for a setting. What is no number for one that needs it changes nothing.
+    /// What was typed for a setting. What is no number for one that needs it changes nothing;
+    /// a cleared one is nought where that is allowed.
     pub(super) fn take_typed(&mut self, setting: &'static Setting, text: &str) -> Vec<Effect> {
         let mut effects = self.pop();
         match (&setting.kind, text.trim().parse()) {
             (Kind::Text { .. }, _) => self.settings.set_raw(setting.key, text.trim()),
             (_, Ok(number)) => self.settings.set_number(setting, number),
+            (Kind::Int { min: ..=0, .. }, Err(_)) if text.trim().is_empty() => self.settings.set_number(setting, 0),
             _ => return effects,
         }
         effects.extend(self.setting_changed(setting.key));

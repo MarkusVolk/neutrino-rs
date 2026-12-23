@@ -163,11 +163,15 @@ impl Takes {
     }
 
     /// What was typed. What is no number or out of range is none.
-    fn parse(&self, text: &str) -> Option<i64> {
+    pub(super) fn parse(&self, text: &str) -> Option<i64> {
         let text = text.trim();
         match self {
             Self::One(_) => None,
-            Self::Number(min, max) => text.parse().ok().filter(|number| (min..=max).contains(&number)),
+            Self::Number(min, max) => {
+                // cleared is nought
+                let number = if text.is_empty() { Some(0) } else { text.parse().ok() };
+                number.filter(|number| (min..=max).contains(&number))
+            }
             Self::Degrees(max) => {
                 let degrees: f64 = text.replace(',', ".").parse().ok()?;
                 (0.0..=*max as f64).contains(&degrees).then(|| (degrees * 1e6).round() as i64)

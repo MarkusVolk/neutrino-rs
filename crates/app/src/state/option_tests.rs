@@ -115,3 +115,17 @@ fn all_times_as_in_the_beginning() {
     assert_eq!(s.settings.get(table::TIMING_EPG), given(table::TIMING_EPG.info()));
     assert_eq!(s.settings.get(table::TIMING_INFOBAR_TV), given(table::TIMING_INFOBAR_TV.info()));
 }
+
+#[test]
+fn a_cleared_number_is_nought() {
+    let Some(mut s) = state("cleared") else { return };
+    s.start();
+    s.settings.set(table::SHUTDOWN_MIN, 180);
+    for (typed, minutes) in [("soon", 180), (" ", 0)] {
+        s.type_value(table::SHUTDOWN_MIN.info());
+        s.take_typed(table::SHUTDOWN_MIN.info(), typed);
+        assert_eq!(s.settings.get(table::SHUTDOWN_MIN), minutes, "{typed}");
+    }
+    let from = |min| super::setup::Takes::Number(min, 99).parse("");
+    assert_eq!((from(0), from(6)), (Some(0), None));
+}

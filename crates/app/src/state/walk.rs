@@ -2,6 +2,7 @@
 
 use super::menus::HEAD;
 use super::pages::{Entry, Value};
+use super::quick::Order;
 use super::remote::{STANDBY, VIEWER_ONLY, find};
 use super::setup::{Does, menu_of, menu_of_mut};
 use super::{Content, Effect, State};
@@ -111,7 +112,7 @@ impl State {
                     return Err(format!("\"{name}\" is a setting; it is changed with set"));
                 }
                 // unseen, nothing but pages may open
-                (_, entry) if !walk.visible && !matches!(entry, Some(Entry::Page(..))) => {
+                (_, entry) if !walk.visible && !self.opens_page(entry) => {
                     return Err(format!("\"{name}\" is no menu of settings"));
                 }
                 _ => effects.extend(self.select(name)?),
@@ -132,6 +133,15 @@ impl State {
             return Err(format!("the entry \"{name}\" cannot be chosen"));
         }
         Ok(at.checked_sub(HEAD).and_then(|_| self.page_entry(at)))
+    }
+
+    /// The entry gone to leads to more settings.
+    fn opens_page(&self, entry: Option<&Entry>) -> bool {
+        let selected = || menu_of(&self.layers.last()?.content)?.selected();
+        match entry {
+            Some(entry) => matches!(entry, Entry::Page(..) | Entry::Order(_, _, _, Order::Scan | Order::Tuners)),
+            None => selected().and_then(|at| self.form_line(at)).is_some_and(|(_, does)| matches!(does, Does::Open(_))),
+        }
     }
 
     /// The entry gone to is a value of a page whose settings are kept elsewhere.

@@ -311,6 +311,13 @@ fn clients_set_values_by_name() {
     assert!(s.walk(&walk(&path, Some("fast"))).0.unwrap_err().contains("0 to 99999999"));
     assert!(s.walk(&walk(&path[..3], None)).0.unwrap().contains("extra.tp_pol: extra.tp_pol_h, extra.tp_pol_v"));
     assert!(matches!(s.form_line(HEAD).unwrap().1, Does::Value(..)));
+    // the same with nothing to be seen
+    s.act(Action::MainMenu);
+    let unseen = |path: &[&str], set| Walk { visible: false, ..walk(path, set) };
+    assert_eq!(s.walk(&unseen(&path, Some("27500"))).0.unwrap(), "extra.tp_rate = 27500");
+    assert!(s.layers.is_empty());
+    let start = ["servicemenu.head", "servicemenu.scants", MANUAL, START];
+    assert!(s.walk(&unseen(&start, None)).0.is_err() && !s.is_scanning());
 }
 
 #[test]

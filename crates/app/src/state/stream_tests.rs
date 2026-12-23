@@ -130,3 +130,41 @@ fn web_channels_have_lists_of_their_own() {
     assert!(closes(&effects));
     assert!(opened(&s.wake(false)).is_some());
 }
+
+/// GUI-MSET-05 to 13
+#[test]
+fn lists_are_added_changed_and_removed() {
+    use nn_config::lists::Sources;
+    let Some(mut s) = web("stream-sources") else { return };
+    s.settings.set(table::WEBTV_XML_AUTO, false);
+    let own = |s: &State| s.settings.sources(Sources::WebTv);
+    let walk = |s: &mut State, path: &[&str], here| {
+        let path = path.iter().map(|name| (*name).to_owned()).collect();
+        s.walk(&walk::Walk { path, set: None, leave: false, here, visible: true }).0.unwrap();
+    };
+    let before = own(&s).len();
+    walk(&mut s, &["mainsettings.head", "webtv.head", "webtv.xml", "Enter an address"], false);
+    let effects = s.input("http://a/list.m3u").unwrap();
+    assert!(effects.contains(&Effect::ReloadSources(false)));
+    assert_eq!(own(&s).last().unwrap(), "http://a/list.m3u");
+    let Some(Content::Form { screen, .. }) = s.top() else { panic!("no page") };
+    assert!(screen.items().iter().any(|item| item.name == "http://a/list.m3u"));
+    walk(&mut s, &["Enter an address"], true);
+    s.input("ftp://a").unwrap();
+    assert_eq!(own(&s).len(), before + 1);
+    s.act(Action::Confirm);
+    walk(&mut s, &["http://a/list.m3u", "Remove"], true);
+    assert_eq!(own(&s).len(), before);
+    assert!(s.act(Action::Command("blue".into())).contains(&Effect::ReloadSources(true)));
+    assert!(s.top().is_none());
+}
+
+#[test]
+fn another_resolution_takes_another_stream() {
+    let Some(mut s) = web("stream-resolution") else { return };
+    zap(&mut s, "Found");
+    s.stream_found(Ok(r#"[{"url":"http://b/1","res1":1920},{"url":"http://b/2","res1":1280}]"#.into()));
+    let key = table::LIVESTREAM_RESOLUTION.info().key;
+    assert_eq!(opened(&s.set_text(key, "1280")).unwrap().1, "http://b/2");
+    assert!(opened(&s.set_text(key, "1280")).is_none());
+}

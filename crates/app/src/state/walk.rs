@@ -5,6 +5,7 @@ use super::pages::{Entry, Value};
 use super::quick::Order;
 use super::remote::{STANDBY, VIEWER_ONLY, find};
 use super::setup::{Does, menu_of, menu_of_mut};
+use super::sources::SourceOrder;
 use super::{Content, Effect, State};
 use nn_config::{Kind, table};
 use nn_ui::MenuItemKind;
@@ -144,7 +145,11 @@ impl State {
     fn opens_page(&self, entry: Option<&Entry>) -> bool {
         let selected = || menu_of(&self.layers.last()?.content)?.selected();
         match entry {
-            Some(entry) => matches!(entry, Entry::Page(..) | Entry::Order(_, _, _, Order::Scan | Order::Tuners)),
+            Some(entry) => matches!(
+                entry,
+                Entry::Page(..)
+                    | Entry::Order(_, _, _, Order::Scan | Order::Tuners | Order::Source(_, SourceOrder::Open))
+            ),
             None => selected().and_then(|at| self.form_line(at)).is_some_and(|(_, does)| matches!(does, Does::Open(_))),
         }
     }

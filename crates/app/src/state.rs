@@ -25,6 +25,7 @@ pub mod scan;
 mod setup;
 mod shelves;
 mod skips;
+mod sources;
 mod streams;
 pub mod teletext;
 mod terminal;
@@ -95,6 +96,8 @@ pub enum Effect {
     LeaveLive,
     /// Have a script find the stream of a web channel.
     FindStream(Box<StreamWanted>),
+    /// Read the lists of web channels and the guides, as the settings name them; true also what is known already.
+    ReloadSources(bool),
     Volume(u8),
     Mute(bool),
     /// The viewer wants large letters, or no longer.

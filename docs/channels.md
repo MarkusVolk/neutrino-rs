@@ -22,8 +22,14 @@ and loads them, `crates/app/src/state/streams.rs` plays them.
   address in `arg` and returns the streams as JSON; `best` takes the one for the resolution that is set.
 - A stream that ends is opened again after 3 seconds, as often as is set, for the first channel after the start ten
   times. One that never came on leads back to the last channel of a tuner.
+- `state/sources.rs` has the pages with the lists and the XMLTV guides. A change is read at once, not when the page is
+  left; an entry is changed or removed from a menu of its own.
+- `guide.rs` imports the XMLTV guides in a thread: files and kept downloads at once, then those of the network if they
+  are other than before, and all of them every hour. A channel finds its programmes by `tvg-id` or the maps of the user.
 - An error in a script unwinds through LuaJIT. So the program must not be built with `panic = "abort"`; `main` ends it
   after a panic itself.
+
+Not built: asking the name servers why a stream does not come, tuners shared with other boxes.
 
 Other than in the old program: a channel can be added to the favourites, and the bouquet editor be opened, from the
 options of the list instead of an edit mode of the list itself.

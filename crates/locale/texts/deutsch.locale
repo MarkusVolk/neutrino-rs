@@ -133,3 +133,16 @@ channellist.web Webkanäle
 menu.hint_bouquetlist_mode Was OK beim Fernsehen öffnet
 recording.no_web Webkanäle können nicht aufgenommen werden.
 channel.not_played Der Kanal kann nicht wiedergegeben werden.
+sources.address Adresse eintragen
+sources.address_hint Fügt die Adresse einer Liste im Internet oder auf einer anderen Box hinzu
+sources.auto_hint Verwendet auch alle Listen aus den Verzeichnissen dafür
+sources.change Ändern
+sources.file Datei hinzufügen
+sources.file_hint Fügt eine Liste von den Laufwerken hinzu
+sources.hint Eigene Dateien und Adressen
+sources.no_address Die Adresse muss mit http:// oder https:// beginnen.
+sources.reload Neu laden
+sources.reload_hint Schließt die Menüs und liest alle Listen neu
+sources.remove Entfernen
+sources.resolution_hint Breite und Höhe, die ein Webkanal höchstens haben soll
+sources.restarts_hint Wie oft ein Webkanal nach einem Abbruch neu geöffnet wird

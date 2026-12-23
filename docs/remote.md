@@ -34,7 +34,7 @@ error.
 | choice of the picture format, stopping the decoder or the guide | refused |
 | parental lock | off, cannot be switched on |
 | bouquets | edits are written at once; a lock is refused |
-| loading channels or settings again, lists of web channels | refused |
+| loading the settings again | refused |
 | sending timers to another box | refused |
 | timeshift | there is none to stop |
 | logos under the names Enigma2 uses | not found |

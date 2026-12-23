@@ -30,6 +30,8 @@ pub(super) struct Stream {
     id: u64,
     /// None while a script looks for it.
     film: Option<Film>,
+    /// What the script has said.
+    said: String,
     /// Since when it plays.
     since: Option<Instant>,
     was_open: bool,
@@ -86,6 +88,7 @@ impl State {
         self.stream = Some(Stream {
             id: 0,
             film: None,
+            said: String::new(),
             since: None,
             was_open: false,
             tries: if self.before_web.is_none() { FIRST_TRIES } else { restarts },
@@ -120,13 +123,24 @@ impl State {
         let width = self.settings.get(table::LIVESTREAM_RESOLUTION);
         let film = said.as_ref().ok().and_then(|text| best(text, width));
         let mut effects = match (film, said) {
-            (Some(film), _) => self.open_stream(film),
-            (None, Err(why)) => self.give_up(&why),
+            (Some(film), Ok(said)) => {
+                self.stream.iter_mut().for_each(|stream| stream.said.clone_from(&said));
+                self.open_stream(film)
+            }
+            (_, Err(why)) => self.give_up(&why),
             (None, Ok(_)) => self.give_up(""),
         };
         effects.extend(self.offer_info());
         effects.extend(self.refresh());
         effects
+    }
+
+    /// Another resolution is wanted.
+    pub(super) fn choose_stream_again(&mut self) -> Vec<Effect> {
+        let width = self.settings.get(table::LIVESTREAM_RESOLUTION);
+        let Some(stream) = &self.stream else { return Vec::new() };
+        let other = best(&stream.said, width).filter(|film| stream.film.as_ref() != Some(film));
+        other.map(|film| self.open_stream(film)).unwrap_or_default()
     }
 
     /// Whatever plays or is looked for ends.

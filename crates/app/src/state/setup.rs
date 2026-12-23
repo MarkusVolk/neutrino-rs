@@ -4,6 +4,7 @@ use super::manage::What;
 use super::menus::HEAD;
 use super::quick::Order;
 use super::{Content, Effect, State};
+use nn_config::lists::Sources;
 use nn_dvb::tuners::TunerId;
 use nn_ui::{InputScreen, MenuItem, MenuScreen};
 
@@ -13,6 +14,7 @@ pub(crate) enum Form {
     Scan(super::scan::Page),
     Tuner(super::tuners::Page),
     Net(super::network::Page),
+    Sources(Sources),
 }
 
 impl Form {
@@ -48,6 +50,8 @@ pub(crate) enum Words {
     /// Kept where passwords are, under this key; and its name.
     Secret(String, &'static str),
     ThemeName,
+    /// The address of a list, a new one without a place.
+    Source(Sources, Option<usize>),
     /// In this directory.
     SaveAs(What, std::path::PathBuf),
 }
@@ -182,6 +186,7 @@ impl State {
             Form::Scan(page) => self.scan_title(page),
             Form::Tuner(page) => self.tuner_title(page),
             Form::Net(page) => self.net_title(page),
+            Form::Sources(of) => self.text(super::sources::title(of)).to_owned(),
         }
     }
 
@@ -190,6 +195,7 @@ impl State {
             Form::Scan(page) => self.scan_lines(page),
             Form::Tuner(page) => self.tuner_lines(page),
             Form::Net(page) => self.net_lines(page),
+            Form::Sources(of) => self.source_lines(of),
         }
     }
 
@@ -310,12 +316,14 @@ impl State {
             Words::Web(text) => (text.name(), *text == super::web::Text::Password),
             Words::Volume(text) => (text.name(), false),
             Words::ThemeName => ("colorthememenu.name", false),
+            Words::Source(..) => ("sources.address", false),
             Words::SaveAs(..) => ("manage.name", false),
             Words::Secret(_, name) => (*name, true),
         };
         let (skin, profile, title) = (self.skin.clone(), self.profile.clone(), self.text(title).to_owned());
         let text = match &words {
             Words::SaveAs(what, _) => self.copy_name(*what),
+            Words::Source(of, at) => self.source_words(*of, *at),
             words => self.net_words(words),
         };
         let mut screen = InputScreen::new(skin, profile, self.size, title, text, self.texts.language());
@@ -337,6 +345,7 @@ impl State {
                 if name.is_empty() { Vec::new() } else { vec![Effect::Theme(super::manage::ThemeOrder::Save(name))] }
             }
             Words::SaveAs(what, dir) => self.save_copy(what, &dir, &text),
+            Words::Source(of, at) => self.take_source(of, at, &text),
             words => self.take_net_words(words, text),
         });
         effects

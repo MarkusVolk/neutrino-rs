@@ -4,6 +4,7 @@ use super::manage::What;
 use super::pages::Setting;
 use super::quick::Order;
 use super::{Content, Effect, State};
+use nn_config::lists::Sources;
 use nn_ui::MenuItem;
 use std::path::{Path, PathBuf};
 
@@ -20,6 +21,8 @@ pub(crate) enum Aim {
     SaveTo(What),
     /// Such a copy.
     Saved(What),
+    /// A list, instead of the one at this place.
+    Source(Sources, Option<usize>),
 }
 
 impl Aim {
@@ -30,6 +33,7 @@ impl Aim {
             Self::Saved(What::System) => &["tar", "gz"],
             Self::File(_, endings) => endings,
             Self::Image => &["zip"],
+            Self::Source(of, _) => super::sources::endings(of),
         }
     }
 }
@@ -106,6 +110,7 @@ impl State {
         effects.extend(match aim {
             Aim::Folder(setting) | Aim::File(setting, _) => self.set_text(setting.key, &path.display().to_string()),
             Aim::Image => self.zip_chosen(path),
+            Aim::Source(of, at) => self.source_picked(of, at, path),
             Aim::SaveTo(_) | Aim::Saved(_) => self.copy_picked(aim, path),
         });
         effects

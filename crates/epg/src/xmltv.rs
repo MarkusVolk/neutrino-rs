@@ -20,7 +20,7 @@ const BATCH: usize = 200;
 const XZ_WINDOW: usize = 64 << 20;
 
 /// Which channel of the box a name in the guide stands for.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Names {
     channels: HashMap<String, ChannelId>,
     /// Channels with a name that an earlier one has: they show the guide of that one.

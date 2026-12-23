@@ -330,7 +330,7 @@ impl remote::Host for Program {
             eprintln!("[lists] {e}");
         }
         self.lists = lists.clone();
-        let programmes = self.guide.programmes(&self.config, &lists);
+        let programmes = self.guide.programmes(&self.config, &lists, &self.state.settings);
         self.shown.set(&lists, bouquets(&self.zapit).as_ref(), programmes.maps.clone());
         self.state.set_programmes(programmes);
         if let Err(e) = self.tuner.set_lists(lists.clone()) {
@@ -438,6 +438,17 @@ impl Program {
                 }
                 Effect::Browser(BrowserOrder::StopResolving) => self.resolver.stop(),
                 Effect::LeaveLive => self.leave_live(),
+                Effect::ReloadSources(all) => {
+                    self.load_web_lists()?;
+                    if !remote::Host::reload_lists(self)
+                        && let Some(e) = self.broken.take()
+                    {
+                        return Err(e);
+                    }
+                    if all {
+                        self.guide.read_all_guides();
+                    }
+                }
                 Effect::FindStream(wanted) => {
                     let effects = self.plugins.find_stream(*wanted, &mut self.state);
                     self.run(effects)?;
@@ -1384,10 +1395,10 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
         let _ = recording.send(Event::Recording(news));
     })?;
     let news = sender.clone();
-    let guide = Guide::start(&state.settings, &options.config, move |n| {
+    let mut guide = Guide::start(&state.settings, &options.config, move |n| {
         let _ = news.send(Event::News(n));
     })?;
-    let programmes = guide.programmes(&options.config, &lists);
+    let programmes = guide.programmes(&options.config, &lists, &state.settings);
     let shown = remote::Shown::new(&lists, bouquets(&zapit).as_ref(), programmes.maps.clone());
     state.set_programmes(programmes.clone());
     let news = sender.clone();

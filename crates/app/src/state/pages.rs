@@ -5,8 +5,10 @@ use super::about::Kind;
 use super::manage::{ManageOrder, ThemeOrder, What};
 use super::network::NetOrder;
 use super::quick::Order;
+use super::sources::SourceOrder;
 use super::volumes::VolumeOrder;
 use super::web::WebOrder;
+use nn_config::lists::Sources;
 use nn_config::{Settings, look, table};
 use nn_script::Integration;
 use nn_ui::Colour;
@@ -125,6 +127,8 @@ static SETTINGS: Page = Page {
         Entry::Page(&ENERGY, "menu.hint_misc_energy"),
         Entry::Page(&CHANNELS, "menu.hint_misc_channellist"),
         Entry::Page(&START, "menu.hint_misc_zapit"),
+        Entry::Page(&WEB_TV, "menu.hint_webtv_setup"),
+        Entry::Page(&WEB_RADIO, "menu.hint_webradio_setup"),
         Entry::Page(&GUIDE, "menu.hint_misc_epg"),
         Entry::Page(&CEC, "menu.hint_misc_cec"),
         Entry::Line,
@@ -463,6 +467,31 @@ static GENERAL: Page = Page {
     entries: &[Entry::Value(value(table::POWER_STANDBY.info(), "menu.hint_start_tostandby"))],
 };
 
+static WEB_TV: Page = Page {
+    title: "webtv.head",
+    icon: "settings",
+    plugins: Integration::List,
+    entries: &[
+        Entry::Value(value(table::LIVESTREAM_RESOLUTION.info(), "sources.resolution_hint")),
+        Entry::Value(value(table::WEBTV_STREAM_RESTART_ATTEMPTS.info(), "sources.restarts_hint")),
+        Entry::Line,
+        Entry::Value(value(table::WEBTV_XML_AUTO.info(), "sources.auto_hint")),
+        Entry::Value(value(table::MAKE_WEBTV_LIST.info(), "menu.hint_make_webtvlist")),
+        Entry::Order("webtv.xml", "sources.hint", None, Order::Source(Sources::WebTv, SourceOrder::Open)),
+    ],
+};
+
+static WEB_RADIO: Page = Page {
+    title: "webradio.head",
+    icon: "settings",
+    plugins: Integration::List,
+    entries: &[
+        Entry::Value(value(table::WEBRADIO_XML_AUTO.info(), "sources.auto_hint")),
+        Entry::Value(value(table::MAKE_WEBRADIO_LIST.info(), "menu.hint_make_webradiolist")),
+        Entry::Order("webradio.xml", "sources.hint", None, Order::Source(Sources::WebRadio, SourceOrder::Open)),
+    ],
+};
+
 static CHANNELS: Page = Page {
     title: "miscsettings.channellist",
     icon: "settings",
@@ -539,6 +568,8 @@ static GUIDE: Page = Page {
         Entry::Value(value(table::EPG_EXTENDEDCACHE_TIME.info(), "menu.hint_epg_extendedcache")),
         Entry::Value(value(table::EPG_OLD_EVENTS.info(), "menu.hint_epg_old_events")),
         Entry::Value(value(table::EPG_MAX_EVENTS.info(), "menu.hint_epg_max_events")),
+        Entry::Line,
+        Entry::Order("xmltv.xml", "menu.hint_xmltv_setup", None, Order::Source(Sources::Guides, SourceOrder::Open)),
     ],
 };
 

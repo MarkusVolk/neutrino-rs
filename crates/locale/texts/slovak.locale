@@ -133,3 +133,16 @@ channellist.web Webové kanály
 menu.hint_bouquetlist_mode Čo otvorí OK pri sledovaní televízie
 recording.no_web Webové kanály sa nedajú nahrávať.
 channel.not_played Kanál sa nedá prehrať.
+sources.address Zadať adresu
+sources.address_hint Pridá adresu zoznamu na internete alebo v inom boxe
+sources.auto_hint Použije aj všetky zoznamy z príslušných adresárov
+sources.change Zmeniť
+sources.file Pridať súbor
+sources.file_hint Pridá zoznam z diskov
+sources.hint Vlastné súbory a adresy
+sources.no_address Adresa musí začínať http:// alebo https://.
+sources.reload Načítať znova
+sources.reload_hint Zatvorí ponuky a znova načíta všetky zoznamy
+sources.remove Odstrániť
+sources.resolution_hint Najväčšia šírka a výška obrazu webového kanála
+sources.restarts_hint Koľkokrát sa webový kanál po prerušení znova otvorí

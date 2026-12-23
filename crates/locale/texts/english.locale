@@ -133,3 +133,16 @@ channellist.web Web channels
 menu.hint_bouquetlist_mode What OK opens while watching television
 recording.no_web Web channels cannot be recorded.
 channel.not_played The channel cannot be played.
+sources.address Enter an address
+sources.address_hint Adds the address of a list on the internet or on another box
+sources.auto_hint Also uses all lists in the directories for them
+sources.change Change
+sources.file Add a file
+sources.file_hint Adds a list from the disks
+sources.hint Your own files and addresses
+sources.no_address The address has to begin with http:// or https://.
+sources.reload Load again
+sources.reload_hint Closes the menus and reads all lists again
+sources.remove Remove
+sources.resolution_hint Width and height a web channel should have at most
+sources.restarts_hint How often a web channel is opened again after an interruption

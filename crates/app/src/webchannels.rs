@@ -15,7 +15,7 @@ use std::time::Duration;
 
 const ENDINGS: [&str; 4] = ["xml", "m3u", "m3u8", "tv"];
 /// Where the last download of an address is kept.
-const KEPT: &str = "/var/cache/neutrino";
+pub const KEPT: &str = "/var/cache/neutrino";
 /// The setting with the directory of the scripts that several others use.
 pub const SCRIPTS: &str = "livestreamScriptPath";
 /// When to try again what could not be loaded, for a network that comes later than the program.
@@ -75,6 +75,18 @@ pub fn wanted(settings: &Settings) -> Vec<(String, bool)> {
     of_mode(false).chain(of_mode(true)).collect()
 }
 
+/// Those of one page.
+pub fn wanted_of(settings: &Settings, of: Sources) -> Vec<String> {
+    match of {
+        Sources::Guides => settings.sources(of),
+        _ => wanted(settings)
+            .into_iter()
+            .filter(|(_, radio)| *radio == (of == Sources::WebRadio))
+            .map(|(s, _)| s)
+            .collect(),
+    }
+}
+
 /// What came from the network since the start.
 #[derive(Default)]
 pub struct Loaded {
@@ -87,11 +99,17 @@ pub struct Loaded {
 #[derive(Debug)]
 pub struct News(pub String, pub Vec<u8>);
 
-fn load(address: &str) -> io::Result<Vec<u8>> {
+/// Fetches an address, within so many seconds and with at most this size.
+pub fn curl(address: &str, seconds: u32, size: &str) -> Command {
     let mut command = Command::new("curl");
     command.args(["-sSfLg", "--compressed", "--proto", "=http,https", "--max-redirs", "10", "--connect-timeout", "10"]);
-    command.args(["--max-time", "60", "--max-filesize", "32M", "-A", "neutrino-rs", "--url", address]);
-    let output = command.stdin(Stdio::null()).output()?;
+    command.args(["--max-filesize", size, "--max-time", &seconds.to_string(), "-A", "neutrino-rs", "--url", address]);
+    command.stdin(Stdio::null());
+    command
+}
+
+fn load(address: &str) -> io::Result<Vec<u8>> {
+    let output = curl(address, 60, "32M").output()?;
     if output.status.success() && !output.stdout.is_empty() {
         return Ok(output.stdout);
     }

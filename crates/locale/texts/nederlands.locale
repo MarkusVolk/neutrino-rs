@@ -133,3 +133,16 @@ channellist.web Webzenders
 menu.hint_bouquetlist_mode Wat OK opent tijdens het tv-kijken
 recording.no_web Webkanalen kunnen niet worden opgenomen.
 channel.not_played Het kanaal kan niet worden afgespeeld.
+sources.address Adres invoeren
+sources.address_hint Voegt het adres van een lijst op internet of op een andere box toe
+sources.auto_hint Gebruikt ook alle lijsten uit de mappen daarvoor
+sources.change Wijzigen
+sources.file Bestand toevoegen
+sources.file_hint Voegt een lijst van de schijven toe
+sources.hint Eigen bestanden en adressen
+sources.no_address Het adres moet met http:// of https:// beginnen.
+sources.reload Opnieuw laden
+sources.reload_hint Sluit de menu's en leest alle lijsten opnieuw
+sources.remove Verwijderen
+sources.resolution_hint Breedte en hoogte die een webkanaal hoogstens mag hebben
+sources.restarts_hint Hoe vaak een webkanaal na een onderbreking opnieuw wordt geopend

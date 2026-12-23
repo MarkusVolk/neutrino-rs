@@ -4,7 +4,7 @@ use super::{Remote, lock};
 use crate::network;
 use crate::state::Effect;
 use crate::sysinfo::mounts;
-use nn_config::lists::{SHARES, Share};
+use nn_config::lists::{SHARES, Share, Sources};
 use nn_dvb::ChannelId;
 use nn_net::mount::{self, Fault};
 use nn_web::tv::*;
@@ -243,8 +243,14 @@ impl Extras for Remote {
         self.begin_plugin(name).is_ok()
     }
 
-    fn set_web_lists(&self, _: WebLists) -> bool {
-        false
+    fn set_web_lists(&self, lists: WebLists) -> bool {
+        self.act(|state| {
+            let lists =
+                [(Sources::WebTv, lists.web_tv), (Sources::WebRadio, lists.web_radio), (Sources::Guides, lists.xmltv)];
+            let set = lists.into_iter().filter_map(|(of, list)| Some(state.set_sources(of, &list?)));
+            (true, set.flatten().collect())
+        })
+        .unwrap_or(false)
     }
 
     fn channel_dir(&self) -> PathBuf {

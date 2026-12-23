@@ -310,7 +310,13 @@ impl State {
     /// It works at once. What the state does not do itself is for the main loop.
     pub(super) fn setting_changed(&mut self, key: &str) -> Vec<Effect> {
         self.settings_changed();
-        vec![Effect::Setting(key.to_owned()), Effect::Draw]
+        let mut effects = vec![Effect::Setting(key.to_owned()), Effect::Draw];
+        if [table::WEBTV_XML_AUTO.info().key, table::WEBRADIO_XML_AUTO.info().key].contains(&key) {
+            effects.push(Effect::ReloadSources(false));
+        } else if key == table::LIVESTREAM_RESOLUTION.info().key {
+            effects.extend(self.choose_stream_again());
+        }
+        effects
     }
 
     /// Takes over all settings the state goes by.

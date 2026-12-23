@@ -15,7 +15,7 @@ fn open(name: &str, path: &[&str]) -> Option<State> {
 
 fn screen(s: &State) -> &MenuScreen {
     match s.top() {
-        Some(Content::Page { screen, .. } | Content::Choice { screen, .. }) => screen,
+        Some(Content::Page { screen, .. } | Content::Choice { screen, .. } | Content::Form { screen, .. }) => screen,
         _ => panic!("no menu"),
     }
 }

@@ -181,3 +181,7 @@ bindings.held ingehouden
 bindings.hint Kies met OK een toets hiervoor. Een toets heeft één functie, de laatst gekozen.
 bindings.reset De toetsen op de standaardwaarden terugzetten?
 bindings.needed Deze toets is nodig om door de menu's te gaan.
+drives.record opnamen
+drives.not_mounted De schijf kon niet worden aangekoppeld.
+drives.in_use De schijf is nog in gebruik.
+drives.stays_on De box niet uitschakelen en de schijf niet verwijderen.

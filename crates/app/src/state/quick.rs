@@ -57,6 +57,7 @@ pub(crate) enum Order {
     /// The menu of a coloured key.
     Key(usize, super::own_menus::KeyOrder),
     Bind(super::bindings::BindOrder),
+    Drive(super::drives::DriveOrder),
     Subtitles,
     Subtitle(Option<Subtitle>),
     Apps,
@@ -389,6 +390,7 @@ impl State {
             Order::PluginsOf(kind) => return self.show_plugins_of(kind),
             Order::Key(at, order) => return self.key_order(at, order),
             Order::Bind(order) => return self.bind_order(order),
+            Order::Drive(order) => return self.drive_order(order),
             Order::Timers => return self.show_timers(),
             Order::Timer(id) => return self.show_timer(id),
             Order::NewTimer => return self.new_timer(),
@@ -507,6 +509,7 @@ impl State {
             Order::Source(of, order) => self.source_order(of, order),
             Order::Manage(order) => self.manage_order(order),
             Order::Bind(order) => self.bind_order(order),
+            Order::Drive(order) => self.drive_order(order),
             Order::AbortScan => self.end_scan(None),
             Order::ShutDown => self.shut_down(),
             Order::Exit(exit, sure) => self.exit(exit, sure),

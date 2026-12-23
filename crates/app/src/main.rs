@@ -7,6 +7,7 @@
 
 mod browser;
 mod copies;
+mod drives;
 mod films;
 mod games;
 mod guide;
@@ -126,6 +127,7 @@ enum Event {
     Cover(games::News),
     /// None if it cannot be read.
     Picture(Wanted, Option<nn_ui::Image>),
+    Drives(drives::News),
     Update(update::News),
     Media(media::News),
     /// About copies of the settings.
@@ -186,6 +188,7 @@ impl Options {
 }
 
 struct Program {
+    keeper: Option<drives::Keeper>,
     /// Goes first, as the tuners have to stay until all is written.
     recorder: Recorder,
     /// The numbers of the recordings, and of what they asked of the tuners.
@@ -634,6 +637,11 @@ impl Program {
                     let done = remote::Host::reload_lists(self) && deleted.is_ok();
                     let effects = self.state.lists_read(done);
                     self.after_lists(effects)?;
+                }
+                Effect::Drives(job) => {
+                    if let Some(keeper) = &self.keeper {
+                        keeper.start_job(job);
+                    }
                 }
                 Effect::Update(None) => self.updates.stop(),
                 Effect::Update(Some(job)) => {
@@ -1607,7 +1615,18 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
         let _ = read.send(Event::Picture(wanted, image));
     })?;
 
+    let told = sender.clone();
+    let rules = nn_drives::Rules {
+        foreign_disks: hal.has_foreign_disks(),
+        own_flash: hal.has_own_flash(),
+        loops: std::env::var_os("NN_LOOP_DRIVES").is_some(),
+    };
+    let (record, rest) = (state::drives::record(&state.settings), state::drives::rest(&state.settings));
+    let keeper = drives::Keeper::start(rules, record, rest, move |news| {
+        let _ = told.send(Event::Drives(news));
+    });
     let mut program = Program {
+        keeper: keeper.inspect_err(|e| eprintln!("[drives] {e}")).ok(),
         recorder,
         recorded: HashMap::new(),
         config: options.config.clone(),
@@ -1899,6 +1918,10 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
             Ok(Event::Restored) => {
                 program.keeps_files = true;
                 program.exit = Some(Exit::Reboot);
+            }
+            Ok(Event::Drives(news)) => {
+                let effects = program.state.drive_news(news);
+                program.run(effects)?;
             }
             Ok(Event::Update(news)) => {
                 let effects = program.state.update_news(news);

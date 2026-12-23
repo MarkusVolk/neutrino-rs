@@ -7,6 +7,7 @@ mod bouquets;
 pub(crate) mod browse;
 mod busy;
 mod disk;
+pub mod drives;
 mod film_wall;
 mod films;
 mod gallery;
@@ -182,6 +183,7 @@ pub enum Effect {
     Web(crate::webserver::WebJob),
     /// Keep it where passwords are.
     Theme(manage::ThemeOrder),
+    Drives(crate::drives::Job),
     /// To be written: what the keys do otherwise.
     Keys(String),
     Manage(manage::ManageJob),
@@ -418,6 +420,7 @@ pub struct State {
     video_modes: u32,
     /// The keys clients in the network press.
     classic: Profile,
+    drives: drives::DriveState,
     /// What the keys do without the changes of the viewer.
     first_keys: Rc<Profile>,
     binding: Option<usize>,
@@ -651,6 +654,7 @@ impl State {
             pressed: 0,
             repeats: false,
             binding: None,
+            drives: drives::DriveState::new(),
             classic: Profile::parse(Profile::INFRARED).expect("it is built in"),
             zaps: 0,
             history: History::default(),
@@ -1376,6 +1380,8 @@ mod hbbtv_tests;
 #[cfg(test)]
 mod away_tests;
 
+#[cfg(test)]
+mod drive_tests;
 #[cfg(test)]
 mod film_wall_tests;
 #[cfg(test)]

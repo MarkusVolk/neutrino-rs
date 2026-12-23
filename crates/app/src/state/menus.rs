@@ -412,6 +412,8 @@ impl State {
             effects.push(Effect::ReloadSources(false));
         } else if key == table::LIVESTREAM_RESOLUTION.info().key {
             effects.extend(self.choose_stream_again());
+        } else if [table::HDD_SLEEP.info().key, table::HDD_NOISE.info().key].contains(&key) {
+            effects.push(Effect::Drives(crate::drives::Job::Rest(super::drives::rest(&self.settings))));
         } else if key.starts_with("audio_volume_percent") {
             effects.push(Effect::Volume(self.volume));
         }

@@ -213,6 +213,16 @@ bool nn_can_shutdown(void)
 	return get_hwcaps()->can_shutdown;
 }
 
+bool nn_foreign_disks(void)
+{
+	return get_hwcaps()->foreign_disks;
+}
+
+bool nn_own_flash(void)
+{
+	return get_hwcaps()->has_internal_mmc;
+}
+
 void nn_standby(bool on)
 {
 	videoDecoder->Standby(on);

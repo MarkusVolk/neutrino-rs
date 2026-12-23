@@ -76,6 +76,8 @@ mod ffi {
         pub fn nn_video_modes() -> u32;
         pub fn nn_set_mute(on: bool);
         pub fn nn_can_shutdown() -> bool;
+        pub fn nn_foreign_disks() -> bool;
+        pub fn nn_own_flash() -> bool;
         pub fn nn_standby(on: bool);
         pub fn nn_cec_set(mode: c_int, volume: c_int);
         pub fn nn_cec_volume(key: c_int);
@@ -329,6 +331,16 @@ impl Hal {
     /// The box can switch itself off.
     pub fn can_shutdown(&self) -> bool {
         unsafe { ffi::nn_can_shutdown() }
+    }
+
+    /// The disks inside may belong to another system.
+    pub fn has_foreign_disks(&self) -> bool {
+        unsafe { ffi::nn_foreign_disks() }
+    }
+
+    /// The box runs from what looks like a memory card.
+    pub fn has_own_flash(&self) -> bool {
+        unsafe { ffi::nn_own_flash() }
     }
 
     /// The lamps of the box and, if CEC is set so, the TV set.

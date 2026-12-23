@@ -20,6 +20,9 @@ pub(crate) enum Form {
     Keys(Option<usize>),
     /// What the keys do.
     Bindings,
+    Drives,
+    /// One of the disks.
+    Drive(usize),
 }
 
 impl Form {
@@ -37,6 +40,8 @@ pub(crate) enum Place {
     Site(super::tuners::SitePlace),
     Net(super::network::Place),
     Timer(super::timer_page::Place),
+    /// For the next drive that is formatted.
+    FileSystem,
     /// In neutrino.conf.
     Setting(&'static nn_config::Setting),
 }
@@ -64,6 +69,8 @@ pub(crate) enum Words {
     KeyTitle(usize),
     /// Of the timer that is edited.
     Reminder,
+    /// Of the drive that is to be formatted.
+    DriveLabel,
     /// The address of a list, a new one without a place.
     Source(Sources, Option<usize>),
     /// In this directory.
@@ -225,6 +232,8 @@ impl State {
             Form::Keys(None) => self.text("usermenus.head").to_owned(),
             Form::Keys(Some(at)) => self.key_title(at),
             Form::Bindings => self.text("keybindingmenu.edit").to_owned(),
+            Form::Drives => self.text("hdd_settings").to_owned(),
+            Form::Drive(at) => self.drive_title(at),
         }
     }
 
@@ -237,6 +246,8 @@ impl State {
             Form::Timer(page) => self.timer_page_lines(page),
             Form::Keys(at) => self.key_lines(at),
             Form::Bindings => self.binding_lines(),
+            Form::Drives => self.drives_lines(),
+            Form::Drive(at) => self.drive_lines(at),
         }
     }
 
@@ -248,6 +259,7 @@ impl State {
             Place::Net(place) => self.net_number(place),
             Place::Timer(place) => self.timer_number(place),
             Place::Setting(setting) => self.settings.number_of(setting).unwrap_or(0),
+            Place::FileSystem => self.file_system_number(),
         }
     }
 
@@ -327,6 +339,7 @@ impl State {
             Place::Site(place) => self.set_site_number(place, number),
             Place::Net(place) => self.set_net_number(place, number),
             Place::Timer(place) => self.set_timer_number(place, number),
+            Place::FileSystem => self.set_file_system(number),
             Place::Setting(setting) => {
                 let mut effects = self.set_number(setting, number);
                 effects.push(Effect::SaveSettings);
@@ -369,6 +382,7 @@ impl State {
             Words::Playlist => ("audioplayer.playlist_name", false),
             Words::KeyTitle(_) => ("usermenu.name", false),
             Words::Reminder => ("timerlist.message", false),
+            Words::DriveLabel => ("hdd_label", false),
             Words::Source(..) => ("sources.address", false),
             Words::SaveAs(..) => ("manage.name", false),
             Words::Secret(_, name) => (*name, true),
@@ -379,6 +393,7 @@ impl State {
             Words::Source(of, at) => self.source_words(*of, *at),
             Words::KeyTitle(at) => self.key_title(*at),
             Words::Reminder => self.reminder(),
+            Words::DriveLabel => self.drive_label(),
             words => self.net_words(words),
         };
         let mut screen = InputScreen::new(skin, profile, self.size, title, text, self.texts.language());
@@ -403,6 +418,7 @@ impl State {
             Words::SaveAs(what, dir) => self.save_copy(what, &dir, &text),
             Words::Source(of, at) => self.take_source(of, at, &text),
             Words::KeyTitle(at) => self.set_key_title(at, &text),
+            Words::DriveLabel => self.set_drive_label(&text),
             Words::Reminder => {
                 self.set_reminder(&text);
                 vec![Effect::Draw]

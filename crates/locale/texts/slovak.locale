@@ -181,3 +181,7 @@ bindings.held podržané
 bindings.hint Tlačidlom OK vyberte tlačidlo pre túto funkciu. Tlačidlo má jednu funkciu, naposledy zvolenú.
 bindings.reset Obnoviť predvolené tlačidlá?
 bindings.needed Toto tlačidlo je potrebné na pohyb v ponukách.
+drives.record nahrávky
+drives.not_mounted Disk sa nepodarilo pripojiť.
+drives.in_use Disk sa ešte používa.
+drives.stays_on Nevypínajte box a neodpájajte disk.

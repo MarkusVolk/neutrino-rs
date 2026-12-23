@@ -641,6 +641,7 @@ version = "0.0.1"
 dependencies = [
  "jpeg-encoder",
  "nn-config",
+ "nn-drives",
  "nn-dvb",
  "nn-epg",
  "nn-games",
@@ -669,6 +670,14 @@ name = "nn-config"
 version = "0.0.1"
 dependencies = [
  "rustix",
+]
+
+[[package]]
+name = "nn-drives"
+version = "0.0.1"
+dependencies = [
+ "libc",
+ "serde_json",
 ]
 
 [[package]]

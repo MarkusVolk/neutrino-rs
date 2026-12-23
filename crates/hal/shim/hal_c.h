@@ -45,6 +45,8 @@ void nn_set_mute(bool on);
 void nn_type_into(int fd);
 
 bool nn_can_shutdown(void);
+bool nn_foreign_disks(void);
+bool nn_own_flash(void);
 /* The TV set goes along if CEC is set so; the lamps of the box change, too. */
 void nn_standby(bool on);
 /* mode and volume: the values of VIDEO_HDMI_CEC_MODE and VIDEO_HDMI_CEC_VOL */

@@ -8,6 +8,7 @@ pub(crate) enum With {
     Update,
     Network,
     Media,
+    Drives,
 }
 
 impl State {

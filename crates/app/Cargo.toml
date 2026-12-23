@@ -10,6 +10,7 @@ workspace = true
 [dependencies]
 nn-config = { path = "../config" }
 nn-dvb = { path = "../dvb" }
+nn-drives = { path = "../drives" }
 nn-epg = { path = "../epg" }
 jpeg-encoder = "0.7.1"
 nn-games = { path = "../games" }

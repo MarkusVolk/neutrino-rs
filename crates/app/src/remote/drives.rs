@@ -18,7 +18,24 @@ fn magic(mac: &str) -> Option<Vec<u8>> {
     (mac.len() == 6).then(|| [vec![0xff; 6], mac.repeat(16)].concat())
 }
 
-/// The drives of the box itself are mounted by the system.
+impl Remote {
+    /// Waits until it is done, for a while.
+    fn turn_drive(&self, name: &str, on: bool) -> bool {
+        let wanted = name.to_owned();
+        if !self.act(move |state| state.turn_drive(&wanted, on)).unwrap_or(false) {
+            return false;
+        }
+        for _ in 0..100 {
+            std::thread::sleep(std::time::Duration::from_millis(100));
+            let now = self.drives().into_iter().find(|drive| drive.name == name).map(|drive| drive.mounted);
+            if now == Some(on) {
+                return true;
+            }
+        }
+        false
+    }
+}
+
 impl Drives for Remote {
     fn can_mount(&self) -> bool {
         mount::is_allowed()
@@ -38,15 +55,27 @@ impl Drives for Remote {
     }
 
     fn drives(&self) -> Vec<Drive> {
-        Vec::new()
+        let drive = |device: &nn_drives::Device| Drive {
+            name: device.name.clone(),
+            label: device.label.clone(),
+            file_system: device.fs.clone(),
+            mounted: device.is_mounted(),
+            points: device.points.clone(),
+            is_system: device.is_of_system(),
+        };
+        let list = move |host: &mut dyn super::Host| {
+            let drives = &host.state().drives().0;
+            drives.iter().filter(|device| device.has_files()).map(drive).collect()
+        };
+        self.ask(list).unwrap_or_default()
     }
 
-    fn mount_drive(&self, _: &str) -> bool {
-        false
+    fn mount_drive(&self, name: &str) -> bool {
+        self.turn_drive(name, true)
     }
 
-    fn unmount_drive(&self, _: &str) -> bool {
-        false
+    fn unmount_drive(&self, name: &str) -> bool {
+        self.turn_drive(name, false)
     }
 
     fn shares(&self) -> Vec<Share> {

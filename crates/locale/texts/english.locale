@@ -181,3 +181,7 @@ bindings.held held
 bindings.hint Press OK to choose a key for it. A key has one function, the last one chosen.
 bindings.reset Reset the keys to their defaults?
 bindings.needed This key is needed to find the way through the menus.
+drives.record recordings
+drives.not_mounted The drive could not be mounted.
+drives.in_use The drive is in use.
+drives.stays_on Do not switch off the box or pull out the drive.

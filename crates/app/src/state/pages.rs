@@ -178,6 +178,7 @@ static SETTINGS: Page = Page {
         Entry::Page(&AUDIO, "menu.hint_audio"),
         Entry::Page(&RECORDING, "menu.hint_recording"),
         Entry::Page(&NETWORK, "menu.hint_network"),
+        Entry::Order("hdd_settings", "menu.hint_hdd", None, Order::Open(Form::Drives)),
         Entry::Page(&LANGUAGE, "menu.hint_language"),
         Entry::Page(&OSD, "menu.hint_osd"),
         Entry::Page(&KEYS, "menu.hint_keys"),

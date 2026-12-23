@@ -181,3 +181,7 @@ bindings.held gehalten
 bindings.hint Mit OK eine Taste dafür wählen. Eine Taste hat eine Funktion, die zuletzt gewählte.
 bindings.reset Die Tasten auf die Voreinstellungen zurücksetzen?
 bindings.needed Diese Taste wird gebraucht, um sich in den Menüs zu bewegen.
+drives.record Aufnahmen
+drives.not_mounted Das Laufwerk ließ sich nicht einhängen.
+drives.in_use Das Laufwerk wird noch benutzt.
+drives.stays_on Box nicht ausschalten und Laufwerk nicht abziehen.

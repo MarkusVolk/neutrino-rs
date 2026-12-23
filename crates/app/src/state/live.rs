@@ -220,6 +220,10 @@ impl State {
         effects.extend(self.look_for_new_games());
         if changed {
             self.list.set_clock(self.clock());
+            if self.is_editing() {
+                self.renew_editor();
+                effects.push(Effect::Draw);
+            }
             effects.extend(self.guide_shown());
         }
         effects

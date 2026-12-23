@@ -2,6 +2,7 @@
 
 pub mod about;
 mod away;
+mod bouquets;
 mod film_wall;
 mod films;
 mod games;
@@ -118,6 +119,13 @@ pub enum Effect {
     /// Read the channel lists again and tell the viewer how it went.
     ReloadLists,
     Scan(scan::ScanOrder),
+    /// Write them and read the lists again.
+    SaveBouquets(Box<nn_dvb::edit::Bouquets>),
+    AddFavourite(ChannelId),
+    /// All channels, or only those the last scans did not find.
+    DeleteChannels {
+        gone_only: bool,
+    },
     /// Find out what is known about the box or about the software.
     Inquire(about::Kind),
     Program(programs::Order),
@@ -170,6 +178,17 @@ pub(crate) enum Content {
         takes: setup::Takes,
     },
     Scanning(Box<nn_ui::FactsScreen>),
+    /// A list of the bouquet editor.
+    Edit {
+        level: bouquets::Level,
+        screen: Box<ListScreen>,
+    },
+    Named {
+        screen: InputScreen,
+        named: bouquets::Named,
+    },
+    /// Whether to keep what was changed there.
+    Keep(DialogScreen),
     Events(Box<Events>),
     /// One programme.
     About(Box<About>),
@@ -320,6 +339,7 @@ pub struct State {
     /// While its pages are open, and what was set there last.
     setup: Option<Box<scan::Setup>>,
     scanning: Option<Box<scan::Scanning>>,
+    editor: Option<Box<bouquets::Editor>>,
 }
 
 /// What all screens are made with.
@@ -363,12 +383,14 @@ impl Content {
             Self::FilmAbout(screen) => &mut **screen,
             Self::Facts(told) => &mut told.screen,
             Self::Scanning(screen) => &mut **screen,
+            Self::Edit { screen, .. } => &mut **screen,
             Self::FilmWall(wall) => &mut wall.screen,
             Self::Games(wall) => &mut wall.screen,
             Self::Input(screen)
             | Self::Search(screen)
             | Self::Line(screen)
             | Self::Value { screen, .. }
+            | Self::Named { screen, .. }
             | Self::Number { screen, .. } => screen,
             Self::Teletext(reader) => &mut **reader,
             Self::Terminal(screen) => &mut **screen,
@@ -377,6 +399,7 @@ impl Content {
             Self::Message { screen, .. }
             | Self::Ask { screen, .. }
             | Self::Discard(screen)
+            | Self::Keep(screen)
             | Self::Hint { screen, .. }
             | Self::Notice(screen)
             | Self::Told(screen) => screen,
@@ -488,6 +511,7 @@ impl State {
             config: None,
             setup: None,
             scanning: None,
+            editor: None,
         };
         state.name_list();
         state.take_power_options();
@@ -525,6 +549,7 @@ impl State {
         if let Some(schedule) = &mut self.schedule {
             schedule.set_reach(reach);
         }
+        self.renew_editor();
         self.rearranged = true;
         let mut effects = self.guide_shown();
         effects.extend(self.refresh());
@@ -534,6 +559,10 @@ impl State {
             && !self.is_away()
             && self.scanning.is_none();
         if is_live && self.current() != was {
+            if self.channels.is_empty() {
+                self.forget_playing();
+                effects.push(Effect::LeaveLive);
+            }
             effects.extend(self.tune_in_again());
         }
         effects
@@ -545,6 +574,7 @@ impl State {
         self.list.set_title(texts.get("channellist.head"));
         let commands = vec![
             Command::new("epg", texts.get("eventlist.name")).on(Colour::Red),
+            Command::new("favourite", texts.get("favorites.menueadd")).on(Colour::Yellow),
             Command::new("about", texts.get("EPGMenu.eventinfo")),
         ];
         self.list.set_commands(texts.get("action.watch"), texts.get("action.options"), commands);
@@ -559,7 +589,7 @@ impl State {
             event,
             progress,
             marked: index == self.current,
-            dimmed: false,
+            ..Row::default()
         }
     }
 
@@ -570,6 +600,10 @@ impl State {
 
     pub fn current(&self) -> Option<ChannelId> {
         self.channels.get(self.current).copied()
+    }
+
+    pub fn lists(&self) -> &Arc<Lists> {
+        &self.lists
     }
 
     pub fn text<'a>(&'a self, key: &'a str) -> &'a str {
@@ -616,6 +650,9 @@ impl State {
         if let Some(effects) = self.press_in_menu(&action) {
             return effects;
         }
+        if let Some(effects) = self.act_on_move(&action) {
+            return effects;
+        }
         if matches!(self.layers.last().map(|layer| &layer.content), Some(Content::Scanning(_))) {
             return self.act_on_scan(action);
         }
@@ -657,6 +694,9 @@ impl State {
                 (Content::Page { .. }, Action::Right) => self.step_value(1),
                 (Content::Form { .. }, Action::Left) => self.step_form(-1),
                 (Content::Form { .. }, Action::Right) => self.step_form(1),
+                (Content::Edit { .. }, Action::Left) => self.turn_bouquet(-1),
+                (Content::Edit { .. }, Action::Right) => self.turn_bouquet(1),
+                (Content::Edit { .. }, Action::PlayPause) => self.edit_command("hide"),
                 (
                     Content::Page { .. } | Content::Form { .. } | Content::Choice { .. } | Content::Games(_),
                     Action::MainMenu,
@@ -753,6 +793,7 @@ impl State {
             Some(Content::Input(_)) => (None, false),
             Some(Content::Notice(_)) => return self.answer(Answer::Cancel, false),
             Some(Content::Terminal(_)) => return self.abort(),
+            Some(Content::Edit { .. }) => return self.leave_editor(),
             // the plugin does not learn of these
             _ => return self.pop(),
         };
@@ -786,6 +827,12 @@ impl State {
                 let (place, takes, text) = (*place, takes.clone(), screen.text());
                 self.take_number(place, &takes, &text)
             }
+            Content::Edit { .. } => self.choose_edited(index),
+            Content::Named { screen, named } => {
+                let (named, text) = (*named, screen.text());
+                self.take_name(named, &text)
+            }
+            Content::Keep(_) => self.end_editor(index),
             Content::Events(_) => self.show_selected(index),
             Content::Films(_) => self.choose_film(),
             Content::FilmWall(_) => self.choose_on_film_wall(),
@@ -1004,6 +1051,7 @@ impl State {
             let row = self.row(i);
             self.list.set_row(i, row);
         }
+        self.renew_editor();
     }
 
     fn zap(&mut self, channel: ChannelId) -> Vec<Effect> {
@@ -1033,6 +1081,9 @@ pub(crate) mod tests;
 
 #[cfg(test)]
 mod power_tests;
+
+#[cfg(test)]
+mod bouquet_tests;
 
 #[cfg(test)]
 mod menu_tests;

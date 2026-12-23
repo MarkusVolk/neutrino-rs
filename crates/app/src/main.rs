@@ -27,6 +27,7 @@ use guide::{Guide, News};
 use nn_config::{Settings, table};
 use nn_dvb::ait::{AitWatch, App};
 use nn_dvb::allocate::Use;
+use nn_dvb::edit::Bouquets;
 use nn_dvb::memory::LastChannels;
 use nn_dvb::psi::{Demux, Pmt};
 use nn_dvb::watch::PmtWatch;
@@ -287,16 +288,20 @@ impl remote::Host for Program {
 
     fn reload_lists(&mut self) -> bool {
         let begun = Instant::now();
-        let lists = match read_lists(&self.zapit) {
+        let keeps = self.state.settings.get(table::KEEP_CHANNEL_NUMBERS);
+        let lists = match read_lists(&self.zapit, keeps) {
             Ok(lists) => lists,
             Err(e) => {
                 eprintln!("[lists] {e}");
                 return false;
             }
         };
+        if keeps && let Err(e) = keep_numbers(&self.zapit, &lists) {
+            eprintln!("[lists] {e}");
+        }
         self.lists = lists.clone();
         let programmes = self.guide.programmes(&self.config);
-        self.shown.set(&lists, programmes.maps.clone());
+        self.shown.set(&lists, bouquets(&self.zapit).as_ref(), programmes.maps.clone());
         self.state.set_programmes(programmes);
         if let Err(e) = self.tuner.set_lists(lists.clone()) {
             self.broken = Some(e.into());
@@ -313,8 +318,24 @@ impl remote::Host for Program {
     }
 }
 
-fn read_lists(zapit: &Path) -> nn_dvb::Result<Arc<Lists>> {
-    let lists = nn_dvb::lists::load(zapit)?;
+/// Numbers count from one start to the next only if they are written down.
+fn keep_numbers(zapit: &Path, lists: &Lists) -> nn_dvb::Result<()> {
+    if !lists.channels.is_empty() {
+        let mut services = nn_dvb::edit::Services::load(zapit)?;
+        services.set_numbers(lists);
+        services.save(zapit)?;
+        nn_dvb::edit::save_web_numbers(zapit, lists)?;
+    }
+    Ok(())
+}
+
+/// As the files have them, also those the lists leave out.
+fn bouquets(zapit: &Path) -> Option<Bouquets> {
+    Bouquets::load(zapit).inspect_err(|e| eprintln!("[lists] {e}")).ok()
+}
+
+fn read_lists(zapit: &Path, keep_numbers: bool) -> nn_dvb::Result<Arc<Lists>> {
+    let lists = nn_dvb::lists::load_with(zapit, keep_numbers)?;
     for problem in &lists.problems {
         eprintln!("[lists] left out: {problem}");
     }
@@ -452,10 +473,56 @@ impl Program {
                 Effect::ReloadLists => {
                     let done = remote::Host::reload_lists(self);
                     let effects = self.state.lists_read(done);
-                    self.run(effects)?;
-                    if let Some(e) = self.broken.take() {
-                        return Err(e);
+                    self.after_lists(effects)?;
+                }
+                Effect::SaveBouquets(bouquets) => {
+                    let effects = match bouquets.save(&self.zapit, &self.lists) {
+                        Ok(()) => {
+                            remote::Host::reload_lists(self);
+                            Vec::new()
+                        }
+                        Err(e) => {
+                            eprintln!("[bouquets] {e}");
+                            self.state.bouquets_not_saved()
+                        }
+                    };
+                    self.after_lists(effects)?;
+                }
+                Effect::AddFavourite(channel) => {
+                    let added = Bouquets::load(&self.zapit).and_then(|mut bouquets| {
+                        let added = bouquets.add_favourite(channel, &self.lists);
+                        if added {
+                            bouquets.save(&self.zapit, &self.lists)?;
+                        }
+                        Ok(added)
+                    });
+                    if matches!(added, Ok(true)) {
+                        remote::Host::reload_lists(self);
                     }
+                    let effects = match added {
+                        Ok(added) => self.state.favourite_added(added),
+                        Err(e) => {
+                            eprintln!("[bouquets] {e}");
+                            self.state.bouquets_not_saved()
+                        }
+                    };
+                    self.after_lists(effects)?;
+                }
+                Effect::DeleteChannels { gone_only } => {
+                    let deleted = if gone_only {
+                        nn_dvb::edit::Services::load(&self.zapit).and_then(|mut services| {
+                            services.remove_gone();
+                            services.save(&self.zapit)
+                        })
+                    } else {
+                        nn_dvb::edit::delete_all(&self.zapit)
+                    };
+                    if let Err(e) = &deleted {
+                        eprintln!("[lists] {e}");
+                    }
+                    let done = remote::Host::reload_lists(self) && deleted.is_ok();
+                    let effects = self.state.lists_read(done);
+                    self.after_lists(effects)?;
                 }
                 Effect::Scan(order) => self.scan(order)?,
                 Effect::Program(programs::Order::Start { script, args, exit_key }) => {
@@ -489,6 +556,12 @@ impl Program {
             }
         }
         Ok(())
+    }
+
+    /// The lists were read again, and this is for the viewer.
+    fn after_lists(&mut self, effects: Vec<Effect>) -> Result<(), Box<dyn Error>> {
+        self.run(effects)?;
+        self.broken.take().map_or(Ok(()), Err)
     }
 
     fn open_keyboard(&mut self) -> Option<Keyboard> {
@@ -765,7 +838,7 @@ impl Program {
             self.run(effects)?;
         }
         if names {
-            let saved = nn_dvb::edit::Bouquets::load(&self.zapit).and_then(|b| b.save(&self.zapit, &self.lists));
+            let saved = Bouquets::load(&self.zapit).and_then(|b| b.save(&self.zapit, &self.lists));
             saved.unwrap_or_else(|e| eprintln!("[scan] {e}"));
         }
         Ok(())
@@ -996,7 +1069,7 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
     let locales: [PathBuf; 2] = ["/var/tuxbox/locale".into(), options.data.join("neutrino/locale")];
     let texts = Arc::new(Texts::load(&locales, &settings.get(table::LANGUAGE))?);
     let zapit = options.config.join("zapit");
-    let lists = read_lists(&zapit)?;
+    let lists = read_lists(&zapit, settings.get(table::KEEP_CHANNEL_NUMBERS))?;
     let last = LastChannels::load(&zapit)?;
     let first = match &options.channel {
         Some(name) => Some(lists.find(name).ok_or(format!("no channel {name}"))?.id),
@@ -1052,7 +1125,7 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
         let _ = news.send(Event::News(n));
     })?;
     let programmes = guide.programmes(&options.config);
-    let shown = remote::Shown::new(&lists, programmes.maps.clone());
+    let shown = remote::Shown::new(&lists, bouquets(&zapit).as_ref(), programmes.maps.clone());
     state.set_programmes(programmes.clone());
     let news = sender.clone();
     let films = Films::new(hal.player(), state.settings.get(table::SUBS_CHARSET), move |n| {

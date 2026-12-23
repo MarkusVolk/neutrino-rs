@@ -121,7 +121,7 @@ fn bench(name: &str) -> Option<Bench> {
         return None;
     };
     let fixed = Fixed {
-        shown: Shown::new(&lists, HashMap::new()),
+        shown: Shown::new(&lists, None, HashMap::new()),
         texts: states::texts("english"),
         programmes,
         theme: Theme::default(),
@@ -210,7 +210,7 @@ fn answers_come_from_the_main_loop() {
     assert!(b.remote.standby(false, true) && b.remote.mode() == Mode::Tv);
     assert!(b.remote.power(Power::Reboot) && b.did("Exit(Reboot)"));
     // what is not there is not pretended
-    assert!(!b.remote.save_bouquets() && !b.remote.set_mode(true));
+    assert!(!b.remote.edit_bouquets(Edit::Lock(0, true)) && !b.remote.set_mode(true));
     let png = b.remote.screenshot(Shot { osd: true, ..Shot::default() }).unwrap();
     assert!(png.starts_with(b"\x89PNG"));
     assert_eq!(b.remote.screenshot(Shot { video: true, ..Shot::default() }), Err(NoScreen::Impossible));
@@ -292,7 +292,7 @@ fn other_lists_while_clients_ask() {
     let Some(b) = bench("lists") else { return };
     assert!(b.remote.reload_channels(true) && b.did("lists"));
     let before = b.remote.channels();
-    b.remote.fixed.shown.set(&Lists::default(), HashMap::new());
+    b.remote.fixed.shown.set(&Lists::default(), None, HashMap::new());
     assert_eq!((before.all.len(), b.remote.channels().all.len()), (3, 0));
     b.bad("tv_zap", json!({"channel": "three"}));
 }
@@ -546,4 +546,34 @@ fn a_channel_that_is_on_but_did_not_come() {
     b.remote.zap(two);
     b.remote.ask(|host| drop(host.state().not_found()));
     assert!(b.bad("tv_zap", json!({"channel": "three"})).starts_with("the channel did not come"));
+}
+
+#[test]
+fn bouquets_are_changed_at_once() {
+    let Some(b) = bench("bouquets") else { return };
+    let lists = b.remote.ask(|host| host.state().lists().clone()).unwrap();
+    let ids = b.remote.known().watchable.clone();
+    // as the program does after it
+    let seen = || {
+        let files = nn_dvb::edit::Bouquets::load(&b.dir).unwrap();
+        b.remote.fixed.shown.set(&lists, Some(&files), HashMap::new());
+        let known = b.remote.known();
+        known.channels.bouquets.iter().map(|b| (b.name.clone(), b.hidden)).collect::<Vec<_>>()
+    };
+    assert!(b.remote.edit_bouquets(Edit::Add("New".into())) && b.did("lists"));
+    // the channels no bouquet has are the last, and no bouquet to be changed
+    assert_eq!(seen()[0], ("New".into(), false));
+    let rest = seen().len() - 1;
+    assert!(!b.remote.edit_bouquets(Edit::Delete(rest)));
+    assert!(b.remote.edit_bouquets(Edit::Channels(0, vec![ids[2], ids[0], ids[2]])));
+    let files = nn_dvb::edit::Bouquets::load(&b.dir).unwrap();
+    assert_eq!(files.channels(0, &lists, false), [ids[2], ids[0]]);
+    assert!(b.remote.edit_bouquets(Edit::Channels(0, vec![ids[1], ids[0]])));
+    assert!(b.remote.edit_bouquets(Edit::Add("Second".into())));
+    seen();
+    assert!(b.remote.edit_bouquets(Edit::Move(1, 0)) && b.remote.edit_bouquets(Edit::Hide(0, true)));
+    assert_eq!(seen()[..2], [("Second".into(), false), ("New".into(), true)]);
+    assert_eq!(b.remote.known().channels.bouquets[1].tv, [ids[1], ids[0]]);
+    assert!(b.remote.edit_bouquets(Edit::Rename(0, "Other".into())) && b.remote.save_bouquets());
+    assert_eq!(seen()[0].0, "Other");
 }

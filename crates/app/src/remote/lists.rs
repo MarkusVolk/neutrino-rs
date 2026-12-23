@@ -1,6 +1,7 @@
 //! The channel lists as clients see them.
 
 use nn_dvb::ChannelId;
+use nn_dvb::edit::Bouquets;
 use nn_dvb::lists::{BouquetKind, Channel, Lists};
 use nn_epg::EventId;
 use nn_web::tv::{Bouquet, Channels};
@@ -19,12 +20,12 @@ pub struct Known {
 pub struct Shown(Arc<RwLock<Arc<Known>>>);
 
 impl Shown {
-    pub fn new(lists: &Lists, guides: HashMap<ChannelId, ChannelId>) -> Self {
-        Self(Arc::new(RwLock::new(Arc::new(Known::new(lists, guides)))))
+    pub fn new(lists: &Lists, bouquets: Option<&Bouquets>, guides: HashMap<ChannelId, ChannelId>) -> Self {
+        Self(Arc::new(RwLock::new(Arc::new(Known::new(lists, bouquets, guides)))))
     }
 
-    pub fn set(&self, lists: &Lists, guides: HashMap<ChannelId, ChannelId>) {
-        let known = Arc::new(Known::new(lists, guides));
+    pub fn set(&self, lists: &Lists, bouquets: Option<&Bouquets>, guides: HashMap<ChannelId, ChannelId>) {
+        let known = Arc::new(Known::new(lists, bouquets, guides));
         *self.0.write().unwrap_or_else(PoisonError::into_inner) = known;
     }
 
@@ -34,8 +35,8 @@ impl Shown {
 }
 
 impl Known {
-    fn new(lists: &Lists, guides: HashMap<ChannelId, ChannelId>) -> Self {
-        Self { channels: Arc::new(channels(lists, guides)), watchable: crate::state::tv_channels(lists) }
+    fn new(lists: &Lists, bouquets: Option<&Bouquets>, guides: HashMap<ChannelId, ChannelId>) -> Self {
+        Self { channels: Arc::new(channels(lists, bouquets, guides)), watchable: crate::state::tv_channels(lists) }
     }
 
     pub fn name(&self, channel: ChannelId) -> String {
@@ -72,10 +73,18 @@ impl Known {
     }
 }
 
-/// The channels as clients see them.
-fn channels(lists: &Lists, guides: std::collections::HashMap<ChannelId, ChannelId>) -> Channels {
+/// The channels as clients see them. `files` has the bouquets that are hidden or have no channels, too.
+fn channels(lists: &Lists, files: Option<&Bouquets>, guides: HashMap<ChannelId, ChannelId>) -> Channels {
     let mut bouquets: Vec<Bouquet> = Vec::new();
     let mut kinds = Vec::new();
+    for (at, info) in files.into_iter().flat_map(|files| files.iter().enumerate()) {
+        let present = |id: &ChannelId| info.hidden && lists.channel(*id).is_some_and(|channel| channel.present);
+        let hidden = |radio| files.map_or(Vec::new(), |files| files.channels(at, lists, radio));
+        let [tv, radio] = [false, true].map(|radio| hidden(radio).into_iter().filter(present).collect());
+        let (name, user, locked) = (info.name.to_owned(), info.user, info.locked);
+        bouquets.push(Bouquet { name, user, locked, hidden: info.hidden, tv, radio, ..Bouquet::default() });
+        kinds.push(if user { BouquetKind::User } else { BouquetKind::Provider });
+    }
     for (list, radio) in lists.tv.iter().map(|list| (list, false)).chain(lists.radio.iter().map(|list| (list, true))) {
         // one with both is there once
         let known = bouquets.iter().zip(&kinds).position(|(b, kind)| b.name == list.name && *kind == list.kind);

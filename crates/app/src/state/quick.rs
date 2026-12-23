@@ -88,6 +88,11 @@ pub(crate) enum Order {
     StartScan(super::scan::What),
     AbortScan,
     TestSignal(nn_dvb::sources::Kind),
+    Bouquets,
+    /// In the bouquet editor, after a question.
+    Remove(super::bouquets::Removal),
+    /// All, or those that are gone; the second is true once the viewer was asked.
+    DeleteChannels(bool, bool),
     ReloadPlugins,
     /// What is known about the box or about the software.
     Tell(super::about::Kind),
@@ -221,6 +226,7 @@ impl State {
     pub(super) fn show_options(&mut self) -> Vec<Effect> {
         let commands = match self.layers.last().map(|l| &l.content) {
             Some(Content::Channels) => self.list.commands(),
+            Some(Content::Edit { screen, .. }) => screen.commands(),
             Some(Content::Events(events)) => events.screen.commands(),
             Some(Content::Films(list)) => list.screen.commands(),
             Some(Content::FilmWall(wall)) => wall.screen.commands(),
@@ -277,6 +283,8 @@ impl State {
             Order::ReloadLists => return vec![Effect::ReloadLists],
             Order::Scan => return self.show_scan(),
             Order::Tuners => return self.show_tuners(),
+            Order::Bouquets => return self.show_editor(),
+            Order::DeleteChannels(gone_only, sure) => return self.delete_channels(gone_only, sure),
             Order::Put(place, number) => {
                 let mut effects = self.pop();
                 effects.extend(self.put(place, number));
@@ -341,6 +349,8 @@ impl State {
             Order::Standby => self.go_to_standby(true),
             Order::SleepTimer => self.show_sleep(),
             Order::Sleep(minutes) => self.set_sleep(minutes),
+            Order::Remove(removal) => self.remove_edited(removal),
+            Order::DeleteChannels(gone_only, sure) => self.delete_channels(gone_only, sure),
             Order::AbortScan => self.end_scan(None),
             Order::ShutDown => self.shut_down(),
             Order::Exit(exit, sure) => self.exit(exit, sure),
@@ -364,6 +374,11 @@ impl State {
             (None, _) if colour(name) == Some(Colour::Green) => self.show_sounds(),
             (None, _) if colour(name) == Some(Colour::Blue) => self.show_plugins(),
             (Some(Content::Channels), "epg") => self.show_events(self.list.selected()),
+            (Some(Content::Edit { .. }), name) => self.edit_command(name),
+            (Some(Content::Channels), "favourite") => {
+                let channel = self.channels.get(self.list.selected());
+                channel.map(|id| Effect::AddFavourite(*id)).into_iter().collect()
+            }
             (Some(Content::Channels), "about") => self.show_running(self.list.selected()),
             (Some(Content::Films(_)), "sort") => self.sort_films(),
             (Some(Content::Films(_) | Content::FilmWall(_)), "delete") => self.delete_selected(),

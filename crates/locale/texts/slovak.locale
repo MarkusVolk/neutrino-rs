@@ -82,3 +82,9 @@ scan.locked prítomný
 scan.no_signal žiadny
 scan.strength Sila
 scan.quality Kvalita
+bouquets.only_own To je možné len vo vlastných buketoch. Bukety poskytovateľov sú zoradené podľa názvu.
+bouquets.favourites_stay Buket s obľúbenými si ponechá svoj názov.
+bouquets.exists Buket s týmto názvom už existuje.
+bouquets.delete Zmazať tento buket?
+service.recording_runs Prebieha nahrávanie. Kanály možno zmazať, až keď sa skončí.
+bouquets.not_saved Bukety sa nepodarilo uložiť.

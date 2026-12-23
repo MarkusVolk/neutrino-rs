@@ -39,6 +39,7 @@ fn rows() -> Vec<Row> {
                 progress: (!event.is_empty()).then_some((i * 137 % 1000) as u16),
                 marked: i == 4,
                 dimmed: i % 11 == 10,
+                ..Row::default()
             }
         })
         .collect()

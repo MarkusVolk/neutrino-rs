@@ -82,3 +82,9 @@ scan.locked aanwezig
 scan.no_signal geen
 scan.strength Sterkte
 scan.quality Kwaliteit
+bouquets.only_own Dit kan alleen in uw eigen favorietenlijsten. Die van de aanbieders zijn op naam gesorteerd.
+bouquets.favourites_stay De lijst met favorieten houdt haar naam.
+bouquets.exists Er is al een favorietenlijst met deze naam.
+bouquets.delete Deze favorietenlijst verwijderen?
+service.recording_runs Er loopt een opname. De zenders kunnen worden verwijderd als deze klaar is.
+bouquets.not_saved De favorietenlijsten konden niet worden opgeslagen.

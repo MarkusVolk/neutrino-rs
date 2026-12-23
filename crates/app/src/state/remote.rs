@@ -477,9 +477,12 @@ impl State {
             | Content::Menu { screen, .. }
             | Content::Page { screen, .. }
             | Content::Form { screen, .. } => menu_text(screen.title(), screen.items(), screen.selected()),
-            Content::Channels | Content::Events(_) | Content::Films(_) | Content::FilmWall(_) | Content::Games(_) => {
-                self.list_text(content)?
-            }
+            Content::Channels
+            | Content::Edit { .. }
+            | Content::Events(_)
+            | Content::Films(_)
+            | Content::FilmWall(_)
+            | Content::Games(_) => self.list_text(content)?,
             Content::About(about_one) => {
                 format!("{}Keys: left and right turn to other programmes\n", about(about_one.screen.details()))
             }
@@ -496,6 +499,7 @@ impl State {
             | Content::Search(screen)
             | Content::Line(screen)
             | Content::Value { screen, .. }
+            | Content::Named { screen, .. }
             | Content::Number { screen, .. } => {
                 format!("Text input: {}\nCurrent text: {}\n", screen.title(), screen.text())
             }
@@ -511,6 +515,7 @@ impl State {
             Content::Message { screen, .. }
             | Content::Ask { screen, .. }
             | Content::Discard(screen)
+            | Content::Keep(screen)
             | Content::Notice(screen)
             | Content::Told(screen) => message(screen.title(), screen.text(), &answers(content).join(" ")),
         })
@@ -527,6 +532,26 @@ impl State {
                     lines: lines(self.list.rows().iter().map(line).collect()),
                     selected: Some(self.list.selected()),
                 }
+            }
+            Content::Edit { screen, .. } => {
+                let line = |row: &nn_ui::Row| {
+                    // the icons in words
+                    let words = row.lead.iter().chain(&row.symbols).map(|name| match *name {
+                        "btn_checked" => "in the bouquet",
+                        "btn_yellow" => "is being moved",
+                        "marker_tv" => "TV",
+                        "marker_radio" => "radio",
+                        "marker_hidden" => "hidden",
+                        "marker_scrambled" => "scrambled",
+                        "marker_streaming" => "stream",
+                        other => other,
+                    });
+                    let words = words.collect::<Vec<_>>().join(", ");
+                    let words = if words.is_empty() { words } else { format!("  ({words})") };
+                    format!("{} {}  {}", row.number, row.name, row.event).trim_end().to_owned() + &words
+                };
+                let rows = screen.rows().iter().map(line).collect();
+                Entries { title: screen.title().to_owned(), lines: lines(rows), selected: Some(screen.selected()) }
             }
             Content::Events(_) | Content::Films(_) => {
                 let (screen, title) = match content {
@@ -591,6 +616,14 @@ impl State {
         }
         let (does, commands) = match content {
             Content::Channels => ("switches to the channel", self.list.commands()),
+            Content::Edit { level, screen } => {
+                let does = match level {
+                    super::bouquets::Level::Bouquets => "shows its channels",
+                    super::bouquets::Level::Channels => "switches to the channel",
+                    super::bouquets::Level::All => "adds it to the bouquet or takes it out",
+                };
+                (does, screen.commands())
+            }
             Content::Events(events) => ("shows all about the programme", events.screen.commands()),
             Content::Films(list) => ("plays it", list.screen.commands()),
             Content::FilmWall(wall) => ("plays it or shows what is in it", wall.screen.commands()),
@@ -694,6 +727,10 @@ impl State {
                 self.events_moved();
                 true
             }
+            Some(Content::Edit { screen, .. }) => {
+                screen.select(at);
+                true
+            }
             Some(Content::Games(wall)) => {
                 wall.screen.select(at);
                 true
@@ -731,9 +768,13 @@ impl State {
             return Err("this dialog takes no text".into());
         }
         match self.layers.last_mut().map(|layer| &mut layer.content) {
-            Some(Content::Input(screen) | Content::Search(screen) | Content::Value { screen, .. }) => {
-                screen.set_text(text)
-            }
+            Some(
+                Content::Input(screen)
+                | Content::Search(screen)
+                | Content::Value { screen, .. }
+                | Content::Number { screen, .. }
+                | Content::Named { screen, .. },
+            ) => screen.set_text(text),
             None | Some(Content::Info(_) | Content::Player(_)) => return Err("no text input is open".into()),
             Some(_) => return Err("this dialog takes no text".into()),
         }
@@ -789,6 +830,7 @@ fn answers(content: &Content) -> Vec<&'static str> {
         Content::Message { buttons, .. } => buttons.iter().map(|button| name_of(*button)).collect(),
         Content::Ask { .. } => vec!["yes", "no"],
         Content::Discard(_) => vec!["yes", "cancel"],
+        Content::Keep(_) => vec!["yes", "no", "cancel"],
         Content::Notice(_) | Content::Told(_) => vec!["ok"],
         _ => Vec::new(),
     }

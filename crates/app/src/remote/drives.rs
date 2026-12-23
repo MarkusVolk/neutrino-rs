@@ -181,12 +181,26 @@ impl Extras for Remote {
         false
     }
 
-    fn edit_bouquets(&self, _: Edit) -> bool {
-        false
+    fn edit_bouquets(&self, edit: Edit) -> bool {
+        let (dir, shown) = (self.fixed.channel_dir.clone(), self.known().channels.clone());
+        self.ask(move |host| {
+            // the editor on the screen would write over it
+            if host.state().is_editing() {
+                return false;
+            }
+            let lists = host.state().lists().clone();
+            let done = super::bouquets::apply(&dir, &shown.bouquets, &lists, edit);
+            done.unwrap_or_else(|e| {
+                eprintln!("[bouquets] {e}");
+                false
+            }) && host.reload_lists()
+        })
+        .unwrap_or(false)
     }
 
+    /// Every change is written at once.
     fn save_bouquets(&self) -> bool {
-        false
+        true
     }
 
     /// Nothing changes them but the files.

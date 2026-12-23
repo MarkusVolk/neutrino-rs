@@ -40,7 +40,7 @@ pub enum Order {
     Number,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 struct Bouquet {
     user: bool,
     element: Element,
@@ -48,7 +48,7 @@ struct Bouquet {
 
 /// The bouquets of bouquets.xml and ubouquets.xml in the order they are shown, those of the user first. Hidden
 /// and empty ones are there as well. Bouquets and channels are named by their place in it.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Bouquets {
     list: Vec<Bouquet>,
     /// The roots of both files, with everything but the bouquets.
@@ -270,6 +270,18 @@ impl Bouquets {
         }
         Ok(())
     }
+}
+
+/// All channels and bouquets, also what the user added by hand.
+pub fn delete_all(dir: &Path) -> Result<()> {
+    let error = |path: &Path, e| crate::Error::Io { path: path.to_owned(), source: e };
+    for entry in std::fs::read_dir(dir).map_err(|e| error(dir, e))? {
+        let path = entry.map_err(|e| error(dir, e))?.path();
+        if path.extension().is_some_and(|extension| extension == "xml") {
+            std::fs::remove_file(&path).map_err(|e| error(&path, e))?;
+        }
+    }
+    Ok(())
 }
 
 fn take_bouquets(root: &mut Element, user: bool) -> Vec<Bouquet> {

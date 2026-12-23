@@ -20,6 +20,10 @@ pub struct Row {
     pub marked: bool,
     /// Cannot be chosen now.
     pub dimmed: bool,
+    /// The name of an icon before the name, on a plain list.
+    pub lead: Option<&'static str>,
+    /// Names of icons at the end.
+    pub symbols: Vec<&'static str>,
 }
 
 struct Faces {
@@ -33,6 +37,7 @@ pub struct ListScreen {
     faces: Faces,
     row_height: i32,
     bar: Option<Bar>,
+    is_plain: bool,
     rows: Vec<Row>,
     cursor: Cursor,
     number_width: i32,
@@ -49,7 +54,12 @@ impl ListScreen {
         let bar = Bar::new(&skin.theme, skin.theme.bar_in_lists, number.width("00:00"), number.digit_height());
         let frame = Frame::new(skin, profile, (width, height), row_height, 0);
         let cursor = Cursor::new((frame.body.h / row_height) as usize);
-        Self { frame, faces, row_height, bar, rows: Vec::new(), cursor, number_width: 0 }
+        Self { frame, faces, row_height, bar, is_plain: false, rows: Vec::new(), cursor, number_width: 0 }
+    }
+
+    /// One without programmes: an icon has the place of the bar.
+    pub fn plain(skin: Rc<Skin>, profile: Rc<Profile>, (width, height): (i32, i32)) -> Self {
+        Self { bar: None, is_plain: true, ..Self::new(skin, profile, width, height) }
     }
 
     pub fn set_title(&mut self, title: impl Into<String>) {
@@ -64,6 +74,10 @@ impl ListScreen {
     /// The commands, and what the footer calls choosing and the options menu.
     pub fn set_commands(&mut self, confirm: impl Into<String>, options: impl Into<String>, commands: Vec<Command>) {
         self.frame.set_commands(confirm.into(), options.into(), commands);
+    }
+
+    pub fn title(&self) -> &str {
+        self.frame.title()
     }
 
     pub fn commands(&self) -> &[Command] {
@@ -159,7 +173,19 @@ impl ListScreen {
             bar.draw(canvas, x, y + (r.h - bar.height()) / 2, done);
             x += bar.width() + m.gap;
         }
-        let end = r.right() - m.gap;
+        let icons = &self.frame.skin.icons;
+        if self.is_plain {
+            if let Some(icon) = row.lead.and_then(|name| icons.get(name, m.icon)) {
+                canvas.blit(&icon, x, y + (r.h - icon.height()) / 2);
+            }
+            x += m.icon + m.gap;
+        }
+        let mut end = r.right() - m.gap;
+        for icon in row.symbols.iter().rev().filter_map(|name| icons.get(name, m.icon)) {
+            end -= icon.width();
+            canvas.blit(&icon, end, y + (r.h - icon.height()) / 2);
+            end -= m.gap;
+        }
         let base = f.name.baseline(y, r.h);
         x += f.name.draw(canvas, x, base, end - x, &row.name, text);
         if !row.event.is_empty() && x < end {
@@ -264,6 +290,23 @@ mod tests {
             draw(&mut l, &mut fresh);
             assert!(px == fresh);
         }
+    }
+
+    #[test]
+    fn a_plain_list_has_no_bars() {
+        let Some(full) = list(Profile::INFRARED, "", 3) else { return };
+        let (skin, profile) = (full.frame.skin.clone(), Rc::new(Profile::default()));
+        let mut l = ListScreen::plain(skin, profile, (1280, 720));
+        l.set_rows((1..=3).map(|n| Row { lead: Some("btn_checked"), symbols: vec!["marker_tv"], ..row(n) }).collect());
+        let mut px = vec![0; 1280 * 720];
+        draw(&mut l, &mut px);
+        l.on_action(Action::Down);
+        l.set_row(0, Row { lead: None, symbols: Vec::new(), ..row(1) });
+        draw(&mut l, &mut px);
+        let mut fresh = vec![0; 1280 * 720];
+        l.invalidate();
+        draw(&mut l, &mut fresh);
+        assert!(l.bar.is_none() && px == fresh);
     }
 
     #[test]

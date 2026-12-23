@@ -142,6 +142,23 @@ impl State {
     }
 
     /// How reading the channel lists went, for the viewer.
+    /// The first time for all of them the viewer is asked.
+    pub(super) fn delete_channels(&mut self, gone_only: bool, sure: bool) -> Vec<Effect> {
+        if self.is_taken() {
+            return self.tell_of("service.recording_runs");
+        }
+        if !sure {
+            let text = format!("{}\n{}", self.text("reset_channels"), self.text("reset_confirm"));
+            return self.ask(&text, false, super::quick::Order::DeleteChannels(gone_only, true));
+        }
+        vec![Effect::DeleteChannels { gone_only }]
+    }
+
+    pub fn favourite_added(&mut self, added: bool) -> Vec<Effect> {
+        let text = self.text(if added { "favorites.chadded" } else { "favorites.chalreadyinbq" }).trim().to_owned();
+        self.tell(&text)
+    }
+
     pub fn lists_read(&mut self, done: bool) -> Vec<Effect> {
         if !done {
             return self.tell_of("service.lists_unreadable");

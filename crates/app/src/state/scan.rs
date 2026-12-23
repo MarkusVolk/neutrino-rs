@@ -242,7 +242,7 @@ fn deliveries(kind: Kind) -> [Delivery; 2] {
     }
 }
 
-fn frequency(tuning: &Tuning) -> u32 {
+pub(super) fn frequency(tuning: &Tuning) -> u32 {
     match tuning {
         Tuning::Satellite(t) => t.frequency,
         Tuning::Cable(t) => t.frequency,
@@ -251,7 +251,7 @@ fn frequency(tuning: &Tuning) -> u32 {
 }
 
 /// A transponder in a few words.
-fn describe(tuning: &Tuning) -> String {
+pub(super) fn describe(tuning: &Tuning) -> String {
     let mhz = frequency(tuning) / 1000;
     match tuning {
         Tuning::Satellite(t) => {

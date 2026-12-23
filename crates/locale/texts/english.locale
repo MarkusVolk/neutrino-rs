@@ -82,3 +82,9 @@ scan.locked locked
 scan.no_signal none
 scan.strength Strength
 scan.quality Quality
+bouquets.only_own This is only possible in your own bouquets. Those of the providers are sorted by name.
+bouquets.favourites_stay The favourites bouquet keeps its name.
+bouquets.exists There is a bouquet with this name already.
+bouquets.delete Delete this bouquet?
+service.recording_runs A recording is running. The channels can be deleted when it is over.
+bouquets.not_saved The bouquets could not be saved.

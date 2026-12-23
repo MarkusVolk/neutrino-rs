@@ -71,6 +71,10 @@ impl Frame {
         self.title = title;
     }
 
+    pub fn title(&self) -> &str {
+        &self.title
+    }
+
     /// The time as shown. Only its place is drawn again.
     pub fn set_clock(&mut self, clock: String) {
         if clock != self.clock {

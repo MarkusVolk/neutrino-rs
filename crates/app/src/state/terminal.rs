@@ -130,7 +130,14 @@ impl State {
         }
         match self.layers.last().map(|layer| &layer.content) {
             Some(Content::Terminal(screen)) => screen.reads(),
-            Some(Content::Line(_) | Content::Input(_) | Content::Search(_) | Content::Value { .. }) => true,
+            Some(
+                Content::Line(_)
+                | Content::Input(_)
+                | Content::Search(_)
+                | Content::Value { .. }
+                | Content::Number { .. }
+                | Content::Named { .. },
+            ) => true,
             _ => false,
         }
     }

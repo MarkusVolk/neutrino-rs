@@ -1,6 +1,7 @@
 //! What the web server asks of the program. Its threads never touch the state: they send the main loop something to
 //! do and wait a moment for the answer. What may be read from any thread, as the guide and the lists, is read here.
 
+mod bouquets;
 mod drives;
 mod lists;
 mod logo;

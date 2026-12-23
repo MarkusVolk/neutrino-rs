@@ -1,0 +1,83 @@
+//! What a box is asked at its very first start: the pages of the settings that matter, one after the other.
+
+use super::quick::Order;
+use super::*;
+
+const STEPS: usize = 8;
+
+impl State {
+    /// `initial` has channel lists that came with the program.
+    pub fn begin_wizard(&mut self, picture: PathBuf, initial: Option<PathBuf>) {
+        self.wizard = Some(Wizard { step: 0, picture, initial });
+        self.rearranged = true;
+    }
+
+    pub(super) fn has_wizard(&self) -> bool {
+        self.wizard.is_some()
+    }
+
+    /// The viewer wants none of the rest.
+    pub(super) fn end_wizard(&mut self) {
+        if self.wizard.take().is_some() {
+            println!("[wizard] over");
+            self.rearranged = true;
+        }
+    }
+
+    /// Opens the next page once the one before is closed.
+    pub(super) fn run_wizard(&mut self) -> Vec<Effect> {
+        let mut effects = Vec::new();
+        while self.layers.is_empty() && self.over.is_empty() && !self.is_in_standby() {
+            let Some(wizard) = &mut self.wizard else { break };
+            let step = wizard.step;
+            wizard.step += 1;
+            if step >= STEPS {
+                self.end_wizard();
+                effects.extend(self.refresh());
+                break;
+            }
+            println!("[wizard] step {} of {STEPS}", step + 1);
+            let has_tuners = self.schedule.as_ref().is_some_and(|s| !s.reach().setup().list.is_empty());
+            effects.extend(match step {
+                0 => self.show_page(&pages::LANGUAGE),
+                1 => self.show_page(&pages::KNOWN),
+                2 => self.show_page(&pages::PICTURE),
+                3 => self.show_page(&pages::OSD),
+                4 => self.show_page(&pages::NETWORK),
+                5 if self.initial_channels().is_some() => {
+                    let text = self.text("wizard.install_settings").to_owned();
+                    self.ask(&text, true, Order::InitialChannels)
+                }
+                6 if has_tuners => self.show_tuners(),
+                7 if has_tuners => self.show_scan(),
+                _ => Vec::new(),
+            });
+        }
+        effects
+    }
+
+    /// Those are for a satellite.
+    fn initial_channels(&self) -> Option<&PathBuf> {
+        let setup = self.schedule.as_ref()?.reach().setup();
+        let has_satellite = setup.list.iter().any(|tuner| tuner.deliveries.satellite());
+        self.wizard.as_ref()?.initial.as_ref().filter(|_| has_satellite)
+    }
+
+    pub(super) fn take_initial_channels(&mut self) -> Vec<Effect> {
+        self.initial_channels().map(|dir| Effect::InitialChannels(dir.clone())).into_iter().collect()
+    }
+
+    /// The picture behind everything while there is no video.
+    pub(super) fn backdrop(&self) -> Option<&PathBuf> {
+        match &self.wizard {
+            Some(wizard) => Some(&wizard.picture),
+            None => self.radio_picture.as_ref().filter(|_| self.has_radio_picture()),
+        }
+    }
+}
+
+pub(super) struct Wizard {
+    step: usize,
+    picture: PathBuf,
+    initial: Option<PathBuf>,
+}

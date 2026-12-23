@@ -52,6 +52,7 @@ mod update;
 mod volumes;
 pub mod walk;
 mod web;
+mod wizard;
 
 pub use live::{Moment, Programmes, Viewing, Voices};
 pub use power::Exit;
@@ -185,6 +186,8 @@ pub enum Effect {
     /// Keep it where passwords are.
     Theme(manage::ThemeOrder),
     Drives(crate::drives::Job),
+    /// Takes the channel lists and tuners from this directory.
+    InitialChannels(PathBuf),
     /// To be written: what the keys do otherwise.
     Keys(String),
     Manage(manage::ManageJob),
@@ -422,6 +425,7 @@ pub struct State {
     /// The keys clients in the network press.
     classic: Profile,
     drives: drives::DriveState,
+    wizard: Option<wizard::Wizard>,
     /// The characters of the display in the front of the box.
     front: Option<usize>,
     /// What the keys do without the changes of the viewer.
@@ -658,6 +662,7 @@ impl State {
             repeats: false,
             binding: None,
             drives: drives::DriveState::new(),
+            wizard: None,
             front: None,
             classic: Profile::parse(Profile::INFRARED).expect("it is built in"),
             zaps: 0,
@@ -907,7 +912,10 @@ impl State {
                 (
                     Content::Page { .. } | Content::Form { .. } | Content::Choice { .. } | Content::Games(_),
                     Action::MainMenu,
-                ) => self.leave_form().unwrap_or_else(|| self.close_menus()),
+                ) => {
+                    self.end_wizard();
+                    self.leave_form().unwrap_or_else(|| self.close_menus())
+                }
                 (Content::Disk(_), action) => self.act_on_disk(action),
                 (Content::Music(_), action) => self.act_on_music(action),
                 (Content::Pictures(_), action) => self.act_on_gallery(action),
@@ -1197,7 +1205,7 @@ impl State {
             (false, _) => Vec::new(),
             (true, false) => vec![Effect::Draw],
             (true, true) => {
-                if self.has_radio_picture() {
+                if self.backdrop().is_some() {
                     return vec![Effect::Draw];
                 }
                 self.rearranged = false;
@@ -1206,19 +1214,19 @@ impl State {
         }
     }
 
-    /// Draws what changed since the last time.
     /// Nothing of what was drawn is there any more.
     pub fn screen_cleared(&mut self) {
         self.rearranged = true;
     }
 
+    /// Draws what changed since the last time.
     pub fn draw(&mut self, canvas: &mut Canvas) {
         if self.draw_saver(canvas) {
             return;
         }
         // what lies over a screen that draws itself again would be spoilt
         let is_new = std::mem::take(&mut self.rearranged) || !self.over.is_empty();
-        if !is_new && self.layers.is_empty() && !self.has_radio_picture() {
+        if !is_new && self.layers.is_empty() && self.backdrop().is_none() {
             return self.draw_marks(canvas, true);
         }
         if !is_new && !self.is_marked() {
@@ -1402,6 +1410,8 @@ mod shelf_tests;
 mod stream_tests;
 #[cfg(test)]
 mod style_tests;
+#[cfg(test)]
+mod wizard_tests;
 
 #[cfg(test)]
 mod shift_tests;

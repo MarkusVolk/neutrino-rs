@@ -382,7 +382,7 @@ static TIMESHIFT: Page = Page {
     ],
 };
 
-static LANGUAGE: Page = Page {
+pub(super) static LANGUAGE: Page = Page {
     title: "mainsettings.language",
     icon: "settings",
     plugins: Integration::List,
@@ -403,7 +403,7 @@ static LANGUAGE: Page = Page {
     ],
 };
 
-static OSD: Page = Page {
+pub(super) static OSD: Page = Page {
     title: "mainsettings.osd",
     icon: "settings",
     plugins: Integration::List,
@@ -751,6 +751,27 @@ static BARS: Page = Page {
 const fn percent(setting: &'static Setting, hint: &'static str) -> Entry {
     Entry::Value(Value { step: 5, unit: "unit.percent", ..value(setting, hint) })
 }
+
+/// The settings the viewer may have from before, for the first start.
+pub(super) static KNOWN: Page = Page {
+    title: "mainsettings.manage",
+    icon: "settings",
+    plugins: Integration::List,
+    entries: &[
+        Entry::Order(
+            "extra.loadconfig",
+            "menu.hint_load",
+            Some(Colour::Red),
+            Order::Manage(ManageOrder::Load(What::Settings)),
+        ),
+        Entry::Order(
+            "settings.restore",
+            "menu.hint_restore",
+            Some(Colour::Green),
+            Order::Manage(ManageOrder::Load(What::System)),
+        ),
+    ],
+};
 
 static MANAGE: Page = Page {
     title: "mainsettings.manage",

@@ -58,6 +58,8 @@ pub(crate) enum Order {
     Key(usize, super::own_menus::KeyOrder),
     Bind(super::bindings::BindOrder),
     Drive(super::drives::DriveOrder),
+    /// Takes the channel lists that came with the program.
+    InitialChannels,
     Subtitles,
     Subtitle(Option<Subtitle>),
     Apps,
@@ -510,6 +512,7 @@ impl State {
             Order::Manage(order) => self.manage_order(order),
             Order::Bind(order) => self.bind_order(order),
             Order::Drive(order) => self.drive_order(order),
+            Order::InitialChannels => self.take_initial_channels(),
             Order::AbortScan => self.end_scan(None),
             Order::ShutDown => self.shut_down(),
             Order::Exit(exit, sure) => self.exit(exit, sure),

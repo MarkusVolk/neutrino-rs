@@ -606,7 +606,7 @@ impl State {
     }
 
     pub(super) fn draw_radio_picture(&self, canvas: &mut Canvas) {
-        let Some(path) = self.radio_picture.as_ref().filter(|_| self.has_radio_picture()) else { return };
+        let Some(path) = self.backdrop() else { return };
         if let Known::There(image) = self.skin.pictures.get(path, self.size) {
             let ((w, h), (iw, ih)) = (self.size, (image.width(), image.height()));
             canvas.blit(&image, (w - iw) / 2, (h - ih) / 2);

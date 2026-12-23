@@ -361,7 +361,7 @@ impl State {
         if matches!(self.layers.last().map(|layer| &layer.content), Some(Content::Channels)) {
             return vec![Effect::Draw];
         }
-        if is_info || self.has_radio_picture() {
+        if is_info || self.backdrop().is_some() {
             self.rearranged = true;
             return self.refresh();
         }

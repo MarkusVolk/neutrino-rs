@@ -647,6 +647,13 @@ impl Program {
                         keeper.start_job(job);
                     }
                 }
+                Effect::InitialChannels(dir) => {
+                    if let Err(e) = self.take_initial_channels(&dir) {
+                        eprintln!("[wizard] {}: {e}", dir.display());
+                        let effects = self.state.tell(&e.to_string());
+                        self.run(effects)?;
+                    }
+                }
                 Effect::Update(None) => self.updates.stop(),
                 Effect::Update(Some(job)) => {
                     let sender = self.sender.clone();
@@ -1024,6 +1031,21 @@ impl Program {
         }
         let effects = self.state.scan_message(message);
         self.run(effects)
+    }
+
+    fn take_initial_channels(&mut self, dir: &Path) -> Result<(), Box<dyn Error>> {
+        std::fs::create_dir_all(&self.zapit)?;
+        for entry in std::fs::read_dir(dir)? {
+            let entry = entry?;
+            nn_config::write(&self.zapit.join(entry.file_name()), &std::fs::read(entry.path())?, 0o644)?;
+        }
+        let known = self.tuner.reach();
+        let found: Vec<_> = known.setup().list.iter().map(|tuner| (tuner.id, tuner.deliveries)).collect();
+        let options = nn_dvb::Options::load(&self.zapit)?;
+        let tuners = nn_dvb::Tuners::load(&self.zapit, &found)?;
+        self.set_up_tuners(Changed { options, tuners, antenna: true, names: false })?;
+        remote::Host::reload_lists(self);
+        Ok(())
     }
 
     fn set_up_tuners(&mut self, changed: Changed) -> Result<(), Box<dyn Error>> {
@@ -1511,6 +1533,7 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
     if nn_config::import(&options.import, &options.config)? {
         println!("[start] settings taken from {}", options.import.display());
     }
+    let is_first = !options.config.join("neutrino.conf").exists();
     let mut settings = Settings::load(options.config.join("neutrino.conf"))?;
     let mut secrets = remote::secrets(&options.config);
     secrets.adopt(&mut settings);
@@ -1524,6 +1547,7 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
     let locales: [PathBuf; 2] = ["/var/tuxbox/locale".into(), options.data.join("neutrino/locale")];
     let texts = Arc::new(Texts::load(&locales, &settings.get(table::LANGUAGE))?);
     let zapit = options.config.join("zapit");
+    std::fs::create_dir_all(&zapit)?;
     let loaded = webchannels::Loaded::default();
     let web_lists = loaded.read(&webchannels::wanted(&settings));
     let lists = read_lists(&zapit, settings.get(table::KEEP_CHANNEL_NUMBERS), &web_lists)?;
@@ -1577,6 +1601,7 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
     let mut state = State::new(lists.clone(), first, look, settings, voices, teletext);
     state.take_keys(&own_keys);
     state.set_config_dir(options.config.clone());
+    let start_picture = radio_picture.with_file_name("start.jpg");
     state.set_radio_picture(radio_picture);
     state.set_can_shutdown(hal.can_shutdown());
     let browser_setup = browser::Setup::find(&options.config, hal.render_node(), hal.is_windowed());
@@ -1740,6 +1765,10 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
     program.load_web_lists()?;
     let moment = program.moment();
     program.state.tick(moment);
+    if is_first {
+        let initial = options.config.join("initial");
+        program.state.begin_wizard(start_picture, initial.is_dir().then_some(initial));
+    }
     let by_clock = system::woken_by_clock();
     let for_recording =
         nn_timer::woken_for_recording(by_clock, program.state.settings.get(table::SHUTDOWN_TIMER_RECORD_TYPE));

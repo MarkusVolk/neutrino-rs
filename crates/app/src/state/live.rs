@@ -237,6 +237,7 @@ impl State {
             self.stay_awake();
         }
         let mut effects = self.run_timers();
+        effects.extend(self.run_wizard());
         effects.extend(self.run_power());
         effects.extend(self.look_for_new_games());
         effects.extend(self.look_for_update(moment));
@@ -418,6 +419,9 @@ impl State {
 
     /// How long the topmost screen stays without a key; the infobar has a time of its own.
     fn time_of_top(&self) -> Option<Duration> {
+        if self.has_wizard() {
+            return None;
+        }
         match &self.layers.last()?.content {
             Content::Channels | Content::Shelves { .. } => self.viewing.list_time,
             Content::Events(_) | Content::About(_) => self.viewing.guide_time,

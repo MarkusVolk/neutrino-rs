@@ -206,3 +206,12 @@ fn a_cover_is_fetched_or_deleted() {
     assert!(effects.contains(&Effect::DeleteCover(cover)), "{effects:?}");
     assert!(matches!(s.cover_changed()[..], [Effect::FindFilms(_)]));
 }
+
+#[test]
+fn clients_reach_the_menu_of_an_entry() {
+    let Some(mut s) = films("tools-options") else { return };
+    assert!(s.screen_text().contains("options"));
+    s.select("options").unwrap();
+    assert!(matches!(s.top(), Some(Content::Choice { .. })));
+    assert!(s.select("options").is_err());
+}

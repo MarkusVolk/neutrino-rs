@@ -344,6 +344,8 @@ Level read. The picture is an `image` content, JPEG, base64 (mcp 326-345). Not f
 
 Choose an entry of the open menu, or of the open page where tv_screen lists entries, by its number or its name, like moving there and pressing OK, or answer the open message box: yes, no, ok, cancel or back.
 
+New in neutrino-rs: in a list the choice `options` opens the menu of the marked entry, as holding OK does; tv_key cannot hold a key.
+
 Level write. **Waits** for the screen it left (1929-1930). A number or a name; the exact name wins, else the only one that contains the text; more than one is an error (src/gui/widget/remote_ui.cpp:86-109). Entry: tools:252-260.
 
 ```json

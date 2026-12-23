@@ -710,6 +710,9 @@ impl State {
         if !keys.is_empty() {
             text.push_str(&format!("Keys: {keys}\n"));
         }
+        if !commands.is_empty() {
+            text.push_str("Choosing options opens the menu of the marked entry\n");
+        }
         Some(text)
     }
 
@@ -792,7 +795,11 @@ impl State {
         let Some(entries) = self.entries(content) else {
             return Err("there is nothing to choose in this window".into());
         };
-        let at = find(entries.lines.iter().map(Option::as_deref), what, "entry")?;
+        let named = find(entries.lines.iter().map(Option::as_deref), what, "entry");
+        if named.is_err() && word == "options" {
+            return Ok(self.act(Action::Context));
+        }
+        let at = named?;
         let can = match self.layers.last_mut().map(|layer| &mut layer.content) {
             Some(
                 Content::Choice { screen, .. }

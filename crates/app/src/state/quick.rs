@@ -68,6 +68,8 @@ pub(crate) enum Order {
     Command(String),
     /// The channel that is on; true even if it is recorded already.
     Record(bool),
+    /// The one that is marked in the channel list.
+    RecordMarked,
     /// Holds live TV, or lets it go on.
     Hold,
     BackInTime,
@@ -469,6 +471,7 @@ impl State {
             Order::AddMark => self.add_mark(),
             Order::Plugin(name) => self.start_from_menu(&name),
             Order::Record(again) => self.record_channel(again),
+            Order::RecordMarked => self.record_marked(true),
             Order::Hold => self.hold_live(),
             Order::BackInTime => self.go_back_in_time(),
             Order::KeepShift(from_start) => self.keep_shift(from_start),
@@ -528,12 +531,12 @@ impl State {
             (Some(Content::Channels), "shelves") => self.show_shelves(),
             (Some(Content::Channels), "sort") => self.sort_channels(),
             (Some(Content::Channels), "when") => self.turn_when(),
+            (Some(Content::Channels), "beside") => self.turn_beside(),
+            (Some(Content::Channels), "along") => self.turn_zapping(),
+            (Some(Content::Channels), "record") => self.record_marked(false),
             (Some(Content::Channels), "edit") => self.edit_listed(),
             (Some(Content::Edit { .. }), name) => self.edit_command(name),
-            (Some(Content::Channels), "favourite") => {
-                let channel = self.listed_now().and_then(|at| self.channels.get(at));
-                channel.map(|id| Effect::AddFavourite(*id)).into_iter().collect()
-            }
+            (Some(Content::Channels), "favourite") => self.add_marked(),
             (Some(Content::Channels), "about") => self.listed_now().map(|at| self.show_running(at)).unwrap_or_default(),
             (Some(Content::Films(_)), "sort") => self.sort_films(),
             (Some(Content::Films(_) | Content::FilmWall(_)), "delete") => self.delete_selected(),
@@ -580,7 +583,7 @@ impl State {
     }
 
     /// What is on and what follows.
-    fn coming(&self, channel: ChannelId) -> Vec<Entry> {
+    pub(super) fn coming(&self, channel: ChannelId) -> Vec<Entry> {
         let mut list = self.programmes.list(channel);
         list.retain(|entry| entry.end() > self.moment.now);
         list

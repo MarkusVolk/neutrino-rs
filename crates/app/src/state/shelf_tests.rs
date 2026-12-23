@@ -1,7 +1,8 @@
 use super::shelves::Kind;
-use super::tests::{state, zapped};
+use super::tests::{state, with_programmes, with_timers, zapped};
 use super::*;
 use nn_dvb::webchannels::WebList;
+use nn_ui::Beside;
 
 const SERVICES: &str = r#"<zapit api="4">
   <sat name="East" position="192" diseqc="-1" uncommited="-1">
@@ -91,8 +92,9 @@ fn the_list_shows_one_bouquet() {
     let Some(mut s) = with_bouquets("shelves") else { return };
     s.act(Action::Confirm);
     assert_eq!((s.list.title(), rows(&s)), ("favorites.bouquetname", vec!["Three", "One HD"]));
-    // the favourites keep their order
-    assert!(run(&mut s, "green").is_empty());
+    // the favourites keep their order, there the key is for what is beside the list
+    run(&mut s, "green");
+    assert!(s.beside_text && rows(&s) == ["Three", "One HD"]);
     run(&mut s, "yellow");
     assert_eq!(rows(&s), ["favorites.bouquetname"]);
     s.act(Action::Right);
@@ -216,4 +218,76 @@ fn a_channel_to_start_with() {
     choose(&mut s, "Two");
     assert_eq!(of(&s), (false, "Two".to_owned()));
     assert_eq!(s.settings.get(table::STARTCHANNELTV_ID) as u64, s.lists.find("Two").unwrap().id.0);
+}
+
+/// GUI-CHAN-26, 28, 36, 38, 39
+#[test]
+fn the_list_tells_more_about_the_marked_channel() {
+    let Some(mut s) = with_timers("list-more") else { return };
+    let now = s.moment.now;
+    with_programmes(&mut s, 1, &[(now - 600, 3600, "Now"), (now + 3000, 1800, "Later")]);
+    s.settings.set(table::CHANNELLIST_SHOW_INFOBOX, true);
+    s.settings.set(table::CHANNELLIST_ADDITIONAL, 2);
+    s.settings.set(table::CHANNELLIST_FOOT, 1);
+    s.renew_list();
+    s.act(Action::Confirm);
+    s.act(Action::Down);
+    let lines = s.list.below().unwrap().clone();
+    assert_eq!((lines[0].0.as_str(), lines[1].1.starts_with("(10 / 50"), lines[2].0.as_str()), ("Now", true, "Later"));
+    let Some(Beside::Events(events)) = s.list.beside() else { panic!("no programmes") };
+    assert_eq!(events.iter().map(|(_, title)| title.as_str()).collect::<Vec<_>>(), ["Now", "Later"]);
+    assert!(s.window().is_some() && s.window() == s.list.video());
+    s.command("beside");
+    assert!(matches!(s.list.beside(), Some(Beside::Text(_))));
+    s.command("when");
+    assert_eq!(s.list.below().unwrap()[0].0, "Later");
+    s.settings.set(table::CHANNELLIST_FOOT, 0);
+    s.fill_marked();
+    assert!(!s.list.below().unwrap()[2].0.is_empty());
+    s.act(Action::Back);
+    assert_eq!(s.window(), None);
+    // a change of the settings makes another list
+    s.settings.set(table::CHANNELLIST_ADDITIONAL, 0);
+    s.setting_changed(table::CHANNELLIST_ADDITIONAL.info().key);
+    assert!(s.list.beside().is_none());
+}
+
+/// GUI-CHAN-18, 19
+#[test]
+fn zapping_while_moving_in_the_list() {
+    let Some(mut s) = with_bouquets("along") else { return };
+    s.settings.set(table::CHANNELLIST_NEW_ZAP_MODE, 1);
+    s.act(Action::Confirm);
+    let first = on(&s).to_owned();
+    assert_eq!(zapped(&s.act(Action::Down)), None);
+    let marked = s.channels[s.listed_now().unwrap()];
+    assert_eq!(zapped(&s.act(Action::Mute)), Some(marked));
+    assert_ne!(zapped(&s.act(Action::Down)), None);
+    assert!(matches!(s.top(), Some(Content::Channels)));
+    s.act(Action::Down);
+    s.act(Action::Back);
+    assert_ne!(on(&s), first);
+    // only where the viewer allows it
+    s.settings.set(table::CHANNELLIST_NEW_ZAP_MODE, 0);
+    s.act(Action::Confirm);
+    s.act(Action::Mute);
+    assert!(s.muted && !s.zaps_along);
+}
+
+/// GUI-CHAN-29, 30, 45
+#[test]
+fn recording_the_marked_channel() {
+    let Some(mut s) = with_timers("list-record") else { return };
+    s.act(Action::Confirm);
+    s.act(Action::Down);
+    let marked = s.channels[s.listed_now().unwrap()];
+    assert_eq!(s.act(Action::Stop), []);
+    let effects = s.command("record");
+    assert!(effects.iter().any(|e| matches!(e, Effect::Record(_, id) if *id == marked)), "{effects:?}");
+    assert_eq!(s.recorded(marked), s.recording_of(marked).is_some());
+    s.act(Action::Stop);
+    assert!(matches!(s.top(), Some(Content::Ask { .. })));
+    s.pop();
+    let effects = s.command("favourite");
+    assert!(effects.contains(&Effect::AddFavourite(marked)) && s.channels[s.listed_now().unwrap()] != marked);
 }

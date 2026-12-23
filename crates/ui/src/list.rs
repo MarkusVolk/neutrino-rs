@@ -2,10 +2,11 @@
 
 use crate::bar::Bar;
 use crate::cursor::Cursor;
-use crate::frame::Frame;
-use crate::window::{Scale, draw_row_ground, draw_scrollbar};
+use crate::frame::{Frame, Side};
+use crate::window::{LINK, Scale, draw_framed, draw_link, draw_row_ground, draw_scrollbar};
 use crate::{Action, Canvas, Command, Face, Profile, Rect, Reply, Screen, Skin};
 use std::ops::Range;
+use std::path::PathBuf;
 use std::rc::Rc;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -26,10 +27,55 @@ pub struct Row {
     pub symbols: Vec<&'static str>,
 }
 
+/// What there is beside the rows.
+#[derive(Clone, Copy, Debug)]
+pub struct ListLook {
+    /// More about the marked row, at the right.
+    pub beside: bool,
+    /// Above that a place for the video.
+    pub video: bool,
+    /// A box with three lines about it, below.
+    pub below: bool,
+    pub numbers: bool,
+    /// The programme ends at the right, instead of following the name.
+    pub event_right: bool,
+}
+
+impl Default for ListLook {
+    fn default() -> Self {
+        Self { beside: false, video: false, below: false, numbers: true, event_right: false }
+    }
+}
+
+/// About the marked row.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Beside {
+    /// Times and titles.
+    Events(Vec<(String, String)>),
+    Text(String),
+}
+
+/// What lines begin and end with.
+pub type Below = [(String, String); 3];
+
+struct Panel {
+    place: Rect,
+    video: Option<Rect>,
+    beside: Beside,
+    stale: bool,
+}
+
+struct BelowBox {
+    place: Rect,
+    lines: Below,
+    stale: bool,
+}
+
 struct Faces {
     name: Rc<Face>,
     event: Rc<Face>,
     number: Rc<Face>,
+    small: Rc<Face>,
 }
 
 pub struct ListScreen {
@@ -38,6 +84,9 @@ pub struct ListScreen {
     row_height: i32,
     bar: Option<Bar>,
     is_plain: bool,
+    look: ListLook,
+    panel: Option<Panel>,
+    below: Option<BelowBox>,
     rows: Vec<Row>,
     cursor: Cursor,
     number_width: i32,
@@ -45,25 +94,91 @@ pub struct ListScreen {
 
 impl ListScreen {
     /// A list for a picture of this size.
-    pub fn new(skin: Rc<Skin>, profile: Rc<Profile>, width: i32, height: i32) -> Self {
-        let s = Scale(height);
+    pub fn new(skin: Rc<Skin>, profile: Rc<Profile>, size: (i32, i32), look: ListLook) -> Self {
+        let s = Scale(size.1);
         let face = |size, bold| skin.fonts.face(s.px(size), bold);
-        let faces = Faces { name: face(20, true), event: face(20, false), number: face(14, true) };
+        let faces =
+            Faces { name: face(20, true), event: face(20, false), number: face(14, true), small: face(17, false) };
         let row_height = faces.name.height().max(faces.event.height());
         let number = &faces.number;
         let bar = Bar::new(&skin.theme, skin.theme.bar_in_lists, number.width("00:00"), number.digit_height());
-        let frame = Frame::new(skin, profile, (width, height), row_height, 0);
+        let (gap, below_h) = (s.px(6), 2 * faces.name.height() + faces.event.height() + s.px(8));
+        let room = if look.below { gap + below_h } else { 0 };
+        let mut frame = Frame::above(skin, profile, size, row_height, 0, room);
+        let b = frame.body;
+        let below = look.below.then(|| BelowBox {
+            place: Rect::new(b.x, frame.bottom() + gap, b.w, below_h),
+            lines: Below::default(),
+            stale: true,
+        });
+        let panel = look.beside.then(|| {
+            let place = Rect::new(b.x + b.w * 2 / 3, b.y, b.w - b.w * 2 / 3, b.h);
+            let video = Rect::new(place.x, place.y, place.w, place.w * 9 / 16).inset(frame.m.small_gap);
+            let video = Some(video).filter(|video| look.video && video.w > 0 && video.h < b.h / 2);
+            Panel { place, video, beside: Beside::Text(String::new()), stale: true }
+        });
+        // what is left is for the rows
+        frame.body.w -= panel.as_ref().map_or(0, |panel| panel.place.w);
         let cursor = Cursor::new((frame.body.h / row_height) as usize);
-        Self { frame, faces, row_height, bar, is_plain: false, rows: Vec::new(), cursor, number_width: 0 }
+        Self {
+            frame,
+            faces,
+            row_height,
+            bar,
+            is_plain: false,
+            look,
+            panel,
+            below,
+            rows: Vec::new(),
+            cursor,
+            number_width: 0,
+        }
     }
 
     /// One without programmes: an icon has the place of the bar.
-    pub fn plain(skin: Rc<Skin>, profile: Rc<Profile>, (width, height): (i32, i32)) -> Self {
-        Self { bar: None, is_plain: true, ..Self::new(skin, profile, width, height) }
+    pub fn plain(skin: Rc<Skin>, profile: Rc<Profile>, size: (i32, i32)) -> Self {
+        Self { bar: None, is_plain: true, ..Self::new(skin, profile, size, ListLook::default()) }
     }
 
     pub fn set_title(&mut self, title: impl Into<String>) {
         self.frame.set_title(title.into());
+    }
+
+    /// The logo of the marked row.
+    pub fn set_logo(&mut self, logo: Option<(PathBuf, Side)>) {
+        self.frame.set_logo(logo);
+    }
+
+    /// A picture was read.
+    pub fn renew_logo(&mut self) {
+        self.frame.renew_logo();
+    }
+
+    pub fn set_beside(&mut self, beside: Beside) {
+        if let Some(panel) = self.panel.as_mut().filter(|panel| panel.beside != beside) {
+            panel.beside = beside;
+            panel.stale = true;
+        }
+    }
+
+    pub fn set_below(&mut self, lines: Below) {
+        if let Some(below) = self.below.as_mut().filter(|below| below.lines != lines) {
+            below.lines = lines;
+            below.stale = true;
+        }
+    }
+
+    pub fn beside(&self) -> Option<&Beside> {
+        self.panel.as_ref().map(|panel| &panel.beside)
+    }
+
+    pub fn below(&self) -> Option<&Below> {
+        self.below.as_ref().map(|below| &below.lines)
+    }
+
+    /// The part left to the video.
+    pub fn video(&self) -> Option<Rect> {
+        self.panel.as_ref()?.video
     }
 
     /// The time as shown.
@@ -133,7 +248,7 @@ impl ListScreen {
 
     fn measure_numbers(&mut self) {
         let max = self.rows.iter().map(|r| r.number).max().unwrap_or(0);
-        self.number_width = self.faces.number.width(&max.to_string());
+        self.number_width = if self.look.numbers { self.faces.number.width(&max.to_string()) } else { 0 };
     }
 
     fn draw_body(&self, canvas: &mut Canvas) {
@@ -163,11 +278,13 @@ impl ListScreen {
 
         let f = &self.faces;
         let mut x = r.x + m.gap;
-        let number = row.number.to_string();
-        let number_x = x + self.number_width - f.number.width(&number);
-        let base = f.number.baseline(y, r.h);
-        f.number.draw(canvas, number_x, base, self.number_width, &number, text);
-        x += self.number_width + m.gap;
+        if self.look.numbers {
+            let number = row.number.to_string();
+            let number_x = x + self.number_width - f.number.width(&number);
+            let base = f.number.baseline(y, r.h);
+            f.number.draw(canvas, number_x, base, self.number_width, &number, text);
+            x += self.number_width + m.gap;
+        }
         if let Some(bar) = &self.bar {
             let done = row.progress.unwrap_or(0).min(1000);
             bar.draw(canvas, x, y + (r.h - bar.height()) / 2, done);
@@ -189,10 +306,75 @@ impl ListScreen {
         let base = f.name.baseline(y, r.h);
         x += f.name.draw(canvas, x, base, end - x, &row.name, text);
         if !row.event.is_empty() && x < end {
-            let event_text = format!(" - {}", row.event);
+            let event_text = if self.look.event_right { row.event.clone() } else { format!(" - {}", row.event) };
             let base = f.event.baseline(y, r.h);
+            if self.look.event_right {
+                x = (end - f.event.width(&event_text)).max(x + m.gap);
+            }
             f.event.draw(canvas, x, base, end - x, &event_text, event);
         }
+    }
+}
+
+impl ListScreen {
+    fn draw_panel(&self, canvas: &mut Canvas, panel: &Panel) {
+        let (t, m, f, r) = (&self.frame.skin.theme, &self.frame.m, &self.faces.small, panel.place);
+        canvas.fill(r, t.content[0]);
+        let mut y = r.y + m.small_gap;
+        if let Some(video) = panel.video {
+            canvas.fill(video, 0);
+            y = video.bottom() + m.small_gap;
+        }
+        let (x, w, h) = (r.x + m.gap, r.w - 2 * m.gap, f.height());
+        let room = ((r.bottom() - y) / h).max(0) as usize;
+        match &panel.beside {
+            Beside::Events(events) => {
+                let digit = (0..10).map(|d| f.width(&d.to_string())).max().unwrap_or(0);
+                let time_w = digit * 4 + f.width(":") + m.small_gap;
+                for (time, title) in events.iter().take(room) {
+                    let base = f.baseline(y, h);
+                    let used = if time.is_empty() { 0 } else { time_w };
+                    f.draw(canvas, x, base, used, time, t.content_text);
+                    f.draw(canvas, x + used, base, w - used, title, t.content_text);
+                    y += h;
+                }
+            }
+            Beside::Text(text) => {
+                for line in f.wrap(text, w).iter().take(room) {
+                    f.draw(canvas, x, f.baseline(y, h), w, line, t.content_text);
+                    y += h;
+                }
+            }
+        }
+    }
+
+    fn draw_below(&self, canvas: &mut Canvas, below: &BelowBox) {
+        let (t, m, r) = (&self.frame.skin.theme, &self.frame.m, below.place);
+        canvas.fill(r, 0);
+        draw_framed(canvas, r, m.radius, t.content[6], t.content_dark[0]);
+        let mut y = r.y + (r.h - 2 * self.faces.name.height() - self.faces.event.height()) / 2;
+        for (at, (left, right)) in below.lines.iter().enumerate() {
+            let f = if at == 1 { &self.faces.event } else { &self.faces.name };
+            let small = &self.faces.event;
+            let (x, end) = (r.x + m.gap, r.right() - m.gap - small.width(right));
+            small.draw(canvas, end, small.baseline(y, f.height()), r.right() - end, right, t.content_text);
+            f.draw(canvas, x, f.baseline(y, f.height()), end - m.gap - x, left, t.content_text);
+            y += f.height();
+        }
+    }
+
+    /// From the marked row to the box.
+    fn draw_link(&self, canvas: &mut Canvas, below: &BelowBox) {
+        let (b, to) = (self.frame.body, below.place);
+        let width = Scale(canvas.height() as i32).px(LINK);
+        canvas.fill(Rect::new(b.x - width, b.y, width, to.bottom() - b.y), 0);
+        if self.rows.is_empty() {
+            return;
+        }
+        let row = (self.cursor.selected() - self.cursor.first()) as i32;
+        let from = (b.y + row * self.row_height + self.row_height / 2, self.row_height / 2);
+        let place = (to.y + to.h / 2, to.h - 2 * self.frame.m.radius);
+        draw_link(canvas, b.x, from, place, self.frame.skin.theme.content[6]);
     }
 }
 
@@ -209,15 +391,36 @@ impl Screen for ListScreen {
 
     fn draw(&mut self, canvas: &mut Canvas) {
         self.frame.draw(canvas);
-        match self.cursor.take_stale() {
-            (true, _) => self.draw_body(canvas),
-            (false, rows) => rows.into_iter().for_each(|i| self.draw_row(canvas, i, true)),
+        let moved = match self.cursor.take_stale() {
+            (true, _) => {
+                self.draw_body(canvas);
+                true
+            }
+            (false, rows) => {
+                rows.iter().for_each(|i| self.draw_row(canvas, *i, true));
+                !rows.is_empty()
+            }
+        };
+        if let Some(panel) = self.panel.take_if(|panel| std::mem::take(&mut panel.stale)) {
+            self.draw_panel(canvas, &panel);
+            self.panel = Some(panel);
+        }
+        if let Some(mut below) = self.below.take() {
+            if std::mem::take(&mut below.stale) {
+                self.draw_below(canvas, &below);
+            }
+            if moved {
+                self.draw_link(canvas, &below);
+            }
+            self.below = Some(below);
         }
     }
 
     fn invalidate(&mut self) {
         self.frame.invalidate();
         self.cursor.touch_all();
+        self.panel.iter_mut().for_each(|panel| panel.stale = true);
+        self.below.iter_mut().for_each(|below| below.stale = true);
     }
 
     fn covers(&self) -> bool {
@@ -230,6 +433,42 @@ mod tests {
     use super::*;
     use crate::{Colour, Icons, Theme, text::tests::fonts};
 
+    const FULL: ListLook = ListLook { beside: true, video: true, below: true, numbers: true, event_right: true };
+
+    #[test]
+    fn what_is_about_the_marked_row_follows_it() {
+        let Some(plain) = list(Profile::INFRARED, "", 3) else { return };
+        let (skin, profile) = (plain.frame.skin.clone(), Rc::new(Profile::default()));
+        assert!(plain.video().is_none() && plain.below().is_none());
+        for look in [FULL, ListLook { video: false, numbers: false, ..FULL }, ListLook { below: false, ..FULL }] {
+            let mut l = ListScreen::new(skin.clone(), profile.clone(), (1280, 720), look);
+            l.set_rows((1..=60).map(row).collect());
+            let mut px = vec![1; 1280 * 720];
+            draw(&mut l, &mut px);
+            assert_eq!(l.video().is_some(), look.video);
+            if let Some(video) = l.video() {
+                assert_eq!(px[(video.y * 1280 + video.x) as usize], 0);
+            }
+            for n in 1..4 {
+                l.on_action(Action::Down);
+                l.set_beside(match n {
+                    2 => Beside::Text("About it. ".repeat(200)),
+                    n => Beside::Events(vec![("20:15".into(), "Title".into()); 9 * n]),
+                });
+                let line = |text: &str| (text.repeat(n), "since".to_owned());
+                l.set_below([line("One"), line("Two"), line("Three")]);
+                draw(&mut l, &mut px);
+            }
+            // what is the same is not drawn again
+            l.set_below(l.below().cloned().unwrap_or_default());
+            assert_eq!(draw(&mut l, &mut px), None);
+            let mut fresh = vec![1; 1280 * 720];
+            l.invalidate();
+            draw(&mut l, &mut fresh);
+            assert!(px == fresh);
+        }
+    }
+
     fn list(profile: &str, theme: &str, n: u32) -> Option<ListScreen> {
         let skin = Skin {
             theme: Theme::parse(theme).into(),
@@ -238,7 +477,7 @@ mod tests {
             pictures: Default::default(),
         };
         let profile = Rc::new(Profile::parse(profile).unwrap());
-        let mut l = ListScreen::new(Rc::new(skin), profile, 1280, 720);
+        let mut l = ListScreen::new(Rc::new(skin), profile, (1280, 720), ListLook::default());
         l.set_rows((1..=n).map(row).collect());
         l.set_commands(
             "Watch",
@@ -393,7 +632,7 @@ mod tests {
         });
         let profile = Rc::new(Profile::default());
         for (w, h) in [(1920, 1080), (720, 576), (100, 50), (1, 1)] {
-            let mut l = ListScreen::new(skin.clone(), profile.clone(), w, h);
+            let mut l = ListScreen::new(skin.clone(), profile.clone(), (w, h), FULL);
             l.set_title("Title");
             l.set_clock("12:00");
             l.set_rows((1..50).map(row).collect());

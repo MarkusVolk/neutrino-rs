@@ -81,7 +81,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     });
     println!("load font and theme  {:>9.3?}", start.elapsed());
 
-    let mut list = ListScreen::new(skin, Rc::new(Profile::parse(profile)?), W as i32, H as i32);
+    let mut list = ListScreen::new(skin, Rc::new(Profile::parse(profile)?), (W as i32, H as i32), Default::default());
     list.set_title("Alle Kanäle");
     list.set_clock("20:15");
     list.set_rows(rows());

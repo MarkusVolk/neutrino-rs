@@ -2,9 +2,19 @@
 
 use crate::bar::Bar;
 use crate::canvas::Paint;
+use crate::pictures::Known;
 use crate::window::{Metrics, Scale, clear_corners, colour_icon, draw_head, icons_for};
 use crate::{Action, Canvas, Command, Corners, Face, Profile, Rect, Reply, Skin};
+use std::path::PathBuf;
 use std::rc::Rc;
+
+/// Where a picture is in the head.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Side {
+    Left,
+    Middle,
+    Right,
+}
 
 pub(crate) struct Frame {
     pub skin: Rc<Skin>,
@@ -14,6 +24,7 @@ pub(crate) struct Frame {
     profile: Rc<Profile>,
     head: Rect,
     clock_place: Rect,
+    logo: Option<(PathBuf, Side)>,
     foot: Rect,
     title_face: Rc<Face>,
     foot_face: Rc<Face>,
@@ -29,7 +40,19 @@ pub(crate) struct Frame {
 
 impl Frame {
     /// The body is a multiple of `unit` high, with `strip` more below it for a `Strip`.
-    pub fn new(skin: Rc<Skin>, profile: Rc<Profile>, (width, height): (i32, i32), unit: i32, strip: i32) -> Self {
+    pub fn new(skin: Rc<Skin>, profile: Rc<Profile>, size: (i32, i32), unit: i32, strip: i32) -> Self {
+        Self::above(skin, profile, size, unit, strip, 0)
+    }
+
+    /// With so much room below all of it.
+    pub fn above(
+        skin: Rc<Skin>,
+        profile: Rc<Profile>,
+        (width, height): (i32, i32),
+        unit: i32,
+        strip: i32,
+        below: i32,
+    ) -> Self {
         let s = Scale(height);
         let m = Metrics::new(s, &skin.theme);
         let title_face = skin.fonts.face(s.px(30), true);
@@ -37,10 +60,10 @@ impl Frame {
         let margin = s.px(16);
         let head_h = title_face.height().max(s.px(39));
         let foot_h = (foot_face.height() + s.px(6)).max(m.icon + s.px(4));
-        let room = height - 2 * s.px(12) - head_h - foot_h - strip;
+        let room = height - 2 * s.px(12) - head_h - foot_h - strip - below;
         let body_h = (room / unit).max(1) * unit;
         let w = width - 2 * margin;
-        let head = Rect::new(margin, (height - head_h - foot_h - strip - body_h) / 2, w, head_h);
+        let head = Rect::new(margin, (height - head_h - foot_h - strip - below - body_h) / 2, w, head_h);
         let body = Rect::new(margin, head.bottom(), w, body_h);
         // digits differ in width, so a little more than the widest time
         let digit = (0..10).map(|d| title_face.width(&d.to_string())).max().unwrap_or(0);
@@ -51,6 +74,7 @@ impl Frame {
             head,
             clock_place: Rect::new(head.right() - clock_w - m.gap / 2, head.y, clock_w + m.gap / 2, head_h),
             foot: Rect::new(margin, body.bottom() + strip, w, foot_h),
+            logo: None,
             skin,
             profile,
             title_face,
@@ -73,6 +97,22 @@ impl Frame {
 
     pub fn title(&self) -> &str {
         &self.title
+    }
+
+    /// A picture in the head, at the place it wants.
+    pub fn set_logo(&mut self, logo: Option<(PathBuf, Side)>) {
+        self.head_stale |= logo != self.logo;
+        self.logo = logo;
+    }
+
+    /// Where the footer ends.
+    pub fn bottom(&self) -> i32 {
+        self.foot.bottom()
+    }
+
+    /// One may have come meanwhile.
+    pub fn renew_logo(&mut self) {
+        self.head_stale |= self.logo.is_some();
     }
 
     /// The time as shown. Only its place is drawn again.
@@ -140,8 +180,32 @@ impl Frame {
         let base = f.baseline(r.y, r.h);
         let clock = f.width(&self.clock);
         let clock_x = r.right() - m.gap - clock;
-        let room = clock_x - m.gap - (r.x + m.gap);
-        f.draw(canvas, r.x + m.gap, base, room, &self.title, t.head_text);
+        let (mut x, mut end) = (r.x + m.gap, clock_x - m.gap);
+        let logo = self.logo.as_ref().and_then(|(path, side)| {
+            match self.skin.pictures.get(path, ((r.w / 5).max(1), (r.h - 2 * m.small_gap).max(1))) {
+                Known::There(logo) => Some((logo, side)),
+                Known::Not | Known::Unreadable => None,
+            }
+        });
+        if let Some((logo, side)) = logo {
+            let y = r.y + (r.h - logo.height()) / 2;
+            let at = match side {
+                Side::Left => {
+                    x += logo.width() + m.gap;
+                    r.x + m.gap
+                }
+                Side::Middle => {
+                    end = r.x + (r.w - logo.width()) / 2 - m.gap;
+                    end + m.gap
+                }
+                Side::Right => {
+                    end -= logo.width() + m.gap;
+                    end + m.gap
+                }
+            };
+            canvas.blit(&logo, at, y);
+        }
+        f.draw(canvas, x, base, end - x, &self.title, t.head_text);
         f.draw(canvas, clock_x, base, clock, &self.clock, t.head_text);
     }
 

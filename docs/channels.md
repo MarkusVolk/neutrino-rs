@@ -34,5 +34,9 @@ Not built: asking the name servers why a stream does not come, tuners shared wit
 Other than in the old program: a channel can be added to the favourites, and the bouquet editor be opened, from the
 options of the list instead of an edit mode of the list itself.
 
-Not built: the box with frequency or next programme below the list, the panel beside it, recording and zapping while
-moving in the list, jumping to a bouquet by its number, empty favourites, radio text.
+`state/marked.rs` has what the list says about the marked channel: the programmes to come or a text beside it, the box
+below, the logo in the head, and the keys that act on that channel. The small picture is the video itself, in the part
+`State::window` names; the list leaves a hole there.
+
+Not built: jumping to a bouquet by its number, resetting the "new" marks one by one, radio text. After typing a number
+the kind of the bouquets only changes if the channel is in none of the kind that is open.

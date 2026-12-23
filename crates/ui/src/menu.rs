@@ -1,7 +1,7 @@
 //! A menu in the looks of the old ones: a window as high as its items, a hint for the selected one below.
 
 use crate::canvas::Paint;
-use crate::window::{Metrics, Scale, Window, colour_icon, draw_framed, draw_scrollbar};
+use crate::window::{LINK, Metrics, Scale, Window, colour_icon, draw_framed, draw_link, draw_scrollbar};
 use crate::{Action, Canvas, Colour, Corners, Face, Image, Profile, Rect, Reply, Screen, Skin};
 use std::ops::Range;
 use std::rc::Rc;
@@ -101,9 +101,6 @@ pub struct MenuScreen {
     stale: Stale,
 }
 
-/// Between the text of an item and its hint, left of the menu.
-const LINE_WIDTH: i32 = 16;
-
 impl MenuScreen {
     /// A menu in the middle of a picture of this size.
     pub fn new(skin: Rc<Skin>, profile: Rc<Profile>, (width, height): (i32, i32), data: MenuData) -> Self {
@@ -118,7 +115,7 @@ impl MenuScreen {
             foot: skin.fonts.face(s.px(14), false),
         };
         let foot_h = if foot.is_empty() { 0 } else { (faces.foot.height() + s.px(6)).max(m.icon + s.px(4)) };
-        let line = s.px(LINE_WIDTH);
+        let line = s.px(LINK);
         let hint_h = (2 * faces.hint.height() + 2 * m.small_gap).max(s.px(32) + 2 * m.small_gap);
         let hinted = items.iter().any(|i| !i.hint.is_empty());
 
@@ -357,7 +354,7 @@ impl MenuScreen {
         let Some(r) = self.hint_box else { return };
         let (t, m) = (&self.skin.theme, &self.window.m);
         let s = Scale(canvas.height() as i32);
-        let line_w = s.px(LINE_WIDTH);
+        let line_w = s.px(LINK);
         let b = self.window.body;
         canvas.fill(Rect::new(r.x, r.y, r.w + m.shadow, r.h + m.shadow), 0);
         canvas.fill(Rect::new(r.x - line_w, b.y, line_w, r.bottom() - b.y), 0);
@@ -388,20 +385,9 @@ impl MenuScreen {
             y += f.height();
         }
 
-        let w = s.px(2).max(1);
         let item = self.item_rect(index);
-        let (from, to) = (item.y + item.h / 2, r.y + r.h / 2);
-        let (left, mark) = (r.x - line_w, r.x - w - 1);
-        let mark_h = r.h - 2 * m.radius;
-        for (line, colour) in [
-            (Rect::new(mark, from - item.h / 4, w, item.h / 2), t.content[6]),
-            (Rect::new(left, from - w / 2, mark - left, w), t.content[6]),
-            (Rect::new(left, from - w / 2, w, to - from + w), t.content[6]),
-            (Rect::new(left, to - w / 2, mark - left, w), t.content[6]),
-            (Rect::new(mark, to - mark_h / 2, w, mark_h), t.content[6]),
-        ] {
-            canvas.fill(line, colour);
-        }
+        let from = (item.y + item.h / 2, item.h / 2);
+        draw_link(canvas, r.x, from, (r.y + r.h / 2, r.h - 2 * m.radius), t.content[6]);
     }
 }
 

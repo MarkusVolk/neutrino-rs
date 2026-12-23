@@ -11,6 +11,7 @@ mod games;
 pub mod hbbtv;
 mod live;
 pub mod manage;
+mod marked;
 mod marks;
 mod menus;
 mod network;
@@ -349,6 +350,10 @@ pub struct State {
     /// What the channel list shows.
     shelf: shelves::Shelf,
     when: shelves::When,
+    /// The text about a programme beside the channel list, instead of those to come.
+    beside_text: bool,
+    /// Each move in the channel list zaps.
+    zaps_along: bool,
     radio_picture: Option<PathBuf>,
     current: usize,
     list: ListScreen,
@@ -560,7 +565,7 @@ impl State {
         let channels = channels_of(&lists, radio);
         let current = first.and_then(|id| channels.iter().position(|c| *c == id)).unwrap_or(0);
         let shelf = shelves::Shelf::default();
-        let list = ListScreen::new(skin.clone(), profile.clone(), size.0, size.1);
+        let list = ListScreen::new(skin.clone(), profile.clone(), size, marked::list_look(&settings));
         let sound = Sound::new(&settings);
         let mut state = Self {
             viewing: Viewing::new(&settings),
@@ -574,6 +579,8 @@ impl State {
             home: shelf.clone(),
             shelf,
             when: Default::default(),
+            beside_text: false,
+            zaps_along: false,
             radio_picture: None,
             current,
             list,
@@ -646,9 +653,11 @@ impl State {
     }
 
     /// With the look of now.
-    fn renew_list(&mut self) {
+    pub(super) fn renew_list(&mut self) {
         let selected = self.listed_now().unwrap_or(self.current);
-        self.list = ListScreen::new(self.skin.clone(), self.profile.clone(), self.size.0, self.size.1);
+        let look = marked::list_look(&self.settings);
+        self.list = ListScreen::new(self.skin.clone(), self.profile.clone(), self.size, look);
+        self.list.set_clock(self.clock());
         self.fill_list(selected);
     }
 
@@ -787,7 +796,12 @@ impl State {
         match reply {
             Reply::Handled => {
                 match layer.content {
-                    Content::Channels => self.fill_rows(),
+                    Content::Channels => {
+                        self.fill_rows();
+                        let mut effects = self.zap_along();
+                        effects.push(Effect::Draw);
+                        return effects;
+                    }
                     Content::Events(_) => self.events_moved(),
                     Content::Films(_) => self.films_moved(),
                     Content::FilmWall(_) => self.film_wall_moved(),
@@ -801,6 +815,10 @@ impl State {
             Reply::Run(name) => self.command(&name),
             Reply::Ignored => match (&layer.content, action) {
                 (Content::Channels | Content::Games(_), Action::Info) => self.command("about"),
+                (Content::Channels, Action::Stop) => self.stop_marked(),
+                (Content::Channels, Action::Mute) if self.settings.get(table::CHANNELLIST_NEW_ZAP_MODE) != 0 => {
+                    self.turn_zapping()
+                }
                 (Content::Channels, Action::Left) => self.turn_shelf(-1),
                 (Content::Channels, Action::Right) => self.turn_shelf(1),
                 (Content::Channels, Action::Digit(digit)) => {

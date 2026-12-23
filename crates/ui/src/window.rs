@@ -106,6 +106,25 @@ pub(crate) fn draw_framed(canvas: &mut Canvas, r: Rect, radius: i32, frame: u32,
     canvas.fill_round(r.inset(1), radius - 1, Corners::ALL, ground);
 }
 
+/// Beside a window, from the entry at this height to the box at that one with more about it.
+pub(crate) fn draw_link(canvas: &mut Canvas, x: i32, (from, from_h): (i32, i32), (to, to_h): (i32, i32), colour: u32) {
+    let s = Scale(canvas.height() as i32);
+    let (w, line_w) = (s.px(2).max(1), s.px(LINK));
+    let (left, mark) = (x - line_w, x - w - 1);
+    for line in [
+        Rect::new(mark, from - from_h / 2, w, from_h),
+        Rect::new(left, from - w / 2, mark - left, w),
+        Rect::new(left, from - w / 2, w, to - from + w),
+        Rect::new(left, to - w / 2, mark - left, w),
+        Rect::new(mark, to - to_h / 2, w, to_h),
+    ] {
+        canvas.fill(line, colour);
+    }
+}
+
+/// The room for it beside a window.
+pub(crate) const LINK: i32 = 16;
+
 pub(crate) fn colour_icon(colour: Colour) -> &'static str {
     match colour {
         Colour::Red => "btn_red",

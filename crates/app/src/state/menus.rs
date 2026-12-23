@@ -373,6 +373,9 @@ impl State {
     pub(super) fn setting_changed(&mut self, key: &str) -> Vec<Effect> {
         self.settings_changed();
         let mut effects = vec![Effect::Setting(key.to_owned()), Effect::Draw];
+        if key.starts_with("channellist_") || key == table::SHOW_EMPTY_FAVORITES.info().key {
+            self.renew_list();
+        }
         if [table::WEBTV_XML_AUTO.info().key, table::WEBRADIO_XML_AUTO.info().key].contains(&key) {
             effects.push(Effect::ReloadSources(false));
         } else if key == table::LIVESTREAM_RESOLUTION.info().key {

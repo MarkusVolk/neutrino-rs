@@ -134,14 +134,18 @@ impl State {
         self.fill_selected(events);
     }
 
+    /// The short and the long text.
+    pub(super) fn description(&self, entry: &Entry) -> (String, String) {
+        let event = self.programmes.event(entry);
+        let (short, long) = event.map(|event| self.programmes.texts(&event)).unwrap_or_default();
+        texts(short, long)
+    }
+
     /// What is shown about the selected programme.
     fn fill_selected(&self, events: &mut Events) {
         let entry = events.entries.get(events.screen.selected());
-        let about = entry.and_then(|e| self.programmes.event(e)).map_or(String::new(), |event| {
-            let (short, long) = self.programmes.texts(&event);
-            let (short, long) = texts(short, long);
-            [short, long].into_iter().filter(|t| !t.is_empty()).collect::<Vec<_>>().join("\n")
-        });
+        let (short, long) = entry.map(|entry| self.description(entry)).unwrap_or_default();
+        let about = [short, long].into_iter().filter(|t| !t.is_empty()).collect::<Vec<_>>().join("\n");
         events.screen.set_about(if about.is_empty() { self.text("epglist.noevents") } else { &about });
         let name = |by: isize| {
             let id = self.channels[self.beside(events.channel, by)];

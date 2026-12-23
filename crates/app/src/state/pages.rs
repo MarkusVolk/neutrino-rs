@@ -369,6 +369,7 @@ static OSD: Page = Page {
         Entry::Page(&VOLUME, "menu.hint_volume"),
         Entry::Page(&SCREEN_CLOCK, "menu.hint_infoclock_setup"),
         Entry::Page(&INFO, "menu.hint_infobar_setup"),
+        Entry::Page(&LIST, "menu.hint_channellist_setup"),
         Entry::Heading("eventlist.name"),
         Entry::Value(value(table::EVENTLIST_ADDITIONAL.info(), "menu.hint_eventlist_additional")),
         Entry::Heading("colormenu.timing"),
@@ -405,6 +406,24 @@ static INFO: Page = Page {
         Entry::Value(value(table::INFOBAR_SHOW_TUNER.info(), "menu.hint_infobar_tuner")),
         Entry::Value(value(table::INFOBAR_SHOW_RES.info(), "menu.hint_infobar_res")),
         Entry::Value(value(table::INFOBAR_SHOW_DD_AVAILABLE.info(), "menu.hint_infobar_dd")),
+    ],
+};
+
+static LIST: Page = Page {
+    title: "miscsettings.channellist",
+    icon: "settings",
+    plugins: Integration::List,
+    entries: &[
+        Entry::Value(value(table::CHANNELLIST_ADDITIONAL.info(), "menu.hint_channellist_additional")),
+        Entry::Value(value(table::CHANNELLIST_SHOW_INFOBOX.info(), "menu.hint_channellist_show_infobox")),
+        Entry::Value(Value {
+            active: |s| s.get(table::CHANNELLIST_SHOW_INFOBOX),
+            ..value(table::CHANNELLIST_FOOT.info(), "menu.hint_channellist_foot")
+        }),
+        Entry::Value(value(table::CHANNELLIST_SHOW_CHANNELLOGO.info(), "menu.hint_channellist_show_channellogo")),
+        Entry::Value(value(table::CHANNELLIST_SHOW_NUMBERS.info(), "menu.hint_channellist_show_channelnumber")),
+        Entry::Value(value(table::CHANNELLIST_SHOW_RES_ICON.info(), "menu.hint_channellist_show_res_icon")),
+        Entry::Value(value(table::CHANNELLIST_EPGTEXT_ALIGNMENT.info(), "menu.hint_channellist_epg_align")),
     ],
 };
 
@@ -628,6 +647,8 @@ static CHANNELS: Page = Page {
         Entry::Value(value(table::ZAP_CYCLE.info(), "menu.hint_zap_cycle")),
         Entry::Value(value(table::BOUQUETLIST_MODE.info(), "menu.hint_bouquetlist_mode")),
         Entry::Value(value(table::SMS_CHANNEL.info(), "menu.hint_sms_channel")),
+        Entry::Value(value(table::CHANNELLIST_NEW_ZAP_MODE.info(), "menu.hint_new_zap_mode")),
+        Entry::Value(value(table::SHOW_EMPTY_FAVORITES.info(), "menu.hint_channellist_show_empty_favs")),
     ],
 };
 

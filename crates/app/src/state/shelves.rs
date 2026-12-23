@@ -6,6 +6,7 @@ use super::{Content, Effect, State};
 use nn_config::table;
 use nn_dvb::lists::{Bouquet, BouquetKind, Channel, Quality};
 use nn_dvb::{ChannelId, Lists};
+use nn_epg::Entry;
 use nn_ui::pictures::Known;
 use nn_ui::{Canvas, Colour, Command, ListScreen, MenuItem, Row};
 use std::cmp::Ordering;
@@ -155,7 +156,11 @@ impl State {
             (0..self.channels.len()).filter(|at| channel(at).is_some_and(wanted)).collect()
         };
         let mut groups = match kind {
-            Kind::Favourites => return of(|kind| kind == BouquetKind::User),
+            Kind::Favourites => {
+                let mut groups = of(|kind| kind == BouquetKind::User);
+                groups.retain(|group| !group.channels.is_empty() || self.settings.get(table::SHOW_EMPTY_FAVORITES));
+                return groups;
+            }
             Kind::Web => return of(|kind| kind == BouquetKind::Web),
             Kind::Providers => of(|kind| !matches!(kind, BouquetKind::User | BouquetKind::Web)),
             Kind::Satellites => {
@@ -293,6 +298,8 @@ impl State {
 
     pub(super) fn show_channels(&mut self) -> Vec<Effect> {
         self.when = When::Now;
+        self.beside_text = false;
+        self.zaps_along = self.settings.get(table::CHANNELLIST_NEW_ZAP_MODE) == 2;
         self.shelf = self.home.clone();
         if self.settings.get(table::BOUQUETLIST_MODE) == 1 {
             return self.show_shelf(Kind::Favourites);
@@ -368,6 +375,9 @@ impl State {
         if let Some(shown) = shown {
             title = format!("{title} - {}", self.text(shown));
         }
+        if self.zaps_along {
+            title = format!("{title} - {}", self.text("channellist.new_zap_mode"));
+        }
         let command = |name: &str, key: &str| Command::new(name, self.text(key));
         let mut commands = vec![
             command("epg", "eventlist.name").on(Colour::Red),
@@ -386,6 +396,18 @@ impl State {
             };
             commands.insert(1, command("sort", sorted).on(Colour::Green));
         }
+        if self.list.beside().is_some() {
+            let text = if self.beside_text { "channellist.additional_list" } else { "channellist.additional_desc" };
+            let beside = command("beside", text);
+            if self.shelf.kind == Kind::Favourites {
+                commands.insert(1, beside.on(Colour::Green));
+            } else {
+                commands.push(beside);
+            }
+        }
+        if self.settings.get(table::CHANNELLIST_NEW_ZAP_MODE) != 0 {
+            commands.push(command("along", "channellist.new_zap_mode"));
+        }
         let (watch, options) = (self.text("action.watch").to_owned(), self.text("action.options").to_owned());
         self.list.set_title(title);
         self.list.set_commands(watch, options, commands);
@@ -399,6 +421,7 @@ impl State {
         let selected = channels.iter().position(|at| *at == channel).unwrap_or(0);
         self.list.set_rows(rows);
         self.list.select(selected);
+        self.fill_marked();
     }
 
     pub(super) fn row(&self, index: usize) -> Row {
@@ -415,22 +438,30 @@ impl State {
             progress,
             marked: index == self.current,
             dimmed: self.is_recording() && !self.can_zap(id),
+            symbols: self.channel_symbols(id),
             ..Row::default()
+        }
+    }
+
+    /// The programme the list is about.
+    pub(super) fn shown_entry(&self, channel: ChannelId) -> Option<Entry> {
+        if !self.moment.right {
+            return None;
+        }
+        match self.when {
+            When::Now => self.programmes.now_next(channel, self.moment.now).current,
+            When::Next => self.programmes.now_next(channel, self.moment.now).next,
+            When::Prime => {
+                let evening = evening(self.moment.now);
+                self.programmes.list(channel).into_iter().find(|entry| entry.start > evening)
+            }
         }
     }
 
     /// The next programme or the one of the evening, with its time.
     fn later(&self, channel: ChannelId) -> String {
-        if !self.moment.right {
-            return String::new();
-        }
-        let entry = if self.when == When::Next {
-            self.programmes.now_next(channel, self.moment.now).next
-        } else {
-            let evening = evening(self.moment.now);
-            self.programmes.list(channel).into_iter().find(|entry| entry.start > evening)
-        };
-        entry.map_or(String::new(), |entry| format!("{} {}", super::live::time_of_day(entry.start), entry.title))
+        self.shown_entry(channel)
+            .map_or(String::new(), |entry| format!("{} {}", super::live::time_of_day(entry.start), entry.title))
     }
 
     pub(super) fn choose_listed(&mut self, row: usize) -> Vec<Effect> {

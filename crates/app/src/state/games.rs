@@ -354,6 +354,10 @@ impl State {
     /// One that was missing on the screen has been read.
     pub fn picture_read(&mut self) -> Vec<Effect> {
         let is_info = matches!(self.layers.last().map(|layer| &layer.content), Some(Content::Info(_)));
+        self.list.renew_logo();
+        if matches!(self.layers.last().map(|layer| &layer.content), Some(Content::Channels)) {
+            return vec![Effect::Draw];
+        }
         if is_info || self.has_radio_picture() {
             self.rearranged = true;
             return self.refresh();

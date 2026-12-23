@@ -305,6 +305,7 @@ impl State {
             let Some(row) = self.listed(index).map(|at| self.row(at)) else { break };
             self.list.set_row(index, row);
         }
+        self.fill_marked();
     }
 
     pub(super) fn on_air(&self, channel: ChannelId) -> (String, Option<u16>) {

@@ -453,21 +453,31 @@ impl State {
         self.schedule.iter().flat_map(|s| &s.recordings).any(|taken| taken.target.channel == channel)
     }
 
+    /// Its number and the title.
+    pub(super) fn recording_of(&self, channel: ChannelId) -> Option<(u32, String)> {
+        let mut running = self.schedule.iter().flat_map(|s| &s.recordings);
+        running.find(|taken| taken.target.channel == channel).map(|taken| (taken.id, taken.target.title.clone()))
+    }
+
     /// The channel that is on, unless it is recorded and the viewer has not said to do so again.
     pub(super) fn record_channel(&mut self, again: bool) -> Vec<Effect> {
         let Some(channel) = self.current() else { return Vec::new() };
-        if self.is_web(channel) {
-            return self.tell_of("recording.no_web");
-        }
-        if !self.moment.right {
-            return self.tell_of("infoviewer.waittime");
-        }
         if !again && let Some(effects) = self.ask_to_keep_shift() {
             return effects;
         }
         if self.recorded(channel) && !again {
             let text = self.text("recording.is_running").to_owned();
             return self.ask(&text, true, Order::Record(true));
+        }
+        self.record(channel)
+    }
+
+    pub(super) fn record(&mut self, channel: ChannelId) -> Vec<Effect> {
+        if self.is_web(channel) {
+            return self.tell_of("recording.no_web");
+        }
+        if !self.moment.right {
+            return self.tell_of("infoviewer.waittime");
         }
         let new = self.add_running_timer(channel);
         new.map(|(id, target)| self.start_recording(id, target)).unwrap_or_default()

@@ -37,16 +37,18 @@ fn the_part_that_is_used() {
     s.show_page(&pages::AREA);
     assert_eq!(s.size(), (1240, 700));
 
-    let old =
-        "screen_preset=1\nscreen_StartX_b_0=30\nscreen_StartY_b_0=10\nscreen_EndX_b_0=1249\nscreen_EndY_b_0=719\n";
-    for line in old.lines() {
-        let (key, value) = line.split_once('=').unwrap();
-        s.settings.set_raw(key, value);
+    let old = &mut s.settings;
+    old.clear();
+    for (key, value) in [("preset", "1"), ("StartX_a_0", "10"), ("EndX_a_0", "1249"), ("StartX_b_0", "22")] {
+        old.set_raw(&format!("screen_{key}"), value);
     }
-    s.settings.set_raw(table::MARGIN_LEFT.info().key, "5");
-    style::import_margins(&mut s.settings);
+    style::import_margins(old);
+    let margins = [table::MARGIN_LEFT, table::MARGIN_TOP, table::MARGIN_RIGHT, table::MARGIN_BOTTOM];
+    assert_eq!(margins.map(|margin| old.get(margin)), [10, 0, 30, 0]);
+    old.set_raw(table::MARGIN_LEFT.info().key, "5");
+    style::import_margins(old);
     // only once
-    assert_eq!(s.settings.get(table::MARGIN_LEFT), 5);
+    assert_eq!(old.get(table::MARGIN_LEFT), 5);
 }
 
 /// GUI-IDLE-02 to 07

@@ -127,14 +127,13 @@ impl State {
     }
 }
 
-/// The old program has two pairs of corners and a number that says which is in use.
+/// The old program has two pairs of corners. The one for cathode ray tubes is left out, also when it is in use.
 pub fn import_margins(settings: &mut Settings) {
     let number = |key: &str| settings.file().get(key)?.trim().parse::<i64>().ok();
-    if number("screen_preset").is_none() || settings.file().contains(table::MARGIN_LEFT.info().key) {
+    if number("screen_StartX_a_0").is_none() || settings.file().contains(table::MARGIN_LEFT.info().key) {
         return;
     }
-    let of = if number("screen_preset") == Some(1) { "b" } else { "a" };
-    let corner = |name: &str| number(&format!("screen_{name}_{of}_0"));
+    let corner = |name: &str| number(&format!("screen_{name}_a_0"));
     let margins = [
         corner("StartX").unwrap_or(0),
         corner("StartY").unwrap_or(0),

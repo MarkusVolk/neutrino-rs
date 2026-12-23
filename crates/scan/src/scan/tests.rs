@@ -439,3 +439,44 @@ fn a_signal_is_measured_until_it_is_stopped() {
     // nobody sends any more
     assert!(messages.iter().all(|message| matches!(message, Message::Signal(_))));
 }
+
+/// GUI-SCAN-19, GUI-SCAN-27
+#[test]
+fn the_motor_while_a_signal_is_watched() {
+    let sky = sky(vec![Sent {
+        mhz: 11_000,
+        sections: vec![(0x10, nit(1, "ASTRA 1", &[(1, 1, satellite(11_000, false, false))]))],
+        ..Default::default()
+    }]);
+    let told = sky.told.clone();
+    let tuning = Tuning::Satellite(nn_dvb::lists::Satellite {
+        frequency: 11_000_000,
+        vertical: false,
+        ..crate::Settings::default().satellite_tuning
+    });
+    let (sender, messages) = std::sync::mpsc::channel();
+    let mut scanner = Scanner::default();
+    scanner.watch(by_hand(tuning, 192), sky, move |message| drop(sender.send(message))).unwrap();
+    for aim in [Aim::Motor(Motor::Store(3)), Aim::DriveFor(true, Duration::from_millis(1)), Aim::Name] {
+        scanner.aim(aim);
+    }
+    let network = messages.iter().find_map(|message| match message {
+        Message::Network { name, position } => Some((name, position)),
+        _ => None,
+    });
+    assert_eq!(network, Some(("ASTRA 1".to_owned(), Some(192))));
+    scanner.stop();
+    assert_eq!(*told.lock().unwrap(), [Motor::Store(3), Motor::Drive(true), Motor::Stop]);
+}
+
+/// GUI-SCAN-26
+#[test]
+fn the_best_is_over_once_it_gets_weaker() {
+    let stops = |levels: &[u16]| {
+        let mut best = Best::default();
+        levels.iter().position(|level| best.is_past(*level))
+    };
+    assert_eq!(stops(&[0, 100, 200, 200, 190]), Some(4));
+    assert_eq!(stops(&[300, 200, 100]), None, "it has not grown yet");
+    assert_eq!(stops(&[300, 200, 0, 100, 150, 140]), Some(5));
+}

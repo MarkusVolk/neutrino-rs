@@ -326,3 +326,48 @@ fn nothing_changed_is_nothing_to_write() {
     assert!(s.save_scan().unwrap().is_none());
     assert_eq!(Options::load(&dir.0.join("zapit")).unwrap(), Options::default());
 }
+
+/// GUI-SCAN-17 to GUI-SCAN-30
+#[test]
+fn the_dish_is_turned_by_hand() {
+    use nn_scan::{Aim, Motor};
+    let Some((mut s, _dir)) = bench("scan-dish", Delivery::Dvbs) else { return };
+    choose(&mut s, MANUAL);
+    assert_eq!(choose(&mut s, "Satellite finder").last(), Some(&Effect::Draw));
+    let aim = |effects: Vec<Effect>| {
+        effects.into_iter().find_map(|effect| match effect {
+            Effect::Scan(ScanOrder::Aim(aim)) => Some(aim),
+            _ => None,
+        })
+    };
+    let blue = || Action::Command("blue".into());
+    assert_eq!(aim(s.act(Action::Digit(6))), None);
+    assert_eq!(aim(s.act(Action::Left)), Some(Aim::Motor(Motor::Steps(true, 2))));
+    s.act(blue());
+    assert_eq!(aim(s.act(Action::Right)), Some(Aim::ToBest(false)));
+    s.act(blue());
+    assert_eq!(aim(s.act(Action::Right)), Some(Aim::Motor(Motor::Drive(false))));
+    assert_eq!(aim(s.act(Action::Command("red".into()))), Some(Aim::Motor(Motor::Stop)));
+    s.act(blue());
+    assert_eq!(aim(s.act(Action::Digit(3))), Some(Aim::DriveFor(false, Duration::from_millis(20))));
+    s.act(Action::Up);
+    assert_eq!(aim(s.act(Action::Digit(7))), Some(Aim::Motor(Motor::Turn(2))));
+
+    // the list has what no key does
+    s.act(Action::Confirm);
+    assert_eq!(aim(choose(&mut s, "Set the west limit here")), Some(Aim::Motor(Motor::Limit(true))));
+    assert!(matches!(s.top(), Some(Content::Scanning(_))));
+
+    // the number of another satellite is not taken without a question
+    let setup = s.setup.as_mut().unwrap();
+    setup.tuners.list[0]
+        .config
+        .satellites
+        .insert(130, SatelliteSetup { configured: true, motor: 2, ..Default::default() });
+    assert_eq!(aim(s.act(Action::Digit(5))), None);
+    s.act(Action::Left);
+    assert_eq!(aim(s.act(Action::Confirm)), Some(Aim::Motor(Motor::Store(2))));
+
+    assert!(s.act(Action::Back).contains(&Effect::Scan(ScanOrder::Leave)));
+    assert!(matches!(s.top(), Some(Content::Form { .. })) && s.scanning.is_none());
+}

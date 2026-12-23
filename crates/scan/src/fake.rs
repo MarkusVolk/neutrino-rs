@@ -1,6 +1,7 @@
 //! A sky for the tests: invented transponders and the tables they send.
 
 use crate::tuner::{Open, Sections, Tuner};
+use nn_dvb::diseqc::Motor;
 use nn_dvb::frontend::Signal;
 use nn_dvb::lists::{Transponder, Tuning};
 use nn_dvb::psi::{Filter, seal};
@@ -84,6 +85,8 @@ pub struct Sent {
 
 #[derive(Clone, Debug, Default)]
 pub struct Sky {
+    /// What the motor was told.
+    pub told: std::sync::Arc<std::sync::Mutex<Vec<Motor>>>,
     pub position: i16,
     /// Other satellites are received as well.
     pub everywhere: bool,
@@ -161,6 +164,11 @@ impl Tuner for Sky {
 
     fn signal(&self) -> Signal {
         Signal { locked: self.tuned.is_some(), ..Default::default() }
+    }
+
+    fn motor(&mut self, order: Motor) -> Result<()> {
+        self.told.lock().unwrap().push(order);
+        Ok(())
     }
 
     fn dish(&self) -> Option<(TunerId, i16)> {

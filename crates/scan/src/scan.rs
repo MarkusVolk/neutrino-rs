@@ -4,6 +4,7 @@ use crate::names::ProviderNames;
 use crate::read::{Namer, Reader};
 use crate::save::{self, Merge, Result as Collected};
 use crate::tuner::{Sections, Tuner};
+use nn_dvb::diseqc::Motor;
 use nn_dvb::edit::{Scanned, Services};
 use nn_dvb::frontend::Signal;
 use nn_dvb::lists::{self, Lists, Transponder, Tuning};
@@ -16,6 +17,7 @@ use nn_dvb::{Cancel, ChannelId, Error, Result, TransponderId, TunerId};
 use std::collections::HashMap;
 use std::collections::hash_map::Entry;
 use std::path::PathBuf;
+use std::sync::mpsc::{Receiver, Sender, channel};
 use std::thread::{Builder, JoinHandle};
 use std::time::Duration;
 
@@ -136,6 +138,13 @@ pub enum Message {
         tuner: TunerId,
         position: i16,
     },
+    /// What the network calls itself, and where its satellite is.
+    Network {
+        name: String,
+        position: Option<i16>,
+    },
+    /// The motor was stopped where the signal is best.
+    Best,
     /// The last one.
     Finished {
         end: End,
@@ -155,10 +164,24 @@ pub enum End {
     Failed(Error),
 }
 
+/// What is wanted while a signal is watched.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Aim {
+    Motor(Motor),
+    /// Drives for so long; true is west.
+    DriveFor(bool, Duration),
+    /// Drives until the signal gets weaker again; true is west.
+    ToBest(bool),
+    /// See `Message::Network`.
+    Name,
+}
+
 /// Runs one scan at a time.
 #[derive(Debug, Default)]
 pub struct Scanner {
     running: Option<(JoinHandle<()>, Cancel)>,
+    /// To the thread that watches a signal.
+    aims: Option<Sender<Aim>>,
 }
 
 impl Scanner {
@@ -194,10 +217,19 @@ impl Scanner {
         let failed = |source| Error::Io { path: PathBuf::from("signal"), source };
         let cancel = Cancel::new().map_err(failed)?;
         let seen = cancel.clone();
-        let run = move || watch(&transponder, &mut tuner, &mut send, &seen);
+        let (aims, wanted) = channel();
+        self.aims = Some(aims);
+        let run = move || watch(&transponder, &mut tuner, &mut send, &seen, &wanted);
         let thread = Builder::new().name("signal".into()).spawn(run).map_err(failed)?;
         self.running = Some((thread, cancel));
         Ok(())
+    }
+
+    /// For the signal that is watched.
+    pub fn aim(&self, aim: Aim) {
+        if let Some(aims) = &self.aims {
+            let _ = aims.send(aim);
+        }
     }
 
     /// The tuner is free afterwards.
@@ -232,8 +264,16 @@ impl Drop for Scanner {
 
 /// How often a signal is measured.
 const MEASURE: Duration = Duration::from_millis(300);
+/// The same while the motor turns.
+const MEASURE_FAST: Duration = Duration::from_millis(100);
 
-fn watch(transponder: &Transponder, tuner: &mut dyn Tuner, send: &mut dyn FnMut(Message), cancel: &Cancel) {
+fn watch(
+    transponder: &Transponder,
+    tuner: &mut dyn Tuner,
+    send: &mut dyn FnMut(Message),
+    cancel: &Cancel,
+    wanted: &Receiver<Aim>,
+) {
     let selected = tuner.select(transponder.tuning.kind(), transponder.position);
     if !matches!(selected, Ok(true)) {
         return send(Message::NoTuner { name: String::new(), error: selected.err() });
@@ -246,9 +286,72 @@ fn watch(transponder: &Transponder, tuner: &mut dyn Tuner, send: &mut dyn FnMut(
     if let Some((tuner, position)) = tuner.dish().filter(|_| transponder.tuning.kind() == Kind::Satellite) {
         send(Message::Dish { tuner, position });
     }
+    let mut to_best: Option<Best> = None;
     while !cancel.is_cancelled() {
-        send(Message::Signal(tuner.signal()));
-        cancel.sleep(MEASURE);
+        let signal = tuner.signal();
+        if to_best.as_mut().is_some_and(|best| best.is_past(signal.snr)) {
+            tell(tuner, Motor::Stop);
+            to_best = None;
+            send(Message::Best);
+        }
+        send(Message::Signal(signal));
+        let pause = if to_best.is_some() { MEASURE_FAST } else { MEASURE };
+        let Ok(aim) = wanted.recv_timeout(pause) else { continue };
+        if aim != Aim::Name {
+            to_best = None;
+        }
+        match aim {
+            Aim::Motor(order) => tell(tuner, order),
+            Aim::DriveFor(west, time) => {
+                tell(tuner, Motor::Drive(west));
+                cancel.sleep(time);
+                tell(tuner, Motor::Stop);
+            }
+            Aim::ToBest(west) => {
+                tell(tuner, Motor::Drive(west));
+                to_best = Some(Best::default());
+            }
+            Aim::Name => send(network_name(tuner, cancel)),
+        }
+    }
+    if to_best.is_some() {
+        tell(tuner, Motor::Stop);
+    }
+}
+
+fn tell(tuner: &mut dyn Tuner, order: Motor) {
+    match tuner.motor(order) {
+        Ok(()) => println!("[motor] {order:?}"),
+        Err(e) => eprintln!("[motor] {order:?}: {e}"),
+    }
+}
+
+/// Whether the best of the signal is over.
+#[derive(Default)]
+struct Best {
+    last: u16,
+    has_grown: bool,
+}
+
+impl Best {
+    fn is_past(&mut self, now: u16) -> bool {
+        let before = std::mem::replace(&mut self.last, now);
+        self.has_grown |= before > 0 && now > before;
+        self.has_grown && now < before
+    }
+}
+
+fn network_name(tuner: &mut dyn Tuner, cancel: &Cancel) -> Message {
+    let encodings = Encodings::default();
+    let mut read = || {
+        let mut sections = tuner.open(&Filter::nit(None))?;
+        Reader { source: &mut *tuner, cancel, encodings: &encodings, unlisted: false, pids: false }.nit(&mut *sections)
+    };
+    let tables = read().unwrap_or_default();
+    let of = |nit: &Nit| nit.streams.iter().flat_map(|stream| &stream.tunings).find_map(|(position, _)| *position);
+    Message::Network {
+        name: tables.iter().find_map(|nit| nit.name.clone()).unwrap_or_default(),
+        position: tables.iter().find_map(of),
     }
 }
 

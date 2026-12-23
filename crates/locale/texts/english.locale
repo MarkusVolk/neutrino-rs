@@ -185,3 +185,32 @@ drives.record recordings
 drives.not_mounted The drive could not be mounted.
 drives.in_use The drive is in use.
 drives.stays_on Do not switch off the box or pull out the drive.
+dish.finder Satellite finder
+dish.motor Motor
+dish.drives turns
+dish.stands stands
+dish.number Motor position
+dish.moves Movement
+dish.steps by steps
+dish.to_best until the signal is best
+dish.on until it is stopped
+dish.timed by time
+dish.width Width of a step
+dish.gone Steps gone
+dish.keys Left and right turn the dish, up and down choose the motor position, OK shows everything else.
+dish.west Turn to the west
+dish.east Turn to the east
+dish.stop Stop the motor
+dish.next_moves Change the kind of movement
+dish.wider Wider steps
+dish.narrower Narrower steps
+dish.turn Turn to the motor position
+dish.store Store the motor position
+dish.name Read the name of the satellite
+dish.west_limit Set the west limit here
+dish.east_limit Set the east limit here
+dish.limits_on Switch the limits on
+dish.limits_off Switch the limits off
+dish.reference Turn to the reference position
+dish.recount Work out all positions anew
+dish.taken %s has this motor position. Overwrite it?

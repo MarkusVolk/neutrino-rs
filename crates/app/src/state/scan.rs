@@ -12,7 +12,7 @@ use nn_dvb::sources::{self, Kind, Source};
 use nn_dvb::text::Encodings;
 use nn_dvb::tuners::{Delivery, FrontendConfig};
 use nn_dvb::{Options, Tuners};
-use nn_scan::{Counts, End, Merge, Message, ProviderNames, Request, Settings, Target};
+use nn_scan::{Aim, Counts, End, Merge, Message, ProviderNames, Request, Settings, Target};
 use nn_ui::{Action, Colour, Fact, FactsScreen, MenuItem, Shortcut};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -91,6 +91,8 @@ pub enum ScanOrder {
     Abort,
     /// Measure the signal of `watched`.
     Watch,
+    /// While it is watched.
+    Aim(Aim),
     /// No longer.
     Leave,
 }
@@ -129,11 +131,17 @@ pub(crate) struct Scanning {
     channel: String,
     counts: Counts,
     signal: Signal,
+    /// The satellite finder.
+    pub(super) dish: Option<super::dish::Dish>,
     /// What was left out.
     notes: Vec<String>,
 }
 
 impl Scanning {
+    pub fn is_over(&self) -> bool {
+        self.over
+    }
+
     /// It has the tuners until it says that it is over.
     pub fn is_search(&self) -> bool {
         self.test.is_none() && !self.over
@@ -296,7 +304,7 @@ impl Setup {
         all.filter(move |source| kind != Kind::Satellite || is_set_up(source.position))
     }
 
-    fn chosen(&self, kind: Kind) -> Option<&Source> {
+    pub(super) fn chosen(&self, kind: Kind) -> Option<&Source> {
         self.offered(kind).find(|source| source.name == self.settings.name(kind))
     }
 
@@ -447,6 +455,9 @@ impl State {
                 let test = self.named("scants.test", "menu.hint_scan_test");
                 let (key, disabled) = (Some(Shortcut::Colour(Colour::Yellow)), !is_known || self.is_taken());
                 lines.push((MenuItem { key, disabled, ..test }, Does::Do(Order::TestSignal(kind))));
+                if kind == Kind::Satellite {
+                    lines.push(self.finder_line(!is_known, None));
+                }
                 lines.push(self.start_line(What::Manual(kind), is_known));
                 lines
             }
@@ -872,6 +883,7 @@ impl State {
             channel: String::new(),
             counts: Counts::default(),
             signal: Signal::default(),
+            dish: None,
             notes: Vec::new(),
         }));
         let mut screen = FactsScreen::new(self.skin.clone(), self.profile.clone(), self.size, title);
@@ -928,6 +940,9 @@ impl State {
             level("scan.strength", scan.signal.strength, unknown),
             level("scan.quality", scan.signal.snr, decibel),
         ]);
+        if let Some(dish) = &scan.dish {
+            facts.extend(self.dish_facts(dish));
+        }
         if !scan.notes.is_empty() {
             facts.push(Fact::Gap);
             facts.extend(scan.notes.iter().cloned().map(Fact::Text));
@@ -935,7 +950,7 @@ impl State {
         facts
     }
 
-    fn update_scan_window(&mut self) -> Vec<Effect> {
+    pub(super) fn update_scan_window(&mut self) -> Vec<Effect> {
         let facts = self.scan_facts();
         let window = self.layers.iter_mut().find_map(|layer| match &mut layer.content {
             Content::Scanning(screen) => Some(screen),
@@ -966,6 +981,16 @@ impl State {
             Message::Signal(signal) => (scan.signal, scan.turning) = (signal, None),
             Message::Channel { provider, name, counts, .. } => {
                 (scan.provider, scan.channel, scan.counts) = (provider, name, counts);
+            }
+            Message::Network { name, position } => {
+                if let Some(dish) = &mut scan.dish {
+                    dish.found(name, position);
+                }
+            }
+            Message::Best => {
+                if let Some(dish) = &mut scan.dish {
+                    dish.stopped();
+                }
             }
             Message::NoTuner { .. } => {}
             Message::Failed { .. } | Message::Dish { .. } => return Vec::new(),
@@ -1017,7 +1042,7 @@ impl State {
     }
 
     /// Back to the pages and to what was on before.
-    fn leave_scan(&mut self) -> Vec<Effect> {
+    pub(super) fn leave_scan(&mut self) -> Vec<Effect> {
         let mut effects = Vec::new();
         if self.is_scanning() {
             effects.push(Effect::Scan(ScanOrder::Leave));
@@ -1054,6 +1079,9 @@ impl State {
         }
         if scan.over {
             return self.leave_scan();
+        }
+        if scan.dish.is_some() {
+            return self.act_on_dish(action);
         }
         let Some((known, now)) = &mut scan.test else {
             return match action {

@@ -185,3 +185,32 @@ drives.record Aufnahmen
 drives.not_mounted Das Laufwerk ließ sich nicht einhängen.
 drives.in_use Das Laufwerk wird noch benutzt.
 drives.stays_on Box nicht ausschalten und Laufwerk nicht abziehen.
+dish.finder Satellitenfinder
+dish.motor Motor
+dish.drives dreht
+dish.stands steht
+dish.number Motorposition
+dish.moves Bewegung
+dish.steps in Schritten
+dish.to_best bis das Signal am besten ist
+dish.on bis zum Anhalten
+dish.timed nach Zeit
+dish.width Schrittweite
+dish.gone Gegangene Schritte
+dish.keys Links und rechts drehen die Antenne, auf und ab wählen die Motorposition, OK zeigt alles andere.
+dish.west Nach Westen drehen
+dish.east Nach Osten drehen
+dish.stop Motor anhalten
+dish.next_moves Art der Bewegung wechseln
+dish.wider Größere Schritte
+dish.narrower Kleinere Schritte
+dish.turn Zur Motorposition drehen
+dish.store Motorposition speichern
+dish.name Namen des Satelliten lesen
+dish.west_limit Westgrenze hier setzen
+dish.east_limit Ostgrenze hier setzen
+dish.limits_on Grenzen einschalten
+dish.limits_off Grenzen ausschalten
+dish.reference Zur Referenzposition drehen
+dish.recount Alle Positionen neu berechnen
+dish.taken Diese Motorposition gehört zu %s. Überschreiben?

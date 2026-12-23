@@ -185,3 +185,32 @@ drives.record nahrávky
 drives.not_mounted Disk sa nepodarilo pripojiť.
 drives.in_use Disk sa ešte používa.
 drives.stays_on Nevypínajte box a neodpájajte disk.
+dish.finder Vyhľadávač satelitov
+dish.motor Motor
+dish.drives otáča sa
+dish.stands stojí
+dish.number Pozícia motora
+dish.moves Pohyb
+dish.steps po krokoch
+dish.to_best po najlepší signál
+dish.on do zastavenia
+dish.timed podľa času
+dish.width Veľkosť kroku
+dish.gone Prejdené kroky
+dish.keys Vľavo a vpravo otáčajú anténu, hore a dole vyberajú pozíciu motora, OK ukáže všetko ostatné.
+dish.west Otočiť na západ
+dish.east Otočiť na východ
+dish.stop Zastaviť motor
+dish.next_moves Zmeniť druh pohybu
+dish.wider Väčšie kroky
+dish.narrower Menšie kroky
+dish.turn Otočiť na pozíciu motora
+dish.store Uložiť pozíciu motora
+dish.name Načítať názov satelitu
+dish.west_limit Nastaviť tu západnú hranicu
+dish.east_limit Nastaviť tu východnú hranicu
+dish.limits_on Zapnúť hranice
+dish.limits_off Vypnúť hranice
+dish.reference Otočiť na referenčnú pozíciu
+dish.recount Prepočítať všetky pozície
+dish.taken Táto pozícia motora patrí %s. Prepísať?

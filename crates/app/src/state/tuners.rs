@@ -402,6 +402,8 @@ impl State {
             line("extra.zapit_hvoltage", "menu.hint_scan_motor_18v", TunerPlace::HighVoltage, self.on_off()),
             line("satsetup.use_usals", "menu.hint_scan_usalsall", TunerPlace::Usals, self.on_off()),
             line("extra.rotor_swap", "menu.hint_rotor_swap", TunerPlace::Swap, self.on_off()),
+            (MenuItem::separator(), Does::Nothing),
+            self.finder_line(self.has_no_satellite(), Some(Colour::Blue)),
         ]
     }
 

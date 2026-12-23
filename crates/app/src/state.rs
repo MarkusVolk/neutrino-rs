@@ -6,6 +6,7 @@ pub mod bindings;
 mod bouquets;
 pub(crate) mod browse;
 mod busy;
+mod dish;
 mod disk;
 pub mod display;
 pub mod drives;

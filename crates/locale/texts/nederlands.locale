@@ -185,3 +185,32 @@ drives.record opnamen
 drives.not_mounted De schijf kon niet worden aangekoppeld.
 drives.in_use De schijf is nog in gebruik.
 drives.stays_on De box niet uitschakelen en de schijf niet verwijderen.
+dish.finder Satellietzoeker
+dish.motor Motor
+dish.drives draait
+dish.stands staat stil
+dish.number Motorpositie
+dish.moves Beweging
+dish.steps in stappen
+dish.to_best tot het signaal het best is
+dish.on tot stoppen
+dish.timed op tijd
+dish.width Stapgrootte
+dish.gone Gezette stappen
+dish.keys Links en rechts draaien de schotel, omhoog en omlaag kiezen de motorpositie, OK toont al het andere.
+dish.west Naar het westen draaien
+dish.east Naar het oosten draaien
+dish.stop Motor stoppen
+dish.next_moves Soort beweging wisselen
+dish.wider Grotere stappen
+dish.narrower Kleinere stappen
+dish.turn Naar de motorpositie draaien
+dish.store Motorpositie opslaan
+dish.name Naam van de satelliet lezen
+dish.west_limit Westgrens hier instellen
+dish.east_limit Oostgrens hier instellen
+dish.limits_on Grenzen inschakelen
+dish.limits_off Grenzen uitschakelen
+dish.reference Naar de referentiepositie draaien
+dish.recount Alle posities opnieuw berekenen
+dish.taken Deze motorpositie hoort bij %s. Overschrijven?

@@ -992,6 +992,7 @@ impl Program {
                 let tuner = BoxTuner::new(self.tuner.lend()?, &nn_dvb::Options::load(&self.zapit)?);
                 self.scanner.watch(transponder, tuner, tell)?;
             }
+            ScanOrder::Aim(aim) => self.scanner.aim(aim),
             ScanOrder::Leave => self.scanner.stop(),
         }
         Ok(())

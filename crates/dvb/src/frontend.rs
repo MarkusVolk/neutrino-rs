@@ -127,6 +127,16 @@ impl Frontend {
         !matches!(sys::read_status(&self.device), Ok(status) if status & sys::FE_HAS_LOCK != 0)
     }
 
+    /// Tells the motor what to do. What is received goes on.
+    pub fn motor(&mut self, order: diseqc::Motor) -> Result<()> {
+        let tone = self.tone;
+        let told = self.run(&diseqc::motor(&self.config, order));
+        if let Some(tone) = tone {
+            self.set_tone(tone, 15)?;
+        }
+        told
+    }
+
     pub fn signal(&self) -> Signal {
         read_signal(&self.device)
     }

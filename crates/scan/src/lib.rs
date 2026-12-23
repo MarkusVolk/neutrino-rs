@@ -12,7 +12,8 @@ pub mod settings;
 mod tuner;
 
 pub use names::ProviderNames;
+pub use nn_dvb::diseqc::{Motor, REFERENCE};
 pub use save::Merge;
-pub use scan::{Counts, End, Message, Request, Scanner, Target, Wanted, by_hand, known};
+pub use scan::{Aim, Counts, End, Message, Request, Scanner, Target, Wanted, by_hand, known};
 pub use settings::Settings;
 pub use tuner::{BoxTuner, DemuxSections, Open, Sections, Tuner};

@@ -1,5 +1,6 @@
 //! Where the signal and the sections come from.
 
+use nn_dvb::diseqc::Motor;
 use nn_dvb::frontend::{Frontend, Signal};
 use nn_dvb::lists::Transponder;
 use nn_dvb::psi::{Demux, Filter, SectionReader};
@@ -59,6 +60,7 @@ pub trait Tuner: Open + Send {
     /// Tunes and waits for the lock, as often as it makes sense.
     fn tune(&mut self, transponder: &Transponder, cancel: &Cancel) -> Result<()>;
     fn signal(&self) -> Signal;
+    fn motor(&mut self, order: Motor) -> Result<()>;
     /// Where the dish of the selected one points. To be kept in frontend.conf.
     fn dish(&self) -> Option<(TunerId, i16)>;
 }
@@ -149,6 +151,10 @@ impl Tuner for BoxTuner {
 
     fn signal(&self) -> Signal {
         self.selected.as_ref().map(|(_, frontend)| frontend.signal()).unwrap_or_default()
+    }
+
+    fn motor(&mut self, order: Motor) -> Result<()> {
+        self.selected()?.1.motor(order)
     }
 
     fn dish(&self) -> Option<(TunerId, i16)> {

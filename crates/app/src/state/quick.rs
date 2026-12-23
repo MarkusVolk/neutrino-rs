@@ -136,6 +136,9 @@ pub(crate) enum Order {
     StartScan(super::scan::What),
     AbortScan,
     TestSignal(nn_dvb::sources::Kind),
+    /// Turns the dish by hand.
+    Finder,
+    Dish(super::dish::DishOrder),
     Bouquets,
     /// Television or radio, the one that is not on.
     Radio,
@@ -437,6 +440,7 @@ impl State {
             }
             Order::StartScan(what) => return self.start_scan(what),
             Order::TestSignal(kind) => return self.test_signal(kind),
+            Order::Finder => return self.show_finder(),
             Order::ReloadPlugins => {
                 let mut effects = vec![Effect::FindPlugins];
                 effects.extend(self.tell_of("service.plugins_read"));
@@ -512,6 +516,7 @@ impl State {
             Order::Manage(order) => self.manage_order(order),
             Order::Bind(order) => self.bind_order(order),
             Order::Drive(order) => self.drive_order(order),
+            Order::Dish(order) => self.dish_order(order),
             Order::InitialChannels => self.take_initial_channels(),
             Order::AbortScan => self.end_scan(None),
             Order::ShutDown => self.shut_down(),

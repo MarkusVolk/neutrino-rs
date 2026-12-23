@@ -227,6 +227,46 @@ pub fn turn(config: &FrontendConfig, from: i16, to: i16) -> Option<(Vec<Step>, D
     Some((steps, Duration::from_secs(time.into())))
 }
 
+/// What a motor is told by hand.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Motor {
+    /// So many steps, or until it is stopped; true is west.
+    Steps(bool, u8),
+    Drive(bool),
+    Stop,
+    /// Keeps where it stands under this number, and turns to it.
+    Store(u8),
+    Turn(u8),
+    /// It goes no further than it stands now; true is west.
+    Limit(bool),
+    /// Whether the limits count.
+    Limits(bool),
+    /// Works out all numbers anew.
+    Recount,
+}
+
+/// Where the motor stands by itself.
+pub const REFERENCE: u8 = 0;
+
+pub fn motor(config: &FrontendConfig, order: Motor) -> Vec<Step> {
+    // how long it drives at most
+    const LONG: u8 = 40;
+    let side = |west: bool| u8::from(west != config.rotor_swap);
+    let message = match order {
+        // the number of steps is a negative one
+        Motor::Steps(west, count) => Message::new([0xe0, 0x31, 0x68 + side(west), count.clamp(1, 127).wrapping_neg()]),
+        Motor::Drive(west) => Message::new([0xe0, 0x31, 0x68 + side(west), LONG]),
+        Motor::Stop => Message::new([0xe0, 0x31, 0x60]),
+        Motor::Store(number) => Message::new([0xe0, 0x31, 0x6a, number]),
+        Motor::Turn(number) => Message::new([0xe0, 0x31, 0x6b, number]),
+        Motor::Limit(west) => Message::new([0xe1, 0x31, 0x66 + side(west)]),
+        Motor::Limits(true) => Message::new([0xe0, 0x31, 0x6a, 0]),
+        Motor::Limits(false) => Message::new([0xe0, 0x31, 0x63]),
+        Motor::Recount => Message::new([0xe0, 0x31, 0x6f, 0]),
+    };
+    vec![Step::Tone(Tone::Off, 15), Step::Send(message, 50)]
+}
+
 /// The angle a motor has to turn to, as its command holds it: whole degrees, sixteenths and the direction.
 fn usals(position: i16, site: Site) -> u16 {
     const EAST: u16 = 0xe000;
@@ -434,5 +474,19 @@ mod tests {
         assert_eq!(command(192, -33.0, 20.0), 0xe00e);
         assert_eq!(command(-300, -33.0, 20.0), 0xe380);
         assert_eq!(command(680, -33.0, 20.0), 0xd35e);
+    }
+
+    /// GUI-SCAN-19, GUI-SCAN-29
+    #[test]
+    fn a_motor_by_hand() {
+        let mut config = FrontendConfig::default();
+        let told = |config: &FrontendConfig, order| format!("{:02x?}", sent(&motor(config, order))[0]);
+        assert_eq!(told(&config, Motor::Steps(true, 1)), "[e0, 31, 69, ff]");
+        assert_eq!(told(&config, Motor::Steps(false, 127)), "[e0, 31, 68, 81]");
+        assert_eq!(told(&config, Motor::Limit(true)), "[e1, 31, 67]");
+        config.rotor_swap = true;
+        assert_eq!(told(&config, Motor::Drive(true)), "[e0, 31, 68, 28]");
+        assert_eq!(told(&config, Motor::Limit(true)), "[e1, 31, 66]");
+        assert_eq!(told(&config, Motor::Store(3)), "[e0, 31, 6a, 03]");
     }
 }

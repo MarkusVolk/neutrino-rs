@@ -188,3 +188,21 @@ fn marks_and_cuts() {
     s.obey(Order::OfFilms(FilmsOrder::Edit(Edit::Unmark(105))), 0);
     assert!(s.library[0].info.as_ref().unwrap().bookmarks.is_empty());
 }
+
+/// GUI-MOVIE-25
+#[test]
+fn a_cover_is_fetched_or_deleted() {
+    let Some(mut s) = films("film-cover") else { return };
+    let path = s.selected_film().unwrap().path.clone();
+    let effects = s.command("cover");
+    assert_eq!(effects[0], Effect::FetchCover(path.clone(), false));
+    s.pop();
+    let cover = path.with_extension("jpg");
+    s.library.iter_mut().find(|entry| entry.path == path).unwrap().cover = Some(cover.clone());
+    s.command("cover");
+    assert_eq!(s.act(Action::Confirm), [Effect::Draw]);
+    s.command("cover");
+    let effects = s.choose(0);
+    assert!(effects.contains(&Effect::DeleteCover(cover)), "{effects:?}");
+    assert!(matches!(s.cover_changed()[..], [Effect::FindFilms(_)]));
+}

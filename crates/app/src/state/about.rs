@@ -160,6 +160,10 @@ impl State {
         self.tell(&text)
     }
 
+    pub fn added_to_bouquet(&mut self, added: bool) -> Vec<Effect> {
+        self.tell_of(if added { "bouquet.channel_added" } else { "bouquet.channel_there" })
+    }
+
     /// How reading the channel lists went, for the viewer.
     pub fn lists_read(&mut self, done: bool) -> Vec<Effect> {
         if !done {

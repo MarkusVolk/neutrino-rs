@@ -269,3 +269,8 @@ boxes.away niet bereikbaar
 boxes.fetch In plaats daarvan op deze box opnemen
 boxes.no_answer De andere box heeft het niet aangenomen
 boxes.no_address Dat is geen adres
+bouquet.none Geen eigen boeketten
+bouquet.channel_added De zender is toegevoegd
+bouquet.channel_there De zender staat al in dit boeket
+films.cover Hoes ophalen of verwijderen
+films.cover_wanted Er wordt een hoes gezocht

@@ -170,6 +170,8 @@ pub enum Effect {
     SaveTimers,
     /// Looks for a picture for this recording; true if it still runs.
     FetchCover(PathBuf, bool),
+    /// The picture with this path.
+    DeleteCover(PathBuf),
     /// Reads what is recorded, for this.
     FindRecorded(series::Wants),
     /// The viewer has changed the setting with this key.
@@ -199,6 +201,10 @@ pub enum Effect {
     /// Write them and read the lists again.
     SaveBouquets(Box<nn_dvb::edit::Bouquets>),
     AddFavourite(ChannelId),
+    /// To the bouquet of the viewer with this name.
+    AddToBouquet(ChannelId, String),
+    /// Takes the mark of new channels from them.
+    NoLongerNew(Vec<ChannelId>),
     /// None ends what is under way.
     Update(Option<crate::update::Job>),
     Network(crate::network::Job),
@@ -510,6 +516,8 @@ pub struct State {
     /// The marked ones that are played after this one.
     next_films: Vec<PathBuf>,
     others: other_boxes::Others,
+    /// The number of a bouquet, while it is typed.
+    typed_shelf: usize,
     /// Those on the page about a film.
     edited_films: Vec<PathBuf>,
     /// What is being cut.
@@ -740,6 +748,7 @@ impl State {
             last_film: None,
             next_films: Vec::new(),
             others: other_boxes::Others::default(),
+            typed_shelf: 0,
             edited_films: Vec::new(),
             cutting: None,
             last_group: None,
@@ -962,6 +971,7 @@ impl State {
                 (Content::Films(_), Action::Digit(digit)) if self.settings.get(table::SMS_MOVIE) => {
                     self.film_with_letter(digit)
                 }
+                (Content::Shelves { .. }, Action::Digit(digit)) => self.type_shelf(digit),
                 (Content::Shelves { .. }, Action::Left) => self.turn_kind(-1),
                 (Content::Shelves { .. }, Action::Right) => self.turn_kind(1),
                 (Content::Events(_) | Content::About(_), Action::Left) => self.turn_page(-1),

@@ -78,6 +78,7 @@ impl When {
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct Group {
     pub name: String,
+    pub symbols: Vec<&'static str>,
     /// By their places among all channels.
     pub channels: Vec<usize>,
 }
@@ -162,6 +163,13 @@ impl State {
         }
     }
 
+    /// Whether its guide is read, and whether it has channels that need a card.
+    fn bouquet_symbols(&self, bouquet: &Bouquet) -> Vec<&'static str> {
+        let scans = bouquet.scanned && self.settings.get(table::EPG_SCAN) == super::guide_scan::MARKED;
+        let scrambled = self.lists.channels_of(bouquet).any(|channel| channel.scrambled);
+        [scans.then_some("marker_epg"), scrambled.then_some("marker_scrambled")].into_iter().flatten().collect()
+    }
+
     fn groups(&self, kind: Kind) -> Vec<Group> {
         let place: HashMap<ChannelId, usize> = self.channels.iter().enumerate().map(|(at, id)| (*id, at)).collect();
         let bouquets = if self.radio { &self.lists.radio } else { &self.lists.tv };
@@ -169,6 +177,7 @@ impl State {
             let bouquets = bouquets.iter().filter(|bouquet| wanted(bouquet.kind));
             let group = |bouquet: &Bouquet| Group {
                 name: self.name_of(bouquet).to_owned(),
+                symbols: self.bouquet_symbols(bouquet),
                 channels: bouquet.channels.iter().filter_map(|id| place.get(id).copied()).collect(),
             };
             bouquets.map(group).collect()
@@ -188,6 +197,7 @@ impl State {
             Kind::Satellites => {
                 let group = |(position, name): (&i16, &String)| Group {
                     name: name.clone(),
+                    symbols: Vec::new(),
                     channels: some(&|channel| {
                         channel.present && channel.url.is_none() && channel.position == *position
                     }),
@@ -210,7 +220,12 @@ impl State {
                     ("bouquetname.removed", Some(table::MAKE_REMOVED_LIST), &|channel| !channel.present),
                 ];
                 let wanted = lists.into_iter().filter(|(_, setting, _)| setting.is_none_or(|s| self.settings.get(s)));
-                wanted.map(|(name, _, has)| Group { name: self.text(name).to_owned(), channels: some(has) }).collect()
+                let group = |(name, _, has): (&str, _, &Has)| Group {
+                    name: self.text(name).to_owned(),
+                    symbols: Vec::new(),
+                    channels: some(has),
+                };
+                wanted.map(group).collect()
             }
         };
         groups.retain(|group| !group.channels.is_empty());
@@ -374,6 +389,59 @@ impl State {
         effects
     }
 
+    /// Those of the open bouquet, or only the one that is marked.
+    pub(super) fn take_mark_of_new(&mut self, all: bool) -> Vec<Effect> {
+        let marked = self.listed_now();
+        let channels = self.shelf.channels().iter().filter(|at| all || Some(**at) == marked);
+        vec![Effect::NoLongerNew(channels.map(|at| self.channels[*at]).collect())]
+    }
+
+    /// The channels that come with this one.
+    pub(super) fn show_transponder(&mut self, channel: Option<ChannelId>) -> Vec<Effect> {
+        let of = channel.and_then(|id| self.lists.channel(id)?.transponder);
+        let is_there = |channel: &Channel| of.is_some() && channel.transponder == of && channel.present;
+        let channels = self.channels.iter().filter_map(|id| self.lists.channel(*id));
+        let channels: Vec<_> = channels.filter(|channel| is_there(channel)).collect();
+        let selected = channels.iter().position(|other| Some(other.id) == channel).unwrap_or(0);
+        let entry = |channel: &&Channel| {
+            let item = MenuItem { value: self.on_air(channel.id).0, ..MenuItem::entry(channel.display_name()) };
+            (item, Some(Order::Zap(channel.id)))
+        };
+        let entries = channels.iter().map(entry).collect();
+        self.show_list("channellist.current_tp", entries, "channellist.nonefound", selected)
+    }
+
+    /// Which of the favourites the marked channel goes to.
+    pub(super) fn show_own_bouquets(&mut self) -> Vec<Effect> {
+        let Some(channel) = self.listed_now().map(|at| self.channels[at]) else { return Vec::new() };
+        // one may be there for television alone
+        let mut names: Vec<(&str, &str)> = Vec::new();
+        for bouquet in self.lists.tv.iter().chain(&self.lists.radio).filter(|b| b.kind == BouquetKind::User) {
+            if !names.iter().any(|(name, _)| *name == bouquet.name) {
+                names.push((&bouquet.name, self.name_of(bouquet)));
+            }
+        }
+        let entry =
+            |(name, shown): (&str, &str)| (MenuItem::entry(shown), Some(Order::AddToBouquet(channel, name.to_owned())));
+        let entries = names.into_iter().map(entry).collect();
+        self.show_list("bouquetlist.head", entries, "bouquet.none", 0)
+    }
+
+    /// To the bouquet with the number that is typed; to the one it began with if there is none.
+    pub(super) fn type_shelf(&mut self, digit: u8) -> Vec<Effect> {
+        let Some(Content::Shelves { screen, before }) = self.layers.last_mut().map(|layer| &mut layer.content) else {
+            return Vec::new();
+        };
+        // what was typed goes on as long as the marker is still there
+        let typed = if self.typed_shelf == screen.selected() + 1 { self.typed_shelf } else { 0 };
+        let count = screen.rows().len();
+        let numbers = [typed * 10 + usize::from(digit), usize::from(digit)];
+        let number = numbers.into_iter().find(|number| (1..=count).contains(number));
+        self.typed_shelf = number.unwrap_or(0);
+        screen.select(number.map_or(before.open.min(count.saturating_sub(1)), |number| number - 1));
+        vec![Effect::Draw]
+    }
+
     /// To the next channel that begins with a letter of this key.
     pub(super) fn jump_to_letter(&mut self, digit: u8) -> Vec<Effect> {
         let Some(at) = next_with_letter(&self.list, digit) else { return Vec::new() };
@@ -405,6 +473,7 @@ impl State {
             command("shelves", "bouquetlist.head").on(Colour::Yellow),
             command("when", self.when.other().1).on(Colour::Blue),
             command("favourite", "favorites.menueadd"),
+            command("add", "extra.add_to_bouquet"),
             command("about", "EPGMenu.eventinfo"),
             command("edit", "bouqueteditor.name"),
         ];
@@ -425,6 +494,14 @@ impl State {
             } else {
                 commands.push(beside);
             }
+        }
+        commands.push(command("transponder", "channellist.current_tp"));
+        let is_new = |at: usize| self.lists.channel(self.channels[at]).is_some_and(|channel| channel.is_new);
+        if self.listed_now().is_some_and(is_new) {
+            commands.push(command("not-new", "channellist.reset_flags"));
+        }
+        if self.shelf.channels().iter().any(|at| is_new(*at)) {
+            commands.push(command("none-new", "channellist.reset_all"));
         }
         if self.settings.get(table::CHANNELLIST_NEW_ZAP_MODE) != 0 {
             commands.push(command("along", "channellist.new_zap_mode"));
@@ -560,6 +637,7 @@ impl State {
             event: group.channels.len().to_string(),
             marked: group.channels.contains(&self.current),
             dimmed: group.channels.is_empty(),
+            symbols: group.symbols.clone(),
             ..Row::default()
         };
         let rows: Vec<Row> = self.shelf.groups.iter().enumerate().map(row).collect();

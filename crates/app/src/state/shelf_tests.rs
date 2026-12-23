@@ -319,3 +319,58 @@ fn what_a_radio_station_says() {
     found(&mut s, AudioCodec::Mpeg);
     assert_eq!(s.radio_text_source(), None);
 }
+
+/// GUI-BOUQ-07
+#[test]
+fn a_bouquet_by_its_number() {
+    let Some(mut s) = with_bouquets("bouquet-number") else { return };
+    s.show_shelf(Kind::All);
+    let marked = |s: &State| match s.top() {
+        Some(Content::Shelves { screen, .. }) => screen.selected(),
+        _ => panic!("no bouquets"),
+    };
+    let first = marked(&s);
+    s.act(Action::Digit(2));
+    assert_eq!(marked(&s), 1);
+    // there is no twenty-first
+    s.act(Action::Digit(1));
+    assert_eq!(marked(&s), 0);
+    s.act(Action::Digit(2));
+    s.act(Action::Digit(0));
+    assert_eq!(marked(&s), first);
+}
+
+/// GUI-LIVE-12
+#[test]
+fn channels_of_the_transponder() {
+    let Some(mut s) = with_bouquets("same-transponder") else { return };
+    s.command("transponder");
+    let Some(Content::Choice { screen, .. }) = s.top() else { panic!("no list") };
+    let names: Vec<_> = screen.items().iter().skip(2).map(|item| item.name.as_str()).collect();
+    assert_eq!(names, ["Three", "One HD", "Two", "Fresh"]);
+}
+
+/// GUI-CHAN-43
+#[test]
+fn what_can_be_done_with_a_new_channel() {
+    let Some(mut s) = with_bouquets("new-mark") else { return };
+    s.show_shelf(Kind::Providers);
+    s.shelf_command("all");
+    s.choose_shelf(0);
+    let has = |s: &State, wanted: &str| s.list.commands().iter().any(|command| command.name == wanted);
+    let fresh = s.shelf.channels().iter().position(|at| s.lists.channel(s.channels[*at]).unwrap().is_new).unwrap();
+    s.list.select(fresh);
+    s.show_options();
+    assert!(has(&s, "not-new") && has(&s, "none-new"));
+    s.pop();
+    let id = s.channels[s.listed_now().unwrap()];
+    assert_eq!(s.command("not-new"), [Effect::NoLongerNew(vec![id])]);
+    s.list.select(usize::from(fresh == 0));
+    s.show_options();
+    assert!(!has(&s, "not-new") && has(&s, "none-new"));
+    s.pop();
+    let id = s.channels[s.listed_now().unwrap()];
+    s.command("add");
+    let effects = super::scan_tests::choose(&mut s, "favorites.bouquetname");
+    assert!(effects.contains(&Effect::AddToBouquet(id, "Favorites".into())), "{effects:?}");
+}

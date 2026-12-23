@@ -117,6 +117,8 @@ enum Event {
     NotDeleted(String),
     Cut(films::Cut),
     Others(others::News),
+    /// A recording has a cover now.
+    Covered,
     /// Subtitles, with the number of their track.
     Caption(u64, Cue<Caption>),
     /// The addresses of the boxes that share their tuners.
@@ -495,6 +497,13 @@ impl Program {
                         }
                     })?;
                 }
+                Effect::DeleteCover(path) => {
+                    if let Err(e) = std::fs::remove_file(&path) {
+                        eprintln!("[covers] {}: {e}", path.display());
+                    }
+                    let effects = self.state.cover_changed();
+                    self.run(effects)?;
+                }
                 Effect::Cut(path, way) => {
                     let sender = self.sender.clone();
                     self.cutter.start(path, way, move |news| {
@@ -680,25 +689,20 @@ impl Program {
                     };
                     self.after_lists(effects)?;
                 }
-                Effect::AddFavourite(channel) => {
-                    let added = Bouquets::load(&self.zapit).and_then(|mut bouquets| {
-                        let added = bouquets.add_favourite(channel, &self.lists);
-                        if added {
-                            bouquets.save(&self.zapit, &self.lists)?;
+                Effect::AddFavourite(channel) => self.add_to_bouquet(channel, None)?,
+                Effect::AddToBouquet(channel, name) => self.add_to_bouquet(channel, Some(&name))?,
+                Effect::NoLongerNew(channels) => {
+                    let done = nn_dvb::edit::Services::load(&self.zapit).and_then(|mut services| {
+                        if services.no_longer_new(&channels) {
+                            services.save(&self.zapit)?;
                         }
-                        Ok(added)
+                        Ok(())
                     });
-                    if matches!(added, Ok(true)) {
-                        remote::Host::reload_lists(self);
+                    if let Err(e) = done {
+                        eprintln!("[lists] {e}");
                     }
-                    let effects = match added {
-                        Ok(added) => self.state.favourite_added(added),
-                        Err(e) => {
-                            eprintln!("[bouquets] {e}");
-                            self.state.bouquets_not_saved()
-                        }
-                    };
-                    self.after_lists(effects)?;
+                    remote::Host::reload_lists(self);
+                    self.after_lists(Vec::new())?;
                 }
                 Effect::DeleteChannels { gone_only } => {
                     let deleted = if gone_only {
@@ -1199,6 +1203,33 @@ impl Program {
             Ok(reading) => self.teletext = Some((pid, reading)),
             Err(e) => eprintln!("[teletext] {e}"),
         }
+    }
+
+    /// To the one of the viewer with this name, or to the favourites.
+    fn add_to_bouquet(&mut self, channel: ChannelId, name: Option<&str>) -> Result<(), Box<dyn Error>> {
+        let added = Bouquets::load(&self.zapit).and_then(|mut bouquets| {
+            let place = |name| bouquets.iter().position(|bouquet| bouquet.user && bouquet.name == name);
+            let added = match name.map(place) {
+                None => bouquets.add_favourite(channel, &self.lists),
+                Some(at) => at.is_some_and(|at| bouquets.add_channel(at, channel, &self.lists)),
+            };
+            if added {
+                bouquets.save(&self.zapit, &self.lists)?;
+            }
+            Ok(added)
+        });
+        if matches!(added, Ok(true)) {
+            remote::Host::reload_lists(self);
+        }
+        let effects = match (added, name) {
+            (Ok(added), None) => self.state.favourite_added(added),
+            (Ok(added), Some(_)) => self.state.added_to_bouquet(added),
+            (Err(e), _) => {
+                eprintln!("[bouquets] {e}");
+                self.state.bouquets_not_saved()
+            }
+        };
+        self.after_lists(effects)
     }
 
     fn fill_in_passwords(&self, job: &mut others::Job) {
@@ -2036,6 +2067,8 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
         let _ = read.send(Event::Picture(wanted, image));
     })?;
 
+    let found = sender.clone();
+    let covered = move || drop(found.send(Event::Covered));
     let told = sender.clone();
     let rules = nn_drives::Rules {
         foreign_disks: hal.has_foreign_disks(),
@@ -2074,7 +2107,7 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
         started,
         load: sysinfo::Load::default(),
         covers: games::Covers::default(),
-        covers_of_films: covers::Worker::start(options.config.join("ard-posters"))?,
+        covers_of_films: covers::Worker::start(options.config.join("ard-posters"), covered)?,
         marker: covers::Marker::start(options.config.join("logos"))?,
         cutter: films::Cutter::default(),
         covered: HashMap::new(),
@@ -2309,6 +2342,10 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
             }
             Ok(Event::Recorded(wants, recorded)) => {
                 let effects = program.state.recorded_found(wants, &recorded);
+                program.run(effects)?;
+            }
+            Ok(Event::Covered) => {
+                let effects = program.state.cover_changed();
                 program.run(effects)?;
             }
             Ok(Event::Others(news)) => {

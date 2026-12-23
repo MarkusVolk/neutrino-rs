@@ -269,3 +269,8 @@ boxes.away nedostupný
 boxes.fetch Namiesto toho nahrávať na tomto boxe
 boxes.no_answer Druhý box to neprijal
 boxes.no_address To nie je adresa
+bouquet.none Žiadne vlastné bukety
+bouquet.channel_added Kanál bol pridaný
+bouquet.channel_there Kanál už je v tomto bukete
+films.cover Načítať alebo zmazať obal
+films.cover_wanted Hľadá sa obal

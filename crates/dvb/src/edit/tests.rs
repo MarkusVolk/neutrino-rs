@@ -283,6 +283,14 @@ fn services_keep_everything() {
 fn channels_leave_the_services() {
     let (dir, lists, _) = setup("leave");
     let mut services = Services::load(&dir.0).unwrap();
+    let new = id(&lists, "Dora");
+    services.each(|id, entry| {
+        if id == new {
+            entry.set("f", Some("1"));
+        }
+        true
+    });
+    assert!(services.no_longer_new(&[new]) && !services.no_longer_new(&[new]));
     services.remove_gone();
     assert!(services.remove(id(&lists, "Dora")) && !services.remove(id(&lists, "Dora")));
     services.save(&dir.0).unwrap();

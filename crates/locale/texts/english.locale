@@ -269,3 +269,8 @@ boxes.away not reachable
 boxes.fetch Record on this box instead
 boxes.no_answer The other box did not take it
 boxes.no_address That is no address
+bouquet.none No bouquets of your own
+bouquet.channel_added The channel was added
+bouquet.channel_there The channel is in this bouquet already
+films.cover Fetch or delete the cover
+films.cover_wanted A cover is being looked for

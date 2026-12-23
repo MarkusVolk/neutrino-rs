@@ -14,7 +14,7 @@ const SEEN: Duration = Duration::from_secs(3);
 const NEEDED: [Action; 6] = [Action::Up, Action::Down, Action::Left, Action::Right, Action::Confirm, Action::Back];
 
 /// What a key can be chosen for, and its name; without a function a title.
-const FUNCTIONS: [(&str, &str); 51] = [
+const FUNCTIONS: [(&str, &str); 52] = [
     ("", "keybindingmenu.modechange"),
     ("command tv-radio", "keybindingmenu.tvradiomode"),
     ("command television", "mainmenu.tvmode"),
@@ -29,6 +29,7 @@ const FUNCTIONS: [(&str, &str); 51] = [
     ("page-down", "keybindingmenu.pagedown"),
     ("command last-channel", "keybindingmenu.lastchannel"),
     ("command history", "keybindingmenu.zaphistory"),
+    ("command transponder", "channellist.current_tp"),
     ("command favourites", "keybindingmenu.favorites"),
     ("command shelves", "bouquetlist.head"),
     ("command satellites", "channellist.sats"),
@@ -69,7 +70,7 @@ const FUNCTIONS: [(&str, &str); 51] = [
 ];
 
 /// Of the old program: the setting, the key it has by itself, and the function here.
-const OLD: [(&str, u16, &str); 23] = [
+const OLD: [(&str, u16, &str); 24] = [
     ("key_tvradio_mode", 0, "command tv-radio"),
     ("key_power_off", 116, "standby"),
     ("key_channelList_pageup", 104, "page-up"),
@@ -78,6 +79,7 @@ const OLD: [(&str, u16, &str); 23] = [
     ("key_quickzap_down", 108, "channel-down"),
     ("key_lastchannel", 11, "command last-channel"),
     ("key_zaphistory", 102, "command history"),
+    ("key_current_transponder", 0, "command transponder"),
     ("key_favorites", 393, "command favourites"),
     ("key_volumeup", 115, "volume-up"),
     ("key_volumedown", 114, "volume-down"),

@@ -45,6 +45,7 @@ pub(crate) enum FilmsOrder {
     AskCut(Way),
     Cut(Way),
     DeleteAll,
+    DeleteCover(PathBuf),
     Series,
     TakeSeries(String),
     Marks,
@@ -139,6 +140,7 @@ impl State {
             FilmsOrder::AskCut(way) => self.ask_to_cut(way),
             FilmsOrder::Cut(way) => self.cut_film(way),
             FilmsOrder::DeleteAll => self.delete_marked(),
+            FilmsOrder::DeleteCover(path) => vec![Effect::DeleteCover(path)],
             FilmsOrder::Series => self.show_series_names(),
             FilmsOrder::TakeSeries(name) => {
                 let mut effects = self.pop();
@@ -152,6 +154,30 @@ impl State {
             }
             FilmsOrder::Edit(edit) => self.edit_films(&edit),
         }
+    }
+
+    /// Deletes the cover of the selected film, or looks for one if it has none.
+    pub(super) fn change_cover(&mut self) -> Vec<Effect> {
+        let Some(film) = self.selected_film() else { return Vec::new() };
+        let path = film.path.clone();
+        // not that of the folder
+        match film.cover.clone().filter(|cover| cover.file_stem() == path.file_stem()) {
+            None => {
+                let mut effects = self.tell_of("films.cover_wanted");
+                effects.insert(0, Effect::FetchCover(path, false));
+                effects
+            }
+            Some(cover) => {
+                let text = format!("{}\n{}", self.text("moviebrowser.delete_screenshot"), film.title());
+                self.ask(&text, false, Order::OfFilms(FilmsOrder::DeleteCover(cover)))
+            }
+        }
+    }
+
+    /// The films are looked at again if they are to be seen.
+    pub fn cover_changed(&mut self) -> Vec<Effect> {
+        let is_open = |layer: &super::Layer| matches!(layer.content, Content::Films(_) | Content::FilmWall(_));
+        if self.layers.iter().any(is_open) { vec![Effect::FindFilms(self.library.clone())] } else { Vec::new() }
     }
 
     fn set_of_films(&mut self, key: &str, value: &str) -> Vec<Effect> {

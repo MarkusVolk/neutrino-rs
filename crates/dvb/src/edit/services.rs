@@ -43,6 +43,20 @@ impl Services {
         found
     }
 
+    /// These are known now. Whether any was new.
+    pub fn no_longer_new(&mut self, ids: &[ChannelId]) -> bool {
+        const NEW: i64 = 1;
+        let mut found = false;
+        self.each(|id, entry| {
+            if attribute_number(entry.get("f"), 10) & NEW != 0 && ids.contains(&id) {
+                entry.set("f", Some("4"));
+                found = true;
+            }
+            true
+        });
+        found
+    }
+
     /// Takes out those the last scans did not find any more.
     pub fn remove_gone(&mut self) {
         const REMOVED: i64 = 2;

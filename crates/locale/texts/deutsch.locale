@@ -269,3 +269,8 @@ boxes.away nicht erreichbar
 boxes.fetch Stattdessen auf dieser Box aufnehmen
 boxes.no_answer Die andere Box hat es nicht angenommen
 boxes.no_address Das ist keine Adresse
+bouquet.none Keine eigenen Bouquets
+bouquet.channel_added Der Kanal wurde hinzugefügt
+bouquet.channel_there Der Kanal ist schon in diesem Bouquet
+films.cover Cover holen oder löschen
+films.cover_wanted Ein Cover wird gesucht

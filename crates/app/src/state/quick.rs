@@ -159,6 +159,8 @@ pub(crate) enum Order {
     Radio,
     /// Choosing a channel: the bouquets or the channels of one.
     PickBouquet(Picks, Option<usize>),
+    AddToBouquet(ChannelId, String),
+    ForgetHistory,
     PickChannel(Picks, ChannelId),
     /// In the bouquet editor, after a question.
     Remove(super::bouquets::Removal),
@@ -343,12 +345,20 @@ impl State {
             let order = self.is_known(id).then_some(Order::Zap(id));
             Some((MenuItem { value: self.on_air(id).0, ..MenuItem::entry(name) }, order))
         };
-        let entries = seen.filter_map(entry).collect();
+        let mut entries: Vec<_> = seen.filter_map(entry).collect();
+        if !entries.is_empty() {
+            entries.push((MenuItem::separator(), None));
+            entries.push((MenuItem::entry(self.text("channellist.history_clear")), Some(Order::ForgetHistory)));
+        }
         self.show_list("channellist.history", entries, "channellist.history_empty", 0)
     }
 
     /// The commands of the topmost screen.
     pub(super) fn show_options(&mut self) -> Vec<Effect> {
+        if let Some(Content::Channels) = self.layers.last().map(|layer| &layer.content) {
+            // some go by the marked channel
+            self.name_list();
+        }
         let commands = match self.layers.last().map(|l| &l.content) {
             Some(Content::Channels) => self.list.commands(),
             Some(Content::Shelves { screen, .. }) => screen.commands(),
@@ -502,6 +512,11 @@ impl State {
         match order {
             Order::Sound(pid) => self.choose_sound(pid),
             Order::Zap(id) => self.zap_to_channel(id),
+            Order::AddToBouquet(id, name) => vec![Effect::AddToBouquet(id, name)],
+            Order::ForgetHistory => {
+                self.history = Default::default();
+                Vec::new()
+            }
             Order::Radio => self.switch_mode(),
             Order::Subtitle(subtitle) => self.choose_subtitle(subtitle),
             Order::KeepVideoMode(mode) => self.set_number(table::VIDEO_MODE.info(), mode),
@@ -578,6 +593,7 @@ impl State {
             (None, "epg") => self.show_events(self.current),
             (None, "teletext") => self.show_teletext(),
             (None, "history") => self.show_history(),
+            (None, "transponder") => self.show_transponder(self.current()),
             (None, "last-channel") => self.zap_back(),
             (None | Some(Content::Channels), "tv-radio") => self.set_mode(!self.is_radio()),
             (None, "subtitles") => self.show_subtitles(),
@@ -603,12 +619,19 @@ impl State {
             (Some(Content::Channels), "edit") => self.edit_listed(),
             (Some(Content::Edit { .. }), name) => self.edit_command(name),
             (Some(Content::Channels), "favourite") => self.add_marked(),
+            (Some(Content::Channels), "add") => self.show_own_bouquets(),
+            (Some(Content::Channels), "not-new") => self.take_mark_of_new(false),
+            (Some(Content::Channels), "none-new") => self.take_mark_of_new(true),
+            (Some(Content::Channels), "transponder") => {
+                self.show_transponder(self.listed_now().map(|at| self.channels[at]))
+            }
             (Some(Content::Channels), "about") => self.listed_now().map(|at| self.show_running(at)).unwrap_or_default(),
             (Some(Content::Films(_)), "sort") => self.show_film_sorts(),
             (Some(Content::Films(_)), "filter") => self.films_order(super::film_tools::FilmsOrder::Filters(None)),
             (Some(Content::Films(_)), "mark") => self.mark_film(),
             (Some(Content::Films(_) | Content::FilmWall(_)), "edit") => self.edit_selected(),
             (Some(Content::Films(_) | Content::FilmWall(_)), "cut") => self.show_ways_to_cut(),
+            (Some(Content::Films(_) | Content::FilmWall(_)), "cover") => self.change_cover(),
             (Some(Content::Films(_) | Content::FilmWall(_)), "delete") => self.delete_selected(),
             (Some(Content::Films(_) | Content::FilmWall(_)), "about") => self.show_selected_film(),
             (Some(Content::Films(_) | Content::FilmWall(_)), "view") => self.change_film_view(),

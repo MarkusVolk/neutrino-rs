@@ -9,15 +9,18 @@ use std::sync::mpsc::{self, Sender};
 pub struct Worker(Sender<(Job, Option<Access>)>);
 
 impl Worker {
-    /// `kept` is a file for what is long to load.
-    pub fn start(kept: PathBuf) -> std::io::Result<Self> {
+    /// `kept` is a file for what is long to load; `found` hears of each new cover.
+    pub fn start(kept: PathBuf, found: impl Fn() + Send + 'static) -> std::io::Result<Self> {
         let (jobs, inbox) = mpsc::channel::<(Job, Option<Access>)>();
         let work = move || {
             let mut covers = Covers::new(kept);
             let net = Net { load: &nn_covers::load };
             for (job, access) in inbox {
                 match covers.fetch(&job, &net, access.as_ref()) {
-                    Ok(Some(source)) => println!("[covers] {}: {source}", job.movie.display()),
+                    Ok(Some(source)) => {
+                        println!("[covers] {}: {source}", job.movie.display());
+                        found();
+                    }
                     Ok(None) => {}
                     Err(e) => eprintln!("[covers] {}: {e}", job.movie.display()),
                 }

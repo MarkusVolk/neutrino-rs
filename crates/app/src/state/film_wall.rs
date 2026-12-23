@@ -273,6 +273,7 @@ impl State {
         commands.push(Command::new("view", self.text("moviebrowser.foot_list")).on(Colour::Yellow));
         if is_film {
             commands.push(Command::new("about", self.text("moviebrowser.info_head")));
+            commands.push(Command::new("cover", self.text("films.cover")));
         }
         let confirm = if is_film { self.text("moviebrowser.foot_play") } else { "" };
         wall.screen.set_commands(confirm, self.text("action.options"), commands);

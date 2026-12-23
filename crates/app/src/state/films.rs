@@ -170,6 +170,7 @@ impl State {
                 ("mark", "films.mark"),
                 ("edit", "films.edit"),
                 ("cut", "moviebrowser.menu_cut_head"),
+                ("cover", "films.cover"),
             ];
             commands.extend(more.map(|(name, text)| Command::new(name, self.text(text))));
         }

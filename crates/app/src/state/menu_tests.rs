@@ -4,7 +4,7 @@ use super::*;
 use nn_ui::MenuItemKind;
 
 /// Opens a page by the names of its entries, as the texts call them.
-fn open(name: &str, path: &[&str]) -> Option<State> {
+pub(super) fn open(name: &str, path: &[&str]) -> Option<State> {
     let mut s = state(name)?;
     s.act(Action::MainMenu);
     for entry in path {
@@ -153,7 +153,8 @@ fn a_language_is_chosen_from_those_there_are() {
 #[test]
 fn every_page_opens_and_names_its_values() {
     let Some(mut s) = open("menu-all", &[SETTINGS]) else { return };
-    let pages: Vec<_> = screen(&s).items()[2..].iter().filter(|i| i.kind == MenuItemKind::Entry).cloned().collect();
+    let pages: Vec<_> =
+        screen(&s).items()[2..].iter().filter(|i| i.kind == MenuItemKind::Entry && !i.disabled).cloned().collect();
     assert!(pages.len() > 7);
     for page in pages {
         choose(&mut s, &page.name);

@@ -7,6 +7,7 @@
 
 mod browser;
 mod copies;
+mod display;
 mod drives;
 mod films;
 mod games;
@@ -189,6 +190,9 @@ impl Options {
 
 struct Program {
     keeper: Option<drives::Keeper>,
+    displays: display::Displays,
+    /// When they were told last.
+    told: Instant,
     /// Goes first, as the tuners have to stay until all is written.
     recorder: Recorder,
     /// The numbers of the recordings, and of what they asked of the tuners.
@@ -897,6 +901,7 @@ impl Program {
             self.close_browser();
         }
         self.hal.cec_listen(None);
+        self.displays.stop();
         let moment = self.moment();
         // what is due now is not to wait for the next start
         self.state.tick(moment);
@@ -1125,9 +1130,30 @@ impl Program {
         }
         let state = &mut self.state;
         paint_in(&mut self.hal, area, |canvas| state.draw(canvas));
+        self.displays.drawn();
         if let Some(wanted) = self.state.pictures().next() {
             self.pictures.read(wanted);
         }
+    }
+
+    /// Says when they want to be told again.
+    fn tell_displays(&mut self) -> Option<Instant> {
+        const OFTEN: Duration = Duration::from_millis(250);
+        if !self.displays.are_there(&self.state.settings) {
+            return None;
+        }
+        let next = self.told + OFTEN;
+        if next > Instant::now() {
+            return Some(next);
+        }
+        let on = self.state.on(&remote::Host::reception(self));
+        self.displays.show(&on, &self.state.settings, self.state.theme());
+        self.displays.look(on.menu.is_some(), &self.state.settings, {
+            let (pixels, w, h, stride) = self.hal.osd();
+            (&*pixels, w, h, stride)
+        });
+        self.told = Instant::now();
+        self.displays.deadline()
     }
 
     /// Pictures of the screen as the viewer sees it. They are written beside the main loop.
@@ -1625,7 +1651,11 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
     let keeper = drives::Keeper::start(rules, record, rest, move |news| {
         let _ = told.send(Event::Drives(news));
     });
+    let displays = display::Displays::new(options.data.join("neutrino/icons"));
+    state.set_front(displays.front());
     let mut program = Program {
+        displays,
+        told: Instant::now(),
         keeper: keeper.inspect_err(|e| eprintln!("[drives] {e}")).ok(),
         recorder,
         recorded: HashMap::new(),
@@ -1780,6 +1810,9 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
         }
         if let Some(time) = program.show_subtitles() {
             wait = wait.min(time);
+        }
+        if let Some(at) = program.tell_displays() {
+            wait = wait.min(at.saturating_duration_since(Instant::now()));
         }
         match events.recv_timeout(wait) {
             Ok(Event::Key(key)) => {

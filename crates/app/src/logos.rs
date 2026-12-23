@@ -56,13 +56,17 @@ pub fn folders(settings: &nn_config::Settings) -> Vec<PathBuf> {
 }
 
 pub fn find(dirs: &[PathBuf], channel: &Channel) -> Option<PathBuf> {
+    find_named(dirs, &channel.name, Some(channel.id))
+}
+
+pub fn find_named(dirs: &[PathBuf], name: &str, id: Option<ChannelId>) -> Option<PathBuf> {
     let mut names = Vec::new();
     // it comes from the air and becomes part of a path
-    if !channel.name.contains(['/', '\0']) {
-        names.push(channel.name.clone());
+    if !name.contains(['/', '\0']) {
+        names.push(name.to_owned());
     }
-    names.push(special(&channel.name));
-    names.push(format!("{:x}", channel.id.0 & 0xffff_ffff_ffff));
+    names.push(special(name));
+    names.extend(id.map(|id| format!("{:x}", id.0 & 0xffff_ffff_ffff)));
     let files = TYPES.iter().flat_map(|kind| names.iter().map(move |name| format!("{name}.{kind}")));
     files.flat_map(|file| dirs.iter().map(move |dir| dir.join(&file))).find(|path| path.is_file())
 }

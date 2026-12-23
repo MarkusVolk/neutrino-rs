@@ -127,6 +127,10 @@ impl Showing {
         (&self.title, self.at, self.length, self.speed == 0)
     }
 
+    pub(super) fn info(&self) -> &MovieInfo {
+        &self.info
+    }
+
     pub(super) fn tape(&self) -> Option<&Tape> {
         self.tape.as_ref()
     }

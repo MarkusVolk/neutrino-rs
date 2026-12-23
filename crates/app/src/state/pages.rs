@@ -182,6 +182,7 @@ static SETTINGS: Page = Page {
         Entry::Page(&LANGUAGE, "menu.hint_language"),
         Entry::Page(&OSD, "menu.hint_osd"),
         Entry::Page(&KEYS, "menu.hint_keys"),
+        Entry::Order("mainsettings.lcd", "menu.hint_vfd", None, Order::Open(Form::Displays)),
         Entry::Line,
         Entry::Page(&GENERAL, "menu.hint_misc_general"),
         Entry::Page(&ENERGY, "menu.hint_misc_energy"),

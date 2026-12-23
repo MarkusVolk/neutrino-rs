@@ -7,6 +7,7 @@ mod bouquets;
 pub(crate) mod browse;
 mod busy;
 mod disk;
+pub mod display;
 pub mod drives;
 mod film_wall;
 mod films;
@@ -421,6 +422,8 @@ pub struct State {
     /// The keys clients in the network press.
     classic: Profile,
     drives: drives::DriveState,
+    /// The characters of the display in the front of the box.
+    front: Option<usize>,
     /// What the keys do without the changes of the viewer.
     first_keys: Rc<Profile>,
     binding: Option<usize>,
@@ -655,6 +658,7 @@ impl State {
             repeats: false,
             binding: None,
             drives: drives::DriveState::new(),
+            front: None,
             classic: Profile::parse(Profile::INFRARED).expect("it is built in"),
             zaps: 0,
             history: History::default(),
@@ -1380,6 +1384,8 @@ mod hbbtv_tests;
 #[cfg(test)]
 mod away_tests;
 
+#[cfg(test)]
+mod display_tests;
 #[cfg(test)]
 mod drive_tests;
 #[cfg(test)]

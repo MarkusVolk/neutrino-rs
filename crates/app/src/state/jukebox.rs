@@ -44,6 +44,17 @@ struct On {
     about: Vec<(String, String)>,
 }
 
+/// What others want to know of it.
+pub(super) struct Title {
+    pub station: String,
+    pub name: String,
+    pub album: String,
+    pub genre: String,
+    pub stands: bool,
+    pub place: Duration,
+    pub length: Duration,
+}
+
 impl On {
     fn says(&self, name: &str) -> &str {
         let found = self.about.iter().find(|(key, _)| key.eq_ignore_ascii_case(name));
@@ -96,6 +107,20 @@ impl State {
 
     pub(super) fn jukebox_plays(&self) -> bool {
         self.media.jukebox.on.is_some()
+    }
+
+    pub(super) fn title_playing(&self) -> Option<Title> {
+        let on = self.media.jukebox.on.as_ref()?;
+        let (artist, title) = (on.says("artist"), on.says("title"));
+        let heard = match (artist.is_empty(), title.is_empty()) {
+            (false, false) => format!("{artist} - {title}"),
+            (true, false) => title.to_owned(),
+            _ => on.says("icy-title").to_owned(),
+        };
+        let station = if on.radio { on.track.name.clone() } else { String::new() };
+        let name = if heard.is_empty() && !on.radio { self.full_name(&on.track) } else { heard };
+        let (album, genre) = (on.says("album").to_owned(), on.says("genre").to_owned());
+        Some(Title { station, name, album, genre, stands: on.stands, place: on.place, length: on.length })
     }
 
     fn music(&mut self) -> Option<&mut ListScreen> {

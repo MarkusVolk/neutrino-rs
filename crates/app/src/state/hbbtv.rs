@@ -61,6 +61,8 @@ pub enum BrowserOrder {
     StopResolving,
 }
 
+type VideoAt<'a> = (&'a str, Duration, Duration, bool);
+
 struct Video {
     id: u64,
     title: String,
@@ -671,6 +673,14 @@ impl State {
 
     pub fn page_plays(&self) -> bool {
         self.hbbtv.open.as_ref().is_some_and(|open| open.video.is_some())
+    }
+
+    /// Its name, and of its video title, place, length and whether it stands. None before it plays, unless it is a page
+    /// of the program itself.
+    pub(super) fn page_video(&self) -> Option<(String, Option<VideoAt<'_>>)> {
+        let open = self.hbbtv.open.as_ref()?;
+        let video = open.video.as_ref().map(|video| (video.title.as_str(), video.at, video.length, video.paused));
+        (video.is_some() || open.is_own()).then(|| (name(&open.app).to_owned(), video))
     }
 
     /// The page in words, as it was when it told last.

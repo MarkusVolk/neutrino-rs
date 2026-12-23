@@ -5,6 +5,7 @@ use super::busy::With;
 use super::live::Moment;
 use super::over::Then;
 use super::quick::Order;
+use super::setup::Form;
 use super::{Effect, State};
 use crate::update::{Image, Job, LoadFault, News, Slot, SlotState, Step, Version, Written, Zip};
 use nn_config::table;
@@ -71,6 +72,7 @@ impl State {
     /// Whether the entry of a page can be chosen now.
     pub(super) fn is_possible(&self, order: &Order) -> bool {
         match order {
+            Order::Open(Form::Displays) => self.has_displays(),
             Order::OnlineImages => !self.is_taken() && self.addresses().is_some(),
             Order::LocalImage => !self.is_taken(),
             // a film would end without being asked for

@@ -20,6 +20,7 @@ pub(crate) enum Form {
     Keys(Option<usize>),
     /// What the keys do.
     Bindings,
+    Displays,
     Drives,
     /// One of the disks.
     Drive(usize),
@@ -232,6 +233,7 @@ impl State {
             Form::Keys(None) => self.text("usermenus.head").to_owned(),
             Form::Keys(Some(at)) => self.key_title(at),
             Form::Bindings => self.text("keybindingmenu.edit").to_owned(),
+            Form::Displays => self.text("mainsettings.lcd").to_owned(),
             Form::Drives => self.text("hdd_settings").to_owned(),
             Form::Drive(at) => self.drive_title(at),
         }
@@ -246,6 +248,7 @@ impl State {
             Form::Timer(page) => self.timer_page_lines(page),
             Form::Keys(at) => self.key_lines(at),
             Form::Bindings => self.binding_lines(),
+            Form::Displays => self.display_lines(),
             Form::Drives => self.drives_lines(),
             Form::Drive(at) => self.drive_lines(at),
         }

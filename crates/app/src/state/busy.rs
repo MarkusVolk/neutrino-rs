@@ -9,6 +9,7 @@ pub(crate) enum With {
     Network,
     Media,
     Drives,
+    Films,
 }
 
 impl State {
@@ -48,6 +49,7 @@ impl State {
             // it goes on, and what it finds is on its page then
             (With::Network, Action::Back) => self.close_busy(With::Network),
             (With::Media, Action::Back) => self.stop_waiting(),
+            (With::Films, Action::Back) => self.stop_cut(),
             (_, action) => self.act_on_sound(action),
         }
     }

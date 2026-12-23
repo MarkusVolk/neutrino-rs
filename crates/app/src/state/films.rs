@@ -9,22 +9,42 @@ use nn_config::table;
 use nn_record::MovieInfo;
 use nn_record::library::Entry;
 use nn_ui::{Around, Colour, Command, Details, DetailsScreen, EventRow, EventsScreen, MenuItem};
-use std::cmp::Reverse;
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 pub(crate) struct FilmList {
     pub screen: EventsScreen,
-    by_title: bool,
     /// In the order of the rows.
     paths: Vec<PathBuf>,
+    marked: HashSet<PathBuf>,
     /// The viewer has gone to an entry. Until then the list, which comes bit by bit, goes to the last film.
     moved: bool,
 }
 
 impl FilmList {
-    fn selected(&self) -> Option<&PathBuf> {
+    pub fn selected(&self) -> Option<&PathBuf> {
         self.paths.get(self.screen.selected())
+    }
+
+    /// The selected film stays that, wherever it goes.
+    pub fn stay(&mut self) {
+        self.moved = true;
+    }
+
+    /// The selected one, which gives way to the next.
+    pub fn turn_mark(&mut self) {
+        let Some(path) = self.selected().cloned() else { return };
+        if !self.marked.remove(&path) {
+            self.marked.insert(path);
+        }
+        self.moved = true;
+        self.screen.select((self.screen.selected() + 1).min(self.paths.len() - 1));
+    }
+
+    /// In the order of the rows.
+    pub fn marked_ones(&self) -> Vec<PathBuf> {
+        self.paths.iter().filter(|path| self.marked.contains(*path)).cloned().collect()
     }
 
     /// What stays selected when the list changes.
@@ -63,7 +83,7 @@ impl State {
     pub(super) fn show_film_list(&mut self) -> Vec<Effect> {
         let mut screen = EventsScreen::new(self.skin.clone(), self.profile.clone(), self.size, true);
         screen.set_clock(self.clock());
-        let mut list = FilmList { screen, by_title: false, paths: Vec::new(), moved: false };
+        let mut list = FilmList { screen, paths: Vec::new(), marked: HashSet::new(), moved: false };
         self.fill_films(&mut list);
         self.push(Content::Films(Box::new(list)))
     }
@@ -91,7 +111,7 @@ impl State {
         self.films_changed()
     }
 
-    fn films_changed(&mut self) -> Vec<Effect> {
+    pub(super) fn films_changed(&mut self) -> Vec<Effect> {
         let layers = std::mem::take(&mut self.layers);
         let (count, mut shown) = (layers.len(), false);
         for mut layer in layers {
@@ -118,19 +138,18 @@ impl State {
 
     fn fill_films(&mut self, list: &mut FilmList) {
         let selected = list.kept(self.last_film.as_ref()).cloned();
-        if list.by_title {
-            self.library.sort_by_cached_key(|entry| (entry.title().to_lowercase(), Reverse(entry.modified)));
-        } else {
-            self.library.sort_by_key(|entry| Reverse(entry.modified));
-        }
-        list.paths = self.library.iter().map(|entry| entry.path.clone()).collect();
-        let mut rows: Vec<_> = self.library.iter().map(|entry| self.film_row(entry)).collect();
+        self.sort_library();
+        let wanted: Vec<_> = self.library.iter().filter(|entry| self.is_film_wanted(entry)).collect();
+        list.paths = wanted.iter().map(|entry| entry.path.clone()).collect();
+        list.marked.retain(|path| list.paths.contains(path));
+        let row = |entry: &&Entry| self.film_row(entry, list.marked.contains(&entry.path));
+        let mut rows: Vec<_> = wanted.iter().map(row).collect();
         if rows.is_empty() {
             let text = if self.searching { "moviebrowser.scan_for_movies" } else { "films.none" };
             rows.push(EventRow { title: self.text(text).to_owned(), ..EventRow::default() });
         }
         let screen = &mut list.screen;
-        screen.set_title(self.text("moviebrowser.head"));
+        screen.set_title(self.films_title());
         screen.set_rows(rows);
         let at = selected.and_then(|path| list.paths.iter().position(|p| *p == path)).unwrap_or(0);
         list.screen.select(at);
@@ -141,16 +160,25 @@ impl State {
             commands.push(command("delete", "timerlist.delete", Colour::Red));
             commands.push(command("sort", "moviebrowser.foot_sort", Colour::Blue));
         }
+        if !self.library.is_empty() {
+            commands.push(command("filter", "moviebrowser.foot_filter", Colour::Green));
+        }
         commands.push(command("view", "moviebrowser.foot_wall", Colour::Yellow));
         if !list.paths.is_empty() {
-            commands.push(Command::new("about", self.text("moviebrowser.info_head")));
+            let more = [
+                ("about", "moviebrowser.info_head"),
+                ("mark", "films.mark"),
+                ("edit", "films.edit"),
+                ("cut", "moviebrowser.menu_cut_head"),
+            ];
+            commands.extend(more.map(|(name, text)| Command::new(name, self.text(text))));
         }
         let confirm = if list.paths.is_empty() { "" } else { self.text("moviebrowser.foot_play") };
         list.screen.set_commands(confirm, self.text("action.options"), commands);
         self.fill_film(list);
     }
 
-    fn film_row(&self, entry: &Entry) -> EventRow {
+    fn film_row(&self, entry: &Entry, is_marked: bool) -> EventRow {
         let at = changed(entry);
         let info = entry.info.as_ref();
         let mut when = format!("{}, {}, {}", self.day(at), self.date(at), time_of_day(at));
@@ -166,13 +194,16 @@ impl State {
             length: if minutes > 0 { format!("[{minutes} {unit}]") } else { String::new() },
             title: entry.title().to_owned(),
             marked: false,
-            symbols: if growing { vec!["marker_record"] } else { Vec::new() },
+            symbols: [(is_marked, "btn_checked"), (growing, "marker_record")]
+                .into_iter()
+                .filter_map(|(is_so, icon)| is_so.then_some(icon))
+                .collect(),
         }
     }
 
     /// What is shown about the selected film.
     fn fill_film(&self, list: &mut FilmList) {
-        let entry = self.library.get(list.screen.selected());
+        let entry = list.selected().and_then(|path| self.library.iter().find(|entry| entry.path == *path));
         let info = entry.and_then(|entry| entry.info.as_ref());
         let texts = info.map_or(Vec::new(), |info| vec![info.subtitle.as_str(), info.description.as_str()]);
         let about: Vec<_> = texts.into_iter().filter(|text| !text.is_empty()).collect();
@@ -194,13 +225,6 @@ impl State {
         });
     }
 
-    pub(super) fn sort_films(&mut self) -> Vec<Effect> {
-        if let Some(Content::Films(list)) = self.layers.last_mut().map(|l| &mut l.content) {
-            (list.by_title, list.moved) = (!list.by_title, true);
-        }
-        self.films_changed()
-    }
-
     pub(super) fn selected_film(&self) -> Option<&Entry> {
         let path = match &self.layers.last()?.content {
             Content::Films(list) => list.selected()?,
@@ -211,6 +235,9 @@ impl State {
 
     /// Plays it, or asks from where.
     pub(super) fn choose_film(&mut self) -> Vec<Effect> {
+        if let Some(effects) = self.play_marked() {
+            return effects;
+        }
         let Some(entry) = self.selected_film() else { return Vec::new() };
         let path = entry.path.clone();
         let marks = entry.info.as_ref().map(|info| self.marks_of(info)).unwrap_or_default();
@@ -230,11 +257,15 @@ impl State {
         let Some(entry) = self.library.iter().find(|entry| entry.path == path) else { return Vec::new() };
         let growing = entry.is_busy(SystemTime::now());
         let info = entry.info.clone().unwrap_or_default();
+        self.next_films.clear();
         (self.last_film, self.last_group) = (Some(path.to_owned()), self.open_group());
         self.play_film(path.to_owned(), info, growing, at)
     }
 
     pub(super) fn delete_selected(&mut self) -> Vec<Effect> {
+        if let Some(effects) = self.ask_to_delete_marked() {
+            return effects;
+        }
         let Some(entry) = self.selected_film() else { return Vec::new() };
         let (path, title) = (entry.path.clone(), entry.title().to_owned());
         if entry.is_busy(SystemTime::now()) {

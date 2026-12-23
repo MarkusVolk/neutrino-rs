@@ -964,7 +964,7 @@ fn a_timer_is_deleted_in_the_list() {
     assert!(s.act(Action::Confirm).contains(&Effect::StopRecording(id)));
 }
 
-fn film(name: &str, info: nn_record::MovieInfo) -> nn_record::library::Entry {
+pub(super) fn film(name: &str, info: nn_record::MovieInfo) -> nn_record::library::Entry {
     let dir = std::env::temp_dir().join(format!("nn-films-{}-{name}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join(format!("{name}.ts"));
@@ -983,12 +983,12 @@ fn film(name: &str, info: nn_record::MovieInfo) -> nn_record::library::Entry {
 }
 
 /// What the player was told.
-fn orders(effects: &[Effect]) -> Vec<FilmOrder> {
+pub(super) fn orders(effects: &[Effect]) -> Vec<FilmOrder> {
     effects.iter().filter_map(|e| if let Effect::Film(order) = e { Some(order.clone()) } else { None }).collect()
 }
 
 /// The list with this film, and the film started from its beginning or its last mark.
-fn with_film(name: &str, info: nn_record::MovieInfo) -> Option<(State, PathBuf, Vec<Effect>)> {
+pub(super) fn with_film(name: &str, info: nn_record::MovieInfo) -> Option<(State, PathBuf, Vec<Effect>)> {
     use crate::films::Found;
     let mut s = state(name)?;
     s.start();
@@ -1004,11 +1004,11 @@ fn with_film(name: &str, info: nn_record::MovieInfo) -> Option<(State, PathBuf, 
     Some((s, path, effects))
 }
 
-fn at(seconds: u64) -> crate::films::News {
+pub(super) fn at(seconds: u64) -> crate::films::News {
     crate::films::News::At(1, Duration::from_secs(seconds), Duration::from_secs(5400))
 }
 
-fn opened() -> crate::films::News {
+pub(super) fn opened() -> crate::films::News {
     crate::films::News::Opened(1, Box::default())
 }
 

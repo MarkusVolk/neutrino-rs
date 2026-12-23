@@ -2,6 +2,7 @@
 //! Formats: docs/contracts/files.md, section 3. Rules: docs/checklist/core.md, "Recording" and "Timeshift".
 #![deny(unsafe_code)]
 
+pub mod cut;
 mod engine;
 pub mod episodes;
 pub mod info;

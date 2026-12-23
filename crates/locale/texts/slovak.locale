@@ -252,3 +252,14 @@ ownmenu.title_1 Vlastná ponuka 1
 ownmenu.title_2 Vlastná ponuka 2
 ownmenu.title_3 Vlastná ponuka 3
 ownmenu.title_4 Vlastná ponuka 4
+films.done Hotovo
+films.mark Označiť
+films.edit Zmeniť údaje
+films.no_series Žiadny seriál
+films.delete_marks Odstrániť značky
+films.no_marks Žiadne značky
+films.start_here Film začína tu
+films.end_here Film končí tu
+films.skip_from Preskočiť odtiaľto
+films.skip_to Preskočiť až sem
+films.skip_short Miesta musia byť od seba aspoň 15 sekúnd

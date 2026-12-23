@@ -23,7 +23,7 @@ const MAX_DEPTH: usize = 10;
 /// On a network share nearly all the time goes by waiting for answers.
 const WORKERS: usize = 4;
 
-const COVERS: [&str; 2] = ["jpg", "png"];
+pub(crate) const COVERS: [&str; 2] = ["jpg", "png"];
 const FILMS: [&str; 9] = ["avi", "mkv", "mp4", "flv", "mov", "mpg", "mpeg", "m2ts", "iso"];
 
 /// A file that was written to this short a time ago probably still is.

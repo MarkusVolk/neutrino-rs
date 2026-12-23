@@ -4,7 +4,7 @@ use super::quick::Order;
 use super::shift::{AT_END, Tape};
 use super::skips::Skips;
 use super::{Answer, Content, Effect, Layer, State};
-use crate::films::{self, Film, News, Note, Tracks};
+use crate::films::{self, Edit, Film, News, Note, Number, Tracks};
 use nn_dvb::ChannelId;
 use nn_record::MovieInfo;
 use nn_record::info::{Bookmark, MAX_BOOKMARKS};
@@ -29,6 +29,8 @@ const MARKS_OFF: Duration = Duration::from_secs(10);
 const SEEK_TIME: Duration = Duration::from_secs(2);
 const NEAR: Duration = Duration::from_secs(5);
 const FASTEST: i32 = 64;
+/// Seconds.
+const SHORTEST_SKIP: u32 = 15;
 
 /// The viewer is choosing where to go.
 struct Jump {
@@ -58,6 +60,8 @@ pub(super) struct Showing {
     subtitles: Option<i32>,
     /// Marks do nothing before this place.
     marks_off: Duration,
+    /// Where something begins that is to be skipped.
+    skip_from: Option<u32>,
     /// The place before a jump, and until when the player may still tell of it.
     seeking: Option<(Duration, Instant)>,
     skips: Skips,
@@ -79,6 +83,15 @@ struct Asker {
     /// Its screens, which come back.
     layers: Vec<Layer>,
     played: Played,
+}
+
+/// What the viewer marks in the film that is on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Here {
+    Start,
+    End,
+    /// The first place, and then the second one.
+    Skip,
 }
 
 /// Something in the film that happens by itself.
@@ -253,6 +266,7 @@ impl State {
             subtitles: None,
             // where it begins there may be one, which would end it at once
             marks_off: start + Duration::from_secs(1),
+            skip_from: None,
             seeking: None,
             skips: Skips::default(),
             asker: None,
@@ -305,7 +319,7 @@ impl State {
         self.layers.clear();
         self.rearranged = true;
         if played == Played::ToTheEnd
-            && let Some(effects) = self.go_on_with_reel()
+            && let Some(effects) = self.go_on_with_reel().or_else(|| self.play_next_film())
         {
             return effects;
         }
@@ -745,6 +759,11 @@ impl State {
                 ..MenuItem::entry(self.text("moviebrowser.book_add"))
             };
             entries.push((item, film.path.is_some().then_some(Order::AddMark)));
+            if film.path.is_some() {
+                let skip = if film.skip_from.is_some() { "films.skip_to" } else { "films.skip_from" };
+                let here = [(Here::Skip, skip), (Here::Start, "films.start_here"), (Here::End, "films.end_here")];
+                entries.extend(here.map(|(what, text)| (MenuItem::entry(self.text(text)), Some(Order::Here(what)))));
+            }
             entries.extend(self.marks_of(info).into_iter().map(|(name, at)| place(name, at)));
         }
         let title = self.text("moviebrowser.book_head").to_owned();
@@ -763,15 +782,52 @@ impl State {
         marks.into_iter().filter(|(_, at)| *at > 0).map(|(name, at)| (name, seconds(at))).collect()
     }
 
+    /// Marks something at the place where the film is.
+    pub(super) fn mark_here(&mut self, what: Here) -> Vec<Effect> {
+        let Some(film) = &mut self.film else { return Vec::new() };
+        let at = film.at.as_secs().max(1) as u32;
+        let edit = match what {
+            Here::Start => Edit::Number(Number::Start, at),
+            Here::End => Edit::Number(Number::End, at),
+            Here::Skip => {
+                let Some(from) = film.skip_from.take() else {
+                    film.skip_from = Some(at);
+                    return self.show_bar();
+                };
+                let (from, to) = (from.min(at), from.max(at));
+                if to - from < SHORTEST_SKIP {
+                    return self.tell_of("films.skip_short");
+                }
+                // it was seen just now
+                film.marks_off = film.marks_off.max(film.at);
+                return self.put_mark(Bookmark { position: from, jump: (to - from) as i32, name: String::new() });
+            }
+        };
+        // the end is here, and it is to go on nevertheless
+        film.marks_off = film.marks_off.max(film.at);
+        edit.apply(&mut film.info);
+        let Some(path) = film.path.clone() else { return Vec::new() };
+        if let Some(entry) = self.library.iter_mut().find(|entry| entry.path == path) {
+            edit.apply(entry.info.get_or_insert_default());
+        }
+        let mut effects = vec![Effect::Film(films::Order::Note(path, Note::Edit(edit)))];
+        effects.extend(self.show_bar());
+        effects
+    }
+
     pub(super) fn add_mark(&mut self) -> Vec<Effect> {
         let name = self.text("moviebrowser.book_new").to_owned();
+        let position = self.film.as_ref().map_or(1, |film| film.at.as_secs().max(1) as u32);
+        self.put_mark(Bookmark { position, jump: 0, name })
+    }
+
+    fn put_mark(&mut self, mark: Bookmark) -> Vec<Effect> {
         let full = self.film.as_ref().is_some_and(|film| film.info.bookmarks.len() >= MAX_BOOKMARKS);
         if full {
             let text = self.text("movieplayer.toomanybookmarks").to_owned();
             return self.tell(&text);
         }
         let Some(film) = &mut self.film else { return Vec::new() };
-        let mark = Bookmark { position: film.at.as_secs().max(1) as u32, jump: 0, name };
         film.info.add_bookmark(mark.clone());
         let Some(path) = film.path.clone() else { return Vec::new() };
         if let Some(entry) = self.library.iter_mut().find(|entry| entry.path == path) {

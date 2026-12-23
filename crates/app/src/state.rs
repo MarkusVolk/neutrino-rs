@@ -11,6 +11,7 @@ mod dish;
 mod disk;
 pub mod display;
 pub mod drives;
+mod film_tools;
 mod film_wall;
 mod films;
 mod finder;
@@ -176,6 +177,9 @@ pub enum Effect {
     /// Look for films; these are known.
     FindFilms(Vec<nn_record::library::Entry>),
     DeleteFilm(PathBuf),
+    /// Makes new films of one, or a shorter one.
+    Cut(PathBuf, nn_record::cut::Way),
+    StopCut,
     FindGames(crate::games::Search),
     /// The games played last, the last one first.
     SavePlayed(Vec<String>),
@@ -498,6 +502,12 @@ pub struct State {
     searching: bool,
     /// The one chosen last.
     last_film: Option<PathBuf>,
+    /// The marked ones that are played after this one.
+    next_films: Vec<PathBuf>,
+    /// Those on the page about a film.
+    edited_films: Vec<PathBuf>,
+    /// What is being cut.
+    cutting: Option<nn_record::cut::Way>,
     /// The group on the wall it was chosen from.
     last_group: Option<film_wall::Item>,
     hbbtv: hbbtv::Hbbtv,
@@ -722,6 +732,9 @@ impl State {
             found_films: HashSet::new(),
             searching: false,
             last_film: None,
+            next_films: Vec::new(),
+            edited_films: Vec::new(),
+            cutting: None,
             last_group: None,
             hbbtv: hbbtv::Hbbtv::default(),
             wall: games::Games::default(),
@@ -956,6 +969,7 @@ impl State {
                 (Content::Edit { .. }, Action::Left) => self.turn_bouquet(-1),
                 (Content::Edit { .. }, Action::Right) => self.turn_bouquet(1),
                 (Content::Edit { .. }, Action::PlayPause) => self.edit_command("hide"),
+                (Content::Films(_), Action::PlayPause) => self.command("mark"),
                 (
                     Content::Page { .. } | Content::Form { .. } | Content::Choice { .. } | Content::Games(_),
                     Action::MainMenu,
@@ -1420,6 +1434,8 @@ impl State {
 #[cfg(test)]
 pub(crate) mod tests;
 
+#[cfg(test)]
+mod film_tool_tests;
 #[cfg(test)]
 mod power_tests;
 

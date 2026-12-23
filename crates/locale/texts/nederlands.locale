@@ -252,3 +252,14 @@ ownmenu.title_1 Eigen menu 1
 ownmenu.title_2 Eigen menu 2
 ownmenu.title_3 Eigen menu 3
 ownmenu.title_4 Eigen menu 4
+films.done Klaar
+films.mark Markeren
+films.edit Gegevens wijzigen
+films.no_series Geen serie
+films.delete_marks Markeringen wissen
+films.no_marks Geen markeringen
+films.start_here De film begint hier
+films.end_here De film eindigt hier
+films.skip_from Overslaan vanaf hier
+films.skip_to Overslaan tot hier
+films.skip_short De twee plaatsen moeten minstens 15 seconden uit elkaar liggen

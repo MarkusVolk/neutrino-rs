@@ -114,6 +114,7 @@ enum Event {
     Recorded(state::series::Wants, Vec<nn_timer::Recorded>),
     /// It could not be deleted, and why.
     NotDeleted(String),
+    Cut(films::Cut),
     /// Subtitles, with the number of their track.
     Caption(u64, Cue<Caption>),
     /// The addresses of the boxes that share their tuners.
@@ -252,6 +253,7 @@ struct Program {
     covers_of_films: covers::Worker,
     /// Looks for advertisements.
     marker: covers::Marker,
+    cutter: films::Cutter,
     /// The recordings that run, by their numbers.
     covered: HashMap<u32, PathBuf>,
     pictures: nn_pictures::Reader,
@@ -491,6 +493,13 @@ impl Program {
                         }
                     })?;
                 }
+                Effect::Cut(path, way) => {
+                    let sender = self.sender.clone();
+                    self.cutter.start(path, way, move |news| {
+                        let _ = sender.send(Event::Cut(news));
+                    })?;
+                }
+                Effect::StopCut => self.cutter.stop(),
                 Effect::FindGames(search) => {
                     let sender = self.sender.clone();
                     games::find(search, self.icons.clone(), move |library| {
@@ -2047,6 +2056,7 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
         covers: games::Covers::default(),
         covers_of_films: covers::Worker::start(options.config.join("ard-posters"))?,
         marker: covers::Marker::start(options.config.join("logos"))?,
+        cutter: films::Cutter::default(),
         covered: HashMap::new(),
         pictures,
         keyboard: None,
@@ -2279,6 +2289,13 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
             }
             Ok(Event::Recorded(wants, recorded)) => {
                 let effects = program.state.recorded_found(wants, &recorded);
+                program.run(effects)?;
+            }
+            Ok(Event::Cut(news)) => {
+                let effects = match news {
+                    films::Cut::At(percent) => program.state.cut_goes_on(percent),
+                    films::Cut::Done(why) => program.state.cut_done(why.as_deref()),
+                };
                 program.run(effects)?;
             }
             Ok(Event::NotDeleted(why)) => {

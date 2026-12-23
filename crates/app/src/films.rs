@@ -3,10 +3,14 @@
 
 use nn_hal::{AudioTrack, Cancel, Chapter, Drm, Player, SubtitleTrack, Title};
 use nn_record::MovieInfo;
+use nn_record::cut::Way;
 use nn_record::info::Bookmark;
 use nn_record::library::{self, Entry, Scan};
+use std::cell::Cell;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::thread::JoinHandle;
 use std::time::Duration;
@@ -41,6 +45,70 @@ pub enum Note {
     /// Where the viewer stopped, and when.
     Stopped(u32, u64),
     Mark(Bookmark),
+    Edit(Edit),
+}
+
+/// What the viewer knows better.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Edit {
+    Text(Text, String),
+    Number(Number, u32),
+    /// The mark at this second.
+    Unmark(u32),
+    ClearMarks,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Text {
+    Title,
+    Subtitle,
+    Series,
+    Country,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Number {
+    Genre,
+    Age,
+    Year,
+    Minutes,
+    Rating,
+    Quality,
+    Start,
+    End,
+}
+
+impl Number {
+    fn place(self, info: &mut MovieInfo) -> &mut u32 {
+        match self {
+            Self::Genre => &mut info.genre,
+            Self::Age => &mut info.age,
+            Self::Year => &mut info.year,
+            Self::Minutes => &mut info.minutes,
+            Self::Rating => &mut info.rating,
+            Self::Quality => &mut info.quality,
+            Self::Start => &mut info.start,
+            Self::End => &mut info.end,
+        }
+    }
+
+    pub fn of(self, info: &MovieInfo) -> u32 {
+        *self.place(&mut info.clone())
+    }
+}
+
+impl Edit {
+    pub fn apply(&self, info: &mut MovieInfo) {
+        match self {
+            Self::Text(Text::Title, text) => info.title.clone_from(text),
+            Self::Text(Text::Subtitle, text) => info.subtitle.clone_from(text),
+            Self::Text(Text::Series, text) => info.series.clone_from(text),
+            Self::Text(Text::Country, text) => info.country.clone_from(text),
+            Self::Number(of, number) => *of.place(info) = *number,
+            Self::Unmark(at) => info.bookmarks.retain(|mark| mark.position != *at),
+            Self::ClearMarks => info.clear_marks(),
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -215,6 +283,7 @@ fn keep(path: &Path, note: Note) -> io::Result<()> {
     let change = |info: &mut MovieInfo| match note {
         Note::Stopped(at, now) => (info.stopped_at, info.last_played) = (at, now),
         Note::Mark(mark) => drop(info.add_bookmark(mark)),
+        Note::Edit(edit) => edit.apply(info),
     };
     MovieInfo::update(path, new, change).map(drop)
 }
@@ -308,4 +377,42 @@ pub fn recorded(dir: PathBuf) -> io::Result<Vec<nn_timer::Recorded>> {
 /// Deletes a film, which may take seconds. `tell` gets what went wrong.
 pub fn delete(path: PathBuf, tell: impl FnOnce(io::Result<()>) + Send + 'static) -> io::Result<()> {
     std::thread::Builder::new().name("delete film".into()).spawn(move || tell(library::delete(&path))).map(drop)
+}
+
+/// Cuts one film after the other in the background, and can be stopped.
+#[derive(Default)]
+pub struct Cutter(Arc<AtomicBool>);
+
+/// How far it is, and then how it went. The reason is empty if it was stopped.
+#[derive(Debug)]
+pub enum Cut {
+    At(u32),
+    Done(Option<String>),
+}
+
+impl Cutter {
+    pub fn start(&mut self, path: PathBuf, way: Way, tell: impl Fn(Cut) + Send + 'static) -> io::Result<()> {
+        self.0 = Arc::default();
+        let stop = self.0.clone();
+        let work = move || {
+            let told = Cell::new(0);
+            let progress = |percent| {
+                if told.replace(percent) != percent {
+                    tell(Cut::At(percent));
+                }
+            };
+            let done = nn_record::cut::cut(&path, way, &progress, &stop);
+            println!("[cut] {}: {done:?}", path.display());
+            tell(Cut::Done(match done {
+                Ok(_) => None,
+                Err(e) if e.kind() == io::ErrorKind::Interrupted => Some(String::new()),
+                Err(e) => Some(e.to_string()),
+            }));
+        };
+        std::thread::Builder::new().name("cut".into()).spawn(work).map(drop)
+    }
+
+    pub fn stop(&self) {
+        self.0.store(true, Relaxed);
+    }
 }

@@ -24,6 +24,8 @@ pub(crate) enum Form {
     /// What the menus have.
     Shown,
     Finder,
+    /// What is known about films.
+    Film,
     /// The sound of recordings.
     Tracks,
     Drives,
@@ -48,6 +50,7 @@ pub(crate) enum Place {
     Timer(super::timer_page::Place),
     Find(super::finder::Place),
     Shown(super::shown::EntryName),
+    Film(crate::films::Number),
     /// For the next drive that is formatted.
     FileSystem,
     /// In neutrino.conf.
@@ -79,6 +82,7 @@ pub(crate) enum Words {
     KeyTitle(usize),
     /// To look for in the guide.
     Find,
+    Film(crate::films::Text),
     /// Of the timer that is edited.
     Reminder,
     /// Of the drive that is to be formatted.
@@ -248,6 +252,7 @@ impl State {
             Form::Tracks => self.text("recordingmenu.apids").to_owned(),
             Form::Finder => self.text("eventfinder.head").to_owned(),
             Form::Shown => self.text("shown.title").to_owned(),
+            Form::Film => self.film_form_title(),
             Form::Drives => self.text("hdd_settings").to_owned(),
             Form::Drive(at) => self.drive_title(at),
         }
@@ -265,6 +270,7 @@ impl State {
             Form::Displays => self.display_lines(),
             Form::Tracks => self.track_lines(),
             Form::Finder => self.finder_lines(),
+            Form::Film => self.film_lines(),
             Form::Shown => self.shown_lines(),
             Form::Drives => self.drives_lines(),
             Form::Drive(at) => self.drive_lines(at),
@@ -282,6 +288,7 @@ impl State {
             Place::Bits(setting, bits) => (self.settings.number_of(setting).unwrap_or(0) & bits != 0).into(),
             Place::Find(place) => self.find_number(place),
             Place::Shown(name) => self.shown_number(name),
+            Place::Film(of) => self.film_number(of),
             Place::FileSystem => self.file_system_number(),
         }
     }
@@ -377,6 +384,7 @@ impl State {
             Place::Timer(place) => self.set_timer_number(place, number),
             Place::Find(place) => self.set_find_number(place, number),
             Place::Shown(name) => return self.set_shown(name, number),
+            Place::Film(of) => return self.set_film_number(of, number),
             Place::FileSystem => self.set_file_system(number),
             Place::Bits(setting, bits) => {
                 let others = self.settings.number_of(setting).unwrap_or(0) & !bits;
@@ -424,6 +432,10 @@ impl State {
             Words::Playlist => ("audioplayer.playlist_name", false),
             Words::KeyTitle(_) => ("usermenu.name", false),
             Words::Reminder => ("timerlist.message", false),
+            Words::Film(crate::films::Text::Title) => ("moviebrowser.info_title", false),
+            Words::Film(crate::films::Text::Subtitle) => ("moviebrowser.info_info1", false),
+            Words::Film(crate::films::Text::Series) => ("moviebrowser.edit_serie", false),
+            Words::Film(crate::films::Text::Country) => ("moviebrowser.info_prodcountry", false),
             Words::Find => ("eventfinder.keyword", false),
             Words::DriveLabel => ("hdd_label", false),
             Words::Source(..) => ("sources.address", false),
@@ -436,6 +448,7 @@ impl State {
             Words::Source(of, at) => self.source_words(*of, *at),
             Words::KeyTitle(at) => self.key_title(*at),
             Words::Reminder => self.reminder(),
+            Words::Film(of) => self.film_words(*of),
             Words::Find => self.finder.text.clone(),
             Words::DriveLabel => self.drive_label(),
             words => self.net_words(words),
@@ -467,6 +480,7 @@ impl State {
                 self.set_find_words(&text);
                 vec![Effect::Draw]
             }
+            Words::Film(of) => self.set_film_words(of, &text),
             Words::Reminder => {
                 self.set_reminder(&text);
                 vec![Effect::Draw]

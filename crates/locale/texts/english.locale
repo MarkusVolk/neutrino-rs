@@ -252,3 +252,14 @@ ownmenu.title_1 Own menu 1
 ownmenu.title_2 Own menu 2
 ownmenu.title_3 Own menu 3
 ownmenu.title_4 Own menu 4
+films.done Done
+films.mark Mark
+films.edit Change the details
+films.no_series No series
+films.delete_marks Delete marks
+films.no_marks No marks
+films.start_here The film starts here
+films.end_here The film ends here
+films.skip_from Skip from here
+films.skip_to Skip up to here
+films.skip_short The two places must be at least 15 seconds apart

@@ -114,6 +114,9 @@ pub(crate) enum Order {
     /// From this place on.
     Film(PathBuf, Duration),
     DeleteFilm(PathBuf),
+    /// Something with the films of the list.
+    OfFilms(super::film_tools::FilmsOrder),
+    Write(super::setup::Words),
     /// Something about the films, the music and the pictures of the viewer.
     Media(super::media::MediaOrder),
     // --- of the film that is on ---
@@ -123,6 +126,7 @@ pub(crate) enum Order {
     FilmTitle(i32),
     GoTo(Duration),
     AddMark,
+    Here(super::player::Here),
     // --- standby and off ---
     Standby,
     SleepTimer,
@@ -398,6 +402,18 @@ impl State {
             Order::Sounds => return self.show_sounds(),
             Order::Ads(order) if !matches!(order, AdOrder::Start(_) | AdOrder::End) => return self.ad_order(order),
             Order::Find(order) => return self.find_order(order),
+            Order::OfFilms(order) => {
+                use super::film_tools::FilmsOrder;
+                // what is gone from the list is not to be seen in it
+                let mut effects = if matches!(order, FilmsOrder::Edit(_)) { self.pop() } else { Vec::new() };
+                effects.extend(self.films_order(order));
+                return effects;
+            }
+            Order::Write(words) => {
+                let mut effects = self.pop();
+                effects.extend(self.write(words));
+                return effects;
+            }
             Order::Loudness => return self.show_loudness(),
             Order::MakeLoud(percent) => return self.make_loud(percent),
             Order::ForgetLoudness => return self.forget_loudness(),
@@ -505,6 +521,7 @@ impl State {
             Order::FilmTitle(id) => vec![Effect::Film(films::Order::Title(id))],
             Order::GoTo(at) => self.go_to(at),
             Order::AddMark => self.add_mark(),
+            Order::Here(what) => self.mark_here(what),
             Order::Plugin(name) => self.start_from_menu(&name),
             Order::Record(again) => self.record_channel(again),
             Order::RecordMarked => self.record_marked(true),
@@ -536,6 +553,7 @@ impl State {
             Order::Manage(order) => self.manage_order(order),
             Order::Bind(order) => self.bind_order(order),
             Order::Drive(order) => self.drive_order(order),
+            Order::OfFilms(order) => self.films_order(order),
             Order::Dish(order) => self.dish_order(order),
             Order::Ads(order) => self.ad_order(order),
             Order::InitialChannels => self.take_initial_channels(),
@@ -582,7 +600,11 @@ impl State {
             (Some(Content::Edit { .. }), name) => self.edit_command(name),
             (Some(Content::Channels), "favourite") => self.add_marked(),
             (Some(Content::Channels), "about") => self.listed_now().map(|at| self.show_running(at)).unwrap_or_default(),
-            (Some(Content::Films(_)), "sort") => self.sort_films(),
+            (Some(Content::Films(_)), "sort") => self.show_film_sorts(),
+            (Some(Content::Films(_)), "filter") => self.films_order(super::film_tools::FilmsOrder::Filters(None)),
+            (Some(Content::Films(_)), "mark") => self.mark_film(),
+            (Some(Content::Films(_) | Content::FilmWall(_)), "edit") => self.edit_selected(),
+            (Some(Content::Films(_) | Content::FilmWall(_)), "cut") => self.show_ways_to_cut(),
             (Some(Content::Films(_) | Content::FilmWall(_)), "delete") => self.delete_selected(),
             (Some(Content::Films(_) | Content::FilmWall(_)), "about") => self.show_selected_film(),
             (Some(Content::Films(_) | Content::FilmWall(_)), "view") => self.change_film_view(),

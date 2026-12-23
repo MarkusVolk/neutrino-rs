@@ -252,3 +252,14 @@ ownmenu.title_1 Eigenes Menü 1
 ownmenu.title_2 Eigenes Menü 2
 ownmenu.title_3 Eigenes Menü 3
 ownmenu.title_4 Eigenes Menü 4
+films.done Fertig
+films.mark Markieren
+films.edit Angaben ändern
+films.no_series Keine Serie
+films.delete_marks Markierungen löschen
+films.no_marks Keine Markierungen
+films.start_here Film beginnt hier
+films.end_here Film endet hier
+films.skip_from Überspringen ab hier
+films.skip_to Überspringen bis hier
+films.skip_short Die beiden Stellen müssen mindestens 15 Sekunden auseinanderliegen

@@ -184,7 +184,7 @@ impl State {
                 of_list(screen.title().to_owned(), row.map(told))
             }
             Content::Films(list) => {
-                let title = self.text("moviebrowser.head").to_owned();
+                let title = self.films_title();
                 of_list(title, list.screen.rows().get(list.screen.selected()).map(event))
             }
             Content::FilmWall(wall) => of_wall(wall.name().unwrap_or(self.text("moviebrowser.head")), &wall.screen),

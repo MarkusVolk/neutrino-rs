@@ -603,7 +603,7 @@ impl State {
             Content::Events(_) | Content::Films(_) => {
                 let (screen, title) = match content {
                     Content::Events(events) => (&events.screen, events.name(self)),
-                    Content::Films(list) => (&list.screen, self.text("moviebrowser.head").to_owned()),
+                    Content::Films(list) => (&list.screen, self.films_title()),
                     _ => return None,
                 };
                 let line = |row: &nn_ui::EventRow| {

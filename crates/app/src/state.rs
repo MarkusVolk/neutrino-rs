@@ -170,6 +170,8 @@ pub enum Effect {
     SaveTimers,
     /// Looks for a picture for this recording; true if it still runs.
     FetchCover(PathBuf, bool),
+    /// Looks up the name of a host, for the zap with this number.
+    CheckName(u64, String),
     /// The picture with this path.
     DeleteCover(PathBuf),
     /// Reads what is recorded, for this.

@@ -274,3 +274,4 @@ bouquet.channel_added Der Kanal wurde hinzugefügt
 bouquet.channel_there Der Kanal ist schon in diesem Bouquet
 films.cover Cover holen oder löschen
 films.cover_wanted Ein Cover wird gesucht
+webtv.dns_hint Sagt Bescheid, wenn ein Web-Kanal wegen seines Namens nicht läuft

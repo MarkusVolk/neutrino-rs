@@ -274,3 +274,4 @@ bouquet.channel_added The channel was added
 bouquet.channel_there The channel is in this bouquet already
 films.cover Fetch or delete the cover
 films.cover_wanted A cover is being looked for
+webtv.dns_hint Says so if a web channel does not play because of its name

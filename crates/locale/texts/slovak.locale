@@ -274,3 +274,4 @@ bouquet.channel_added Kanál bol pridaný
 bouquet.channel_there Kanál už je v tomto bukete
 films.cover Načítať alebo zmazať obal
 films.cover_wanted Hľadá sa obal
+webtv.dns_hint Oznámi, keď webový kanál nehrá kvôli svojmu názvu

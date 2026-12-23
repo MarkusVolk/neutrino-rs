@@ -898,6 +898,7 @@ pub(super) static WEB_TV: Page = Page {
         Entry::Value(value(table::WEBTV_XML_AUTO.info(), "sources.auto_hint")),
         Entry::Value(value(table::MAKE_WEBTV_LIST.info(), "menu.hint_make_webtvlist")),
         Entry::Value(value(table::WEBTV_BOX_TUNERS.info(), "menu.hint_webtv_box_tuners")),
+        Entry::Value(value(table::WEBTV_DNS_DIAGNOSTICS.info(), "webtv.dns_hint")),
         Entry::Order("webtv.xml", "sources.hint", None, Order::Source(Sources::WebTv, SourceOrder::Open)),
     ],
 };

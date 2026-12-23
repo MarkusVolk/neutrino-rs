@@ -117,6 +117,8 @@ enum Event {
     NotDeleted(String),
     Cut(films::Cut),
     Others(others::News),
+    /// What the name of a host leads to, asked for a zap.
+    Name(u64, String, resolver::Name),
     /// A recording has a cover now.
     Covered,
     /// Subtitles, with the number of their track.
@@ -495,6 +497,12 @@ impl Program {
                         if let Err(e) = result {
                             let _ = sender.send(Event::NotDeleted(format!("{name}: {e}")));
                         }
+                    })?;
+                }
+                Effect::CheckName(zap, host) => {
+                    let sender = self.sender.clone();
+                    resolver::check(host, move |host, name| {
+                        let _ = sender.send(Event::Name(zap, host, name));
                     })?;
                 }
                 Effect::DeleteCover(path) => {
@@ -2342,6 +2350,10 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
             }
             Ok(Event::Recorded(wants, recorded)) => {
                 let effects = program.state.recorded_found(wants, &recorded);
+                program.run(effects)?;
+            }
+            Ok(Event::Name(zap, host, name)) => {
+                let effects = program.state.name_checked(zap, &host, &name);
                 program.run(effects)?;
             }
             Ok(Event::Covered) => {

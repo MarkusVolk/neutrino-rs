@@ -274,3 +274,4 @@ bouquet.channel_added De zender is toegevoegd
 bouquet.channel_there De zender staat al in dit boeket
 films.cover Hoes ophalen of verwijderen
 films.cover_wanted Er wordt een hoes gezocht
+webtv.dns_hint Meldt het als een webzender door zijn naam niet speelt

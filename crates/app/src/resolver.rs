@@ -3,6 +3,7 @@
 
 use nn_script::{Abort, Commands, Shell};
 use std::ffi::OsStr;
+use std::net::{IpAddr, ToSocketAddrs};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -41,6 +42,45 @@ fn part(line: &str) -> Option<(Duration, Duration)> {
     let mut numbers = line.split_whitespace().map(|n| Duration::try_from_secs_f64(n.parse().ok()?).ok());
     let (from, to) = (numbers.next()??, numbers.next()??);
     (from < to).then_some((from, to))
+}
+
+/// What a name leads to.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Name {
+    Good,
+    Unknown,
+    /// To this computer or to nowhere, as something that blocks names answers.
+    Blocked(IpAddr),
+}
+
+/// The name in a web address, if it is one that has to be looked up.
+pub fn host(address: &str) -> Option<&str> {
+    let rest = address.strip_prefix("https://").or_else(|| address.strip_prefix("http://"))?;
+    let place = rest.split(['/', '?', '#']).next()?;
+    let host = place.rsplit('@').next()?;
+    // the brackets are those of a number
+    let host = if host.starts_with('[') { return None } else { host.split(':').next()? };
+    let is_name = !host.is_empty() && host.parse::<IpAddr>().is_err() && !host.eq_ignore_ascii_case("localhost");
+    is_name.then_some(host)
+}
+
+fn judge(addresses: &[IpAddr]) -> Name {
+    let is_bad = |address: &&IpAddr| address.is_loopback() || address.is_unspecified();
+    match addresses.iter().find(is_bad) {
+        _ if addresses.is_empty() => Name::Unknown,
+        Some(address) => Name::Blocked(*address),
+        None => Name::Good,
+    }
+}
+
+/// Looks the name up beside the main loop.
+pub fn check(host: String, tell: impl FnOnce(String, Name) + Send + 'static) -> std::io::Result<()> {
+    let work = move || {
+        let found = (host.as_str(), 0).to_socket_addrs();
+        let found: Vec<IpAddr> = found.into_iter().flatten().map(|address| address.ip()).collect();
+        tell(host, judge(&found));
+    };
+    std::thread::Builder::new().name("name".into()).spawn(work).map(drop)
 }
 
 /// One command at a time.
@@ -83,6 +123,19 @@ mod tests {
     use super::*;
     use nn_script::quoted;
     use std::sync::mpsc::{RecvTimeoutError, channel};
+
+    #[test]
+    fn names_in_addresses() {
+        assert_eq!(host("https://me:x@tv.example:8080/a?b=c@d"), Some("tv.example"));
+        assert_eq!(host("http://tv.example"), Some("tv.example"));
+        for other in ["http://192.0.2.1/x", "http://[::1]:80/", "http://localhost/", "rtsp://tv.example/", "/film.ts"] {
+            assert_eq!(host(other), None, "{other}");
+        }
+        let addresses = |list: &[&str]| list.iter().map(|text| text.parse().unwrap()).collect::<Vec<IpAddr>>();
+        assert_eq!(judge(&addresses(&["192.0.2.1", "2001:db8::1"])), Name::Good);
+        assert_eq!(judge(&addresses(&["0.0.0.0"])), Name::Blocked("0.0.0.0".parse().unwrap()));
+        assert_eq!(judge(&[]), Name::Unknown);
+    }
 
     #[test]
     fn reads_what_the_command_says() {

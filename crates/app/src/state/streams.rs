@@ -166,6 +166,9 @@ impl State {
         let text = format!("{name}\n{}\n{why}", self.text("channel.not_played"));
         self.failed_zap = self.zaps;
         let was_open = self.stream.as_ref().is_some_and(|stream| stream.was_open);
+        let film = self.stream.as_ref().and_then(|stream| stream.film.as_ref());
+        let host = film.filter(|_| !was_open && self.settings.get(table::WEBTV_DNS_DIAGNOSTICS));
+        let host = host.and_then(|film| crate::resolver::host(&film.address)).map(str::to_owned);
         let mut effects = self.end_stream();
         let before = self.before_web.filter(|channel| !was_open && self.can_zap(*channel));
         match before.and_then(|channel| Some((channel, self.place_of(channel)?))) {
@@ -176,7 +179,25 @@ impl State {
             }
             None => effects.extend(self.not_found()),
         }
+        effects.extend(host.map(|host| Effect::CheckName(self.zaps, host)));
         effects
+    }
+
+    /// Why the address of a web channel leads nowhere, if it is the name.
+    pub fn name_checked(&mut self, zap: u64, host: &str, name: &crate::resolver::Name) -> Vec<Effect> {
+        use crate::resolver::Name;
+        if self.zaps != zap {
+            return Vec::new();
+        }
+        let text = match name {
+            Name::Good => return Vec::new(),
+            Name::Unknown => self.text("webtv.dns.failed").replacen("%s", host, 1),
+            Name::Blocked(address) => {
+                let text = self.text("webtv.dns.blocker_suspected");
+                text.replacen("%s", host, 1).replacen("%s", &address.to_string(), 1)
+            }
+        };
+        self.tell(&text)
     }
 
     /// None if it is not about the stream.
@@ -232,6 +253,17 @@ impl State {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_name_that_leads_nowhere() {
+        use crate::resolver::Name;
+        let Some(mut s) = super::super::tests::state("name-checked") else { return };
+        assert!(s.name_checked(s.zaps, "tv.example", &Name::Good).is_empty() && s.layers.is_empty());
+        s.name_checked(s.zaps + 1, "tv.example", &Name::Unknown);
+        assert!(s.layers.is_empty());
+        s.name_checked(s.zaps, "tv.example", &Name::Unknown);
+        assert_eq!(s.layers.len(), 1);
+    }
 
     #[test]
     fn the_best_stream_of_a_script() {

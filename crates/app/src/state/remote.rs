@@ -796,7 +796,7 @@ impl State {
             return Err("there is nothing to choose in this window".into());
         };
         let named = find(entries.lines.iter().map(Option::as_deref), what, "entry");
-        if named.is_err() && word == "options" {
+        if named.is_err() && word == "options" && self.list_text(content).is_some() {
             return Ok(self.act(Action::Context));
         }
         let at = named?;

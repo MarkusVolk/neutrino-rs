@@ -42,7 +42,7 @@ const OLD: [(&str, EntryName); 28] = [
     ("media_intetplay", EntryName(MULTIMEDIA.title, "inetradio.name")),
     ("media_pviewer", EntryName(MULTIMEDIA.title, "mainmenu.pictureviewer")),
     ("media_upnp", EntryName(MULTIMEDIA.title, "upnpbrowser.head")),
-    ("mplayer_mbrowser", EntryName(MULTIMEDIA.title, "moviebrowser.head")),
+    ("mplayer_mbrowser", EntryName(MAIN.title, "moviebrowser.head")),
     ("mplayer_fileplay_video", EntryName(MULTIMEDIA.title, "movieplayer.fileplayback_video")),
 ];
 

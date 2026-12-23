@@ -143,7 +143,6 @@ pub(super) static MULTIMEDIA: Page = Page {
             Some(Colour::Yellow),
             Order::Media(MediaOrder::Files(crate::media::Kind::Film)),
         ),
-        Entry::Order("moviebrowser.head", "menu.hint_mb", Some(Colour::Blue), Order::Films),
         Entry::Order("mainmenu.pictureviewer", "menu.hint_picview", None, Order::Media(MediaOrder::Pictures)),
         Entry::Order("upnpbrowser.head", "menu.hint_upnp", None, Order::Media(MediaOrder::Servers)),
         Entry::Order("assistant.head", "menu.hint_assistant", None, Order::Assistant(AssistantOrder::Open)),

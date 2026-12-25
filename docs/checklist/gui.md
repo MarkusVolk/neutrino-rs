@@ -129,7 +129,7 @@ OK in live TV; OK on a bouquet.
 - **GUI-CHAN-39** The box below shows, by `channellist_foot`, frequency and satellite (or the address of a web channel), or the next programme. `src/gui/channellist.cpp:1833`
 - **GUI-CHAN-40** The title shows a lock for a locked bouquet, a symbol in edit mode, and "next" or "prime time" when these are shown. `src/gui/channellist.cpp:2453`
 - **GUI-CHAN-41** A zap from the list while a file plays shows the hint to stop the playback first; while the timeshift plays, it ends that and zaps. `src/gui/channellist.cpp:1345`
-- **GUI-CHAN-42** Choosing the running channel closes the list and does not start the channel again. `src/gui/channellist.cpp:1361`
+- **GUI-CHAN-42** Choosing the running channel closes the list, shows the infobar and does not start the channel again. `src/gui/channellist.cpp:1361`
 
 ## Channel list, context menu
 Menu in the channel list; not with `minimode`.

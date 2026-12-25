@@ -1438,8 +1438,11 @@ impl State {
         let plays = plays && !self.media.is_tv_gone;
         self.close_scan_window();
         // from a film it is the way back
-        if index == self.current && plays || index >= self.channels.len() {
+        if index >= self.channels.len() {
             return Vec::new();
+        }
+        if index == self.current && plays {
+            return self.offer_info();
         }
         self.mark(index);
         self.zap(self.channels[index])

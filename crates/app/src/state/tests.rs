@@ -171,10 +171,14 @@ fn list_opens_and_zaps() {
 }
 
 #[test]
-fn choosing_the_running_channel_only_closes() {
+fn choosing_the_running_channel_shows_the_infobar() {
     let Some(mut s) = state("same") else { return };
     s.act(Action::Confirm);
     assert_eq!(s.act(Action::Confirm), [Effect::Clear]);
+    s.viewing.stays = Some(Duration::from_secs(6));
+    s.act(Action::Confirm);
+    let effects = s.act(Action::Confirm);
+    assert!(s.info_shown() && !effects.iter().any(|effect| matches!(effect, Effect::Zap { .. })), "{effects:?}");
 }
 
 #[test]

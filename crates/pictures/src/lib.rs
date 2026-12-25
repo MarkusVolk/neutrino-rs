@@ -4,8 +4,8 @@ mod bmp;
 mod svg;
 mod turn;
 
-use nn_ui::Image;
 use nn_ui::pictures::Wanted;
+use nn_ui::{Image, Inks};
 use std::io::{self, Cursor, ErrorKind};
 use std::path::Path;
 use std::sync::mpsc::{self, Sender};
@@ -74,6 +74,20 @@ fn gif(bytes: &[u8]) -> io::Result<Image> {
 
 /// The picture as large as it can be within the size.
 pub fn load(path: &Path, most: (i32, i32)) -> io::Result<Image> {
+    load_with(path, most, None)
+}
+
+/// The same for an icon, whose drawing takes the colours of the theme.
+pub fn load_icon(path: &Path, most: (i32, i32), inks: Inks) -> io::Result<Image> {
+    load_with(path, most, Some(inks))
+}
+
+/// Green means something in the other icons.
+fn is_switch(path: &Path) -> bool {
+    path.file_stem().is_some_and(|name| name.as_encoded_bytes().starts_with(b"btn_option_on"))
+}
+
+fn load_with(path: &Path, most: (i32, i32), inks: Option<Inks>) -> io::Result<Image> {
     if most.0 < 1 || most.1 < 1 {
         return Err(ErrorKind::InvalidInput.into());
     }
@@ -87,7 +101,10 @@ pub fn load(path: &Path, most: (i32, i32)) -> io::Result<Image> {
         [b'R', b'I', b'F', b'F', _, _, _, _, b'W', b'E', b'B', b'P', ..] => webp(bytes)?,
         [b'B', b'M', ..] => bmp::read(&bytes).ok_or(ErrorKind::InvalidData)?,
         [0x89, b'P', b'N', b'G', ..] => Image::read_png(Cursor::new(bytes))?,
-        _ => return svg::draw(bytes, |size| fitted(size, most)),
+        _ => {
+            let text = if let Some(inks) = inks { svg::coloured(bytes, inks, is_switch(path)) } else { bytes };
+            return svg::draw(text, |size| fitted(size, most));
+        }
     };
     let (w, h) = fitted((image.width() as f32, image.height() as f32), most);
     Ok(image.scaled(w, h))
@@ -131,6 +148,29 @@ mod tests {
         assert_eq!(fitted((300.0, 450.0), (100, 200)), (100, 150));
         assert_eq!(fitted((10.0, 10.0), (100, 50)), (50, 50));
         assert_eq!(fitted((4000.0, 1.0), (100, 50)), (100, 1));
+    }
+
+    #[test]
+    fn icons_take_the_colours_of_the_theme() {
+        let text = br##"<svg xmlns="http://www.w3.org/2000/svg" width="30" height="10"><path fill="#e8eaee" d="M0 0h10v10H0z"/><path fill="#8f96a1" d="M10 0h10v10H10z"/><path fill="#010203" d="M20 0h10v10H20z"/></svg>"##;
+        let path = file("icon.svg", text);
+        let colours = |image: Image| [5, 15, 25].map(|x| image.pixels()[150 + x]);
+        assert_eq!(colours(load(&path, (30, 10)).unwrap()), [0xffe8_eaee, 0xff8f_96a1, 0xff01_0203]);
+        let light = Inks { text: 0xff10_2030, inactive: 0xff40_5060, ..Inks::default() };
+        assert_eq!(colours(load_icon(&path, (30, 10), light).unwrap()), [0xff10_2030, 0xff40_5060, 0xffff_ffff]);
+        let dark = Inks { text: 0xfff0_f0f0, ..light };
+        assert_eq!(colours(load_icon(&path, (30, 10), dark).unwrap())[2], 0xff00_0000);
+        std::fs::remove_file(path).unwrap();
+
+        let green = br##"<svg xmlns="http://www.w3.org/2000/svg" width="30" height="10"><path fill="#e8eaee" d="M0 0h10v10H0z"/><path fill="#6ea57c" d="M10 0h20v10H10z"/></svg>"##;
+        let blue = Inks { switch: 0xff00_00ff, ..light };
+        for (name, colour) in [("btn_option_on_active.svg", 0xff00_00ff), ("btn_checked.svg", 0xff6e_a57c)] {
+            let dir = std::env::temp_dir().join(format!("nn-inks-{}", std::process::id()));
+            std::fs::create_dir_all(&dir).unwrap();
+            std::fs::write(dir.join(name), green).unwrap();
+            assert_eq!(colours(load_icon(&dir.join(name), (30, 10), blue).unwrap())[1], colour);
+            std::fs::remove_dir_all(dir).unwrap();
+        }
     }
 
     #[test]

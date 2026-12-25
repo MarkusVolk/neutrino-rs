@@ -70,6 +70,16 @@ pub struct Skin {
 }
 
 impl Skin {
+    /// After a change of the theme.
+    pub fn take_inks(&self) {
+        let t = &self.theme;
+        let [content, selected] = [t.content[0], t.selected[0]].map(|colour| colour | 0xff00_0000);
+        // seen on both, and the knob in the colour of the text on it
+        let switch = crate::canvas::mix(content, selected, 160);
+        let inactive_switch = crate::canvas::mix(content, selected, 70);
+        self.icons.set_inks(crate::Inks { text: t.content_text, inactive: t.inactive_text, switch, inactive_switch });
+    }
+
     /// The face for a kind of text on a picture of this height.
     pub(crate) fn face(&self, height: i32, text: crate::Text, bold: bool) -> std::rc::Rc<crate::Face> {
         let size = crate::window::Scale(height).px(self.fonts.size_of(text));

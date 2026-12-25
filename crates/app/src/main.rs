@@ -2052,10 +2052,15 @@ fn start() -> Result<ExitCode, Box<dyn Error>> {
     let skin = Rc::new(Skin {
         theme: manage::theme_of(&settings).into(),
         fonts: Fonts::load(options.data.join("fonts/neutrino.ttf"), &[options.data.join("fonts/UnDotum.ttf")])?,
-        icons: Icons::new(vec![plugins::ICONS_BEFORE.into(), options.data.join("neutrino/icons")], nn_pictures::load),
+        icons: Icons::new(
+            vec![plugins::ICONS_BEFORE.into(), options.data.join("neutrino/icons")],
+            nn_pictures::load_icon,
+        ),
         pictures: Default::default(),
         style: Default::default(),
     });
+
+    skin.take_inks();
 
     let mut hal = Hal::open()?;
     let (_, w, h, _) = hal.osd();

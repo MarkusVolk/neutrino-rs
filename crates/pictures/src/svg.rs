@@ -1,6 +1,6 @@
 //! Drawings, by nanosvg.
 
-use nn_ui::Image;
+use nn_ui::{Image, Inks};
 use std::ffi::{c_char, c_int, c_void};
 use std::io::{self, ErrorKind};
 
@@ -8,6 +8,38 @@ unsafe extern "C" {
     fn nn_svg_open(text: *mut c_char, w: *mut f32, h: *mut f32) -> *mut c_void;
     fn nn_svg_draw(image: *mut c_void, scale: f32, to: *mut u8, w: c_int, h: c_int) -> c_int;
     fn nn_svg_close(image: *mut c_void);
+}
+
+/// The icons are drawn in the first two colours, and set off against what is behind them by the third.
+const TEXT: &[u8; 7] = b"#e8eaee";
+const INACTIVE: &[u8; 7] = b"#8f96a1";
+const HALO: &[u8; 7] = b"#010203";
+const SWITCH: &[u8; 7] = b"#6ea57c";
+const INACTIVE_SWITCH: &[u8; 7] = b"#4d6b56";
+
+/// A drawing in none of these colours stays as it is.
+pub fn coloured(mut text: Vec<u8>, inks: Inks, is_switch: bool) -> Vec<u8> {
+    if !is_switch && !text.windows(7).any(|part| part == TEXT || part == INACTIVE) {
+        return text;
+    }
+    let [_, r, g, b] = inks.text.to_be_bytes().map(u32::from);
+    let halo = if (r * 299 + g * 587 + b * 114) / 1000 > 128 { 0 } else { 0xff_ffff };
+    let to = |rgb: u32| format!("#{:06x}", rgb & 0xff_ffff).into_bytes();
+    let mut changes = vec![(TEXT, to(inks.text)), (INACTIVE, to(inks.inactive)), (HALO, to(halo))];
+    if is_switch {
+        changes.extend([(SWITCH, to(inks.switch)), (INACTIVE_SWITCH, to(inks.inactive_switch))]);
+    }
+    let mut at = 0;
+    while let Some(part) = text.get_mut(at..at + 7) {
+        match changes.iter().find(|(from, _)| part == *from) {
+            Some((_, to)) => {
+                part.copy_from_slice(to);
+                at += 7;
+            }
+            None => at += 1,
+        }
+    }
+    text
 }
 
 struct Drawing(*mut c_void);

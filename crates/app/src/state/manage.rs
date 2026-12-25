@@ -99,6 +99,7 @@ impl State {
         }
         if *self.skin.theme != theme {
             self.skin.theme.set(theme);
+            self.skin.take_inks();
         }
         self.renew_list();
         self.kept.clear();

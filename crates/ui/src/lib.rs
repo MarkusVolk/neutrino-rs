@@ -44,7 +44,7 @@ pub use events::{EventRow, EventsScreen};
 pub use facts::{Fact, FactsScreen};
 pub use frame::{Around, Side};
 pub use grid::{GridCell, GridRow, GridScreen, Span};
-pub use image::{Icons, Image};
+pub use image::{Icons, Image, Inks};
 pub use infobar::{BarPlace, InfoBar, InfoData, InfoLook, LogoPlace, Programme};
 pub use input::InputScreen;
 pub use list::{Below, Beside, ListLook, ListScreen, Row};

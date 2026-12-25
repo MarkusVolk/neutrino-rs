@@ -1,7 +1,7 @@
 //! Pictures in memory, PNG files and the icons.
 
 use crate::Rect;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::io::{self, BufRead, Seek, Write};
 use std::path::{Path, PathBuf};
@@ -132,7 +132,22 @@ const BUILT_IN: &[(&str, &[u8])] = built_in!(
 type Loaded = HashMap<(String, usize), Option<Rc<Image>>>;
 
 /// Reads a file as large as it can be within a size.
-pub type Load = fn(&Path, (i32, i32)) -> io::Result<Image>;
+pub type Load = fn(&Path, (i32, i32), Inks) -> io::Result<Image>;
+
+/// The colours that drawn icons take from the theme: those of text, of inactive text and of a switch that is on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Inks {
+    pub text: u32,
+    pub inactive: u32,
+    pub switch: u32,
+    pub inactive_switch: u32,
+}
+
+impl Default for Inks {
+    fn default() -> Self {
+        Self { text: 0xffe8_eaee, inactive: 0xff8f_96a1, switch: 0xff6e_a57c, inactive_switch: 0xff4d_6b56 }
+    }
+}
 
 /// Icons by name or path: those of the folders, else the built-in ones. Each is
 /// kept in the sizes it was asked for.
@@ -140,6 +155,7 @@ pub type Load = fn(&Path, (i32, i32)) -> io::Result<Image>;
 pub struct Icons {
     dirs: Vec<PathBuf>,
     load: Option<Load>,
+    inks: Cell<Inks>,
     cache: RefCell<Loaded>,
 }
 
@@ -150,6 +166,12 @@ impl Icons {
     /// The first folder with an icon counts.
     pub fn new(dirs: Vec<PathBuf>, load: Load) -> Self {
         Self { dirs, load: Some(load), ..Self::default() }
+    }
+
+    pub fn set_inks(&self, inks: Inks) {
+        if self.inks.replace(inks) != inks {
+            self.cache.borrow_mut().clear();
+        }
     }
 
     /// The icon scaled to a height, its proportions kept.
@@ -170,10 +192,11 @@ impl Icons {
         let named = self.dirs.iter().flat_map(|dir| ["svg", "png"].map(|ending| dir.join(format!("{name}.{ending}"))));
         let mut files = named.chain(Some(PathBuf::from(name)).filter(|path| path.is_absolute()));
         let file = files.find(|file| file.is_file()).zip(self.load);
-        file.and_then(|(file, load)| load(&file, (height.saturating_mul(WIDEST), height)).ok()).or_else(|| {
-            let (_, bytes) = BUILT_IN.iter().find(|(n, _)| *n == name)?;
-            Image::read_png(io::Cursor::new(bytes)).ok()
-        })
+        file.and_then(|(file, load)| load(&file, (height.saturating_mul(WIDEST), height), self.inks.get()).ok())
+            .or_else(|| {
+                let (_, bytes) = BUILT_IN.iter().find(|(n, _)| *n == name)?;
+                Image::read_png(io::Cursor::new(bytes)).ok()
+            })
     }
 }
 
@@ -210,11 +233,14 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("nn-ui-icons-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("ok.svg"), "").unwrap();
-        let own =
-            Icons::new(vec![dir.join("none"), dir.clone()], |_, (_, h)| Ok(Image::new(1, h as usize, vec![7; 20])));
+        let own = Icons::new(vec![dir.join("none"), dir.clone()], |_, (_, h), inks| {
+            Ok(Image::new(1, h as usize, vec![inks.text; 20]))
+        });
         let path = dir.join("ok.svg").display().to_string();
         assert_eq!((own.get("ok", 20).unwrap().width(), own.get(&path, 20).unwrap().width()), (1, 1));
         assert_eq!(own.get("up", 20), icons.get("up", 20));
+        own.set_inks(Inks { text: 0xff00_0001, ..Inks::default() });
+        assert_eq!(own.get("ok", 20).unwrap().pixels[0], 0xff00_0001);
         std::fs::remove_dir_all(dir).unwrap();
         assert!(icons.get("ok", 0).is_none());
         assert!(Rc::ptr_eq(&icons.get("ok", 20).unwrap(), &icons.get("ok", 20).unwrap()));

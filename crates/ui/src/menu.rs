@@ -91,6 +91,8 @@ pub struct MenuScreen {
     window: Window,
     /// The first item of each page, and the number of items.
     pages: Vec<usize>,
+    /// The first item drawn with the last page, which is filled up from the page before.
+    last_from: usize,
     /// The width of the items and of the column of icons in them.
     item_width: i32,
     icon_width: i32,
@@ -132,6 +134,7 @@ impl MenuScreen {
             (height - if hinted { hint_h } else { 0 }) * 9 / 10 - Window::head_height(&skin, s) - m.gap - foot_h;
         let heights: Vec<_> = items.iter().map(|i| item_height(i, &faces.item, &m)).collect();
         let (pages, content_h) = pages(&heights, highest);
+        let last_from = fill_up(&heights, content_h);
         let scrollbar = if pages.len() > 2 { m.scrollbar } else { 0 };
 
         let icon_width = m.icon + m.gap;
@@ -167,6 +170,7 @@ impl MenuScreen {
             faces,
             window,
             pages,
+            last_from,
             item_width,
             icon_width,
             switch_height,
@@ -225,9 +229,14 @@ impl MenuScreen {
         self.selected.map_or(0, |s| self.page_of(s))
     }
 
-    fn shown(&self) -> Range<usize> {
+    fn on_page(&self) -> Range<usize> {
         let page = self.page();
         self.pages[page]..self.pages[page + 1]
+    }
+
+    fn shown(&self) -> Range<usize> {
+        let page = self.on_page();
+        if page.end == self.items.len() { self.last_from..page.end } else { page }
     }
 
     fn select(&mut self, item: usize) {
@@ -250,7 +259,7 @@ impl MenuScreen {
 
     /// To the first item of the next page or the last one of the page before.
     fn turn(&mut self, forward: bool) {
-        let shown = self.shown();
+        let shown = self.on_page();
         let to = if forward {
             (shown.end..self.items.len()).find(|i| self.items[*i].selectable())
         } else {
@@ -449,6 +458,16 @@ fn pages(heights: &[i32], room: i32) -> (Vec<usize>, i32) {
     (starts, highest)
 }
 
+/// The first of the items that fill the room from the end.
+fn fill_up(heights: &[i32], room: i32) -> usize {
+    let mut used = 0;
+    let kept = heights.iter().rev().take_while(|h| {
+        used += **h;
+        used <= room
+    });
+    heights.len() - kept.count()
+}
+
 impl Screen for MenuScreen {
     fn on_action(&mut self, action: Action) -> Reply {
         match action {
@@ -614,6 +633,14 @@ mod tests {
             m.on_action(Action::PageDown);
         }
         assert_eq!(m.selected(), Some(60));
+        // the last page is as full as the others
+        let mut m = menu(&skin, "", items(45), 46);
+        let used: i32 = m.shown().map(|i| item_height(&m.items[i], &m.faces.item, &m.window.m)).sum();
+        assert!(m.shown().start < m.on_page().start && used <= m.content_h, "{:?}", m.shown());
+        let before = m.on_page().start - 1;
+        assert!(m.shown().contains(&before));
+        m.on_action(Action::PageUp);
+        assert_eq!(m.selected(), Some(before));
     }
 
     #[test]

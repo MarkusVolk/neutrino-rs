@@ -54,10 +54,10 @@ impl Bar {
         })
     }
 
-    /// Always coloured, and red where it is loud.
+    /// In a coloured design red where it is loud.
     pub fn of_volume(t: &Theme, w: i32, h: i32) -> Option<Self> {
         let theme = Theme { bar_shares: [85, 75, 100], bar_inverted: true, ..t.clone() };
-        Self::new(&theme, BarDesign::Colour, w, h)
+        Self::new(&theme, t.bar, w, h)
     }
 
     pub fn width(&self) -> i32 {
@@ -101,5 +101,15 @@ mod tests {
         assert_eq!(traffic_light(0.0, [10, 0, 0]), 0xffff_0000);
         assert_eq!(traffic_light(0.0, [0, 70, 100]), 0xffff_ff00);
         assert_eq!(traffic_light(1.0, [0, 70, 100]), 0xff00_ff00);
+    }
+
+    #[test]
+    fn the_volume_has_the_design_of_the_theme() {
+        let is_plain = |bar| {
+            let theme = Theme { bar, bar_gradient: false, ..Theme::default() };
+            let volume = Bar::of_volume(&theme, 20, 4).unwrap();
+            volume.full.pixels().iter().all(|pixel| *pixel == theme.bar_active)
+        };
+        assert!(is_plain(BarDesign::Mono) && !is_plain(BarDesign::Colour));
     }
 }

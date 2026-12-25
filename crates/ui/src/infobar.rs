@@ -3,7 +3,7 @@
 use crate::bar::Bar;
 use crate::canvas::Paint;
 use crate::pictures::Known;
-use crate::theme::{BarDesign, Theme};
+use crate::theme::Theme;
 use crate::window::{Metrics, Scale};
 use crate::window::{colour_icon, draw_framed};
 use crate::{Action, Canvas, Colour, Corners, Face, Image, Rect, Reply, Screen, Skin, Text};
@@ -184,9 +184,9 @@ impl InfoBar {
         };
         let layout = Layout::new(&faces, s, (width, height), &look, Metrics::new(s, &skin.theme));
         let bar = Bar::new(&skin.theme, skin.theme.bar, layout.bar.w, layout.bar.h);
-        let gauge = Bar::new(&skin.theme, BarDesign::Colour, layout.gauge, (faces.source.height() / 2).max(2));
+        let gauge = Bar::new(&skin.theme, skin.theme.bar, layout.gauge, (faces.source.height() / 2).max(2));
         let full = Theme { bar_shares: [70, 20, 10], bar_inverted: true, ..Theme::clone(&skin.theme) };
-        let fill = Bar::new(&full, BarDesign::Colour, width / 14, (layout.foot.h / 4).max(2));
+        let fill = Bar::new(&full, full.bar, width / 14, (layout.foot.h / 4).max(2));
         Self { skin, faces, layout, look, bar, gauge, fill, data, stale: true, over_picture: false }
     }
 

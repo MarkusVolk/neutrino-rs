@@ -79,6 +79,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         icons: Icons::default(),
         pictures: Default::default(),
         style: Default::default(),
+        colon_off: Default::default(),
     });
     println!("load font and theme  {:>9.3?}", start.elapsed());
 

@@ -457,6 +457,14 @@ pub fn now() -> i64 {
     unsafe { libc::time(std::ptr::null_mut()) }
 }
 
+/// How long until `now` tells another one.
+pub fn to_next_second() -> std::time::Duration {
+    // time() is up to a tick of the kernel behind
+    const TICK: std::time::Duration = std::time::Duration::from_millis(10);
+    let passed = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default();
+    std::time::Duration::from_nanos(1_000_000_000 - u64::from(passed.subsec_nanos())) + TICK
+}
+
 /// Whether the system keeps its clock by a server.
 pub fn clock_is_synchronized() -> bool {
     // SAFETY: a zeroed timex asks and changes nothing

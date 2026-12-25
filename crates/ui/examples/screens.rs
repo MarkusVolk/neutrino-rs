@@ -78,6 +78,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         icons: Icons::default(),
         pictures: Default::default(),
         style: Default::default(),
+        colon_off: Default::default(),
     });
     let file = |what: &str| Path::new(out).join(format!("{name}-{device}-{what}.png"));
 

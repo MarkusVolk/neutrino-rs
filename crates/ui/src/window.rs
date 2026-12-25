@@ -52,6 +52,21 @@ pub(crate) fn clear_corners(canvas: &mut Canvas, r: Rect, radius: i32, top: bool
     }
 }
 
+/// A time of day; without its colon the digits stay where they are.
+pub(crate) fn draw_clock(canvas: &mut Canvas, f: &Face, (x, base): (i32, i32), clock: &str, off: bool, colour: u32) {
+    let width = f.width(clock);
+    match clock.split_once(':').filter(|_| off) {
+        Some((hours, minutes)) => {
+            f.draw(canvas, x, base, width, hours, colour);
+            let room = f.width(minutes);
+            f.draw(canvas, x + width - room, base, room, minutes, colour);
+        }
+        None => {
+            f.draw(canvas, x, base, width, clock, colour);
+        }
+    }
+}
+
 pub(crate) fn draw_head(canvas: &mut Canvas, t: &Theme, r: Rect, radius: i32) {
     let lines = t.head_gradient.lines(t.head[0], t.content[0], r.h);
     canvas.fill_round(r, radius, Corners::TOP, Paint::Lines(&lines));

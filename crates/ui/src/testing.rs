@@ -12,6 +12,7 @@ pub(crate) fn skins() -> impl Iterator<Item = Rc<Skin>> {
             icons: Icons::default(),
             pictures: Default::default(),
             style: Default::default(),
+            colon_off: Default::default(),
         }))
     })
 }

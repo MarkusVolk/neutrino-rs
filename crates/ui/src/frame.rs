@@ -3,7 +3,7 @@
 use crate::bar::Bar;
 use crate::canvas::Paint;
 use crate::pictures::Known;
-use crate::window::{Metrics, Scale, clear_corners, colour_icon, draw_head, icons_for};
+use crate::window::{Metrics, Scale, clear_corners, colour_icon, draw_clock, draw_head, icons_for};
 use crate::{Action, Canvas, Command, Corners, Face, Profile, Rect, Reply, Skin, Text};
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -30,6 +30,8 @@ pub(crate) struct Frame {
     foot_face: Rc<Face>,
     title: String,
     clock: String,
+    /// As it was drawn.
+    colon_off: bool,
     confirm_label: String,
     options_label: String,
     commands: Vec<Command>,
@@ -82,6 +84,7 @@ impl Frame {
             foot_face,
             title: String::new(),
             clock: String::new(),
+            colon_off: false,
             confirm_label: String::new(),
             options_label: String::new(),
             commands: Vec::new(),
@@ -163,6 +166,8 @@ impl Frame {
     }
 
     pub fn draw(&mut self, canvas: &mut Canvas) {
+        let off = self.skin.colon_off.get();
+        self.clock_stale |= std::mem::replace(&mut self.colon_off, off) != off;
         let (head, clock) = (std::mem::take(&mut self.head_stale), std::mem::take(&mut self.clock_stale));
         if head {
             self.draw_head(canvas);
@@ -207,7 +212,7 @@ impl Frame {
             canvas.blit(&logo, at, y);
         }
         f.draw(canvas, x, base, end - x, &self.title, t.head_text);
-        f.draw(canvas, clock_x, base, clock, &self.clock, t.head_text);
+        draw_clock(canvas, f, (clock_x, base), &self.clock, self.colon_off, t.head_text);
     }
 
     /// Icons and label of each thing the footer tells.

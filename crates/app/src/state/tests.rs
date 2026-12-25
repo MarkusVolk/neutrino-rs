@@ -50,6 +50,7 @@ pub(crate) fn state(name: &str) -> Option<State> {
         icons: Icons::default(),
         pictures: Default::default(),
         style: Default::default(),
+        colon_off: Default::default(),
     };
     let profile = Profile::parse(Profile::DPAD).unwrap();
     let teletext = Teletext::load(None, Rc::new(CellFont::load(&[font]).ok()?), true);
@@ -759,6 +760,34 @@ fn the_clock_draws_only_the_list() {
     assert_eq!(s.tick(NOW), []);
     s.act(Action::Confirm);
     assert_eq!(s.tick(Moment { now: NOW.now + 60, ..NOW }), [Effect::Draw]);
+}
+
+#[test]
+fn the_colon_blinks_where_a_clock_is() {
+    let Some(mut s) = state("colon") else { return };
+    let after = |seconds| Moment { now: NOW.now + seconds, ..NOW };
+    s.tick(NOW);
+    assert_eq!(s.tick(after(1)), []);
+    s.act(Action::Confirm);
+    let mut px = vec![0; (SIZE.0 * SIZE.1) as usize];
+    let mut shot = |s: &mut State| {
+        assert_fresh(s, &mut px);
+        px.clone()
+    };
+    s.tick(after(2));
+    let lit = shot(&mut s);
+    assert_eq!(s.tick(after(3)), [Effect::Draw]);
+    assert_eq!(s.tick(after(3)), []);
+    let off = shot(&mut s);
+    assert_ne!(lit, off);
+    assert_eq!(s.tick(after(4)), [Effect::Draw]);
+    assert!(lit == shot(&mut s));
+    // under a menu it stays
+    s.tick(after(5));
+    s.show_menu(menu(1, "Menu"));
+    shot(&mut s);
+    assert!(!s.skin.colon_off.get());
+    assert_eq!(s.tick(after(7)), []);
 }
 
 fn with_texts(name: &str) -> Option<State> {

@@ -224,6 +224,7 @@ mod tests {
             icons: Icons::default(),
             pictures: Default::default(),
             style: Default::default(),
+            colon_off: Default::default(),
         };
         let mut e = EventsScreen::new(Rc::new(skin), Rc::new(Profile::default()), (1280, 720), true);
         e.set_rows((0..n).map(row).collect());

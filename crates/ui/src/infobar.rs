@@ -5,7 +5,7 @@ use crate::canvas::Paint;
 use crate::pictures::Known;
 use crate::theme::Theme;
 use crate::window::{Metrics, Scale};
-use crate::window::{colour_icon, draw_framed};
+use crate::window::{colour_icon, draw_clock, draw_framed};
 use crate::{Action, Canvas, Colour, Corners, Face, Image, Rect, Reply, Screen, Skin, Text};
 use std::borrow::Cow;
 use std::path::PathBuf;
@@ -298,7 +298,7 @@ impl InfoBar {
         let base = f.baseline(r.y, r.h);
         let clock = f.width(&d.clock);
         let clock_x = r.right() - l.m.gap - clock;
-        f.draw(canvas, clock_x, base, clock, &d.clock, color);
+        draw_clock(canvas, f, (clock_x, base), &d.clock, self.skin.colon_off.get(), color);
         // the number lies on the left end of the head
         let mut x = r.x.max(l.number.right()) + l.m.gap;
         let end = clock_x - l.m.gap;

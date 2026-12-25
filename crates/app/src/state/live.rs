@@ -9,7 +9,7 @@ use nn_dvb::watch::{Change, change};
 use nn_dvb::{ChannelId, TunerId, zap};
 use nn_epg::read::Notice;
 use nn_epg::{Entry, Event, NowNext, Shared, Store, shared};
-use nn_ui::{BarPlace, InfoBar, InfoData, InfoLook, LogoPlace, Programme};
+use nn_ui::{BarPlace, InfoBar, InfoData, InfoLook, LogoPlace, Programme, Screen};
 use std::collections::HashMap;
 use std::path::Path;
 use std::time::{Duration, Instant};
@@ -242,7 +242,50 @@ impl State {
         self.programmes = programmes;
     }
 
-    /// The time goes on. Nothing changes on the screen before the next minute.
+    /// Whether what is on top has the time in its head.
+    pub fn shows_clock(&self) -> bool {
+        let top = self.layers.last().map(|layer| &layer.content);
+        self.moment.right
+            && self.over.is_empty()
+            && matches!(
+                top,
+                Some(
+                    Content::Channels
+                        | Content::Shelves { .. }
+                        | Content::Info(_)
+                        | Content::Events(_)
+                        | Content::Timeline(_)
+                        | Content::About(_)
+                        | Content::Films(_)
+                        | Content::FilmWall(_)
+                        | Content::FilmAbout(_)
+                        | Content::Assistant(_)
+                        | Content::Facts(_)
+                        | Content::Scanning(_)
+                        | Content::Busy(..)
+                        | Content::Code(_)
+                        | Content::Games(_)
+                        | Content::Disk(_)
+                        | Content::Music(_)
+                        | Content::Pictures(_)
+                        | Content::Reel(_)
+                )
+            )
+    }
+
+    /// The colon of the clock is there every other second.
+    fn blink(&mut self) -> Option<Effect> {
+        let off = self.shows_clock() && self.moment.now % 2 != 0;
+        if self.skin.colon_off.replace(off) == off || !self.shows_clock() {
+            return None;
+        }
+        if let Some(Content::Info(bar)) = self.layers.last_mut().map(|layer| &mut layer.content) {
+            bar.invalidate();
+        }
+        Some(Effect::Draw)
+    }
+
+    /// The time goes on. Only the colon of the clock changes on the screen before the next minute.
     pub fn tick(&mut self, moment: Moment) -> Vec<Effect> {
         let minute = |m: Moment| (m.now.div_euclid(60), m.right);
         let changed = minute(self.moment) != minute(moment);
@@ -265,6 +308,10 @@ impl State {
             }
             effects.extend(self.guide_shown());
             effects.extend(self.programme_changed());
+        }
+        let blinks = self.blink();
+        if !effects.contains(&Effect::Draw) {
+            effects.extend(blinks);
         }
         effects
     }

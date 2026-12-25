@@ -67,6 +67,8 @@ pub struct Skin {
     pub pictures: Pictures,
     /// Screens take it when they are made.
     pub style: std::cell::Cell<crate::Style>,
+    /// The colon of the clocks blinks; now it is away.
+    pub colon_off: std::cell::Cell<bool>,
 }
 
 impl Skin {

@@ -2058,6 +2058,7 @@ fn start() -> Result<ExitCode, Box<dyn Error>> {
         ),
         pictures: Default::default(),
         style: Default::default(),
+        colon_off: Default::default(),
     });
 
     skin.take_inks();
@@ -2323,6 +2324,9 @@ fn start() -> Result<ExitCode, Box<dyn Error>> {
         let mut wait = if moment.right { minute } else { Duration::from_secs(1) };
         if let Some(end) = [program.state.deadline(), program.state.wants_reception()].into_iter().flatten().min() {
             wait = wait.min(end.saturating_duration_since(Instant::now()));
+        }
+        if program.state.shows_clock() {
+            wait = wait.min(nn_hal::to_next_second());
         }
         if let Some(at) = program.state.next_timer() {
             wait = wait.min(Duration::from_secs(at.saturating_sub(moment.now).max(0) as u64));

@@ -151,6 +151,7 @@ mod tests {
             icons: Icons::default(),
             pictures: Default::default(),
             style: Default::default(),
+            colon_off: Default::default(),
         });
         let mut d = DetailsScreen::new(skin, Rc::new(Profile::default()), (1280, 720), false);
         let text = "One line\n".repeat(d.page * 2);

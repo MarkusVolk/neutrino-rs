@@ -477,6 +477,7 @@ mod tests {
             icons: Icons::default(),
             pictures: Default::default(),
             style: Default::default(),
+            colon_off: Default::default(),
         };
         let profile = Rc::new(Profile::parse(profile).unwrap());
         let mut l = ListScreen::new(Rc::new(skin), profile, (1280, 720), ListLook::default());
@@ -632,6 +633,7 @@ mod tests {
             icons: Icons::default(),
             pictures: Default::default(),
             style: Default::default(),
+            colon_off: Default::default(),
         });
         let profile = Rc::new(Profile::default());
         for (w, h) in [(1920, 1080), (720, 576), (100, 50), (1, 1)] {

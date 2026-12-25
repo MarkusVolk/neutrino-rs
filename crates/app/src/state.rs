@@ -1337,6 +1337,10 @@ impl State {
         if self.draw_saver(canvas) {
             return;
         }
+        if !self.shows_clock() {
+            // it would stay away below whatever is on top
+            self.skin.colon_off.set(false);
+        }
         // what lies over a screen that draws itself again would be spoilt
         let is_new = std::mem::take(&mut self.rearranged) || !self.over.is_empty();
         if !is_new && self.layers.is_empty() && self.backdrop().is_none() {

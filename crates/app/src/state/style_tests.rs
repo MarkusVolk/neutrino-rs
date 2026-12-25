@@ -36,6 +36,12 @@ fn the_part_that_is_used() {
     assert_eq!((s.area(), s.size()), (nn_ui::Rect::new(40, 0, 1240, 700), (1240, 700)));
     s.show_page(&pages::AREA);
     assert_eq!(s.size(), (1240, 700));
+    for (from, key, to) in [(1, Action::Left, 0), (199, Action::Right, 200)] {
+        s.set_number(table::MARGIN_LEFT.info(), from);
+        s.act(key.clone());
+        s.act(key);
+        assert_eq!(s.settings.get(table::MARGIN_LEFT), to);
+    }
 
     let old = &mut s.settings;
     old.clear();

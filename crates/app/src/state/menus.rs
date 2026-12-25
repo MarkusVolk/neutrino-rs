@@ -2,7 +2,7 @@
 
 use super::browse::Aim;
 use super::over::Then;
-use super::pages::{Chosen, Entry, MAIN, Page, SOFTWARE, Setting, Value};
+use super::pages::{AREA, Chosen, Entry, MAIN, Page, SOFTWARE, Setting, Value};
 use super::quick::Order;
 use super::{Content, Effect, Layer, State, Viewing};
 use crate::plugins::Found;
@@ -384,11 +384,12 @@ impl State {
         effects
     }
 
-    /// Left and Right on an entry with a value; around the ends.
+    /// Left and Right on an entry with a value; around the ends, but the picture's border stops there.
     pub(super) fn step_value(&mut self, by: i64) -> Vec<Effect> {
-        let Some(Content::Page { screen, .. }) = self.layers.last().map(|layer| &layer.content) else {
+        let Some(Content::Page { page, screen, .. }) = self.layers.last().map(|layer| &layer.content) else {
             return Vec::new();
         };
+        let stops = **page == AREA;
         let Some(index) = screen.selected() else { return Vec::new() };
         let Some(Entry::Value(value)) = self.page_entry(index) else {
             // Right goes where OK goes
@@ -402,6 +403,7 @@ impl State {
         let Some(number) = self.settings.number_of(setting) else { return Vec::new() };
         let by = by * value.step;
         let next = match setting.kind {
+            Kind::Int { min, max, .. } if stops => (number + by).clamp(min, max),
             Kind::Int { min, max, .. } if number + by > max => min,
             Kind::Int { min, max, .. } if number + by < min => max,
             Kind::Int { .. } => number + by,

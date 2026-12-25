@@ -36,6 +36,8 @@ pub struct Now {
 #[derive(Clone, Debug, Default)]
 pub struct Programme {
     pub event: u64,
+    /// Its planned start, 0 if nobody knows.
+    pub start: i64,
     pub title: String,
     pub subtitle: String,
     pub description: String,

@@ -1,20 +1,27 @@
 //! The thread that owns the recordings, as their drive may take seconds to answer.
 
-use nn_dvb::psi::{Demux, Pmt};
+use nn_dvb::psi::{Demux, Filter, Pmt, SectionReader};
 use nn_dvb::ts::PacketReader;
 use nn_dvb::watch::PmtWatch;
-use nn_record::{Change, Drives, End, Job, Kind, LocalTime, Now, Options, Recording, Status, Warning, Warnings};
+use nn_dvb::{ChannelId, Error};
+use nn_epg::read::Task;
+use nn_record::marks::{Present, Timeline};
+use nn_record::{
+    Change, Drives, End, Job, Kind, LocalTime, MovieInfo, Now, Options, Recording, Status, Warning, Warnings,
+};
 use std::collections::{BTreeMap, HashMap};
 use std::io;
 use std::path::PathBuf;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::JoinHandle;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 /// How often a recording is looked at.
 const CHECK: Duration = Duration::from_secs(5);
+/// Only to look up now and then.
+const PATIENCE: Duration = Duration::from_secs(60);
 
 /// The number is that of the timer.
 #[derive(Debug)]
@@ -63,6 +70,59 @@ struct Running {
     recording: Recording,
     /// Looks for other tracks.
     _watch: Option<PmtWatch>,
+    signals: Option<Signals>,
+}
+
+/// Notes when the channel itself says that programmes begin, pause and end.
+struct Signals {
+    demux: Demux,
+    channel: ChannelId,
+    timeline: Arc<Mutex<Timeline>>,
+    began: Instant,
+    _task: Task,
+}
+
+impl Signals {
+    fn start(demux: Demux, channel: ChannelId) -> Result<Self, Box<dyn std::error::Error>> {
+        let filter = Filter { extension: Some(channel.service_id()), ..Filter::table(nn_epg::PID, nn_epg::PRESENT) };
+        let mut reader = SectionReader::with_filter(demux, &filter, None)?;
+        let (timeline, began) = (Arc::new(Mutex::new(Timeline::default())), Instant::now());
+        let noted = timeline.clone();
+        let task = Task::start("signals", move |cancel| {
+            loop {
+                match reader.next(Instant::now() + PATIENCE, &cancel, "programme guide") {
+                    Ok(section) => {
+                        if let Some(event) = nn_epg::current(section) {
+                            let position = began.elapsed().as_secs() as u32;
+                            noted.lock().unwrap_or_else(PoisonError::into_inner).add(present(position, &event));
+                        }
+                    }
+                    Err(Error::Timeout(_)) => {}
+                    Err(Error::Cancelled) => return,
+                    Err(e) => return eprintln!("[record] start and end of the programme are not seen: {e}"),
+                }
+            }
+        });
+        Ok(Self { demux, channel, timeline, began, _task: task? })
+    }
+
+    /// Into the information of the recording that ends.
+    fn mark(&self, info: &mut MovieInfo, planned: i64) {
+        let planned = (planned > 0).then(|| time(planned));
+        let started = SystemTime::now() - self.began.elapsed();
+        let event = info.event as u16;
+        self.timeline.lock().unwrap_or_else(PoisonError::into_inner).mark(info, event, planned, started, "");
+        println!("[marks] start {}, end {}, {} breaks", info.start, info.end, info.bookmarks.len());
+    }
+}
+
+fn time(at: i64) -> SystemTime {
+    SystemTime::UNIX_EPOCH + Duration::from_secs(at.max(0) as u64)
+}
+
+fn present(position: u32, event: &nn_epg::Event) -> Present {
+    let nn_epg::Event { id, start, duration, running, .. } = *event;
+    Present { position, event: id, start: time(start), duration: Duration::from_secs(duration.into()), running }
 }
 
 impl Running {
@@ -125,6 +185,7 @@ impl Worker {
     fn start(&mut self, id: u32, job: Job, input: &Input, options: &Options) -> Result<(), String> {
         let source = PacketReader::open(input.demux, options.demux_buffer).map_err(|e| e.to_string())?;
         let pmt = job.pmt.clone();
+        let watched = (job.kind == Kind::Recording && pmt.is_some()).then_some(job.channel);
         let recording = Recording::start(Box::new(source), job, options, &Drives::default(), &now());
         let recording = recording.map_err(|e| e.to_string())?;
         let path = recording.path();
@@ -140,7 +201,11 @@ impl Worker {
             eprintln!("[record] {id}: changes of the tracks are not seen: {e}");
             None
         });
-        self.running.insert(id, Running { id: number, recording, _watch: watch });
+        let signals = watched.map(|channel| Signals::start(input.demux, channel)).transpose().unwrap_or_else(|e| {
+            eprintln!("[record] {id}: start and end of the programme are not seen: {e}");
+            None
+        });
+        self.running.insert(id, Running { id: number, recording, _watch: watch, signals });
         self.warnings.reset();
         (self.tell)(News::Started(id, path));
         Ok(())
@@ -150,6 +215,8 @@ impl Worker {
         let Some(running) = self.running.get_mut(&id) else { return };
         match running.recording.update(pmt, HashMap::new(), &now()) {
             Ok(Change::NewFile(old)) => {
+                // the times count from the beginning of the file
+                running.signals = running.signals.take().and_then(|old| Signals::start(old.demux, old.channel).ok());
                 let path = running.recording.path();
                 println!("[record] {id}: {}", path.display());
                 if running.is_shift() {
@@ -213,8 +280,13 @@ impl Worker {
     }
 
     fn close(&mut self, id: u32) {
-        let Some(Running { recording, _watch, .. }) = self.running.remove(&id) else { return };
-        let finished = recording.finish(&now(), |_| {});
+        let Some(Running { recording, signals, .. }) = self.running.remove(&id) else { return };
+        let planned = recording.job().programme.start;
+        let finished = recording.finish(&now(), |info| {
+            if let Some(signals) = &signals {
+                signals.mark(info, planned);
+            }
+        });
         let status = &finished.status;
         println!(
             "[record] {id}: ended, {} MB, lost {}, slow {}, errors {}",

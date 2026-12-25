@@ -105,6 +105,21 @@ impl Eit {
     }
 }
 
+/// What a section says about the current programme of its channel, without the texts; number 0 if it names none. None for
+/// a section about the next one.
+pub fn current(section: &[u8]) -> Option<Event> {
+    let header = Header::parse(section).filter(|header| header.table == PRESENT && header.section == 0)?;
+    let mut event = Event { table: header.table, version: header.version, ..Event::default() };
+    let head = section[HEADER..section.len() - CHECKSUM].first_chunk::<12>();
+    if let Some(&[id1, id2, s1, s2, s3, s4, s5, d1, d2, d3, high, _]) = head {
+        event.id = u16::from_be_bytes([id1, id2]);
+        event.start = epoch([s1, s2, s3, s4, s5]).unwrap_or(0);
+        event.duration = seconds([d1, d2, d3]).unwrap_or(0);
+        event.running = high >> 5;
+    }
+    Some(event)
+}
+
 fn describe(event: &mut Event, info: &[u8], header: &Header, encodings: &Encodings) {
     let hint = |language: Code| encodings.hint(header.stream, header.network, language.as_str());
     let language = |a: u8, b: u8, c: u8| Code::new([a, b, c].map(|byte| byte.to_ascii_lowercase()));
@@ -223,6 +238,19 @@ pub(crate) mod tests {
     fn one(info: &[u8]) -> Event {
         let data = section(header(0x50, 3), &[event(7, START, 3600, 4, info)]);
         Eit::parse(&data, &Encodings::default()).unwrap().events.remove(0)
+    }
+
+    #[test]
+    fn the_current_programme() {
+        let of = |header, events: &[Vec<u8>]| {
+            current(&section(header, events)).map(|e| (e.id, e.start, e.duration, e.running))
+        };
+        let now = header(PRESENT, 3);
+        assert_eq!(of(now, &[event(7, START, 3600, 3, &title("A"))]), Some((7, START, 3600, 3)));
+        // between two programmes
+        assert_eq!(of(now, &[]), Some((0, 0, 0, 0)));
+        assert_eq!(of(Header { section: 1, last_section: 1, ..now }, &[event(8, START, 60, 1, &[])]), None);
+        assert_eq!(of(header(PRESENT_OTHER, 3), &[event(8, START, 60, 4, &[])]), None);
     }
 
     #[test]

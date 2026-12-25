@@ -330,11 +330,13 @@ impl State {
         let list = self.programmes.list(target.channel);
         let entry = list.iter().find(|e| e.start == target.epg_start && target.epg_start != 0);
         let event = entry.and_then(|entry| Some((entry, self.programmes.event(entry)?)));
-        let mut programme = nn_record::Programme { title: target.title.clone(), ..Default::default() };
+        let (title, start) = (target.title.clone(), target.epg_start);
+        let mut programme = nn_record::Programme { title, start, ..Default::default() };
         if let Some((entry, event)) = event {
             let (subtitle, description) = self.programmes.texts(&event);
             programme = nn_record::Programme {
                 event: entry.id.0,
+                start,
                 title: if target.title_given { programme.title } else { entry.title.clone() },
                 subtitle,
                 description,

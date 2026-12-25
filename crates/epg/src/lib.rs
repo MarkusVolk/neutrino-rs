@@ -13,7 +13,7 @@ mod upkeep;
 mod xml;
 pub mod xmltv;
 
-pub use eit::{Eit, Header};
+pub use eit::{Eit, Header, PID, PRESENT, current};
 pub use event::{Code, Component, Event, EventId, Link, Rating, Text};
 pub use filter::{Filter, TimeFilter};
 pub use language::{Languages, Mode};

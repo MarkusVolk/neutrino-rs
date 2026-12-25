@@ -272,8 +272,13 @@ impl State {
         }
         commands.push(Command::new("view", self.text("moviebrowser.foot_list")).on(Colour::Yellow));
         if is_film {
-            commands.push(Command::new("about", self.text("moviebrowser.info_head")));
-            commands.push(Command::new("cover", self.text("films.cover")));
+            let more = [
+                ("about", "moviebrowser.info_head"),
+                ("edit", "films.edit"),
+                ("cut", "moviebrowser.menu_cut_head"),
+                ("cover", "films.cover"),
+            ];
+            commands.extend(more.map(|(name, text)| Command::new(name, self.text(text))));
         }
         let confirm = if is_film { self.text("moviebrowser.foot_play") } else { "" };
         wall.screen.set_commands(confirm, self.text("action.options"), commands);

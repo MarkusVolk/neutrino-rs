@@ -159,6 +159,8 @@ fn back_in_the_series_after_an_episode() {
     s.film_news(crate::films::News::Opened(1, Box::default()));
     s.act(Action::Stop);
     assert_eq!(tiles(&s)[screen(&s).selected().unwrap()], ("Crime", "S01 E01 · Two"));
+    let offered = |name: &str| screen(&s).commands().iter().any(|command| command.name == name);
+    assert!(["about", "edit", "cut", "cover", "delete"].into_iter().all(offered));
     s.act(Action::Back);
     assert!(tiles(&s).len() > 2);
 }

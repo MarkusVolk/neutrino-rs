@@ -106,7 +106,7 @@ settings! {
     // miscsettings.infobar
     HDD_STATFS_MODE: Choice = "hdd_statfs_mode", Some("hdd_statfs"), Kind::Choice { default: 2, values: &[(0, "options.off"), (1, "hdd_statfs_always"), (2, "hdd_statfs_recording")] };
     INFOBAR_BUTTONS_USERTITLE: Bool = "infobar_buttons_usertitle", Some("miscsettings.infobar_buttons_usertitle"), Kind::Bool { default: false };
-    INFOBAR_CASYSTEM_DISPLAY: Choice = "infobar_casystem_display", Some("miscsettings.infobar_casystem_display"), Kind::Choice { default: 2, values: &[(0, "options.on"), (1, "miscsettings.infobar_casystem_mode"), (2, "miscsettings.infobar_casystem_mini"), (3, "options.off")] };
+    INFOBAR_CASYSTEM_DISPLAY: Choice = "infobar_casystem_display", Some("miscsettings.infobar_casystem_display"), Kind::Choice { default: 3, values: &[(0, "options.on"), (1, "miscsettings.infobar_casystem_mode"), (2, "miscsettings.infobar_casystem_mini"), (3, "options.off")] };
     INFOBAR_CASYSTEM_DOTMATRIX: Bool = "infobar_casystem_dotmatrix", Some("miscsettings.infobar_casystem_dotmatrix"), Kind::Bool { default: false };
     INFOBAR_CASYSTEM_FRAME: Bool = "infobar_casystem_frame", Some("miscsettings.infobar_casystem_frame"), Kind::Bool { default: true };
     INFOBAR_PROGRESSBAR: Choice = "infobar_progressbar", Some("miscsettings.progressbar_infobar_position"), Kind::Choice { default: 1, values: &[(0, "miscsettings.progressbar_infobar_position_0"), (1, "miscsettings.progressbar_infobar_position_1"), (2, "miscsettings.progressbar_infobar_position_2"), (3, "miscsettings.progressbar_infobar_position_3")] };

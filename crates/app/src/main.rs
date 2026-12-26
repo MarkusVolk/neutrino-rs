@@ -60,6 +60,7 @@ use nn_text::radiotext::RadioText;
 use nn_text::teletext::Received;
 use nn_text::{Cue, Pts};
 use nn_ui::farewell::{self, Farewell};
+use nn_ui::greeting::{self, Greeting};
 use nn_ui::pictures::Wanted;
 use nn_ui::{Canvas, CellFont, Fonts, Icons, Profile, Skin};
 use nn_web::tv::Shot;
@@ -81,6 +82,7 @@ use std::error::Error;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::rc::Rc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
@@ -326,6 +328,8 @@ struct Program {
     theme: Arc<Mutex<nn_web::tv::Theme>>,
     /// The files are to stay as they are: they were taken from a copy, or deleted.
     keeps_files: bool,
+    /// The picture of the start is on the screen; it leaves when this is set.
+    greeting: Option<Arc<AtomicBool>>,
     /// CEC stays off until the box leaves standby, as the TV set is to stay off.
     without_cec: bool,
     exit: Option<Exit>,
@@ -371,6 +375,7 @@ impl remote::Host for Program {
     }
 
     fn capture(&mut self, shot: Shot) -> Option<Capture> {
+        self.end_greeting();
         if self.state.is_away() {
             return None;
         }
@@ -920,6 +925,7 @@ impl Program {
 
     /// The browser has the screen from now on.
     fn open_browser(&mut self, id: u64, launch: &hbbtv::Launch) {
+        self.end_greeting();
         self.clear();
         self.hal.resize_osd(hbbtv::SIZE.0 as usize, hbbtv::SIZE.1 as usize);
         let display = self.hal.show_source();
@@ -969,6 +975,9 @@ impl Program {
     fn clear(&mut self) {
         self.state.screen_cleared();
         self.subtitles.overdrawn();
+        if self.greeting.is_some() {
+            return;
+        }
         let (pixels, w, h, _) = self.hal.osd();
         pixels.fill(0);
         self.hal.set_dim(self.state.dim());
@@ -976,6 +985,7 @@ impl Program {
     }
 
     fn standby(&mut self, on: bool, with_cec: bool) {
+        self.end_greeting();
         println!("[power] standby {}", if on { "on" } else { "off" });
         system::mark_standby(on);
         let set = cec(&self.state.settings);
@@ -1019,6 +1029,7 @@ impl Program {
     /// Saves all there is. The answer is the status to end with.
     fn end(&mut self, exit: Exit) -> Result<ExitCode, Box<dyn Error>> {
         println!("[power] {exit:?}");
+        self.end_greeting();
         self.programs.finish();
         self.plugins.finish(&mut self.state);
         if self.browser.is_some() {
@@ -1080,6 +1091,24 @@ impl Program {
             std::thread::sleep(next.saturating_duration_since(Instant::now()));
         }
         println!("[power] {drawn} pictures in {} ms", begin.elapsed().as_millis());
+    }
+
+    /// Whether there is something to see behind the picture of the start, and whether that is gone.
+    fn look_after_greeting(&mut self) {
+        let Some(may_leave) = &self.greeting else { return };
+        if self.state.is_radio() || self.hal.video_size().is_some() {
+            may_leave.store(true, Ordering::Relaxed);
+        }
+        if !self.hal.is_lent() {
+            self.end_greeting();
+        }
+    }
+
+    fn end_greeting(&mut self) {
+        if self.greeting.take().is_some() {
+            self.hal.take_back();
+            self.clear();
+        }
     }
 
     /// The player and the tuner are free.
@@ -1409,7 +1438,7 @@ impl Program {
     fn show_subtitles(&mut self) -> Option<Duration> {
         let now = Pts::new(self.hal.live_pts()?);
         self.subtitles.tick(now);
-        if self.state.is_bare() {
+        if self.state.is_bare() && self.greeting.is_none() {
             let subtitles = &mut self.subtitles;
             paint(&mut self.hal, |canvas| subtitles.draw(canvas));
         }
@@ -1443,6 +1472,9 @@ impl Program {
     }
 
     fn draw(&mut self) {
+        if self.greeting.is_some() {
+            return;
+        }
         let state = &mut self.state;
         let area = state.area();
         if std::mem::replace(&mut self.area, area) != area {
@@ -1460,7 +1492,7 @@ impl Program {
     /// Says when they want to be told again.
     fn tell_displays(&mut self) -> Option<Instant> {
         const OFTEN: Duration = Duration::from_millis(250);
-        if !self.displays.are_there(&self.state.settings) {
+        if self.greeting.is_some() || !self.displays.are_there(&self.state.settings) {
             return None;
         }
         let next = self.told + OFTEN;
@@ -1826,6 +1858,31 @@ fn hal_rect(r: nn_ui::Rect) -> nn_hal::Rect {
     nn_hal::Rect { x0: r.x, y0: r.y, x1: r.right(), y1: r.bottom() }
 }
 
+/// Shows the picture of the start in a thread of its own, while the program loads; the answer tells it to leave.
+fn greet(hal: &mut Hal, mut greeting: Greeting) -> std::io::Result<Arc<AtomicBool>> {
+    const AT_MOST: Duration = Duration::from_secs(5);
+    let may_leave = Arc::new(AtomicBool::new(false));
+    let may = may_leave.clone();
+    hal.lend(move |loan| {
+        let begin = Instant::now();
+        let (mut left, mut drawn) = (100, 0);
+        while left > 0 && !loan.is_wanted() {
+            let since = begin.elapsed();
+            let (pixels, w, h, stride) = loan.osd();
+            let mut canvas = Canvas::new(pixels, w, h, stride);
+            left = greeting.draw(&mut canvas, since, may.load(Ordering::Relaxed) || since > AT_MOST);
+            let damage = canvas.take_damage().unwrap_or_default();
+            loan.fade(left);
+            loan.blit(hal_rect(damage));
+            drawn += 1;
+            // behind time it goes on from there, without a rush
+            std::thread::sleep(greeting::FRAME.saturating_sub(begin.elapsed() - since));
+        }
+        println!("[start] greeting: {drawn} pictures in {} ms", begin.elapsed().as_millis());
+    })?;
+    Ok(may_leave)
+}
+
 /// Draws on the OSD and shows what has changed.
 fn paint(hal: &mut Hal, draw: impl FnOnce(&mut Canvas)) {
     let (_, w, h, _) = hal.osd();
@@ -2109,9 +2166,36 @@ fn start() -> Result<ExitCode, Box<dyn Error>> {
 
     skin.take_inks();
 
+    let by_clock = system::woken_by_clock();
+    let for_recording = nn_timer::woken_for_recording(by_clock, settings.get(table::SHUTDOWN_TIMER_RECORD_TYPE));
+    let in_standby =
+        nn_timer::start_in_standby(settings.get(table::POWER_STANDBY), for_recording, system::standby_wanted());
+    let is_alone = ["WAYLAND_DISPLAY", "DISPLAY"].iter().all(|name| std::env::var_os(name).is_none());
+    let mut scene = None;
+    if is_alone {
+        let mode = nn_config::display_mode(settings.get(table::VIDEO_MODE))
+            .filter(|_| std::env::var_os("GLFB_MODE").is_none());
+        if let Some((width, height, rate)) = mode {
+            Hal::begin_with(&format!("{width}x{height}@{rate}"));
+        }
+        // the boot loader has shown the same one until now
+        if !is_first && !in_standby && options.plugin.is_none() {
+            let path = options.data.join("neutrino/icons/start.jpg");
+            let size = (nn_hal::OSD_SIZE.0 as i32, nn_hal::OSD_SIZE.1 as i32);
+            scene = Some(std::thread::spawn(move || nn_pictures::load(&path, size).map(Greeting::new)));
+        }
+    }
     let mut hal = Hal::open()?;
     let (_, w, h, _) = hal.osd();
     let size = (w as i32, h as i32);
+    let greeting = match scene.and_then(|scene| scene.join().ok()) {
+        Some(Ok(scene)) => greet(&mut hal, scene).inspect_err(|e| eprintln!("[start] {e}")).ok(),
+        Some(Err(e)) => {
+            eprintln!("[start] start.jpg: {e}");
+            None
+        }
+        None => None,
+    };
     let radio_picture = options.data.join("neutrino/icons/radiomode.jpg");
     let voices = Voices::load(&settings, &options.data, &zapit);
     let fonts = [PathBuf::from(settings.get(table::FONT_FILE_MONOSPACE)), options.data.join("fonts/tuxtxt.ttf")];
@@ -2276,10 +2360,11 @@ fn start() -> Result<ExitCode, Box<dyn Error>> {
         secrets: secrets.clone(),
         theme: theme.clone(),
         keeps_files: false,
+        greeting,
         without_cec: false,
         exit: None,
     };
-    if ["WAYLAND_DISPLAY", "DISPLAY"].iter().all(|name| std::env::var_os(name).is_none()) {
+    if is_alone {
         system::choose_output(&program.data, program.state.settings.get(table::AUDIO_OUTPUT));
     }
     if options.web {
@@ -2313,9 +2398,6 @@ fn start() -> Result<ExitCode, Box<dyn Error>> {
         let initial = options.config.join("initial");
         program.state.begin_wizard(start_picture, initial.is_dir().then_some(initial));
     }
-    let by_clock = system::woken_by_clock();
-    let for_recording =
-        nn_timer::woken_for_recording(by_clock, program.state.settings.get(table::SHUTDOWN_TIMER_RECORD_TYPE));
     program.state.settings.set(table::SHUTDOWN_TIMER_RECORD_TYPE, false);
     if for_recording {
         program.state.set_woken();
@@ -2334,8 +2416,7 @@ fn start() -> Result<ExitCode, Box<dyn Error>> {
     if !for_recording {
         program.hal.set_cec(&cec(&program.state.settings));
     }
-    let always = program.state.settings.get(table::POWER_STANDBY);
-    let effects = if nn_timer::start_in_standby(always, for_recording, system::standby_wanted()) {
+    let effects = if in_standby {
         let mut effects = vec![Effect::Volume(program.state.volume())];
         effects.extend(program.state.go_to_standby(true));
         effects
@@ -2384,7 +2465,8 @@ fn start() -> Result<ExitCode, Box<dyn Error>> {
                 program.run(effects)?;
             }
         }
-        if program.pending.is_some() {
+        program.look_after_greeting();
+        if program.pending.is_some() || program.greeting.is_some() {
             wait = wait.min(Duration::from_millis(10));
         }
         if let Some(time) = program.show_subtitles() {
@@ -2396,6 +2478,7 @@ fn start() -> Result<ExitCode, Box<dyn Error>> {
         program.speak();
         match events.recv_timeout(wait) {
             Ok(Event::Key(key)) => {
+                program.end_greeting();
                 if program.state.has_page() {
                     program.key_for_page(key);
                     continue;

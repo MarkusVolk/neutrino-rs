@@ -899,6 +899,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "nn-splash"
+version = "0.0.1"
+dependencies = [
+ "cc",
+ "nn-config",
+ "nn-pictures",
+]
+
+[[package]]
 name = "nn-terminal"
 version = "0.0.1"
 dependencies = [

@@ -4,10 +4,12 @@ mod cec;
 pub mod child;
 mod input;
 pub mod listen;
+mod loan;
 mod player;
 
 pub use cec::{Cec, CecRequest};
 pub use input::{ExitKey, Input, KeyEvent, KeyState};
+pub use loan::Loan;
 pub use player::{AudioTrack, Cancel, Chapter, Drm, Player, SubtitleTrack, Title};
 use std::ffi::CStr;
 use std::marker::PhantomData;
@@ -48,7 +50,9 @@ mod ffi {
         pub fn nn_hal_exit();
         pub fn nn_osd_buffer(width: *mut c_int, height: *mut c_int, stride: *mut c_int) -> *mut u32;
         pub fn nn_osd_dim(percent: c_int);
+        pub fn nn_osd_fade(percent: c_int);
         pub fn nn_osd_blit(x0: c_int, y0: c_int, x1: c_int, y1: c_int);
+        pub fn nn_osd_blit_from(pixels: *const u32, x0: c_int, y0: c_int, x1: c_int, y1: c_int);
         pub fn nn_osd_resize(width: c_int, height: c_int) -> bool;
         pub fn nn_osd_source(socket: c_int) -> bool;
         pub fn nn_display_suspend(on: bool);
@@ -151,6 +155,7 @@ static USED: AtomicBool = AtomicBool::new(false);
 /// libstb-hal keeps its state in globals: there is one `Hal`, and it stays on the thread that made it.
 pub struct Hal {
     typing: Option<OwnedFd>,
+    loan: Option<loan::Lent>,
     _not_send: PhantomData<*const ()>,
 }
 
@@ -166,7 +171,7 @@ impl Hal {
         if !unsafe { ffi::nn_hal_init() } {
             return Err(Error::NoDisplay);
         }
-        let mut hal = Self { typing: None, _not_send: PhantomData };
+        let mut hal = Self { typing: None, loan: None, _not_send: PhantomData };
         hal.resize_osd(OSD_SIZE.0, OSD_SIZE.1);
         Ok(hal)
     }
@@ -174,9 +179,10 @@ impl Hal {
     /// The pixels (0xAARRGGBB), width, height and stride of the OSD. The GL thread reads the
     /// same memory; a half-drawn picture is corrected by the `blit` that follows.
     pub fn osd(&mut self) -> (&mut [u32], usize, usize, usize) {
+        self.take_back();
         let (mut w, mut h, mut stride) = (0, 0, 0);
         // SAFETY: the buffer holds stride * height pixels and lives as long as the Hal;
-        // &mut self keeps a second slice from existing
+        // &mut self keeps a second slice from existing, and nobody has it on loan
         unsafe {
             let p = ffi::nn_osd_buffer(&mut w, &mut h, &mut stride);
             let pixels = std::slice::from_raw_parts_mut(p, (stride * h) as usize);
@@ -186,6 +192,7 @@ impl Hal {
 
     /// Another size for the OSD, with nothing on it.
     pub fn resize_osd(&mut self, width: usize, height: usize) -> bool {
+        self.take_back();
         let done = unsafe { ffi::nn_osd_resize(width as i32, height as i32) };
         self.osd().0.fill(0);
         done
@@ -378,6 +385,7 @@ impl Hal {
 
 impl Drop for Hal {
     fn drop(&mut self) {
+        self.take_back();
         self.cec_listen(None);
         // SAFETY: made by open(), dropped once
         unsafe { ffi::nn_hal_exit() };

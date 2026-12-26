@@ -1,0 +1,19 @@
+[package]
+name = "nn-splash"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "neutrino-splash"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+nn-config = { path = "../config" }
+nn-pictures = { path = "../pictures" }
+
+[build-dependencies]
+cc = "1"

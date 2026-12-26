@@ -66,9 +66,20 @@ void nn_osd_blit(int x0, int y0, int x1, int y1)
 	glfb->blit(rect);
 }
 
+void nn_osd_blit_from(const uint32_t *pixels, int x0, int y0, int x1, int y1)
+{
+	const int rect[4] = { x0, y0, x1, y1 };
+	glfb->blitFrom(pixels, rect);
+}
+
 void nn_osd_dim(int percent)
 {
 	glfb->setDim(percent);
+}
+
+void nn_osd_fade(int percent)
+{
+	glfb->setFade(percent);
 }
 
 bool nn_osd_resize(int width, int height)

@@ -64,6 +64,7 @@ pub struct WebServer {
     fixed: Fixed,
     config: PathBuf,
     data: PathBuf,
+    run: PathBuf,
     secrets: Arc<Mutex<Secrets>>,
     /// None while they start anew, or without any.
     servers: Option<Servers>,
@@ -73,11 +74,13 @@ pub struct WebServer {
 
 impl WebServer {
     pub fn new(fixed: Fixed, config: PathBuf, data: PathBuf, secrets: Arc<Mutex<Secrets>>) -> Self {
-        Self { fixed, config, data, secrets, servers: None, copies: None, code: String::new() }
+        let of_user = std::env::var_os("XDG_RUNTIME_DIR").filter(|_| !nn_hal::is_root());
+        let run = of_user.map_or("/run".into(), PathBuf::from).join("neutrino");
+        Self { fixed, config, data, run, secrets, servers: None, copies: None, code: String::new() }
     }
 
     fn places(&self) -> Places<'_> {
-        Places { config: &self.config, data: &self.data, run: "/run/neutrino".as_ref() }
+        Places { config: &self.config, data: &self.data, run: &self.run }
     }
 
     /// The TV works without it.

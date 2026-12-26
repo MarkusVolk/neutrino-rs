@@ -11,7 +11,5 @@ workspace = true
 gif = "0.14.2"
 image-webp = "0.2.5"
 nn-ui = { path = "../ui" }
+resvg = { version = "0.51.0", default-features = false }
 zune-jpeg = { version = "0.5.17", default-features = false, features = ["std", "neon", "x86"] }
-
-[build-dependencies]
-cc = "1"

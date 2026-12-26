@@ -103,7 +103,7 @@ fn load_with(path: &Path, most: (i32, i32), inks: Option<Inks>) -> io::Result<Im
         [0x89, b'P', b'N', b'G', ..] => Image::read_png(Cursor::new(bytes))?,
         _ => {
             let text = if let Some(inks) = inks { svg::coloured(bytes, inks, is_switch(path)) } else { bytes };
-            return svg::draw(text, |size| fitted(size, most));
+            return svg::draw(&text, |size| fitted(size, most));
         }
     };
     let (w, h) = fitted((image.width() as f32, image.height() as f32), most);
@@ -196,6 +196,20 @@ mod tests {
             assert!(load(&path, (40, 40)).is_err(), "{broken:?}");
         }
         std::fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn drawings_open_no_other_files() {
+        let square = r##"<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><path fill="#f00" d="M0 0h8v8H0z"/></svg>"##;
+        let other = file("other.svg", square.as_bytes());
+        let text = format!(
+            r##"<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><image href="{}" width="8" height="8"/></svg>"##,
+            other.display()
+        );
+        let path = file("names.svg", text.as_bytes());
+        assert_eq!(load(&path, (8, 8)).unwrap(), Image::new(8, 8, vec![0; 64]));
+        std::fs::remove_file(path).unwrap();
+        std::fs::remove_file(other).unwrap();
     }
 
     #[test]

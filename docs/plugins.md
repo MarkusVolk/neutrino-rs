@@ -31,6 +31,6 @@ whole display, `state/away.rs` what happens meanwhile. The descriptions are thos
 - The wall has the games of the emulators and the plugins of the kind game that have their files. Without any of these
   it is a list of the game plugins, which offer the installer.
 - It shows at once what was found the last time, and searches again each time it opens or something started from it ends.
-- `nn_pictures` reads JPEG, PNG and SVG (nanosvg, as in the old program) in a thread at the size they are shown in. The
+- `nn_pictures` reads JPEG, PNG and SVG (resvg) in a thread at the size they are shown in. The
   screen names what is missing (`nn_ui::Pictures`), one at a time, so that nobody waits for what has left it.
 - Covers are fetched with `curl` and made small with `ffmpeg`; a picture that is there is never replaced.

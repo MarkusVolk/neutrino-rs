@@ -6,6 +6,7 @@
 //! SIGUSR1 writes what the TV shows to /tmp/neutrino-rs.ppm.
 
 mod assistant;
+mod bootmode;
 mod boxes;
 mod browser;
 mod copies;
@@ -875,6 +876,14 @@ impl Program {
         opened.inspect_err(|e| eprintln!("[keyboard] {e}")).ok()
     }
 
+    /// The box does not send a mode the display cannot show.
+    fn tell_boot_loader(&self) {
+        let mode = self.state.settings.get(table::VIDEO_MODE);
+        if self.hal.video_modes().checked_shr(mode as u32).is_some_and(|modes| modes & 1 != 0) {
+            bootmode::keep(mode);
+        }
+    }
+
     /// What the state does not see to itself.
     fn setting_changed(&mut self, key: &str) -> Result<(), Box<dyn Error>> {
         if key == table::LANGUAGE.info().key {
@@ -894,6 +903,9 @@ impl Program {
         self.film_dirs = film_dirs(&self.state.settings);
         if key.starts_with("hdmi_cec") {
             self.hal.set_cec(&cec(&self.state.settings));
+        }
+        if key == table::VIDEO_MODE.info().key {
+            self.tell_boot_loader();
         }
         if key == table::AUDIO_OUTPUT.info().key {
             system::choose_output(&self.data, self.state.settings.get(table::AUDIO_OUTPUT));
@@ -2407,6 +2419,7 @@ fn start() -> Result<ExitCode, Box<dyn Error>> {
     }
     program.state.set_video_modes(program.hal.video_modes());
     program.hal.set_video_mode(program.state.settings.get(table::VIDEO_MODE) as i32);
+    program.tell_boot_loader();
     program.show_picture();
     let asked = program.sender.clone();
     program.hal.cec_listen(Some(Box::new(move |request| {

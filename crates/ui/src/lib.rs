@@ -9,6 +9,7 @@ pub mod details;
 pub mod dialog;
 pub mod events;
 pub mod facts;
+pub mod farewell;
 mod frame;
 pub mod grid;
 pub mod image;

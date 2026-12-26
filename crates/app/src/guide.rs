@@ -342,11 +342,14 @@ impl Guide {
         }
     }
 
-    /// Waits for it.
-    pub fn save(&mut self) {
-        self.saving = None;
-        if let Some(dir) = &self.save {
-            write(dir, &self.store);
+    /// The work to do for it, also for another thread.
+    pub fn last_save(&mut self) -> impl FnOnce() + Send + 'static {
+        let (before, dir, store) = (self.saving.take(), self.save.clone(), self.store.clone());
+        move || {
+            drop(before);
+            if let Some(dir) = dir {
+                write(&dir, &store);
+            }
         }
     }
 

@@ -59,6 +59,7 @@ use nn_terminal::{Keyboard, Press};
 use nn_text::radiotext::RadioText;
 use nn_text::teletext::Received;
 use nn_text::{Cue, Pts};
+use nn_ui::farewell::{self, Farewell};
 use nn_ui::pictures::Wanted;
 use nn_ui::{Canvas, CellFont, Fonts, Icons, Profile, Skin};
 use nn_web::tv::Shot;
@@ -1037,19 +1038,48 @@ impl Program {
             self.state.voices().save(&self.zapit)?;
         }
         self.guide.leave();
-        self.guide.save();
+        let shares = self.state.settings.shares();
+        let save_guide = self.guide.last_save();
+        // takes seconds; the guide may be on one of the shares
+        let rest = std::thread::spawn(move || {
+            save_guide();
+            network::unmount_shares(&shares);
+        });
         if exit == Exit::PowerOff {
+            let is_seen = !self.state.is_in_standby();
             self.leave_live();
             self.clear();
+            if is_seen {
+                self.say_farewell();
+            }
             // the TV set goes off with the box, not when only the program ends
             self.hal.standby(true);
         }
         if exit != Exit::Reboot {
             system::set_next_start(next.map_or(0, |wake| wake.at), moment.now);
         }
-        network::unmount_shares(&self.state.settings.shares());
+        let _ = rest.join();
         self.scripts.run("deepstandby.on");
         Ok(ExitCode::from(system::tell_exit(exit)))
+    }
+
+    /// Without its picture the box just goes off.
+    fn say_farewell(&mut self) {
+        let (_, w, h, _) = self.hal.osd();
+        let path = self.data.join("icons/shutdown.jpg");
+        let mut farewell = match nn_pictures::load(&path, (w as i32, h as i32)) {
+            Ok(image) => Farewell::new(image),
+            Err(e) => return eprintln!("[power] {}: {e}", path.display()),
+        };
+        let begin = Instant::now();
+        let (mut goes_on, mut drawn) = (true, 0);
+        while goes_on {
+            paint(&mut self.hal, |canvas| goes_on = farewell.draw(canvas, begin.elapsed()));
+            drawn += 1;
+            let next = begin + farewell::FRAME * drawn;
+            std::thread::sleep(next.saturating_duration_since(Instant::now()));
+        }
+        println!("[power] {drawn} pictures in {} ms", begin.elapsed().as_millis());
     }
 
     /// The player and the tuner are free.

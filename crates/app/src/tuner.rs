@@ -29,6 +29,8 @@ enum Request {
     SetUp(Box<(Tuners, Options)>),
     /// The dish of this one was turned meanwhile.
     Dish(TunerId, i16),
+    /// The tables of a channel are these now, or have to be read again.
+    Tables(ChannelId, Option<zap::Known>),
 }
 
 /// Why a channel does not come.
@@ -134,6 +136,8 @@ struct Worker {
     open: BTreeMap<TunerId, Frontend>,
     /// What they are used for, with the number of the request.
     tasks: Vec<(u64, Task)>,
+    /// The tables of the channels that were on, so that the next zap there need not wait for them.
+    known: BTreeMap<ChannelId, zap::Known>,
 }
 
 impl Worker {
@@ -144,7 +148,8 @@ impl Worker {
         tuners.one_channel_each = options.one_channel_per_tuner;
         println!("[tuner] {} tuners, {} in use, {} busy", found.len(), tuners.enabled(), busy.len());
         let (open, tasks) = (BTreeMap::new(), Vec::new());
-        Ok(Self { lists, zapit: zapit.to_owned(), options, tuners, busy, open, tasks })
+        let known = BTreeMap::new();
+        Ok(Self { lists, zapit: zapit.to_owned(), options, tuners, busy, open, tasks, known })
     }
 
     fn tune(&mut self, serial: u64, kind: Use, channel: ChannelId, cancel: &Cancel) -> Tuned {
@@ -179,11 +184,17 @@ impl Worker {
         }
         let Some(frontend) = self.open.get_mut(&id) else { return Err(Failure::Unknown) };
         let (demux, options) = (demux(id), &self.options);
-        let request = zap::Request { lists: &self.lists, channel, demux, options, alone: grant.alone };
+        // only the viewer is in a hurry
+        let known = self.known.get(&channel).filter(|_| kind == Use::Live);
+        let request = zap::Request { lists: &self.lists, channel, demux, options, alone: grant.alone, known };
         let tuned = zap::tune(&request, frontend, zap::random_pause, cancel);
         let position = frontend.rotor_position();
         self.remember_position(id, position);
-        Ok((id, tuned?))
+        let tuned = tuned?;
+        if !tuned.from_memory {
+            self.known.insert(channel, (tuned.pmt_pid, tuned.pmt.clone()));
+        }
+        Ok((id, tuned))
     }
 
     fn release(&mut self, serial: u64) {
@@ -278,6 +289,8 @@ impl Tuner {
                     }
                     Some(Request::SetUp(setup)) => worker.set_up(setup.0, setup.1),
                     Some(Request::Dish(id, position)) => worker.remember_position(id, position),
+                    Some(Request::Tables(channel, Some(known))) => drop(worker.known.insert(channel, known)),
+                    Some(Request::Tables(channel, None)) => drop(worker.known.remove(&channel)),
                     None => {}
                 }
             }
@@ -359,6 +372,11 @@ impl Tuner {
 
     pub fn set_dish(&self, id: TunerId, position: i16) -> std::io::Result<()> {
         self.send(Request::Dish(id, position))
+    }
+
+    /// What the next zap to the channel starts with; without it the tables are read first.
+    pub fn set_tables(&self, channel: ChannelId, known: Option<zap::Known>) {
+        let _ = self.send(Request::Tables(channel, known));
     }
 
     pub fn reach(&self) -> Reach {

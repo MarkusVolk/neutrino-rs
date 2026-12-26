@@ -44,7 +44,13 @@ pub struct Request<'a> {
     pub options: &'a Options,
     /// Nobody else uses the tuner, so it may be tuned again; see [`crate::allocate::Grant`].
     pub alone: bool,
+    /// What the channel had last time. It is taken without a look at its tables, so somebody has to confirm it:
+    /// see [`crate::watch::PmtWatch::confirm`].
+    pub known: Option<&'a Known>,
 }
+
+/// The tables of a channel: the PID of its PMT and what that said.
+pub type Known = (u16, Pmt);
 
 /// A channel that is ready to be played.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -53,6 +59,8 @@ pub struct Tuned {
     pub pmt_pid: u16,
     /// Of the attempt that succeeded.
     pub timings: Timings,
+    /// The tables are those of the last time.
+    pub from_memory: bool,
 }
 
 impl Tuned {
@@ -118,7 +126,7 @@ const TRANSPONDER: &str = "transponder";
 const TRACKS: &str = "video or audio in the PMT";
 
 fn attempt(request: &Request, frontend: &mut Frontend, cancel: &Cancel) -> Result<Tuned> {
-    let &Request { lists, channel: id, demux, options, alone } = request;
+    let &Request { lists, channel: id, demux, options, alone, known } = request;
     let start = Instant::now();
     let channel = lists.channel(id).ok_or(Error::NotFound(CHANNEL))?;
     if channel.url.is_some() {
@@ -136,6 +144,10 @@ fn attempt(request: &Request, frontend: &mut Frontend, cancel: &Cancel) -> Resul
         frontend.wait_lock(transponder.id, options.lock_timeout, cancel)?;
     }
     timings.lock = start.elapsed();
+    if let Some((pmt_pid, pmt)) = known.cloned() {
+        (timings.pat, timings.pmt) = (timings.lock, timings.lock);
+        return Ok(Tuned { pmt, pmt_pid, timings, from_memory: true });
+    }
 
     let mut tune_again = |e| {
         if alone && !matches!(e, Error::Cancelled) {
@@ -151,7 +163,7 @@ fn attempt(request: &Request, frontend: &mut Frontend, cancel: &Cancel) -> Resul
     if pmt.video.is_none() && pmt.audio.is_empty() {
         return Err(Error::NotFound(TRACKS));
     }
-    Ok(Tuned { pmt, pmt_pid, timings })
+    Ok(Tuned { pmt, pmt_pid, timings, from_memory: false })
 }
 
 /// One attempt with the usual settings, and only what playing needs.
@@ -162,7 +174,7 @@ pub fn resolve(
     demux: Demux,
     cancel: &Cancel,
 ) -> Result<(Pids, Timings)> {
-    let request = Request { lists, channel: id, demux, options: &Options::default(), alone: true };
+    let request = Request { lists, channel: id, demux, options: &Options::default(), alone: true, known: None };
     let tuned = attempt(&request, frontend, cancel)?;
     Ok((tuned.pids(), tuned.timings))
 }

@@ -47,7 +47,7 @@ use nn_dvb::ait::{AitWatch, App};
 use nn_dvb::allocate::Use;
 use nn_dvb::edit::Bouquets;
 use nn_dvb::memory::LastChannels;
-use nn_dvb::psi::{Demux, Pmt};
+use nn_dvb::psi::Demux;
 use nn_dvb::watch::PmtWatch;
 use nn_dvb::webchannels::WebList;
 use nn_dvb::{ChannelId, Lists, TransponderId, zap};
@@ -99,7 +99,9 @@ enum Event {
     Key(KeyEvent),
     Tuned(Tuned),
     /// The zap with this number has other tracks now.
-    Tables(u64, Pmt),
+    Tables(u64, ChannelId, zap::Known),
+    /// What the zap remembered of the channel is no longer so.
+    WrongTables(u64, ChannelId),
     /// The applications of the zap with this number.
     Apps(u64, Vec<App>),
     /// This transponder was compared with its stored channels, and whether they are others now.
@@ -1503,7 +1505,7 @@ impl Program {
             return Ok(());
         };
         let effects = match tuned.result {
-            Ok((tuner, zap::Tuned { pmt, pmt_pid, timings })) => {
+            Ok((tuner, zap::Tuned { pmt, pmt_pid, timings, .. })) => {
                 println!("[record] {id}: tuner {}, {timings}", tuner.number);
                 if let Some((job, options)) = self.state.recording_job(id, pmt) {
                     self.recorder.start(id, job, recorder::Input { demux: tuner::demux(tuner), pmt_pid }, options);
@@ -1698,18 +1700,27 @@ impl Program {
         }
         let name = self.lists.channel(tuned.channel).map_or("?", |c| c.display_name());
         match tuned.result {
-            Ok((tuner, zap::Tuned { pmt, pmt_pid, timings })) => {
-                println!("[zap] {name}: {timings}");
+            Ok((tuner, zap::Tuned { pmt, pmt_pid, timings, from_memory })) => {
+                println!("[zap] {name}: {timings}{}", if from_memory { ", tables from memory" } else { "" });
                 let effects = self.state.found(tuned.channel, tuner, pmt.clone());
                 self.run(effects)?;
                 self.last.store(tuned.channel, self.state.is_radio());
-                let (sender, serial) = (self.sender.clone(), tuned.serial);
+                let (sender, serial, channel) = (self.sender.clone(), tuned.serial, tuned.channel);
+                let again = sender.clone();
                 let changed = move |pmt| {
-                    let _ = sender.send(Event::Tables(serial, pmt));
+                    let _ = sender.send(Event::Tables(serial, channel, (pmt_pid, pmt)));
+                };
+                let wrong = move || {
+                    let _ = again.send(Event::WrongTables(serial, channel));
                 };
                 let demux = tuner::demux(tuner);
                 self.follow_apps(serial, demux, pmt.applications);
-                match PmtWatch::start(demux, pmt_pid, pmt, changed) {
+                let watch = if from_memory {
+                    PmtWatch::confirm(demux, pmt_pid, pmt, changed, wrong)
+                } else {
+                    PmtWatch::start(demux, pmt_pid, pmt, changed)
+                };
+                match watch {
                     Ok(watch) => self.on = Some((serial, watch)),
                     Err(e) => eprintln!("[zap] {e}"),
                 }
@@ -2378,7 +2389,16 @@ fn start() -> Result<ExitCode, Box<dyn Error>> {
                 }
             }
             Ok(Event::Tuned(tuned)) => program.tuned(tuned)?,
-            Ok(Event::Tables(serial, pmt)) => {
+            Ok(Event::WrongTables(serial, channel)) => {
+                program.tuner.set_tables(channel, None);
+                if program.on.as_ref().is_some_and(|(on, _)| *on == serial) {
+                    println!("[zap] the tables are not where they were, reading them");
+                    program.run(vec![Effect::Zap(channel)])?;
+                }
+            }
+            Ok(Event::Tables(serial, channel, known)) => {
+                program.tuner.set_tables(channel, Some(known.clone()));
+                let (_, pmt) = known;
                 if program.on.as_ref().is_some_and(|(on, _)| *on == serial) {
                     if let Some(tuner) = program.state.tuner() {
                         program.follow_apps(serial, tuner::demux(tuner), pmt.applications);

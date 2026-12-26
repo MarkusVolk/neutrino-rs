@@ -72,6 +72,15 @@ fn lines(height: Option<i32>, simple: bool) -> &'static str {
     }
 }
 
+/// The icon of its shape, an empty one until there is a picture.
+fn shape(on: &Reception) -> &'static str {
+    match on.size {
+        None => "aspect_000",
+        Some(_) if on.is_wide => "16_9",
+        Some(_) => "16_9_gray",
+    }
+}
+
 impl State {
     /// When to look the next time, as long as somebody sees it.
     pub fn wants_reception(&self) -> Option<Instant> {
@@ -220,7 +229,7 @@ impl State {
         if self.is_radio() {
             either(self.has_radio_text(), "radiotext", "radiotext_off");
         } else {
-            either(on.is_wide && on.size.is_some(), "16_9", "16_9_gray");
+            symbols.push(shape(on).into());
             let kind = self.settings.get(table::INFOBAR_SHOW_RES);
             if kind != 2 {
                 symbols.push(lines(on.size.map(|(_, height)| height), kind == 1).into());

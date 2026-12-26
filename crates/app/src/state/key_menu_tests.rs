@@ -118,9 +118,10 @@ fn the_reception_reaches_the_screen() {
     s.layers.clear();
     s.show_info();
     assert!(s.wants_reception().is_some());
+    assert!(s.info().symbols.contains(&"aspect_000".into()) && !s.info().symbols.contains(&"16_9_gray".into()));
     let on = Reception { size: Some((1920, 1080)), is_wide: true, signal: Some([70, 90]), used: None };
     assert_eq!(s.receive(on.clone()), [Effect::Draw]);
-    assert!(s.info().signal == Some([70, 90]) && !s.info().symbols.is_empty());
+    assert!(s.info().signal == Some([70, 90]) && s.info().symbols.contains(&"16_9".into()));
     assert!(s.wants_reception().unwrap() > Instant::now());
     s.layers.clear();
     s.obey(Order::Tell(about::Kind::Channel), 0);

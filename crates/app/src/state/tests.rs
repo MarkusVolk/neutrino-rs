@@ -769,7 +769,7 @@ fn the_colon_blinks_where_a_clock_is() {
     s.tick(NOW);
     assert_eq!(s.tick(after(1)), []);
     s.act(Action::Confirm);
-    let mut px = vec![0; (SIZE.0 * SIZE.1) as usize];
+    let mut px = vec![0; SIZE.0 * SIZE.1];
     let mut shot = |s: &mut State| {
         assert_fresh(s, &mut px);
         px.clone()

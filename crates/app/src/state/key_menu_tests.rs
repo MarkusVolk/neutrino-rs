@@ -126,4 +126,5 @@ fn the_reception_reaches_the_screen() {
     s.obey(Order::Tell(about::Kind::Channel), 0);
     assert!(matches!(s.top(), Some(Content::Facts(_))) && s.wants_reception().is_some());
     assert_eq!(s.receive(on), [Effect::Draw]);
+    assert_eq!([(1, 1), (2, 2)].map(|tuner| s.tuner_text(tuner)), ["1", "2 of 2"]);
 }

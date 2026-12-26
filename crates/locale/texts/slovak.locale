@@ -160,6 +160,7 @@ keymenu.add_hint Funkcia alebo doplnok; ponuka s jednou položkou ju spustí hne
 reception.channel Kanál
 reception.source Príjem cez
 reception.ids Služba, sieť, transpondér
+reception.tuner_of %d z %d
 media.nothing Nič sa nenašlo.
 media.empty Zoznam je prázdny
 media.unreadable Tento obrázok sa nedá zobraziť

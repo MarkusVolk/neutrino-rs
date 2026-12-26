@@ -160,6 +160,7 @@ keymenu.add_hint Eine Funktion oder ein Plugin; ein Menü mit einem Eintrag star
 reception.channel Kanal
 reception.source Empfang über
 reception.ids Dienst, Netz, Transponder
+reception.tuner_of %d von %d
 media.nothing Nichts gefunden.
 media.empty Die Liste ist leer
 media.unreadable Dieses Bild kann nicht angezeigt werden

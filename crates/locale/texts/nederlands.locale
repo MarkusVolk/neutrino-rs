@@ -160,6 +160,7 @@ keymenu.add_hint Een functie of een plug-in; een menu met één item start dat m
 reception.channel Zender
 reception.source Ontvangst via
 reception.ids Dienst, netwerk, transponder
+reception.tuner_of %d van %d
 media.nothing Niets gevonden.
 media.empty De lijst is leeg
 media.unreadable Deze afbeelding kan niet worden getoond

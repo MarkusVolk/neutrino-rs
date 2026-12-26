@@ -136,7 +136,7 @@ impl State {
                 Fact::Level(self.label(key), text, u16::from(percent) * 10)
             };
             facts.push(Fact::Gap);
-            facts.extend(self.tuner_number_of().map(|(number, _)| line("streaminfo.signal", number.to_string())));
+            facts.extend(self.tuner_number_of().map(|tuner| line("streaminfo.signal", self.tuner_text(tuner))));
             facts.extend([level("scan.strength", strength), level("scan.quality", quality)]);
         }
         facts.push(Fact::Gap);
@@ -189,6 +189,14 @@ impl State {
     fn tuner_number_of(&self) -> Option<(usize, usize)> {
         let (id, tuners) = (self.tuner()?, self.schedule.as_ref()?.reach().tuners());
         Some((tuners.iter().position(|tuner| *tuner == id)? + 1, tuners.len()))
+    }
+
+    /// With several, the number alone reads as if there were only one.
+    pub(super) fn tuner_text(&self, tuner: (usize, usize)) -> String {
+        match tuner {
+            (number, count @ 2..) => self.with("reception.tuner_of", &[&number.to_string(), &count.to_string()]),
+            (number, _) => number.to_string(),
+        }
     }
 
     /// The signal, the symbols and the keys.

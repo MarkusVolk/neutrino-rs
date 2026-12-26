@@ -86,7 +86,7 @@ impl State {
         self.update.writes
     }
 
-    fn with(&self, key: &str, values: &[&str]) -> String {
+    pub(super) fn with(&self, key: &str, values: &[&str]) -> String {
         filled(self.text(key), values)
     }
 

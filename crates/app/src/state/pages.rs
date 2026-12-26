@@ -672,6 +672,12 @@ static THEMES: Page = Page {
         Entry::Page(&CLOCK, "menu.hint_clock_textcolor"),
         Entry::Page(&SHADOW, "menu.hint_colors_shadow"),
         Entry::Value(value(look::ROUND.info(), "menu.hint_rounded_corners")),
+        Entry::Value(Value {
+            names: &[(0, "options.off")],
+            unit: "%",
+            step: 5,
+            ..value(look::VIDEO_DIM.info(), "menu.hint_video_dim")
+        }),
     ],
 };
 

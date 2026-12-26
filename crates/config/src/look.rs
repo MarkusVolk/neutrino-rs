@@ -139,6 +139,13 @@ pub const ROUND: Choice = Choice(&switch(
     &[(0, "extra.rounded_corners_off"), (1, "extra.rounded_corners_on")],
 ));
 
+/// How much darker the picture is behind a menu, in percent.
+pub const VIDEO_DIM: Int = Int(&Setting {
+    key: "video_dim",
+    label: Some("colormenu.video_dim"),
+    kind: Kind::Int { default: 40, min: 0, max: 80 },
+});
+
 const COLOURED: &[(i64, &str)] =
     &[(0, "miscsettings.colored_events_0"), (1, "miscsettings.colored_events_1"), (2, "miscsettings.colored_events_2")];
 pub const EVENTS_IN_LIST: Choice =
@@ -148,7 +155,7 @@ pub const EVENTS_IN_INFOBAR: Choice =
 
 /// Whether a theme has something to say about it.
 pub fn is_of_theme(key: &str) -> bool {
-    const STARTS: [&str; 9] = [
+    const STARTS: [&str; 10] = [
         "theme_name",
         "menu_",
         "infobar_",
@@ -158,6 +165,7 @@ pub fn is_of_theme(key: &str) -> bool {
         "shadow_",
         "progressbar_",
         "rounded_corners",
+        "video_dim",
     ];
     STARTS.iter().any(|start| key.starts_with(start))
 }

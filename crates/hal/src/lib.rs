@@ -46,6 +46,7 @@ mod ffi {
         pub fn nn_hal_init() -> bool;
         pub fn nn_hal_exit();
         pub fn nn_osd_buffer(width: *mut c_int, height: *mut c_int, stride: *mut c_int) -> *mut u32;
+        pub fn nn_osd_dim(percent: c_int);
         pub fn nn_osd_blit(x0: c_int, y0: c_int, x1: c_int, y1: c_int);
         pub fn nn_osd_resize(width: c_int, height: c_int) -> bool;
         pub fn nn_osd_source(socket: c_int) -> bool;
@@ -251,6 +252,11 @@ impl Hal {
     /// For films. Live TV has to be stopped while one is open, and the player to be dropped before the Hal.
     pub fn player(&mut self) -> Player {
         Player::new()
+    }
+
+    /// How much darker the video is behind the OSD, from the next `blit` on.
+    pub fn set_dim(&mut self, percent: i32) {
+        unsafe { ffi::nn_osd_dim(percent) }
     }
 
     pub fn blit(&mut self, r: Rect) {

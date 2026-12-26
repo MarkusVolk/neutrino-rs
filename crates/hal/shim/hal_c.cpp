@@ -66,6 +66,11 @@ void nn_osd_blit(int x0, int y0, int x1, int y1)
 	glfb->blit(rect);
 }
 
+void nn_osd_dim(int percent)
+{
+	glfb->setDim(percent);
+}
+
 bool nn_osd_resize(int width, int height)
 {
 	return glfb->setOSDResolution(width, height);

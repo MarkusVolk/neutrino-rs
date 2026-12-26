@@ -645,6 +645,21 @@ impl Content {
         matches!(self, Self::Menu { .. } | Self::Choice { .. } | Self::Page { .. } | Self::Form { .. })
     }
 
+    /// Whether the picture behind it gets darker. Not what is looked at together with it, and no short word.
+    fn darkens(&self) -> bool {
+        !matches!(
+            self,
+            Self::Channels
+                | Self::Shelves { .. }
+                | Self::Info(_)
+                | Self::Player(_)
+                | Self::Photo(_)
+                | Self::Teletext(_)
+                | Self::Terminal(_)
+                | Self::Told(_)
+        ) && !self.is_shown_only()
+    }
+
     /// A plugin shows it while it works.
     fn is_shown_only(&self) -> bool {
         matches!(self, Self::Hint { .. } | Self::Panel { .. } | Self::Progress { .. })

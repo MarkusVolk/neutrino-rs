@@ -13,6 +13,8 @@ void nn_hal_exit(void);
 uint32_t *nn_osd_buffer(int *width, int *height, int *stride);
 /* the part x0, y0, x1, y1 has changed */
 void nn_osd_blit(int x0, int y0, int x1, int y1);
+/* how much darker the video is behind the OSD, from the next blit on */
+void nn_osd_dim(int percent);
 
 /* codec: 0 MPEG2, 1 H.264, 6 HEVC; audio: AudioCodec in lib.rs; a pid of 0 is not there */
 bool nn_live_start(int frontend, uint16_t pcr, uint16_t video, int codec, uint16_t audio, int audio_format);

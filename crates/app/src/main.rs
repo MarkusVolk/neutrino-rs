@@ -968,6 +968,7 @@ impl Program {
         self.subtitles.overdrawn();
         let (pixels, w, h, _) = self.hal.osd();
         pixels.fill(0);
+        self.hal.set_dim(self.state.dim());
         self.hal.blit(nn_hal::Rect { x0: 0, y0: 0, x1: w as i32, y1: h as i32 });
     }
 
@@ -1416,6 +1417,7 @@ impl Program {
             self.clear();
         }
         let state = &mut self.state;
+        self.hal.set_dim(state.dim());
         paint_in(&mut self.hal, area, |canvas| state.draw(canvas));
         self.displays.drawn();
         if let Some(wanted) = self.state.pictures().next() {

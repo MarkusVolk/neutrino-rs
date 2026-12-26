@@ -289,6 +289,8 @@ impl Theme {
     fn read<G: Fn(&str) -> Option<i32>>(v: &Values<G>) -> Self {
         let part = |p: Percent, f: f32, plus: i32| p.map(|c| (c as f32 * f) as i32 + plus);
 
+        // nothing is drawn with it, but it belongs to the look
+        v.int("video_dim", 40);
         let head = v.colour("menu_Head", [0, 10, 25, 0]);
         let head_text = v.colour("menu_Head_Text", [95, 70, 0, 0]);
         let content = v.colour("menu_Content", [0, 15, 35, 20]);

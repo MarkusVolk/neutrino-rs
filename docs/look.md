@@ -9,6 +9,8 @@
 - A new font for the teletext and the terminal counts from the next start.
 - The area: `margin_left`, `margin_top`, `margin_right`, `margin_bottom` in points of 1280x720, taken once from the
   corners of the old preset that was in use. The page shows the border while it is open. The two presets are gone.
+- `video_dim`: the picture is darker, by 40 percent unless set otherwise, behind menus, dialogs and the guide, not behind the channel list and the bars.
+  libstb-hal does it with the blit that shows the menu, and leaves a picture inside a menu as it is.
 - `Effect::Clear` tells the state that nothing is on the screen any more, so that the next drawing is a whole one.
 - Screensaver (`state/saver.rs`): in radio, with music, over a film that stands and over live TV that is held. The first
   key only ends it; volume, mute and power keys work at once. A message ends it, too. The clock has no seconds; the text

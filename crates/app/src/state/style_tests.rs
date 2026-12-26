@@ -27,6 +27,24 @@ fn sizes_and_their_defaults() {
     assert!(height(&s) > before);
 }
 
+#[test]
+fn darker_behind_menus() {
+    let Some(mut s) = live("dim") else { return };
+    assert_eq!(s.dim(), 0);
+    s.act(Action::MainMenu);
+    assert_eq!(s.dim(), 40);
+    s.set_number(nn_config::look::VIDEO_DIM.info(), 60);
+    assert_eq!(s.dim(), 60);
+    s.act(Action::Back);
+    assert_eq!(s.dim(), 0);
+    for action in [Action::Confirm, Action::Info] {
+        s.act(action);
+        assert!(!s.layers.is_empty());
+        assert_eq!(s.dim(), 0);
+        s.act(Action::Back);
+    }
+}
+
 /// GUI-OSD-18 to 21
 #[test]
 fn the_part_that_is_used() {

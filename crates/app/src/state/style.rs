@@ -1,7 +1,7 @@
 //! How large texts and windows are, what menus show, and which part of the picture is used.
 
 use super::{Effect, State};
-use nn_config::{Int, Kind, Settings, table};
+use nn_config::{Int, Kind, Settings, look, table};
 use nn_ui::{Canvas, MenuPlace, Rect, Sizes, Skin, Style, Text};
 use std::path::PathBuf;
 
@@ -87,6 +87,12 @@ impl State {
             return Rect::new(0, 0, self.screen.0, self.screen.1);
         }
         self.chosen.area(self.screen)
+    }
+
+    /// How much darker the picture is behind what is drawn, in percent.
+    pub fn dim(&self) -> i32 {
+        let is_open = !self.over.is_empty() || self.layers.last().is_some_and(|layer| layer.content.darkens());
+        if is_open && !self.is_saving() && !self.is_away() { self.settings.get(look::VIDEO_DIM) as i32 } else { 0 }
     }
 
     /// Takes over what the settings say now; whether that is something else.

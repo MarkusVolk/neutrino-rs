@@ -83,7 +83,7 @@ impl Chosen {
 impl State {
     /// The part of the screen that is drawn on. The screensaver leaves nothing of the picture.
     pub fn area(&self) -> Rect {
-        if self.is_saving() {
+        if self.is_saving() || self.deck_is_full() {
             return Rect::new(0, 0, self.screen.0, self.screen.1);
         }
         self.chosen.area(self.screen)

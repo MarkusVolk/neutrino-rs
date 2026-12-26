@@ -209,6 +209,7 @@ settings! {
     AUDIOPLAYER_REPEAT_ON: Bool = "audioplayer_repeat_on", Some("audioplayer.repeat_on"), Kind::Bool { default: false };
     AUDIOPLAYER_SELECT_TITLE_BY_NAME: Bool = "audioplayer_select_title_by_name", Some("audioplayer.select_title_by_name"), Kind::Bool { default: false };
     AUDIOPLAYER_SHOW_PLAYLIST: Bool = "audioplayer_show_playlist", Some("audioplayer.show_playlist"), Kind::Bool { default: true };
+    AUDIOPLAYER_TURNTABLE: Bool = "audioplayer_turntable", Some("audioplayer.turntable"), Kind::Bool { default: true };
     INETRADIO_AUTOSTART: Bool = "inetradio_autostart", Some("inetradio.autostart"), Kind::Bool { default: false };
 
     // moviebrowser.directories

@@ -3,6 +3,7 @@
 mod cec;
 pub mod child;
 mod input;
+pub mod listen;
 mod player;
 
 pub use cec::{Cec, CecRequest};

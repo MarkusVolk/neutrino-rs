@@ -6,6 +6,7 @@ use std::cmp::Ordering;
 use std::io;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering::SeqCst};
 use std::time::{Duration, SystemTime};
@@ -415,7 +416,21 @@ pub fn save(path: &Path, tracks: &[Track]) -> io::Result<()> {
 
 /// Loads the picture of a station into this file.
 pub fn load_picture(address: &str, into: &Path) -> io::Result<()> {
+    if let Some(file) = address.strip_prefix(INSIDE) {
+        return picture_inside(file, into);
+    }
     std::fs::write(into, load(address, 20)?)
+}
+
+/// Before the path of a music file: the picture it carries.
+pub const INSIDE: &str = "inside://";
+
+fn picture_inside(file: &str, into: &Path) -> io::Result<()> {
+    let mut command = Command::new("ffmpeg");
+    command.args(["-nostdin", "-loglevel", "error", "-y", "-i"]).arg(format!("file:{file}"));
+    command.args(["-map", "0:v:0", "-frames:v", "1", "-vf", "scale=min(1280\\,iw):-2", "-f", "mjpeg"]).arg(into);
+    let output = command.stdin(Stdio::null()).output()?;
+    if output.status.success() { Ok(()) } else { Err(io::Error::other("has no picture")) }
 }
 
 /// Deletes a file or a whole directory; what belongs to a recording goes with it.

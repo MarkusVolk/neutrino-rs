@@ -64,6 +64,7 @@ mod timeline;
 mod timer_page;
 mod timers;
 mod tuners;
+mod turntable;
 mod update;
 mod volumes;
 pub mod walk;
@@ -430,6 +431,7 @@ pub struct State {
     screen: (i32, i32),
     chosen: style::Chosen,
     saver: saver::Saver,
+    deck: turntable::Deck,
     pub(crate) texts: Arc<Texts>,
     plugins: Vec<Found>,
     /// From the bottom up.
@@ -728,6 +730,7 @@ impl State {
             screen,
             chosen,
             saver: Default::default(),
+            deck: Default::default(),
             texts,
             plugins: Vec::new(),
             layers: Vec::new(),
@@ -1349,9 +1352,10 @@ impl State {
 
     /// Draws what changed since the last time.
     pub fn draw(&mut self, canvas: &mut Canvas) {
-        if self.draw_saver(canvas) {
+        if self.draw_saver(canvas) || self.draw_deck(canvas) {
             return;
         }
+        let cover = self.cover_beside();
         if !self.shows_clock() {
             // it would stay away below whatever is on top
             self.skin.colon_off.set(false);
@@ -1373,7 +1377,11 @@ impl State {
         }
         if !is_new && !self.is_marked() {
             if let Some(layer) = self.layers.last_mut() {
+                let is_bare = matches!(&layer.content, Content::Music(screen) if screen.is_video_stale());
                 layer.content.screen(&mut self.list).draw(canvas);
+                if matches!(layer.content, Content::Music(_)) {
+                    Self::draw_beside(&mut self.deck, canvas, cover.as_ref(), is_bare);
+                }
             }
             return;
         }
@@ -1389,6 +1397,9 @@ impl State {
             let screen = layer.content.screen(list);
             screen.invalidate();
             screen.draw(canvas);
+            if matches!(layer.content, Content::Music(_)) {
+                Self::draw_beside(&mut self.deck, canvas, cover.as_ref(), true);
+            }
         }
         if let Some(over) = self.over.last_mut() {
             over.screen.invalidate();

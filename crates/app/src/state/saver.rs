@@ -12,7 +12,7 @@ const GREY: u32 = 0x80_80_80;
 
 pub(super) struct Saver {
     /// The last key.
-    touched: Instant,
+    pub(super) touched: Instant,
     on: Option<Box<On>>,
 }
 
@@ -64,7 +64,7 @@ impl State {
             return film.about().3 && (is_bare || self.bar_shown());
         }
         let has_music = matches!(self.layers.last().map(|layer| &layer.content), Some(Content::Music(_)));
-        self.jukebox_plays() && (is_bare || has_music)
+        self.jukebox_plays() && (is_bare || has_music && !self.deck_turns())
             || is_bare && (self.radio && self.current().is_some() || self.is_held())
     }
 
@@ -87,6 +87,7 @@ impl State {
         self.saver.touched = Instant::now();
         let was_on = self.saver.on.take().is_some();
         self.rearranged |= was_on;
+        let was_on = self.leave_deck(action) || was_on;
         was_on
             && !matches!(
                 action,

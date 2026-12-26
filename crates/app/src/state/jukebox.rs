@@ -6,10 +6,10 @@ use super::setup::Words;
 use super::shelves::next_with_letter;
 use super::{Content, Effect, State};
 use crate::films::{self, Film, News};
-use crate::media::{Job, Kind, Source, Track};
+use crate::media::{INSIDE, Job, Kind, Source, Track};
 use nn_config::table;
 use nn_ui::{Action, Beside, Colour, Command, ListLook, ListScreen, MenuItem, Row, Side};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant, SystemTime};
 
 /// How far the keys that wind go.
@@ -48,6 +48,9 @@ struct On {
 pub(super) struct Title {
     pub station: String,
     pub name: String,
+    /// The two parts of the name, as far as they are known.
+    pub title: String,
+    pub by: String,
     pub album: String,
     pub genre: String,
     pub stands: bool,
@@ -68,6 +71,21 @@ pub(super) fn clock(time: Duration) -> String {
         seconds @ 3600.. => super::player::clock(Duration::from_secs(seconds)),
         seconds => format!("{}:{:02}", seconds / 60, seconds % 60),
     }
+}
+
+/// The cover of a file: a picture of its name, or that of its folder.
+fn picture_beside(file: &Path) -> Option<String> {
+    let of_folder = ["folder", "cover", "front"].map(|name| file.with_file_name(name));
+    let names = std::iter::once(file.with_extension("")).chain(of_folder);
+    let mut files = names.flat_map(|name| {
+        ["jpg", "jpeg", "png"].map(|ending| {
+            let mut path = name.clone().into_os_string();
+            path.push(".");
+            path.push(ending);
+            PathBuf::from(path)
+        })
+    });
+    files.find(|path| path.is_file())?.into_os_string().into_string().ok()
 }
 
 /// Puts them into another order; `seed` makes the difference.
@@ -109,6 +127,10 @@ impl State {
         self.media.jukebox.on.is_some()
     }
 
+    pub(super) fn title_runs(&self) -> bool {
+        self.media.jukebox.on.as_ref().is_some_and(|on| on.is_open && !on.stands)
+    }
+
     pub(super) fn title_playing(&self) -> Option<Title> {
         let on = self.media.jukebox.on.as_ref()?;
         let (artist, title) = (on.says("artist"), on.says("title"));
@@ -120,7 +142,9 @@ impl State {
         let station = if on.radio { on.track.name.clone() } else { String::new() };
         let name = if heard.is_empty() && !on.radio { self.full_name(&on.track) } else { heard };
         let (album, genre) = (on.says("album").to_owned(), on.says("genre").to_owned());
-        Some(Title { station, name, album, genre, stands: on.stands, place: on.place, length: on.length })
+        let or = |said: &str, known: &str| if said.is_empty() { known } else { said }.to_owned();
+        let (title, by) = (or(title, &on.track.name), or(artist, &on.track.by));
+        Some(Title { station, name, title, by, album, genre, stands: on.stands, place: on.place, length: on.length })
     }
 
     fn music(&mut self) -> Option<&mut ListScreen> {
@@ -251,9 +275,16 @@ impl State {
 
     pub(super) fn play_title(&mut self, at: usize) -> Vec<Effect> {
         let radio = self.media.jukebox.radio;
-        let Some(track) = self.titles().get(at).cloned() else { return Vec::new() };
+        let Some(mut track) = self.titles().get(at).cloned() else { return Vec::new() };
+        if track.logo.is_empty() && !track.is_remote() {
+            track.logo =
+                picture_beside(Path::new(&track.address)).unwrap_or_else(|| format!("{INSIDE}{}", track.address));
+        }
         let mut effects = self.leave_tv();
         self.films += 1;
+        if self.media.jukebox.on.is_none() {
+            self.music_begins();
+        }
         effects.extend(self.picture_of(&track.logo).1);
         let film = Film { address: track.address.clone(), tells: true, ..Film::default() };
         self.media.jukebox.on = Some(On {

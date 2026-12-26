@@ -32,6 +32,7 @@ pub mod style;
 mod testing;
 pub mod text;
 pub mod theme;
+pub mod turntable;
 pub mod wall;
 mod window;
 
@@ -61,4 +62,5 @@ pub use screen::{Command, Reply, Screen, Skin};
 pub use style::{MenuPlace, Sizes, Style, Text};
 pub use text::{CellFont, Face, Fonts};
 pub use theme::{Coloured, Theme};
+pub use turntable::Turntable;
 pub use wall::{Shelf, Tile, WallScreen};

@@ -176,6 +176,11 @@ impl ListScreen {
         self.panel.as_ref()?.video
     }
 
+    /// Whether the next drawing leaves that part empty.
+    pub fn is_video_stale(&self) -> bool {
+        self.panel.as_ref().is_some_and(|panel| panel.stale)
+    }
+
     /// The time as shown.
     pub fn set_clock(&mut self, clock: impl Into<String>) {
         self.frame.set_clock(clock.into());

@@ -2097,6 +2097,7 @@ fn start() -> Result<ExitCode, Box<dyn Error>> {
     state.set_config_dir(options.config.clone());
     let start_picture = radio_picture.with_file_name("start.jpg");
     state.set_radio_picture(radio_picture);
+    state.draw_sound();
     state.set_can_shutdown(hal.can_shutdown());
     let browser_setup = browser::Setup::find(&options.config, hal.render_node(), hal.is_windowed());
     state.set_slots(update::has_slots());

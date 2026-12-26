@@ -12,6 +12,7 @@ GUI-UPNP and GUI-FILE.
 | `state/media.rs` | what the screens share: the end and the return of live TV, the answers of `media.rs` |
 | `state/disk.rs` | the file browser, for files and media servers alike |
 | `state/jukebox.rs` | music and stations |
+| `state/turntable.rs` | the large cover beside the titles, and the turntable that fills the screen |
 | `state/gallery.rs` | the list of pictures, the slide show |
 | `state/reel.rs` | several films one after the other |
 

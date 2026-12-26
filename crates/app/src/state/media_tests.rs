@@ -247,6 +247,69 @@ fn music_goes_from_title_to_title() {
     assert!(!tuned(&s.act(Action::Back)));
 }
 
+#[test]
+fn the_picture_beside_a_title() {
+    let Some((mut s, _)) = with_music("beside") else { return };
+    let dir = std::env::temp_dir().join(format!("nn-beside-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let write = |name: &str| std::fs::write(dir.join(name), "").unwrap();
+    let music = |name: &str| Track { address: dir.join(name).to_string_lossy().into_owned(), ..track(name) };
+    ["1. One.mp3", "1. One.jpg", "2.mp3", "folder.jpg"].into_iter().for_each(write);
+    s.set_radio_picture("/pictures/radiomode.jpg".into());
+    s.play_these(vec![music("1. One.mp3"), music("2.mp3")], 0);
+    assert_eq!(s.cover_on(), Some(dir.join("1. One.jpg")));
+    // it is large beside the list, and the label of the record takes its place if there is none
+    assert_eq!(s.cover_beside().unwrap().0.path, dir.join("1. One.jpg"));
+    let wanted = s.skin.pictures.next().unwrap();
+    s.skin.pictures.put(wanted, None);
+    assert_eq!(s.cover_beside().unwrap().0.path, Path::new("/pictures/turntable_label.png"));
+    s.play_title(1);
+    assert_eq!(s.cover_on(), Some(dir.join("folder.jpg")));
+    std::fs::remove_file(dir.join("folder.jpg")).unwrap();
+    let inside = format!("inside://{}", dir.join("2.mp3").display());
+    assert!(s.play_title(1).contains(&Effect::Media(Job::Picture(inside.clone()))));
+    assert_eq!(s.cover_on(), None);
+    let loaded = dir.join("loaded");
+    std::fs::write(&loaded, "").unwrap();
+    s.media_news(MediaNews::Picture(inside, Some(loaded.clone())));
+    assert_eq!(s.cover_on(), Some(loaded));
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn a_record_turns_while_music_plays() {
+    let Some((mut s, id)) = with_music("record") else { return };
+    let is_far = |due: Option<Instant>| due.is_some_and(|at| at > Instant::now() + Duration::from_secs(10));
+    s.set_radio_picture("/pictures/radiomode.jpg".into());
+    assert_eq!(s.deck_due(), None, "it turns before the title has begun");
+    s.film_news(News::Opened(id, Box::default()));
+    assert!(is_far(s.deck_due()));
+    s.act(Action::PlayPause);
+    assert_eq!(s.deck_due(), None);
+    s.act(Action::PlayPause);
+    // without a key it fills the screen, and the first one brings the list back
+    let later = Instant::now() + Duration::from_secs(21);
+    s.turn_deck(later);
+    assert!(s.deck_is_full());
+    let next = s.deck_due().unwrap();
+    assert!(next > later && next < later + Duration::from_secs(1));
+    assert!(s.saver_due().is_none(), "the record is the screensaver");
+    s.act(Action::PlayPause);
+    assert!(s.deck_is_full() && s.deck_due().is_none() && s.saver_due().is_some());
+    s.act(Action::PlayPause);
+    assert!(s.deck_is_full() && s.deck_due().is_some());
+    let selected = list(&s).selected();
+    s.act(Action::Down);
+    assert!(!s.deck_is_full() && list(&s).selected() == selected);
+    s.act(Action::Down);
+    assert_ne!(list(&s).selected(), selected);
+    s.settings.set(table::AUDIOPLAYER_TURNTABLE, false);
+    assert_eq!(s.deck_due(), None);
+    s.settings.set(table::AUDIOPLAYER_TURNTABLE, true);
+    s.command("stop");
+    assert_eq!(s.deck_due(), None);
+}
+
 /// GUI-MUSIC-08, 12, 13
 #[test]
 fn the_list_of_titles() {

@@ -18,6 +18,8 @@ fn main() {
         build.includes(lib.include_paths);
     }
     build.compile("nnhal");
+    let pipewire = pkg_config::Config::new().probe("libpipewire-0.3").expect("libpipewire-0.3");
+    cc::Build::new().file("shim/listen.c").includes(pipewire.include_paths).warnings(false).compile("nnlisten");
     println!("cargo:rustc-link-search=native={sysroot}/usr/lib");
     println!("cargo:rustc-link-lib=stb-hal");
     println!("cargo:rustc-link-lib=OpenThreads");

@@ -89,7 +89,7 @@ use std::time::{Duration, Instant};
 use system::Scripts;
 use tuner::{Failure, Tuned, Tuner, Zap};
 
-const DEFAULT_THEME: &str = "Tuxbox";
+const DEFAULT_THEME: &str = "Next Generation";
 /// What the viewer has changed about the keys.
 const OWN_KEYS: &str = "keys.conf";
 /// Those the viewer has made.

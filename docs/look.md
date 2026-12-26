@@ -2,6 +2,7 @@
 
 - `state/style.rs` reads the settings into `Chosen`; `Skin` carries it: `Fonts` the sizes and the zoom, `Style` the
   windows and menus. Screens take it when they are made. A change makes the list and the open pages anew.
+- The OSD has 1920x1080 everywhere; the display scales it to the window or the screen.
 - A size belongs to a kind of text (`nn_ui::Text`), counted in lines of a picture with 720. Kinds the old program had and
   this one has no use for are not on the pages: titles of single windows, EPG Plus, file browser, film browser (it uses
   the sizes of the channel list), radiotext, text subtitles.

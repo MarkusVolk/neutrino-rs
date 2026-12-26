@@ -152,6 +152,9 @@ pub struct Hal {
     _not_send: PhantomData<*const ()>,
 }
 
+/// Of the OSD, whatever the screen has: the display scales it.
+pub const OSD_SIZE: (usize, usize) = (1920, 1080);
+
 impl Hal {
     pub fn open() -> Result<Self, Error> {
         if USED.swap(true, Ordering::AcqRel) {
@@ -161,7 +164,9 @@ impl Hal {
         if !unsafe { ffi::nn_hal_init() } {
             return Err(Error::NoDisplay);
         }
-        Ok(Self { typing: None, _not_send: PhantomData })
+        let mut hal = Self { typing: None, _not_send: PhantomData };
+        hal.resize_osd(OSD_SIZE.0, OSD_SIZE.1);
+        Ok(hal)
     }
 
     /// The pixels (0xAARRGGBB), width, height and stride of the OSD. The GL thread reads the

@@ -292,8 +292,6 @@ struct Program {
     browser: Option<Browser>,
     media: media::Worker,
     resolver: Resolver,
-    /// The size of the OSD, from which an application may differ.
-    osd_size: (usize, usize),
     /// The languages of the world, for the code of ours.
     iso_codes: PathBuf,
     speaker: nn_speech::Speaker,
@@ -943,7 +941,7 @@ impl Program {
         self.resolver.stop();
         self.browser = None;
         self.hal.end_source();
-        self.hal.resize_osd(self.osd_size.0, self.osd_size.1);
+        self.hal.resize_osd(nn_hal::OSD_SIZE.0, nn_hal::OSD_SIZE.1);
         self.clear();
         println!("[hbbtv] ended");
     }
@@ -2216,7 +2214,6 @@ fn start() -> Result<ExitCode, Box<dyn Error>> {
         browser: None,
         media: media::Worker::default(),
         resolver: Resolver::default(),
-        osd_size: (size.0 as usize, size.1 as usize),
         iso_codes: options.data.join("iso-codes/iso-639.tab"),
         speaker: Default::default(),
         guide_scan: Default::default(),

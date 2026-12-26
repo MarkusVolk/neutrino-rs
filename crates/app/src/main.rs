@@ -1078,7 +1078,11 @@ impl Program {
             }
             return Ok(());
         }
+        let is_open = matches!(news, films::News::Opened(..));
         let effects = self.state.film_news(news);
+        if let Some(channel) = self.state.web_channel_on().filter(|_| is_open) {
+            self.last.store(channel, self.state.is_radio());
+        }
         self.run(effects)
     }
 

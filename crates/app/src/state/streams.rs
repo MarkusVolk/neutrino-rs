@@ -112,6 +112,11 @@ impl State {
         effects
     }
 
+    /// The web channel whose stream has come.
+    pub fn web_channel_on(&self) -> Option<ChannelId> {
+        self.current().filter(|_| self.stream.as_ref().is_some_and(Stream::is_open))
+    }
+
     fn open_stream(&mut self, film: Film) -> Vec<Effect> {
         let Some(stream) = &mut self.stream else { return Vec::new() };
         self.films += 1;

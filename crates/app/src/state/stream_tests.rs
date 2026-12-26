@@ -52,8 +52,9 @@ fn a_web_channel_plays_without_a_tuner() {
     assert_eq!(address, "http://a/1.m3u8");
     assert!(!tuned(&effects));
     assert_eq!((s.mode(), s.is_playing()), (Mode::WebTv, false));
-    assert_eq!(s.zapped(s.zaps), Zapped::Waiting);
+    assert_eq!((s.zapped(s.zaps), s.web_channel_on()), (Zapped::Waiting, None));
     s.film_news(News::Opened(id, tracks()));
+    assert_eq!(s.web_channel_on(), s.current());
     assert_eq!(s.zapped(s.zaps), Zapped::Here);
     // news of the player are nothing to the viewer
     assert!(s.film_news(News::At(id, Duration::from_secs(1), Duration::ZERO)).is_empty());
@@ -62,6 +63,7 @@ fn a_web_channel_plays_without_a_tuner() {
     s.act(Action::Back);
     let effects = zap(&mut s, "Two");
     assert!(closes(&effects) && tuned(&effects));
+    assert_eq!(s.web_channel_on(), None);
     assert!(s.film_news(News::Ended(id)).is_empty());
 }
 

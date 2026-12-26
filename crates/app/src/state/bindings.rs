@@ -152,8 +152,21 @@ impl State {
         vec![Effect::Keys(self.own_keys()), Effect::Draw]
     }
 
-    fn set_keys(&mut self, profile: Profile) {
+    /// Whether keys may be held, as the setting says.
+    pub(super) fn take_hold(&mut self) {
+        if self.profile.can_hold != self.wants_hold() {
+            self.set_keys((*self.profile).clone());
+        }
+    }
+
+    fn wants_hold(&self) -> bool {
+        self.first_keys.can_hold && self.settings.get(table::KEY_HOLD_DURATION) > 0
+    }
+
+    fn set_keys(&mut self, mut profile: Profile) {
+        profile.can_hold = self.wants_hold();
         self.classic = Profile::parse(Profile::INFRARED).expect("it is built in");
+        self.classic.can_hold = profile.can_hold;
         self.classic.change(&profile.changes_from(&self.first_keys));
         self.profile = Rc::new(profile);
         self.renew_list();

@@ -9,8 +9,12 @@ the settings, in the words of the profiles, and only the differences: `KEY_HELP 
 - Up, down, left, right, OK and back keep their keys.
 - As long as there is no `keys.conf`, keys that somebody had changed in the old settings are taken over where the key is
   free here (`state/bindings.rs`).
-- `longkeypress_duration`, `repeat_blocker` and `repeat_genericblocker` count for all keys that repeat.
-- Holding the help key switches the speech on and off, on all screens.
+- `key_hold_duration`: 0 is off, and then every key acts when it is pressed. Otherwise a key that means something else
+  when held acts when it is let go, which an infrared receiver tells late. The old `longkeypress_duration` is taken over
+  once; there 499 was off.
+- Without holding, the menu key opens the options of a list; on live TV they are in the main menu.
+- `repeat_blocker` and `repeat_genericblocker` count for all keys that repeat.
+- Holding the help key switches the speech on and off, on all screens, also with holding off.
 - Which formats the format keys step through cannot be chosen: they go through all of them. The key for the next
   resolution takes only what the display can show, and asks whether it is seen.
 - Not there: keys for picture in picture, for the bookmarks and for cutting recordings.

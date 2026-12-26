@@ -2042,6 +2042,7 @@ fn start() -> Result<ExitCode, Box<dyn Error>> {
         manage::put_theme(&mut settings, name, &file);
     }
     state::style::import_margins(&mut settings);
+    keys::import_hold(&mut settings);
     if let Err(e) = zone::set(&settings.get(table::TIMEZONE)) {
         eprintln!("[time] {e}");
     }
@@ -2362,7 +2363,8 @@ fn start() -> Result<ExitCode, Box<dyn Error>> {
                 program.state.set_repeats(key.state == KeyState::Repeat);
                 let times = keys::Times::of(&program.state.settings);
                 if program.state.wants_key() {
-                    if let Some(press) = keys.press(key, Instant::now(), true, times) {
+                    if let Some(mut press) = keys.press(key, Instant::now(), true, times) {
+                        press.held &= program.state.profile().can_hold;
                         let effects = program.state.key_chosen(press);
                         program.run(effects)?;
                     }

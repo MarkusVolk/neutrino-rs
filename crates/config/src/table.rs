@@ -364,7 +364,7 @@ settings! {
     // keybindingmenu.edit
     HBBTV_RED_KEY: Bool = "hbbtv_red_key", Some("keybindingmenu.hbbtv_red"), Kind::Bool { default: true };
     MENU_LEFT_EXIT: Bool = "menu_left_exit", Some("extra.menu_left_exit"), Kind::Bool { default: false };
-    LONGKEYPRESS_DURATION: Int = "longkeypress_duration", Some("keybindingmenu.longkeypress_duration"), Kind::Int { default: 499, min: 300, max: 9999 };
+    KEY_HOLD_DURATION: Int = "key_hold_duration", Some("keybindingmenu.longkeypress_duration"), Kind::Int { default: 0, min: 0, max: 9999 };
     REPEAT_BLOCKER: Int = "repeat_blocker", Some("keybindingmenu.repeatblock"), Kind::Int { default: 450, min: 0, max: 999 };
     REPEAT_GENERICBLOCKER: Int = "repeat_genericblocker", Some("keybindingmenu.repeatblockgeneric"), Kind::Int { default: 100, min: 0, max: 999 };
     MODE_LEFT_RIGHT_KEY_TV: Choice = "mode_left_right_key_tv", Some("keybindingmenu.mode_left_right_key_tv"), Kind::Choice { default: 1, values: &[(0, "keybindingmenu.mode_left_right_key_tv_zap"), (1, "keybindingmenu.mode_left_right_key_tv_vzap"), (2, "keybindingmenu.mode_left_right_key_tv_volume"), (3, "keybindingmenu.mode_left_right_key_tv_infobar")] };

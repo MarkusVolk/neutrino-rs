@@ -622,6 +622,12 @@ mod tests {
         l.set_profile(Rc::new(Profile::parse(Profile::DPAD).unwrap()));
         assert_eq!(labels(&l), ["Watch", "Options"]);
         assert_eq!(l.frame.hints()[1].0, ["ok", "longpress"]);
+        assert_eq!(l.on_action(Action::MainMenu), Reply::Ignored);
+        let mut infrared = Profile::parse(Profile::INFRARED).unwrap();
+        infrared.can_hold = false;
+        l.set_profile(Rc::new(infrared));
+        assert_eq!(l.frame.hints()[3].0, ["menu"]);
+        assert_eq!(l.on_action(Action::MainMenu), Reply::Options);
     }
 
     #[test]

@@ -15,11 +15,22 @@ pub struct Times {
     pub next: Duration,
 }
 
+/// The old program said 499 for off.
+pub fn import_hold(settings: &mut Settings) {
+    let old = settings.file().get("longkeypress_duration").and_then(|old| old.trim().parse().ok());
+    let into = table::KEY_HOLD_DURATION.info();
+    if let Some(old) = old.filter(|_| !settings.file().contains(into.key)) {
+        settings.set_number(into, if old > 499 { old } else { 0 });
+    }
+}
+
 impl Times {
     pub fn of(settings: &Settings) -> Self {
         let time = |setting| Duration::from_millis(u64::try_from(settings.get(setting)).unwrap_or(0));
+        let hold = time(table::KEY_HOLD_DURATION);
         Self {
-            hold: time(table::LONGKEYPRESS_DURATION),
+            // off, but some keys may be held all the same
+            hold: if hold.is_zero() { Duration::from_millis(500) } else { hold },
             first: time(table::REPEAT_BLOCKER),
             next: time(table::REPEAT_GENERICBLOCKER),
         }
@@ -172,6 +183,28 @@ mod tests {
         assert_eq!(b.keys.press(event(KeyState::Repeat), times[2], false, TIMES), None);
         assert_eq!(b.keys.press(event(KeyState::Up), times[3], false, TIMES), None);
         assert_eq!(b.at(900, UP, KeyState::Down), Some(Action::Up));
+    }
+
+    #[test]
+    fn nothing_waits_with_holding_off() {
+        let mut b = Bench::new();
+        b.profile.can_hold = false;
+        assert_eq!(b.at(0, OK, KeyState::Down), Some(Action::Confirm));
+        assert_eq!(b.at(100, OK, KeyState::Up), None);
+    }
+
+    #[test]
+    fn the_old_hold_time() {
+        for (old, new) in [("499", 0), ("800", 800)] {
+            let mut settings = Settings::load(std::path::Path::new("/nonexistent")).unwrap();
+            settings.set_raw("longkeypress_duration", old);
+            import_hold(&mut settings);
+            assert_eq!(settings.get(table::KEY_HOLD_DURATION), new);
+            // only once
+            settings.set(table::KEY_HOLD_DURATION, 499);
+            import_hold(&mut settings);
+            assert_eq!(settings.get(table::KEY_HOLD_DURATION), 499);
+        }
     }
 
     #[test]

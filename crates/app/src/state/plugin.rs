@@ -195,7 +195,10 @@ impl State {
                 return None;
             }
             Action::MainMenu if has(Key::Home) => Key::Home,
-            Action::Context if !labels.is_empty() => {
+            Action::Context | Action::MainMenu
+                if !labels.is_empty()
+                    && (*action == Action::Context || !self.profile.has_colours && self.profile.menu_has_options()) =>
+            {
                 let entry = |(key, label): &(Key, String)| (MenuItem::entry(label), Some(Order::PluginKey(*key)));
                 let entries = labels.iter().map(entry).collect();
                 let title = self.text("action.options").to_owned();

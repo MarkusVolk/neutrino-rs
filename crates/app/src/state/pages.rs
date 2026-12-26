@@ -927,9 +927,10 @@ static KEYS: Page = Page {
         ),
         Entry::Line,
         Entry::Value(Value {
+            names: &[(0, "options.off")],
             unit: "unit.short.millisecond",
             step: 50,
-            ..value(table::LONGKEYPRESS_DURATION.info(), "menu.hint_longkeypress_duration")
+            ..value(table::KEY_HOLD_DURATION.info(), "menu.hint_longkeypress_duration")
         }),
         Entry::Value(Value {
             unit: "unit.short.millisecond",

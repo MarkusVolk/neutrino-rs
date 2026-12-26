@@ -152,6 +152,7 @@ impl Frame {
         match action {
             Action::Back => Reply::Close,
             Action::Context if !self.commands.is_empty() => Reply::Options,
+            Action::MainMenu if !self.commands.is_empty() && self.profile.menu_has_options() => Reply::Options,
             Action::Command(name) => {
                 let command = self.commands.iter().find(|c| c.answers_to(name));
                 command.map_or(Reply::Ignored, |c| Reply::Run(c.name.clone()))
@@ -231,7 +232,8 @@ impl Frame {
         }
         // the rest is in the options menu
         if coloured.len() < self.commands.len()
-            && let Some(icons) = icons_for(&self.profile, &Action::Context)
+            && let Some(icons) =
+                icons_for(&self.profile, &Action::Context).or_else(|| icons_for(&self.profile, &Action::MainMenu))
         {
             hints.push((icons, self.options_label.as_str()));
         }

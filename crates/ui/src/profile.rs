@@ -39,7 +39,7 @@ impl fmt::Display for Press {
 pub struct Profile {
     pub has_colours: bool,
     pub has_digits: bool,
-    /// The device tells how long a key is down.
+    /// The device tells how long a key is down, and the viewer wants it to count.
     pub can_hold: bool,
     pub has_back: bool,
     actions: HashMap<Press, Action>,
@@ -143,19 +143,29 @@ impl Profile {
     /// What a key means, `None` for one the profile does not name.
     pub fn action(&self, code: u16, held: bool) -> Option<Action> {
         let press = Press { code, held };
-        self.actions.get(&press).filter(|_| !held || self.can_hold).cloned()
+        self.actions.get(&press).filter(|action| !held || self.may_hold(action)).cloned()
     }
 
     /// Holding the key means something of its own, so the short press can only
     /// be told when the key is let go.
     pub fn waits_for_release(&self, code: u16) -> bool {
-        self.can_hold && self.actions.contains_key(&Press { code, held: true })
+        self.action(code, true).is_some()
+    }
+
+    /// The speech is for those who may not find the setting.
+    fn may_hold(&self, action: &Action) -> bool {
+        self.can_hold || *action == Action::Command("speech".into())
+    }
+
+    /// Without a key of its own for the options, the menu key has them.
+    pub fn menu_has_options(&self) -> bool {
+        self.key_for(&Action::Context).is_none()
     }
 
     /// The key that brings an action, a short press before a held one.
     pub fn key_for(&self, action: &Action) -> Option<Press> {
         let of = self.actions.iter().filter(|(_, a)| *a == action);
-        of.map(|(&p, _)| p).filter(|p| !p.held || self.can_hold).min_by_key(|p| (p.held, p.code))
+        of.map(|(&p, _)| p).filter(|p| !p.held || self.may_hold(action)).min_by_key(|p| (p.held, p.code))
     }
 }
 

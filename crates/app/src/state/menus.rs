@@ -479,6 +479,7 @@ impl State {
         self.logos = crate::logos::Logos::new(crate::logos::folders(&self.settings));
         self.take_recording_options();
         self.take_power_options();
+        self.take_hold();
         self.renew_look();
         self.renew_shelves();
         self.update_pages();

@@ -257,7 +257,7 @@ impl State {
             nn_timer::Event::SleepAnnounced => power.sleep_announced(&status),
             nn_timer::Event::Sleep => power.sleep(now, &status),
             nn_timer::Event::ShutdownAnnounced => power.shutdown_announced(&status),
-            nn_timer::Event::Shutdown => power.shutdown(now, &status),
+            nn_timer::Event::Shutdown => power.shutdown_due(now, &status),
             nn_timer::Event::Standby(true) => return self.go_to_standby(true),
             nn_timer::Event::Standby(false) => return self.wake(true),
             _ => return Vec::new(),

@@ -117,9 +117,14 @@ impl Power {
         self.skip_shutdown = true;
     }
 
+    /// The shutdown timer fired.
+    pub fn shutdown_due(&mut self, now: i64, status: &Status) -> Step {
+        if std::mem::take(&mut self.skip_shutdown) { Step::Nothing } else { self.shutdown(now, status) }
+    }
+
     /// A shutdown is wanted: by a timer, the sleep timer or a key.
     pub fn shutdown(&mut self, now: i64, status: &Status) -> Step {
-        if std::mem::take(&mut self.skip_shutdown) || status.streaming {
+        if status.streaming {
             return Step::Nothing;
         }
         let blocked = status.recording || status.recording_ahead;
@@ -249,9 +254,15 @@ mod tests {
         assert_eq!((power.sleep_announced(&ON), power.sleep(60, &ON)), (Step::AskToSkipSleep, Step::ShutDown));
         power.skip_sleep();
         assert_eq!((power.sleep(60, &ON), power.sleep(60, &ON)), (Step::Nothing, Step::ShutDown));
-        assert_eq!((power.shutdown_announced(&ON), power.shutdown(60, &ON)), (Step::AskToSkipShutdown, Step::ShutDown));
+        assert_eq!(
+            (power.shutdown_announced(&ON), power.shutdown_due(60, &ON)),
+            (Step::AskToSkipShutdown, Step::ShutDown)
+        );
         power.skip_shutdown();
-        assert_eq!((power.shutdown(60, &ON), power.shutdown(60, &ON)), (Step::Nothing, Step::ShutDown));
+        assert_eq!((power.shutdown_due(60, &ON), power.shutdown_due(60, &ON)), (Step::Nothing, Step::ShutDown));
+        // only the timer is skipped, not the key of the viewer
+        power.skip_shutdown();
+        assert_eq!(power.shutdown(30, &ON), Step::ShutDown);
         assert_eq!(power.sleep_announced(&STANDBY), Step::Nothing);
         assert_eq!(power.shutdown_announced(&STANDBY), Step::Nothing);
         power.rules.real_shutdown = false;

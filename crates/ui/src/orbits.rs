@@ -16,6 +16,8 @@ const STEP: f32 = 5.0;
 const TAIL: usize = 70;
 /// How far its light goes.
 const SHINES: f32 = 30.0;
+/// How far an orbit glows.
+const GLOWS: f32 = 30.0;
 /// How long it takes.
 pub const RUNS: Duration = Duration::from_millis(1_700);
 /// From one light to the next, where it comes again and again.
@@ -37,27 +39,56 @@ pub struct Orbits {
     is_begun: bool,
 }
 
-/// Along the orbits, from one to the next where they meet, and always ahead.
-fn way() -> Vec<(f32, f32)> {
-    let orbit = |(long, wide, angle): (f32, f32, f32)| {
-        let (sin, cos) = angle.to_radians().sin_cos();
-        let of = |i: usize| {
-            let (y, x) = (i as f32 / 3600.0 * TAU).sin_cos();
-            let (x, y) = (long * x, wide * y);
-            (NUCLEUS.0 + x * cos - y * sin, NUCLEUS.1 + x * sin + y * cos)
-        };
-        let mut points = vec![of(0)];
-        for point in (1..3600).map(of) {
-            let last = points[points.len() - 1];
-            if (point.0 - last.0).hypot(point.1 - last.1) >= STEP {
-                points.push(point);
+/// The points of an orbit, so far from each other.
+fn orbit((long, wide, angle): (f32, f32, f32), step: f32) -> Vec<(f32, f32)> {
+    let (sin, cos) = angle.to_radians().sin_cos();
+    let of = |i: usize| {
+        let (y, x) = (i as f32 / 3600.0 * TAU).sin_cos();
+        let (x, y) = (long * x, wide * y);
+        (NUCLEUS.0 + x * cos - y * sin, NUCLEUS.1 + x * sin + y * cos)
+    };
+    let mut points = vec![of(0)];
+    for point in (1..3600).map(of) {
+        let last = points[points.len() - 1];
+        if (point.0 - last.0).hypot(point.1 - last.1) >= step {
+            points.push(point);
+        }
+    }
+    points
+}
+
+/// The orbits alone on black, as they are in the pictures, for a picture that is `w` wide with room below them.
+pub fn atom(w: usize, h: usize) -> Image {
+    let scale = w as f32 / WIDTH;
+    let far = GLOWS * scale;
+    // how far each pixel is from the nearest orbit, squared
+    let mut away = vec![far * far; w * h];
+    let all = Rect::new(0, 0, w as i32, h as i32);
+    for (x, y) in ORBITS.into_iter().flat_map(|of| orbit(of, 0.8 / scale)) {
+        let (x, y) = (x * scale, y * scale);
+        let around = Rect::new((x - far) as i32, (y - far) as i32, 2 * far as i32 + 2, 2 * far as i32 + 2);
+        let around = around.intersect(&all);
+        for py in around.y..around.bottom() {
+            for px in around.x..around.right() {
+                let there = &mut away[py as usize * w + px as usize];
+                *there = there.min((px as f32 + 0.5 - x).powi(2) + (py as f32 + 0.5 - y).powi(2));
             }
         }
-        points
+    }
+    let pixel = |away: f32| {
+        let glow = (1.0 - away / (far * far)).powi(2);
+        let line = (1.4 - away.sqrt()).clamp(0.0, 1.0);
+        let of = |glows: f32, lines: f32| (glows * glow + lines * line) as u8;
+        u32::from_be_bytes([255, of(0.0, 38.0), of(100.0, 60.0), of(10.0, 48.0)])
     };
+    Image::new(w, h, away.into_iter().map(pixel).collect())
+}
+
+/// Along the orbits, from one to the next where they meet, and always ahead.
+fn way() -> Vec<(f32, f32)> {
     let mut way: Vec<(f32, f32)> = Vec::new();
-    let mut current = orbit(ORBITS[0]);
-    for next in ORBITS.into_iter().skip(1).map(orbit) {
+    let mut current = orbit(ORBITS[0], STEP);
+    for next in ORBITS.into_iter().skip(1).map(|of| orbit(of, STEP)) {
         let half = current.len() * 9 / 20;
         let (mut leaves, mut enters) = (current.len(), 0);
         for (i, from) in current.iter().enumerate().skip(half) {
@@ -110,6 +141,11 @@ impl Light {
         }
         let before = std::mem::replace(&mut self.lit, lit);
         before.union(&lit)
+    }
+
+    /// It or its tail is to be seen.
+    pub fn is_on(&self) -> bool {
+        !self.lit.is_empty()
     }
 
     /// The light with its tail, as light on the pixels of this part. Of each colour a share of it is `seen`.

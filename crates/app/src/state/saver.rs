@@ -7,9 +7,6 @@ use nn_ui::{Action, Canvas, PhotoScreen, SaverScreen, Screen};
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
-/// Of the clock that keeps its colour.
-const GREY: u32 = 0x80_80_80;
-
 pub(super) struct Saver {
     /// The last key.
     pub(super) touched: Instant,
@@ -28,8 +25,11 @@ struct On {
     photo: PhotoScreen,
     pictures: Vec<PathBuf>,
     at: usize,
-    /// None if it stays as it is.
+    /// When it came to its place, and when it goes to another one, if it does.
+    begun: Instant,
     next: Option<Instant>,
+    /// When something moves on the clock.
+    frame: Option<Instant>,
     seed: u32,
 }
 
@@ -73,10 +73,10 @@ impl State {
         self.saver.on.is_some() && self.may_save()
     }
 
-    /// When it comes, or goes on to the next picture.
+    /// When it comes, moves, or goes on to the next picture.
     pub(super) fn saver_due(&self) -> Option<Instant> {
         if let Some(on) = &self.saver.on {
-            return on.next;
+            return on.next.into_iter().chain(on.frame).min();
         }
         let delay = u64::try_from(self.settings.get(table::SCREENSAVER_DELAY)).ok().filter(|delay| *delay > 0)?;
         self.may_save().then(|| self.saver.touched + Duration::from_secs(delay * 60))
@@ -97,11 +97,27 @@ impl State {
 
     pub(super) fn run_saver(&mut self, now: Instant) -> Vec<Effect> {
         let mut effects = Vec::new();
+        if let Some(on) = &mut self.saver.on
+            && on.next.is_none_or(|next| next > now)
+        {
+            on.clock.go_on(now - on.begun);
+            on.frame = on.clock.rests().map(|rests| now + rests);
+            return vec![Effect::Draw];
+        }
         if self.saver.on.is_none() {
             let seed = self.moment.now as u32 | 1;
             let photo = PhotoScreen::new(self.skin.clone(), self.screen, String::new());
             let clock = SaverScreen::new(self.skin.clone(), self.screen);
-            self.saver.on = Some(Box::new(On { clock, photo, pictures: Vec::new(), at: 0, next: None, seed }));
+            self.saver.on = Some(Box::new(On {
+                clock,
+                photo,
+                pictures: Vec::new(),
+                at: 0,
+                begun: now,
+                next: None,
+                frame: None,
+                seed,
+            }));
             if self.settings.get(table::SCREENSAVER_MODE) == 0 {
                 match self.cover_on().filter(|_| self.settings.get(table::AUDIOPLAYER_COVER_AS_SCREENSAVER)) {
                     Some(cover) => self.saver_pictures(vec![cover]),
@@ -113,14 +129,16 @@ impl State {
             }
         }
         let time = u64::try_from(self.settings.get(table::SCREENSAVER_TIMEOUT)).ok().filter(|time| *time > 0);
+        let time = time.map(Duration::from_secs);
         let is_coloured = self.settings.get(table::SCREENSAVER_MODE) == 2;
         let is_random = self.settings.get(table::SCREENSAVER_RANDOM);
         self.tell_saver();
         let Some(on) = &mut self.saver.on else { return effects };
-        on.next = time.map(|time| now + Duration::from_secs(time));
+        (on.begun, on.next) = (now, time.map(|time| now + time));
         let place = (on.random(), on.random());
-        let colour = if is_coloured { on.colour() } else { GREY };
-        on.clock.go(place, colour);
+        let colour = if is_coloured { on.colour() } else { self.skin.theme.clock_text };
+        on.clock.go(place, colour, time);
+        on.frame = on.clock.rests().filter(|_| on.pictures.is_empty()).map(|rests| now + rests);
         if !on.pictures.is_empty() {
             on.at = if is_random { on.random() as usize } else { on.at + 1 } % on.pictures.len();
             let next = if is_random { None } else { on.pictures.get((on.at + 1) % on.pictures.len()).cloned() };
@@ -134,6 +152,7 @@ impl State {
     pub(super) fn saver_pictures(&mut self, pictures: Vec<PathBuf>) {
         if let Some(on) = &mut self.saver.on {
             on.photo.set(pictures.first().cloned(), pictures.get(1).cloned());
+            on.frame = on.frame.filter(|_| pictures.is_empty());
             (on.pictures, on.at) = (pictures, 0);
         }
     }

@@ -161,7 +161,7 @@ settings! {
     SCREENSAVER_DELAY: Int = "screensaver_delay", Some("screensaver.delay"), Kind::Int { default: 10, min: 0, max: 999 };
     SCREENSAVER_DIR: Text = "screensaver_dir", Some("screensaver.dir"), Kind::Text { default: "/usr/share/tuxbox/neutrino/icons/screensaver" };
     SCREENSAVER_MODE: Choice = "screensaver_mode", Some("screensaver.mode"), Kind::Choice { default: 1, values: &[(0, "screensaver.mode_image"), (1, "screensaver.mode_clock"), (2, "screensaver.mode_clock_color")] };
-    SCREENSAVER_MODE_TEXT: Bool = "screensaver_mode_text", Some("screensaver.enable_text_info"), Kind::Bool { default: true };
+    SCREENSAVER_MODE_TEXT: Bool = "screensaver_mode_text", Some("screensaver.enable_text_info"), Kind::Bool { default: false };
     SCREENSAVER_RANDOM: Bool = "screensaver_random", Some("screensaver.random"), Kind::Bool { default: false };
     SCREENSAVER_TIMEOUT: Int = "screensaver_timeout", Some("screensaver.timeout"), Kind::Int { default: 10, min: 0, max: 60 };
 

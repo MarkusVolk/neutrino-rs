@@ -36,6 +36,7 @@ mod testing;
 pub mod text;
 pub mod theme;
 pub mod turntable;
+pub mod updating;
 pub mod wall;
 mod window;
 

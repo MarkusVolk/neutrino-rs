@@ -14,6 +14,7 @@
 #include <string.h>
 #include <sys/ioctl.h>
 #include <sys/mman.h>
+#include <sys/resource.h>
 #include <unistd.h>
 
 struct display {
@@ -188,7 +189,10 @@ int nn_splash_show(struct display *d)
 	return ask(d->fd, DRM_IOCTL_MODE_ATOMIC, &commit);
 }
 
-/* 0: there is a black buffer for a picture now; 1: no screen here yet; -1: an error, see errno */
+/*
+ * 0: there is a black buffer for a picture now; 1: no screen here yet; -1: an error, see errno
+ * Without a width the mode that is on stays.
+ */
 int nn_splash_open(struct display *d, const char *card, uint32_t width, uint32_t height, double rate)
 {
 	uint32_t connectors[8], crtcs[8];
@@ -229,6 +233,9 @@ int nn_splash_open(struct display *d, const char *card, uint32_t width, uint32_t
 				d->crtc = crtc;
 				d->plane = plane;
 				d->mode = modes[mode];
+				struct drm_mode_crtc now = { .crtc_id = crtc };
+				if (!width && !ask(d->fd, DRM_IOCTL_MODE_GETCRTC, &now) && now.mode_valid)
+					d->mode = now.mode;
 				ret = prepare(d);
 			}
 			if (!ret)
@@ -250,4 +257,10 @@ int nn_splash_leave(struct display *d)
 {
 	struct drm_mode_closefb fb = { .fb_id = d->fb };
 	return ask(d->fd, DRM_IOCTL_MODE_CLOSEFB, &fb);
+}
+
+/* unpacking an update takes all the CPU it gets, and the picture is not to stutter; it goes without, too */
+void nn_splash_hurry(void)
+{
+	setpriority(PRIO_PROCESS, 0, -10);
 }

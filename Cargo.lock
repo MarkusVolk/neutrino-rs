@@ -905,6 +905,7 @@ dependencies = [
  "cc",
  "nn-config",
  "nn-pictures",
+ "nn-ui",
 ]
 
 [[package]]

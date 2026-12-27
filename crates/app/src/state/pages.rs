@@ -226,6 +226,7 @@ static MEDIA: Page = Page {
         Entry::Value(value(table::AUDIOPLAYER_SELECT_TITLE_BY_NAME.info(), "menu.hint_audioplayer_title")),
         Entry::Value(value(table::AUDIOPLAYER_REPEAT_ON.info(), "menu.hint_audioplayer_repeat")),
         Entry::Value(value(table::AUDIOPLAYER_TURNTABLE.info(), "menu.hint_audioplayer_turntable")),
+        Entry::Value(value(table::RADIO_GLOW.info(), "menu.hint_audioplayer_radio_glow")),
         Entry::Value(value(table::INETRADIO_AUTOSTART.info(), "menu.hint_inetradio_autostart")),
         Entry::Value(value(table::AUDIOPLAYER_ENABLE_SC_METADATA.info(), "menu.hint_audioplayer_sc_metadata")),
         Entry::Heading("pictureviewer.head"),

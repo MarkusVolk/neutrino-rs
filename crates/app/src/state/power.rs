@@ -123,6 +123,7 @@ impl State {
         // whoever waits for a channel need not wait any longer
         self.zaps += 1;
         self.rest.is_standby = true;
+        self.stop_listening();
         effects.retain(|effect| !matches!(effect, Effect::Draw | Effect::Clear));
         effects.push(Effect::Standby { on: true, cec });
         effects

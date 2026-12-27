@@ -115,6 +115,11 @@ impl State {
         !self.standing.drawn.is_empty() || !self.marks().is_empty()
     }
 
+    /// Where they are, if they are as they were drawn last.
+    pub(super) fn places_of_marks(&self) -> Option<&[Rect]> {
+        (self.marks() == self.standing.drawn).then_some(&self.standing.places)
+    }
+
     /// `is_empty`: nothing else is on the screen, and what was drawn before is still there.
     pub(super) fn draw_marks(&mut self, canvas: &mut Canvas, is_empty: bool) {
         let marks = self.marks();

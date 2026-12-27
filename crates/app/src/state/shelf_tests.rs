@@ -157,6 +157,28 @@ fn keys_in_the_list() {
     assert!(s.info_shown() && s.picked_number().is_some());
 }
 
+#[test]
+fn the_radio_picture_glows_while_it_is_seen() {
+    let Some(mut s) = with_bouquets("glow") else { return };
+    s.set_radio_picture("/pictures/radiomode.jpg".into());
+    assert_eq!(s.glow_due(), None);
+    s.set_radio(true);
+    let now = Instant::now();
+    assert!(s.deadline().is_some_and(|at| at <= now));
+    assert_eq!(s.timeout(now), [Effect::Draw]);
+    assert!(s.glow_due().is_some_and(|at| at > now && at < now + Duration::from_millis(50)));
+    // not below a menu
+    s.act(Action::MainMenu);
+    assert_eq!(s.glow_due(), None);
+    s.act(Action::Back);
+    assert!(s.glow_due().is_some());
+    s.settings.set(table::RADIO_GLOW, false);
+    assert_eq!(s.glow_due(), None);
+    s.settings.set(table::RADIO_GLOW, true);
+    s.go_to_standby(false);
+    assert_eq!(s.glow_due(), None);
+}
+
 /// GUI-LIVE-22, GUI-RADIO-01, 03
 #[test]
 fn radio_and_back() {

@@ -2,6 +2,7 @@
 
 use crate::{Canvas, Image, Rect};
 use std::f32::consts::TAU;
+use std::time::Duration;
 
 /// All places are those in a picture of this width.
 const WIDTH: f32 = 1920.0;
@@ -15,13 +16,24 @@ const STEP: f32 = 5.0;
 const TAIL: usize = 70;
 /// How far its light goes.
 const SHINES: f32 = 30.0;
+/// How long it takes.
+pub const RUNS: Duration = Duration::from_millis(1_700);
+/// From one light to the next, where it comes again and again.
+pub const EVERY: Duration = Duration::from_secs(10);
+
+/// The light alone, for any picture with the orbits.
+pub struct Light {
+    scale: f32,
+    way: Vec<(f32, f32)>,
+    /// Where it and its tail were drawn.
+    lit: Rect,
+    /// The point of the way it is at, beyond the last one when it is not there.
+    head: usize,
+}
 
 pub struct Orbits {
     scene: Image,
-    scale: f32,
-    way: Vec<(f32, f32)>,
-    /// Where the light and its tail were drawn.
-    lit: Rect,
+    light: Light,
     is_begun: bool,
 }
 
@@ -76,25 +88,37 @@ pub fn scale(picture: &Image) -> f32 {
     picture.width() as f32 / WIDTH
 }
 
-impl Orbits {
-    /// The picture is to fill the screen.
-    pub fn new(scene: Image) -> Self {
-        let scale = scale(&scene);
+impl Light {
+    /// For a picture of this size.
+    pub fn new(picture: &Image) -> Self {
+        let scale = scale(picture);
         let way = way().into_iter().map(|(x, y)| (x * scale, y * scale)).collect();
-        Self { scene, scale, way, lit: Rect::default(), is_begun: false }
+        Self { scale, way, lit: Rect::default(), head: usize::MAX }
     }
 
-    pub fn scene(&self) -> &Image {
-        &self.scene
+    /// Goes to a place on its way, from 0 to 1; its tail is gone, too, at the end. What changes in the picture by that.
+    pub fn go(&mut self, at: f32) -> Rect {
+        // the light leaves with its tail
+        let last = self.way.len() - 1;
+        self.head = (at * (last + TAIL) as f32) as usize;
+        let far = (SHINES * self.scale) as i32 + 2;
+        let mut lit = Rect::default();
+        if self.head < last + TAIL {
+            for (x, y) in &self.way[self.head.saturating_sub(TAIL).min(last)..=self.head.min(last)] {
+                lit = lit.union(&Rect::new(*x as i32 - far, *y as i32 - far, 2 * far, 2 * far));
+            }
+        }
+        let before = std::mem::replace(&mut self.lit, lit);
+        before.union(&lit)
     }
 
-    /// The light with its tail, as light on what is there.
-    fn shine(&self, pixels: &mut [u32], part: Rect, head: usize) {
+    /// The light with its tail, as light on the pixels of this part. Of each colour a share of it is `seen`.
+    pub fn shine(&self, pixels: &mut [u32], part: Rect, seen: impl Fn(u32) -> f32) {
         let far = SHINES * self.scale;
         let mut light = vec![0.0_f32; pixels.len()];
         for i in 0..TAIL {
             // at the end of the way the tail comes after
-            let Some(&(x, y)) = head.checked_sub(i).and_then(|at| self.way.get(at)) else { continue };
+            let Some(&(x, y)) = self.head.checked_sub(i).and_then(|at| self.way.get(at)) else { continue };
             let fresh = 1.0 - i as f32 / TAIL as f32;
             let (far, power) = (far * (0.35 + 0.65 * fresh), fresh * fresh);
             let around = Rect::new((x - far) as i32, (y - far) as i32, 2 * far as i32 + 2, 2 * far as i32 + 2);
@@ -111,6 +135,7 @@ impl Orbits {
             }
         }
         for (pixel, light) in pixels.iter_mut().zip(light).filter(|(_, light)| *light > 0.004) {
+            let light = light * seen(*pixel);
             let [_, r, g, b] = pixel.to_be_bytes();
             let add = |c: u8, with: f32| (f32::from(c) + (255.0 - f32::from(c)) * with.min(1.0)) as u8;
             // white where it is brightest
@@ -118,36 +143,31 @@ impl Orbits {
             *pixel = u32::from_be_bytes([255, add(r, white), add(g, light * 1.3), add(b, white.max(light * 0.45))]);
         }
     }
+}
 
-    fn part_of_scene(&self, part: Rect) -> Vec<u32> {
-        let row = |y| &self.scene.line(y)[part.x as usize..part.right() as usize];
-        (part.y..part.bottom()).flat_map(row).copied().collect()
+impl Orbits {
+    /// The picture is to fill the screen.
+    pub fn new(scene: Image) -> Self {
+        Self { light: Light::new(&scene), scene, is_begun: false }
     }
 
-    /// Draws the light on its way, from 0 to 1; its tail is gone, too, at the end.
+    pub fn scene(&self) -> &Image {
+        &self.scene
+    }
+
+    /// Draws the light on its way, from 0 to 1.
     pub fn draw(&mut self, canvas: &mut Canvas, at: f32) {
         if !std::mem::replace(&mut self.is_begun, true) {
             canvas.fill(canvas.bounds(), 0xff00_0000);
             canvas.blit(&self.scene, 0, 0);
         }
-        // the light leaves with its tail
-        let last = self.way.len() - 1;
-        let head = (at * (last + TAIL) as f32) as usize;
-        let far = (SHINES * self.scale) as i32 + 2;
-        let mut lit = Rect::default();
-        for (x, y) in &self.way[head.saturating_sub(TAIL).min(last)..=head.min(last)] {
-            lit = lit.union(&Rect::new(*x as i32 - far, *y as i32 - far, 2 * far, 2 * far));
-        }
-        if head > last + TAIL {
-            lit = Rect::default();
-        }
-        let part = self.lit.union(&lit).intersect(&self.scene.bounds());
+        let part = self.light.go(at).intersect(&self.scene.bounds());
         if !part.is_empty() {
-            let mut pixels = self.part_of_scene(part);
-            self.shine(&mut pixels, part, head);
+            let row = |y| &self.scene.line(y)[part.x as usize..part.right() as usize];
+            let mut pixels: Vec<u32> = (part.y..part.bottom()).flat_map(row).copied().collect();
+            self.light.shine(&mut pixels, part, |_| 1.0);
             canvas.blit(&Image::new(part.w as usize, part.h as usize, pixels), part.x, part.y);
         }
-        self.lit = lit;
     }
 }
 

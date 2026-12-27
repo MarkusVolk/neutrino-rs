@@ -22,7 +22,7 @@ pub(super) struct Deck {
     since: Option<Instant>,
     is_full: bool,
     /// Whether the sound may be read at all.
-    hears: bool,
+    pub(super) hears: bool,
     /// None within, if that failed.
     listener: Option<Option<Listener>>,
     /// How loud it was lately.
@@ -86,6 +86,12 @@ impl State {
     /// The sound can be read, so it is drawn.
     pub fn draw_sound(&mut self) {
         self.deck.hears = true;
+    }
+
+    /// Nothing is drawn any more that would notice.
+    pub(super) fn stop_listening(&mut self) {
+        self.deck.listener = None;
+        self.radio_glow = Default::default();
     }
 
     fn has_deck(&self) -> bool {

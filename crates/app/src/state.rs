@@ -20,6 +20,7 @@ mod films;
 mod finder;
 mod gallery;
 mod games;
+mod glow;
 mod guide_scan;
 pub mod hbbtv;
 mod jukebox;
@@ -432,6 +433,7 @@ pub struct State {
     chosen: style::Chosen,
     saver: saver::Saver,
     deck: turntable::Deck,
+    radio_glow: glow::Radio,
     pub(crate) texts: Arc<Texts>,
     plugins: Vec<Found>,
     /// From the bottom up.
@@ -731,6 +733,7 @@ impl State {
             chosen,
             saver: Default::default(),
             deck: Default::default(),
+            radio_glow: Default::default(),
             texts,
             plugins: Vec::new(),
             layers: Vec::new(),
@@ -1352,7 +1355,7 @@ impl State {
 
     /// Draws what changed since the last time.
     pub fn draw(&mut self, canvas: &mut Canvas) {
-        if self.draw_saver(canvas) || self.draw_deck(canvas) {
+        if self.draw_saver(canvas) || self.draw_deck(canvas) || self.draw_glow(canvas) {
             return;
         }
         let cover = self.cover_beside();
@@ -1367,13 +1370,15 @@ impl State {
         }
         let has_backdrop = self.backdrop().is_some();
         if let Some(Content::Info(bar)) = self.layers.last_mut().map(|layer| &mut layer.content)
-            && let Some(place) = bar.set_over_picture(has_backdrop)
+            && let Some(places) = bar.set_over_picture(has_backdrop)
             && !is_new
         {
-            canvas.clipped(place, |canvas| {
-                canvas.fill(place, 0);
-                self.draw_radio_picture(canvas);
-            });
+            for place in places {
+                canvas.clipped(place, |canvas| {
+                    canvas.fill(place, 0);
+                    self.draw_radio_picture(canvas);
+                });
+            }
         }
         if !is_new && !self.is_marked() {
             if let Some(layer) = self.layers.last_mut() {

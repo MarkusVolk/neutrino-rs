@@ -1,11 +1,10 @@
 //! What the picture for the start does: a light runs along the orbits until there is something to see behind the
 //! picture, at least once, and the picture fades away.
 
-use crate::orbits::Orbits;
+use crate::orbits::{Orbits, RUNS};
 use crate::{Canvas, Image};
 use std::time::Duration;
 
-const RUNS: Duration = Duration::from_millis(1_700);
 const FADES: Duration = Duration::from_millis(250);
 pub const FRAME: Duration = Duration::from_millis(20);
 

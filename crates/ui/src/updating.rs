@@ -1,13 +1,10 @@
 //! The picture while the box writes its own update: a bar shows how far it is, and now and then a light runs along the
 //! orbits behind it.
 
-use crate::orbits::Orbits;
+use crate::orbits::{EVERY, Orbits, RUNS};
 use crate::{Canvas, Image, Rect};
 use std::time::Duration;
 
-const RUNS: Duration = Duration::from_millis(1_700);
-/// From one light to the next.
-const EVERY: Duration = Duration::from_secs(10);
 const FRAME: Duration = Duration::from_millis(20);
 
 const GROUND: u32 = 0xff06_1006;

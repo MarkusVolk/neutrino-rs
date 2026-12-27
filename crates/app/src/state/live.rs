@@ -528,6 +528,7 @@ impl State {
             self.shift.wake_at(),
             self.saver_due(),
             self.deck_due(),
+            self.glow_due(),
             self.ads_due(),
             self.ad_file_due(),
         ]
@@ -570,6 +571,10 @@ impl State {
         }
         if self.deck_due().is_some_and(|at| at <= now) {
             self.turn_deck(now);
+            return vec![Effect::Draw];
+        }
+        if self.glow_due().is_some_and(|at| at <= now) {
+            self.go_on_glowing(now);
             return vec![Effect::Draw];
         }
         if self.shift.wake_at().is_some_and(|at| at <= now) {

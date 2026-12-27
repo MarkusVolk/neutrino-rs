@@ -47,7 +47,7 @@ pub struct InfoData {
     pub keys: Vec<(Colour, String)>,
     /// Icons of the encryption systems, for a bar of their own.
     pub systems: Vec<&'static str>,
-    /// What a radio station says: a title and some lines, for a box above.
+    /// What a radio station says: a title and some lines, for a box at the top of the screen.
     pub radio: Option<(String, Vec<String>)>,
 }
 
@@ -199,9 +199,24 @@ impl InfoBar {
     }
 
     /// Whoever draws it has put something below. What it needs of that before it is drawn again, if it will be.
-    pub fn set_over_picture(&mut self, over: bool) -> Option<Rect> {
+    pub fn set_over_picture(&mut self, over: bool) -> Option<[Rect; 2]> {
         self.over_picture = over;
-        (over && self.stale).then_some(self.layout.outer)
+        (over && self.stale).then_some([self.layout.radio, self.layout.outer])
+    }
+
+    pub fn is_stale(&self) -> bool {
+        self.stale
+    }
+
+    /// Where it covers what is below.
+    pub fn places(&self) -> impl Iterator<Item = Rect> {
+        let l = &self.layout;
+        let radio = self.data.radio.is_some().then_some(l.radio);
+        let number = Rect::new(l.number.x, l.number.y, l.number.w + l.m.shadow, l.number.h + l.m.shadow);
+        // beside the number the picture is seen down to here
+        let top = l.head.y.min(l.bar.y);
+        let rest = Rect::new(l.outer.x, top, l.outer.w, l.outer.bottom() - top);
+        radio.into_iter().chain([number, rest])
     }
 
     pub fn data(&self) -> &InfoData {
@@ -349,7 +364,9 @@ impl InfoBar {
 
     fn draw_radio(&self, canvas: &mut Canvas) {
         let (l, t) = (&self.layout, &self.skin.theme);
-        canvas.fill(l.radio, 0);
+        if !self.over_picture {
+            canvas.fill(l.radio, 0);
+        }
         let Some((title, lines)) = &self.data.radio else { return };
         let r = Rect::new(l.radio.x, l.radio.y, l.radio.w - l.m.shadow, l.radio.h - l.m.shadow);
         canvas.fill_round(r.moved(l.m.shadow, l.m.shadow), l.m.radius, Corners::ALL, t.shadow[0]);
@@ -469,7 +486,6 @@ impl Layout {
         let gauge = number_w - 2 * m.small_gap - f.source.width("SNR ") - m.small_gap;
         let systems = look.systems.then(|| Rect::new(body.x, foot_y + foot_h, body.w, systems_h));
         let radio_h = f.source.height() + RADIO_LINES as i32 * line + 2 * m.small_gap + m.shadow;
-        let radio_y = number.y.min(bar_y) - m.gap - radio_h;
         let bar_right = if place == BarPlace::Above { right } else { right - m.gap };
         Self {
             outer: Rect::new(
@@ -485,7 +501,7 @@ impl Layout {
             systems,
             gauge: gauge.max(1),
             bar: Rect::new(bar_x, bar_y, bar_right - bar_x, bar_h),
-            radio: Rect::new(left, radio_y, right - left + m.shadow, radio_h),
+            radio: Rect::new(left, margin, right - left + m.shadow, radio_h),
             lines: [first, second],
             columns: [times, titles],
             m,
@@ -575,6 +591,9 @@ mod tests {
                 assert!(parts.windows(2).all(|p| p[0].1 <= p[1].0), "{place}: {parts:?}");
                 assert!(l.lines[1] + line <= l.foot.y);
                 assert!(l.radio.bottom() <= l.outer.y.min(l.bar.y));
+                for part in [l.number, l.head, l.body, l.foot, l.bar] {
+                    assert!(bar.places().any(|place| place.intersect(&part) == part), "{place}: {part:?}");
+                }
             }
         }
     }

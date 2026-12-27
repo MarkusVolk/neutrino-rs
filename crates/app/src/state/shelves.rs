@@ -704,7 +704,11 @@ impl State {
         let Some(path) = self.backdrop() else { return };
         if let Known::There(image) = self.skin.pictures.get(path, self.size) {
             let ((w, h), (iw, ih)) = (self.size, (image.width(), image.height()));
-            canvas.blit(&image, (w - iw) / 2, (h - ih) / 2);
+            let (x, y) = ((w - iw) / 2, (h - ih) / 2);
+            match self.glow_of(&image) {
+                Some(glow) => glow.draw(canvas, x, y),
+                None => canvas.blit(&image, x, y),
+            }
         }
     }
 

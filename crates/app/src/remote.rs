@@ -223,7 +223,9 @@ impl Remote {
             let own = own.to_lowercase();
             own == name || own.strip_suffix(" hd") == Some(name) || name.parse() == Ok(number)
         };
-        self.known().watched().any(|channel| is_it(channel.display_name(), channel.number))
+        let known = self.known();
+        let mut all = known.of_mode(false).chain(known.of_mode(true));
+        all.any(|channel| is_it(channel.display_name(), channel.number))
     }
 
     pub fn name_of_current(&self) -> Option<String> {
@@ -246,6 +248,10 @@ impl Remote {
 
     fn known(&self) -> Arc<Known> {
         self.fixed.shown.get()
+    }
+
+    fn is_radio(&self) -> bool {
+        self.ask(|host| host.state().is_radio()).unwrap_or_default()
     }
 
     fn kept(&self) -> MutexGuard<'_, Kept> {

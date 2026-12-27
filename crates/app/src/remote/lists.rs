@@ -45,15 +45,17 @@ impl Known {
         self.channels.get(channel).map_or_else(|| channel.to_string(), |channel| channel.display_name().to_owned())
     }
 
-    pub fn watched(&self) -> impl Iterator<Item = &Channel> {
-        self.watchable.iter().filter_map(|id| self.channels.get(*id))
+    /// The channel list of a mode.
+    pub fn of_mode(&self, radio: bool) -> impl Iterator<Item = &Channel> {
+        let list = if radio { &self.radio } else { &self.watchable };
+        list.iter().filter_map(|id| self.channels.get(*id))
     }
 
-    /// By number, id or name.
-    pub fn find(&self, what: &str) -> Option<&Channel> {
+    /// By number, id or name, first in the list of the mode, as TV and radio channels have the same numbers.
+    pub fn find(&self, what: &str, radio: bool) -> Option<&Channel> {
         if what.len() <= 5
             && what.bytes().all(|b| b.is_ascii_digit())
-            && let Some(channel) = self.watched().find(|channel| Some(channel.number) == what.parse().ok())
+            && let Some(channel) = self.of_mode(radio).find(|channel| Some(channel.number) == what.parse().ok())
         {
             return Some(channel);
         }
@@ -65,7 +67,7 @@ impl Known {
         }
         let wanted = what.to_lowercase();
         let all = self.channels.all_of(false).into_iter().chain(self.channels.all_of(true));
-        named(self.watched(), &wanted).or_else(|| named(all, &wanted))
+        named(self.of_mode(radio), &wanted).or_else(|| named(all, &wanted))
     }
 
     /// The channels that can be watched, by the id their guide is under.
@@ -121,4 +123,34 @@ fn named<'a>(channels: impl Iterator<Item = &'a Channel>, wanted: &str) -> Optio
     let named = channels.map(|channel| (channel.display_name().to_lowercase(), channel));
     let fitting = named.filter(|(name, _)| name.contains(wanted));
     fitting.min_by_key(|(name, _)| (name != wanted, name.len())).map(|(_, channel)| channel)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_number_is_one_of_the_mode() {
+        const SERVICES: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
+<zapit api="4">
+  <sat name="East" position="192" diseqc="-1" uncommited="-1">
+    <TS id="0001" on="0001" frq="11000000" inv="2" sr="22000000" fec="3" pol="0" mod="0" sys="0">
+      <S i="0001" n="One" t="1"/>
+      <S i="0002" n="Two" t="1"/>
+      <S i="0003" n="One FM" t="2"/>
+    </TS>
+  </sat>
+</zapit>"#;
+        let dir = std::env::temp_dir().join(format!("nn-known-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("services.xml"), SERVICES).unwrap();
+        let lists = nn_dvb::lists::load(&dir).unwrap();
+        std::fs::remove_dir_all(dir).unwrap();
+        let known = Known::new(&lists, None, HashMap::new());
+        let find = |what, radio| known.find(what, radio).map(Channel::display_name);
+        assert_eq!([find("1", false), find("1", true)], [Some("One"), Some("One FM")]);
+        // a part of a name, too; one that the mode does not have comes from the other
+        assert_eq!([find("one", false), find("one", true)], [Some("One"), Some("One FM")]);
+        assert_eq!([find("one fm", false), find("two", true)], [Some("One FM"), Some("Two")]);
+    }
 }

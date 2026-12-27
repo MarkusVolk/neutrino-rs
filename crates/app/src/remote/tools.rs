@@ -285,14 +285,18 @@ impl Remote {
             let current = current.and_then(|id| known.channels.get(id));
             return current.cloned().ok_or_else(|| self.say("assistant.tool_no_channel_on").to_owned());
         }
-        known.find(what).cloned().ok_or_else(|| format!("{} \"{what}\"", self.say("assistant.tool_no_channel")))
+        known
+            .find(what, self.is_radio())
+            .cloned()
+            .ok_or_else(|| format!("{} \"{what}\"", self.say("assistant.tool_no_channel")))
     }
 
     fn list_channels(&self, input: &Map<String, Value>) -> String {
         let query = text(input, "query").to_lowercase();
         let known = self.known();
-        let mut all: Vec<_> =
-            if flag(input, "radio") == Some(true) { known.channels.all_of(true) } else { known.watched().collect() };
+        let mode = self.is_radio();
+        let radio = flag(input, "radio").unwrap_or(mode);
+        let mut all: Vec<_> = if radio == mode { known.of_mode(mode).collect() } else { known.channels.all_of(radio) };
         all.sort_by_key(|channel| channel.number);
         all.retain(|channel| channel.display_name().to_lowercase().contains(&query));
         if all.is_empty() {

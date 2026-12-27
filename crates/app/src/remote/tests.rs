@@ -571,7 +571,7 @@ fn the_assistant_on_the_box_uses_the_same_tools() {
     assert!(run("tv_status").0);
     assert!(!run("tv_key").0);
     let known = b.remote.known();
-    let channel = known.watched().next().unwrap();
+    let channel = known.of_mode(false).next().unwrap();
     assert!(b.remote.has_channel(&channel.display_name().to_lowercase()) && b.remote.has_channel("1"));
     assert!(!b.remote.has_channel("") && !b.remote.has_channel("no such channel"));
     assert!(Tv::context(&*b.remote).starts_with("local time "));

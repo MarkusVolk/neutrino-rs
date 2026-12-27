@@ -158,7 +158,7 @@ settings! {
     SLEEPTIMER_MIN: Choice = "sleeptimer_min", Some("miscsettings.sleeptimer_min"), Kind::Choice { default: 0, values: &[(0, "EPG"), (30, "30 min"), (60, "60 min"), (90, "90 min"), (120, "120 min"), (150, "150 min")] };
 
     // screensaver.menu
-    SCREENSAVER_DELAY: Int = "screensaver_delay", Some("screensaver.delay"), Kind::Int { default: 1, min: 0, max: 999 };
+    SCREENSAVER_DELAY: Int = "screensaver_delay", Some("screensaver.delay"), Kind::Int { default: 10, min: 0, max: 999 };
     SCREENSAVER_DIR: Text = "screensaver_dir", Some("screensaver.dir"), Kind::Text { default: "/usr/share/tuxbox/neutrino/icons/screensaver" };
     SCREENSAVER_MODE: Choice = "screensaver_mode", Some("screensaver.mode"), Kind::Choice { default: 1, values: &[(0, "screensaver.mode_image"), (1, "screensaver.mode_clock"), (2, "screensaver.mode_clock_color")] };
     SCREENSAVER_MODE_TEXT: Bool = "screensaver_mode_text", Some("screensaver.enable_text_info"), Kind::Bool { default: true };

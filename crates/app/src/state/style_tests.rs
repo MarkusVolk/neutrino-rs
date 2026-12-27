@@ -82,8 +82,8 @@ fn the_first_key_only_ends_the_screensaver() {
     // live TV moves
     assert_eq!(s.saver_due(), None);
     s.radio = true;
-    assert!(s.saver_due().is_some_and(|due| due <= minutes(1)));
-    s.timeout(minutes(1));
+    assert!(s.saver_due().is_some_and(|due| due <= minutes(10)));
+    s.timeout(minutes(10));
     assert!(s.is_saving());
     let next = s.saver_due().unwrap();
     canvas_of(&mut s);
@@ -110,7 +110,7 @@ fn pictures_come_from_a_folder() {
     s.radio = true;
     s.settings.set(table::SCREENSAVER_MODE, 0);
     let wanted = crate::media::Job::Saver(s.settings.get(table::SCREENSAVER_DIR).into());
-    assert!(s.timeout(minutes(1)).contains(&Effect::Media(wanted)));
+    assert!(s.timeout(minutes(10)).contains(&Effect::Media(wanted)));
     assert!(!s.saver_picture_read());
     s.media_news(crate::media::News::Saver(vec!["/a.png".into(), "/b.png".into()]));
     assert!(s.saver_picture_read());

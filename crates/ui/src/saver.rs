@@ -1,7 +1,7 @@
 //! What moves on the screen while nobody looks, so that nothing burns in: the time in the atom of the other pictures. It
 //! fades away and comes back at another place, and a light runs along the orbits.
 
-use crate::orbits::{EVERY, Light, RUNS, atom};
+use crate::orbits::{Light, RUNS, atom};
 use crate::{Action, Canvas, Image, Rect, Reply, Screen, Skin};
 use std::rc::Rc;
 use std::time::Duration;
@@ -10,6 +10,8 @@ const FRAME: Duration = Duration::from_millis(20);
 const FADES: Duration = Duration::from_millis(500);
 /// The light starts so long after it came to a place.
 const LIGHT: Duration = Duration::from_millis(900);
+/// And again so long after its last start.
+const EVERY: Duration = Duration::from_secs(4);
 
 pub struct SaverScreen {
     skin: Rc<Skin>,
@@ -271,14 +273,14 @@ mod tests {
             screen.go(place, 0xff_00_00, Some(Duration::from_secs(10)));
             assert!(stage.draw(&mut screen).is_some());
             // fades, the light, and the rest
-            for ms in [200, 500, 1200, 1220, 2000, 3000, 9700] {
+            for ms in [200, 500, 1200, 1220, 2000, 3000, 5500, 9700] {
                 screen.go_on(Duration::from_millis(ms));
                 assert!(stage.draw(&mut screen).is_some(), "{ms}");
                 stage.assert_fresh(&mut screen);
             }
         }
         screen.go((1, 1), 0xff_00_00, None);
-        screen.go_on(Duration::from_secs(5));
+        screen.go_on(Duration::from_secs(4));
         stage.draw(&mut screen);
         screen.set("20:15".into(), long);
         assert_eq!(stage.draw(&mut screen), None);
@@ -300,11 +302,13 @@ mod tests {
         assert_eq!(rests(Some(10_000), 0), (Some(FRAME), 0));
         assert_eq!(rests(Some(10_000), 600), (Some(ms(300)), 255));
         assert_eq!(rests(Some(10_000), 1000), (Some(FRAME), 255));
-        assert_eq!(rests(Some(10_000), 2600), (Some(ms(6900)), 255));
+        assert_eq!(rests(Some(10_000), 2600), (Some(ms(2300)), 255));
+        // after the second one it only leaves
+        assert_eq!(rests(Some(10_000), 6600), (Some(ms(2900)), 255));
         assert_eq!(rests(Some(10_000), 10_000), (Some(FRAME), 0));
         // no time for anything
         assert_eq!(rests(Some(1000), 0), (None, 255));
         // it never leaves, but the light comes again
-        assert_eq!(rests(None, 2600), (Some(ms(8300)), 255));
+        assert_eq!(rests(None, 2600), (Some(ms(2300)), 255));
     }
 }

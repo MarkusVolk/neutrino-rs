@@ -163,6 +163,7 @@ reception.ids Dienst, netwerk, transponder
 reception.tuner_of %d van %d
 media.nothing Niets gevonden.
 media.empty De lijst is leeg
+media.add_directory Deze map toevoegen
 media.unreadable Deze afbeelding kan niet worden getoond
 media.playlist Afspeellijst
 media.repeat Herhalen

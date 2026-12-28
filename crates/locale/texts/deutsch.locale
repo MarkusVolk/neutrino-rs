@@ -163,6 +163,7 @@ reception.ids Dienst, Netz, Transponder
 reception.tuner_of %d von %d
 media.nothing Nichts gefunden.
 media.empty Die Liste ist leer
+media.add_directory Dieses Verzeichnis hinzufügen
 media.unreadable Dieses Bild kann nicht angezeigt werden
 media.playlist Abspielliste
 media.repeat Wiederholen

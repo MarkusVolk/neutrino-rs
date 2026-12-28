@@ -123,6 +123,29 @@ fn looking_for_files() {
     assert_eq!(disk(&mut s).rows().len(), 3);
 }
 
+/// In the audio player OK takes a directory, too.
+#[test]
+fn adding_a_directory_of_music() {
+    let Some((mut s, _)) = with_music("disk-music") else { return };
+    let asked = s.act(Action::Command("green".into()));
+    let folder = item("album", Goes::Into(Place::Dir("/music/album".into())));
+    shows(&mut s, &asked, "/music", vec![folder]);
+    // where there are only directories the first one is marked, and OK goes into it
+    assert_eq!((disk(&mut s).rows().len(), disk(&mut s).selected()), (2, 1));
+    let into = s.act(Action::Confirm);
+    assert!(matches!(job(&into), Some((_, Job::Look(_, Place::Dir(dir), _))) if dir.ends_with("album")));
+    shows(&mut s, &into, "/music/album", vec![plays("d.mp3", Kind::Music), plays("e.mp3", Kind::Music)]);
+    assert_eq!(disk(&mut s).selected(), 0);
+    // the row itself is nothing to mark or to delete
+    s.act(Action::Command("yellow".into()));
+    assert!(s.act(Action::Mute).is_empty());
+    let taken = s.act(Action::Confirm);
+    let (id, Job::Collect(_, chosen, Kind::Music, false)) = job(&taken).unwrap() else { panic!("nothing taken") };
+    assert_eq!(chosen, &[Goes::Into(Place::Dir("/music/album".into()))]);
+    s.media_news(MediaNews::Collected(id, Kind::Music, vec![track("d.mp3"), track("e.mp3")], false));
+    assert_eq!((list(&s).rows().len(), list(&s).selected()), (5, 3));
+}
+
 /// GUI-FILE-11
 #[test]
 fn deleting_a_file() {

@@ -26,6 +26,30 @@ pub(crate) struct Disk {
     waits: bool,
 }
 
+impl Disk {
+    /// The rows above the items: with music the first one adds all of the directory.
+    fn head(&self) -> usize {
+        let is_dir = matches!(self.place, Place::Dir(_)) && self.above.is_some();
+        usize::from(self.kind == Some(Kind::Music) && is_dir && !self.items.is_empty())
+    }
+
+    /// The item of this row.
+    fn item(&self, row: usize) -> Option<&Item> {
+        self.items.get(row.checked_sub(self.head())?)
+    }
+
+    /// The row of the item with this name.
+    fn row_of(&self, name: &str) -> Option<usize> {
+        self.items.iter().position(|item| item.name == name).map(|at| at + self.head())
+    }
+
+    /// Where to begin: at the music itself with all of it, else at the first item.
+    fn first_row(&self) -> usize {
+        let is_music = |item: &Item| matches!(item.goes, Goes::Plays(Kind::Music, _));
+        if self.items.iter().any(is_music) { 0 } else { self.head() }
+    }
+}
+
 pub(super) fn slot(kind: Option<Kind>) -> usize {
     kind.map_or(3, |kind| kind as usize)
 }
@@ -101,11 +125,11 @@ impl State {
             disk.marked.clear();
         }
         let selected = disk.selects.take().or_else(|| {
-            let old = disk.items.get(disk.screen.selected()).filter(|_| disk.place == found.place)?;
+            let old = disk.item(disk.screen.selected()).filter(|_| disk.place == found.place)?;
             Some(old.name.clone())
         });
-        let at = selected.and_then(|name| items.iter().position(|item| item.name == name)).unwrap_or(0);
         (disk.items, disk.place, disk.above, disk.waits) = (items, found.place.clone(), found.above, false);
+        let at = selected.and_then(|name| disk.row_of(&name)).unwrap_or_else(|| disk.first_row());
         let title = found.title;
         let slot = slot(disk.kind);
         disk.screen.set_title(title);
@@ -150,7 +174,9 @@ impl State {
             let about = [length, rights, size, date].into_iter().filter(|text| !text.is_empty()).collect::<Vec<_>>();
             Row { name: item.name.clone(), event: about.join("  "), lead: Some(lead), ..Row::default() }
         };
-        let mut rows: Vec<_> = disk.items.iter().map(row).collect();
+        let all = || Row { name: self.text("media.add_directory").to_owned(), lead: Some("folder"), ..Row::default() };
+        let mut rows: Vec<_> = std::iter::repeat_with(all).take(disk.head()).collect();
+        rows.extend(disk.items.iter().map(row));
         let servers = disk.place == Place::Servers;
         if rows.is_empty() {
             let text = match (disk.waits, servers) {
@@ -226,13 +252,21 @@ impl State {
 
     pub(super) fn choose_on_disk(&mut self, index: usize) -> Vec<Effect> {
         let Some(disk) = self.disk().filter(|disk| !disk.waits) else { return Vec::new() };
-        let Some(item) = disk.items.get(index).cloned() else { return Vec::new() };
+        let Some(item) = disk.item(index).cloned() else { return self.take_directory(index, false) };
         if disk.marked.is_empty()
             && let Goes::Into(place) = item.goes
         {
             return self.go_into(place);
         }
         self.take_from_disk(&item, false)
+    }
+
+    /// All of the directory that is shown, if this row stands for it.
+    fn take_directory(&mut self, row: usize, plays: bool) -> Vec<Effect> {
+        let Some(disk) = self.disk().filter(|disk| row < disk.head()) else { return Vec::new() };
+        disk.marked.clear();
+        let place = disk.place.clone();
+        self.collect(vec![Goes::Into(place)], Kind::Music, plays)
     }
 
     /// What is marked, or else this one.
@@ -278,7 +312,7 @@ impl State {
     pub(super) fn disk_command(&mut self, name: &str) -> Vec<Effect> {
         let Some(disk) = self.disk() else { return Vec::new() };
         let selected = disk.screen.selected();
-        let item = disk.items.get(selected).cloned();
+        let item = disk.item(selected).cloned();
         match (name, item) {
             ("sort", _) => {
                 let next =
@@ -286,9 +320,9 @@ impl State {
                 self.settings.set(table::FILEBROWSER_SORTMETHOD, next as i64);
                 let by = By::from_number(next as i64);
                 if let Some(disk) = self.disk() {
-                    let name = disk.items.get(selected).map(|item| item.name.clone());
+                    let name = disk.item(selected).map(|item| item.name.clone());
                     sort(&mut disk.items, by);
-                    let at = disk.items.iter().position(|item| Some(&item.name) == name.as_ref());
+                    let at = name.and_then(|name| disk.row_of(&name));
                     at.into_iter().for_each(|at| disk.screen.select(at));
                 }
                 self.fill_disk();
@@ -302,13 +336,14 @@ impl State {
                 if !disk.marked.remove(&item.name) {
                     disk.marked.insert(item.name);
                 }
-                let next = (selected + 1).min(disk.items.len() - 1);
+                let next = (selected + 1).min(disk.head() + disk.items.len() - 1);
                 disk.screen.select(next);
                 self.fill_disk();
                 vec![Effect::Draw]
             }
             ("again", _) => self.disk_changed(),
             ("play", Some(item)) => self.take_from_disk(&item, true),
+            ("play", None) => self.take_directory(selected, true),
             ("stop", _) => {
                 let mut effects = self.stop_music();
                 self.fill_disk();
@@ -344,7 +379,7 @@ impl State {
         let Some(disk) = self.disk() else { return Vec::new() };
         match action {
             Action::Left => self.go_up(),
-            Action::Right => match disk.items.get(disk.screen.selected()).map(|item| item.goes.clone()) {
+            Action::Right => match disk.item(disk.screen.selected()).map(|item| item.goes.clone()) {
                 Some(Goes::Into(place)) if !disk.waits => self.go_into(place),
                 _ => Vec::new(),
             },

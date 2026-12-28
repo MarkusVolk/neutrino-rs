@@ -163,6 +163,7 @@ reception.ids Služba, sieť, transpondér
 reception.tuner_of %d z %d
 media.nothing Nič sa nenašlo.
 media.empty Zoznam je prázdny
+media.add_directory Pridať tento adresár
 media.unreadable Tento obrázok sa nedá zobraziť
 media.playlist Zoznam skladieb
 media.repeat Opakovať

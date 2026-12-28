@@ -64,7 +64,7 @@ impl State {
             return film.about().3 && (is_bare || self.bar_shown());
         }
         let has_music = matches!(self.layers.last().map(|layer| &layer.content), Some(Content::Music(_)));
-        self.jukebox_plays() && (is_bare || has_music && !self.deck_turns())
+        self.jukebox_plays() && (is_bare || has_music)
             || is_bare && (self.radio && self.current().is_some() || self.is_held())
     }
 
@@ -105,6 +105,7 @@ impl State {
             return vec![Effect::Draw];
         }
         if self.saver.on.is_none() {
+            self.rest_deck();
             let seed = self.moment.now as u32 | 1;
             let photo = PhotoScreen::new(self.skin.clone(), self.screen, String::new());
             let clock = SaverScreen::new(self.skin.clone(), self.screen);

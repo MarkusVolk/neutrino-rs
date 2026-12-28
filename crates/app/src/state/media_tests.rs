@@ -299,9 +299,30 @@ fn the_picture_beside_a_title() {
     std::fs::remove_dir_all(dir).unwrap();
 }
 
+/// The screensaver covers the record and the list, and stays from title to title until a key.
+#[test]
+fn the_screensaver_over_the_record() {
+    let Some((mut s, id)) = with_music("record-saver") else { return };
+    s.set_radio_picture("/pictures/radiomode.jpg".into());
+    s.film_news(News::Opened(id, Box::default()));
+    s.turn_deck(Instant::now() + Duration::from_secs(21));
+    assert!(s.deck_is_full());
+    let due = s.saver_due().expect("it comes while a title plays");
+    s.timeout(due);
+    assert!(s.is_saving() && !s.deck_is_full() && s.deck_due().is_none());
+    let (id, _) = opened(&s.film_news(News::Ended(id))).expect("the next title");
+    assert!(s.is_saving());
+    s.film_news(News::Opened(id, Box::default()));
+    assert!(s.is_saving(), "it goes with the next title");
+    let selected = list(&s).selected();
+    s.act(Action::Down);
+    assert!(!s.is_saving() && !s.deck_is_full() && list(&s).selected() == selected);
+    assert!(s.saver_due().is_some_and(|at| at > Instant::now() + Duration::from_secs(60)));
+}
+
 #[test]
 fn a_record_turns_while_music_plays() {
-    let Some((mut s, id)) = with_music("record") else { return };
+    let Some((mut s, id)) = with_music("turntable") else { return };
     let is_far = |due: Option<Instant>| due.is_some_and(|at| at > Instant::now() + Duration::from_secs(10));
     s.set_radio_picture("/pictures/radiomode.jpg".into());
     assert_eq!(s.deck_due(), None, "it turns before the title has begun");
@@ -316,7 +337,7 @@ fn a_record_turns_while_music_plays() {
     assert!(s.deck_is_full());
     let next = s.deck_due().unwrap();
     assert!(next > later && next < later + Duration::from_secs(1));
-    assert!(s.saver_due().is_none(), "the record is the screensaver");
+    assert!(is_far(s.saver_due()), "the screensaver comes later");
     s.act(Action::PlayPause);
     assert!(s.deck_is_full() && s.deck_due().is_none() && s.saver_due().is_some());
     s.act(Action::PlayPause);

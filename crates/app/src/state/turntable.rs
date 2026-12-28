@@ -98,11 +98,6 @@ impl State {
         self.settings.get(table::AUDIOPLAYER_TURNTABLE) && self.radio_picture.is_some()
     }
 
-    /// It moves, which is as good as a screensaver.
-    pub(super) fn deck_turns(&self) -> bool {
-        self.has_deck() && self.title_runs()
-    }
-
     /// The list of titles is what the viewer looks at, and one of them is on.
     fn listens(&self) -> bool {
         self.has_deck()
@@ -242,13 +237,17 @@ impl State {
         deck.beside = now;
     }
 
+    /// Nobody sees it, and its pictures are large.
+    pub(super) fn rest_deck(&mut self) {
+        self.deck.table = None;
+        self.deck.listener = None;
+    }
+
     /// Over everything; whether it is.
     pub(super) fn draw_deck(&mut self, canvas: &mut Canvas) -> bool {
         if !self.deck_is_full() {
             self.rearranged |= std::mem::take(&mut self.deck.is_full);
-            // the pictures are large
-            self.deck.table = None;
-            self.deck.listener = None;
+            self.rest_deck();
             return false;
         }
         self.tell_deck(Rect::new(0, 0, self.screen.0, self.screen.1));

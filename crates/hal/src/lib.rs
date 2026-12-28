@@ -90,7 +90,7 @@ mod ffi {
         pub fn nn_cec_follow(standby: bool, view: bool);
         pub fn nn_cec_listen(told: Option<extern "C" fn(c_int)>);
         pub fn nn_cec_is_current(event: c_int) -> bool;
-        pub fn nn_screenshot(width: *mut c_int, height: *mut c_int) -> *mut u8;
+        pub fn nn_screenshot(width: *mut c_int, height: *mut c_int, video: bool) -> *mut u8;
         pub fn nn_free(p: *mut c_void);
     }
 }
@@ -369,10 +369,19 @@ impl Hal {
 
     /// Video and OSD in one picture, as the TV shows it.
     pub fn screenshot(&mut self) -> Option<(Vec<u8>, usize, usize)> {
+        self.picture(true)
+    }
+
+    /// The OSD, or what `show_source` shows in its place.
+    pub fn front(&mut self) -> Option<(Vec<u8>, usize, usize)> {
+        self.picture(false)
+    }
+
+    fn picture(&mut self, video: bool) -> Option<(Vec<u8>, usize, usize)> {
         let (mut w, mut h) = (0, 0);
         // SAFETY: the picture is w * h * 4 bytes, copied before it is freed
         unsafe {
-            let p = ffi::nn_screenshot(&mut w, &mut h);
+            let p = ffi::nn_screenshot(&mut w, &mut h, video);
             if p.is_null() {
                 return None;
             }

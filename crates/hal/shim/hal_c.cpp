@@ -404,10 +404,10 @@ char *nn_player_list(nn_player *p, int what)
 	return strdup(list.c_str());
 }
 
-uint8_t *nn_screenshot(int *width, int *height)
+uint8_t *nn_screenshot(int *width, int *height, bool video)
 {
 	unsigned char *data = nullptr;
-	if (!videoDecoder->GetScreenImage(data, *width, *height, true, true))
+	if (!videoDecoder->GetScreenImage(data, *width, *height, video, true))
 		return nullptr;
 	return data;
 }

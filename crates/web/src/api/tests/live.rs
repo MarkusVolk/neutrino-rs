@@ -403,8 +403,11 @@ fn pictures_of_the_screen() {
     let uri = "/api/v1/osd/screenshot";
     let answer = test.get(uri);
     assert_eq!((answer.header("Content-Type"), answer.text()), (Some("image/png"), "picture"));
+    assert_eq!(answer.header("X-Application"), None);
+    test.tv.state().has_page = true;
     let answer = test.get("/api/v1/osd/screenshot?video=0&crop&format=jpeg");
     assert_eq!(answer.header("Content-Type"), Some("image/jpeg"));
+    assert_eq!(answer.header("X-Application"), Some("open"));
     assert_eq!(
         test.tv.did(),
         [

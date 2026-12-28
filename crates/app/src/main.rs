@@ -380,6 +380,11 @@ impl remote::Host for Program {
         if self.state.is_away() {
             return None;
         }
+        // the OSD is empty behind the page of the browser
+        if shot.osd && !shot.video && self.state.has_page() {
+            let (bgra, width, _) = self.hal.front()?;
+            return Some(Capture { bgra, width, is_clear: true });
+        }
         let (pixels, w, h, stride) = self.hal.osd();
         let osd = (&*pixels, w, h, stride);
         let part = if shot.crop { shown(osd) } else { None };

@@ -121,7 +121,7 @@ The table is api:3504-3571. "Answer" is 200 unless said otherwise.
 | GET osd/remote/keys | read | | `items` [names] | api:1341 | **-** |
 | GET osd/remote/layout | read | | the file remote-layout.json; 404 `no-layout` | api:1328 | **-** (W reads the file itself, remote.js:50) |
 | POST osd/remote/key | write | body `name` up to 32, as `KEY_OK` | 202; 400 `no-such-key`; 403 `screen-for-the-viewer`; 501 `no-remote-input` | api:1369 | W api.js:209, R remote.py:248 |
-| GET osd/screenshot | read | `osd` = true, `video` = true, `crop` = false (to the OSD), `format` png or jpeg | the image. Taken in the main loop, up to 30 s, one at a time. 403 `screen-for-the-viewer` while a question for the viewer or a secret is shown; 409 `screen-not-captured` while another runs; 501 `screen-not-captured` | api:1416-1455 | W api.js:213, app.js:1484, R remote.py:236 |
+| GET osd/screenshot | read | `osd` = true, `video` = true, `crop` = false (to the OSD), `format` png or jpeg | the image, with the header `X-Application: open` while the browser shows a page (neutrino-rs only). Taken in the main loop, up to 30 s, one at a time. 403 `screen-for-the-viewer` while a question for the viewer or a secret is shown; 409 `screen-not-captured` while another runs; 501 `screen-not-captured` | api:1416-1455 | W api.js:213, app.js:1484, R remote.py:236 |
 | GET stream/{id} | read | | `url`, `name`, `port`. A web channel has its own source as url, else `http://<host asked>:<port>/id=<id>`; 400 `no-authority`; 404 | api:1926-1958 | W app.js:185, R remote.py:385 |
 
 Unknown query parameters are ignored, W and R append `at=` to defeat caches (W api.js:213).

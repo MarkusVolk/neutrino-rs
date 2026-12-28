@@ -362,6 +362,10 @@ impl Live for Remote {
         })
     }
 
+    fn has_page(&self) -> bool {
+        self.ask(|host| host.state().has_page()).unwrap_or(false)
+    }
+
     fn logo(&self, channel: ChannelId) -> Option<PathBuf> {
         crate::logos::find(&self.fixed.logo_dirs, self.known().channels.get(channel)?)
     }

@@ -37,6 +37,7 @@ pub struct State {
     /// No tuner is free, a question is on the screen, or the box takes nothing.
     pub no_tuner: bool,
     pub no_screen: Option<NoScreen>,
+    pub has_page: bool,
     pub refuses: bool,
     pub logo: Option<PathBuf>,
     pub guide: Vec<Entry>,
@@ -167,6 +168,10 @@ impl Live for FakeTv {
     fn screenshot(&self, shot: Shot) -> Result<Vec<u8>, NoScreen> {
         self.does(format!("{shot:?}"));
         self.state().no_screen.map_or(Ok(b"picture".into()), Err)
+    }
+
+    fn has_page(&self) -> bool {
+        self.state().has_page
     }
 
     fn logo(&self, _: ChannelId) -> Option<PathBuf> {

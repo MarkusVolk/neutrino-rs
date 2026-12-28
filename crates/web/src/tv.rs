@@ -195,6 +195,9 @@ pub trait Live: Send + Sync {
     /// The picture as PNG or JPEG. Not while the screen shows what is for the viewer only.
     fn screenshot(&self, shot: Shot) -> Result<Vec<u8>, NoScreen>;
 
+    /// The browser shows a page in place of the OSD. It changes without a key.
+    fn has_page(&self) -> bool;
+
     /// The file of a channel's logo.
     fn logo(&self, channel: ChannelId) -> Option<PathBuf>;
 

@@ -107,7 +107,7 @@ char *nn_version(void);
 const char *nn_render_node(void);
 
 /* video and OSD as ARGB, to be freed with nn_free */
-uint8_t *nn_screenshot(int *width, int *height);
+uint8_t *nn_screenshot(int *width, int *height, bool video);
 void nn_free(void *p);
 
 #ifdef __cplusplus

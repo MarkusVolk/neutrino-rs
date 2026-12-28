@@ -115,7 +115,9 @@ pub fn screenshot(call: &Call) -> Answer {
         }
         NoScreen::Impossible => problem(501, "screen-not-captured", "the screen could not be captured"),
     })?;
-    Ok(Response::new(200).with("Content-Type", if jpeg { "image/jpeg" } else { "image/png" }).body(picture))
+    let answer = Response::new(200).with("Content-Type", if jpeg { "image/jpeg" } else { "image/png" });
+    let answer = if call.site.tv.has_page() { answer.with("X-Application", "open") } else { answer };
+    Ok(answer.body(picture))
 }
 
 /// The colours of the OSD, which the web pages take for themselves.

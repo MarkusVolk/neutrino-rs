@@ -3,6 +3,7 @@
 
 use super::busy::With;
 use super::{Content, Effect, Layer, State, disk, gallery, jukebox, reel};
+use crate::films;
 use crate::media::{Job, Kind, News, Place, Source, Track};
 use nn_ui::Fact;
 use std::collections::HashMap;
@@ -196,12 +197,14 @@ impl State {
     /// Something else is on now, so these screens and what they play go.
     pub(super) fn end_media(&mut self) -> Vec<Effect> {
         let before = self.layers.len();
-        if self.media.is_tv_gone {
+        let was_in_use = std::mem::take(&mut self.media.is_tv_gone);
+        if was_in_use {
             self.layers.retain(|layer| !is_of_media(layer));
         }
         self.rearranged |= self.layers.len() != before;
-        self.media.is_tv_gone = false;
-        self.stop_music()
+        let mut effects = self.stop_music();
+        effects.extend(was_in_use.then_some(Effect::Film(films::Order::Trim)));
+        effects
     }
 
     /// The last place for this kind, and the one the viewer has set.

@@ -121,6 +121,8 @@ pub enum Order {
     Subtitles(Option<i32>),
     Title(i32),
     Close,
+    /// What the player and its screens had goes back to the system.
+    Trim,
     Note(PathBuf, Note),
 }
 
@@ -236,6 +238,10 @@ impl Worker {
                 player.close();
                 self.open = false;
                 (self.tell)(News::Closed(self.film));
+                true
+            }
+            Order::Trim => {
+                nn_hal::trim_memory("player left");
                 true
             }
             Order::Note(path, note) => {

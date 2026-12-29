@@ -378,7 +378,9 @@ fn the_list_of_titles() {
 fn a_zap_ends_the_music() {
     let Some((mut s, _)) = with_music("music-zap") else { return };
     let effects = s.zap_to(1);
-    assert!(effects.contains(&Effect::Film(FilmOrder::Close)) && tuned(&effects));
+    let at = |order| effects.iter().position(|effect| matches!(effect, Effect::Film(is) if *is == order));
+    // only what is closed can be given back
+    assert!(at(FilmOrder::Close).unwrap() < at(FilmOrder::Trim).unwrap() && tuned(&effects));
     assert!(s.layers.is_empty() && !s.jukebox_plays());
 }
 

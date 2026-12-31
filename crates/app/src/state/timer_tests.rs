@@ -5,7 +5,7 @@ use super::tests::{with_programmes, with_timers, zapped};
 use super::timer_page::{Page, Place};
 use super::*;
 use nn_config::table;
-use nn_timer::{Recorded, Repeat, Timer};
+use nn_timer::{Recorded, Repeat, Target, Timer};
 
 const NOW: i64 = 1_798_836_450;
 
@@ -229,4 +229,16 @@ fn a_zap_when_a_recording_is_announced() {
     s.settings.set(table::RECORDING_ZAP_ON_ANNOUNCE, true);
     let announced = Moment { now: NOW + 3600 - 180 - s.margins().0, right: true };
     assert_eq!(zapped(&s.tick(announced)), Some(s.channels[1]));
+}
+
+#[test]
+fn waiting_recordings_keep_to_the_limit() {
+    let Some(mut s) = with_timers("record-limit") else { return };
+    let target = Target { channel: s.channels[0], ..Target::default() };
+    let limit = nn_record::MAX_RECORDINGS as u32;
+    let begun = |effects: Vec<Effect>| effects.iter().filter(|e| matches!(e, Effect::Record(..))).count();
+    let started: usize = (1..=limit + 2).map(|id| begun(s.start_recording(id, target.clone()))).sum();
+    assert_eq!(started, limit as usize);
+    assert_eq!(begun(s.recording_news(crate::recorder::News::Ended(1))), 1);
+    assert_eq!(begun(s.recording_news(crate::recorder::News::Ended(2))), 1);
 }

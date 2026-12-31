@@ -300,8 +300,10 @@ impl State {
 
     /// A tuner may be free now.
     pub(super) fn start_waiting(&mut self) -> Vec<Effect> {
-        let recordings = self.schedule.iter_mut().flat_map(|schedule| &mut schedule.recordings);
-        let waiting = recordings.filter(|taken| taken.stage == Stage::Waiting);
+        let Some(schedule) = &mut self.schedule else { return Vec::new() };
+        let busy = schedule.recordings.iter().filter(|taken| taken.stage != Stage::Waiting).count();
+        let waiting = schedule.recordings.iter_mut().filter(|taken| taken.stage == Stage::Waiting);
+        let waiting = waiting.take(MAX_RECORDINGS.saturating_sub(busy));
         let begin = |taken: &mut Taken| {
             taken.stage = Stage::Tuning;
             Effect::Record(taken.id, taken.target.channel)

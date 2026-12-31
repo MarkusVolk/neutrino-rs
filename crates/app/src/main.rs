@@ -1155,9 +1155,9 @@ impl Program {
     /// Without its picture the box just goes off.
     fn say_farewell(&mut self) {
         let (_, w, h, _) = self.hal.osd();
-        let path = self.data.join("icons/shutdown.jpg");
-        let mut farewell = match nn_pictures::load(&path, (w as i32, h as i32)) {
-            Ok(image) => Farewell::new(image),
+        let (path, tint) = (self.data.join("icons/shutdown.jpg"), self.state.tint());
+        let mut farewell = match nn_pictures::load_tinted(&path, (w as i32, h as i32), tint) {
+            Ok(image) => Farewell::new(image, tint),
             Err(e) => return eprintln!("[power] {}: {e}", path.display()),
         };
         let begin = Instant::now();

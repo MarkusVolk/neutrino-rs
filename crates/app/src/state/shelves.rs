@@ -698,6 +698,11 @@ impl State {
         self.radio_picture = Some(path);
     }
 
+    /// What the pictures of light are coloured with.
+    pub fn tint(&self) -> Option<nn_ui::Tint> {
+        self.skin.pictures.tint()
+    }
+
     /// Whether it is to be seen, as far as nothing covers it.
     pub(super) fn has_radio_picture(&self) -> bool {
         self.radio && self.film.is_none() && !self.is_in_standby() && self.radio_picture.is_some()

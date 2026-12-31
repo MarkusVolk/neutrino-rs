@@ -2,17 +2,20 @@
 //! orbits behind it.
 
 use crate::orbits::{EVERY, Orbits, RUNS};
-use crate::{Canvas, Image, Rect};
+use crate::{Canvas, Image, Rect, Tint};
 use std::time::Duration;
 
 const FRAME: Duration = Duration::from_millis(20);
 
+// before the theme
 const GROUND: u32 = 0xff06_1006;
 const BORDER: u32 = 0xff0f_7a24;
 const FILL: u32 = 0xffff_ae00;
 
 pub struct Updating {
     orbits: Orbits,
+    /// Of the border, the ground and what is done.
+    colours: [u32; 3],
     percent: i32,
     /// A light was drawn that has to go.
     is_lit: bool,
@@ -30,16 +33,18 @@ fn grown(r: Rect, by: i32) -> Rect {
 }
 
 impl Updating {
-    /// The picture is to fill the canvas.
-    pub fn new(scene: Image) -> Self {
-        Self { orbits: Orbits::new(scene), percent: 0, is_lit: false, is_begun: false }
+    /// The picture is to fill the canvas, and has these colours already.
+    pub fn new(scene: Image, tint: Option<Tint>) -> Self {
+        let colours = [BORDER, GROUND, FILL].map(|own| tint.map_or(own, |tint| tint.colour(own)));
+        Self { orbits: Orbits::new(scene, tint), colours, percent: 0, is_lit: false, is_begun: false }
     }
 
     fn bar(&self, canvas: &mut Canvas) {
         let (bar, line) = place(canvas);
-        canvas.fill(grown(bar, 2 * line), BORDER);
-        canvas.fill(grown(bar, line), GROUND);
-        canvas.fill(Rect::new(bar.x, bar.y, bar.w * self.percent / 100, bar.h), FILL);
+        let [border, ground, fill] = self.colours;
+        canvas.fill(grown(bar, 2 * line), border);
+        canvas.fill(grown(bar, line), ground);
+        canvas.fill(Rect::new(bar.x, bar.y, bar.w * self.percent / 100, bar.h), fill);
     }
 
     pub fn set(&mut self, canvas: &mut Canvas, percent: i32) {
@@ -78,7 +83,7 @@ mod tests {
 
     #[test]
     fn the_light_comes_and_goes_behind_the_bar() {
-        let mut updating = Updating::new(Image::new(W, H, vec![SCENE; W * H]));
+        let mut updating = Updating::new(Image::new(W, H, vec![SCENE; W * H]), None);
         let mut px = vec![0; W * H];
         let mut at = |ms: u64, percent: Option<i32>| {
             let mut canvas = Canvas::new(&mut px, W, H, W);

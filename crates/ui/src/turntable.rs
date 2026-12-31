@@ -1,7 +1,7 @@
 //! A record that turns while music plays, seen from above. Only its label is drawn anew for that.
 
 use crate::pictures::Known;
-use crate::{Canvas, Image, Rect, Skin};
+use crate::{Canvas, Image, Rect, Skin, Tint};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
@@ -40,11 +40,13 @@ const KEPT: usize = STEPS / 4;
 const FILES: [&str; 3] = ["turntable.jpg", "turntable_arm.png", "turntable_label.png"];
 /// Where the arm is in the picture.
 const ARM: Rect = Rect::new(744, 35, 777, 839);
-/// Of the lines in the window.
+/// Of the lines in the window, before the theme.
 const COLOURS: [u32; 3] = [0xff_ff_c0_28, 0xff_46_e0_60, 0xff_5c_b4_ff];
 
 pub struct Turntable {
     skin: Rc<Skin>,
+    /// The colours it was made with.
+    tint: Option<Tint>,
     /// The folder with the pictures.
     dir: PathBuf,
     /// The room for it, and what it takes of that.
@@ -147,15 +149,14 @@ fn still() -> Vec<f32> {
 }
 
 /// The light of a neon tube at each tenth of a pixel from it.
-fn shine() -> Vec<[u32; 3]> {
+fn shine(tint: Option<Tint>) -> Vec<[u32; 3]> {
+    let colour = tint.map_or([0.05, 0.62, 0.10], |tint| tint.orbits().map(|part| (part * 0.62).max(0.05)));
     let of = |i: usize| {
         let away = i as f32 / 10.0;
         let tube = 1.0 / (1.0 + ((away - 1.4) * 2.2).exp());
         let glow = 0.42 * (-(away / 11.0).powi(2)).exp() + 0.10 * (-away / 15.4).exp();
         let edge = 1.0 - i as f32 / SHINE as f32;
-        [0.05, 0.62, 0.10]
-            .map(|c| 1.0 - (-1.35 * (c * glow * edge + tube * (c * 1.5 + 0.22))).exp())
-            .map(|c| (c * 256.0) as u32)
+        colour.map(|c| 1.0 - (-1.35 * (c * glow * edge + tube * (c * 1.5 + 0.22))).exp()).map(|c| (c * 256.0) as u32)
     };
     (0..SHINE).map(of).collect()
 }
@@ -212,6 +213,7 @@ fn quarters(image: &Image, count: usize) -> Image {
 impl Turntable {
     pub fn new(skin: Rc<Skin>, dir: &Path) -> Self {
         Self {
+            tint: skin.pictures.tint(),
             skin,
             dir: dir.to_owned(),
             room: Rect::default(),
@@ -243,13 +245,17 @@ impl Turntable {
         let w = room.w.min(room.h * WIDTH / HEIGHT);
         let h = w * HEIGHT / WIDTH;
         if self.place.w != w {
-            (self.scene, self.arm, self.label, self.lying) = (None, None, None, None);
-            (self.printed, self.coming, self.turned) = (None, None, Vec::new());
-            (self.moving, self.parts) = (None, Vec::new());
+            self.begin_again();
         }
         self.room = room;
         self.place = Rect::new(room.x + (room.w - w) / 2, room.y + (room.h - h) / 2, w, h);
         self.stale.all = true;
+    }
+
+    fn begin_again(&mut self) {
+        (self.scene, self.arm, self.label, self.lying) = (None, None, None, None);
+        (self.printed, self.coming, self.turned) = (None, None, Vec::new());
+        (self.moving, self.parts) = (None, Vec::new());
     }
 
     pub fn set_cover(&mut self, cover: Option<PathBuf>) {
@@ -295,6 +301,10 @@ impl Turntable {
         self.stale.all = true;
     }
 
+    fn colour(&self, own: u32) -> u32 {
+        self.tint.map_or(own, |tint| tint.colour(own))
+    }
+
     fn px(&self, v: f32) -> f32 {
         v * self.place.w as f32 / WIDTH as f32
     }
@@ -319,6 +329,12 @@ impl Turntable {
 
     /// Takes the pictures that have been read since.
     fn load(&mut self) {
+        let tint = self.skin.pictures.tint();
+        if self.tint != tint {
+            self.tint = tint;
+            self.shine.clear();
+            self.begin_again();
+        }
         let get = |path: &Path, size| match self.skin.pictures.get(path, size) {
             Known::There(image) => Some(image),
             _ => None,
@@ -393,7 +409,7 @@ impl Turntable {
         let top = top + (3 - lines.len() as i32) * row / 2;
         for (i, (face, line)) in lines.into_iter().enumerate() {
             let x = half - face.width(line).min(max) / 2;
-            face.draw(&mut canvas, x, face.baseline(top + i as i32 * row, row), max, line, COLOURS[0]);
+            face.draw(&mut canvas, x, face.baseline(top + i as i32 * row, row), max, line, self.colour(COLOURS[0]));
         }
         Some(Image::new(side as usize, side as usize, pixels))
     }
@@ -523,7 +539,7 @@ impl Turntable {
         for (i, (line, colour)) in self.lines.iter().zip(COLOURS).enumerate() {
             let face = self.skin.fonts.face(row * if i == 0 { 7 } else { 6 } / 10, i == 0);
             let base = face.baseline(inner.y + i as i32 * row, row);
-            canvas.clipped(inner, |canvas| face.draw(canvas, inner.x, base, inner.w, line, colour));
+            canvas.clipped(inner, |canvas| face.draw(canvas, inner.x, base, inner.w, line, self.colour(colour)));
         }
     }
 
@@ -535,7 +551,7 @@ impl Turntable {
         }
         self.follow();
         if self.shine.is_empty() {
-            self.shine = shine();
+            self.shine = shine(self.tint);
         }
         let stale = std::mem::take(&mut self.stale);
         if stale.all {
@@ -587,10 +603,10 @@ mod tests {
     const H: usize = 720;
 
     fn read(skin: &Skin) {
-        while let Some(Wanted { path, size }) = skin.pictures.next() {
+        while let Some(Wanted { path, size, tint }) = skin.pictures.next() {
             let colour = if path.ends_with("turntable.jpg") { 0xff20_3040 } else { 0xffe0_c0a0 };
             let image = Image::new(size.0 as usize, size.1 as usize, vec![colour; (size.0 * size.1) as usize]);
-            skin.pictures.put(Wanted { path, size }, Some(image));
+            skin.pictures.put(Wanted { path, size, tint }, Some(image));
         }
     }
 

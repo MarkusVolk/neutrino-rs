@@ -106,10 +106,14 @@ impl Scene {
             u32::from_be_bytes([(alpha.min(1.0) * 255.0) as u8, of(r, tr), of(g, tg), of(b, tb)])
         };
         let writing = Image::new(w, h, (0..w * h).map(pixel).collect());
-        let atom = atom(w, h);
+        let tint = skin.pictures.tint();
+        let mut atom = atom(w, h);
+        if let Some(tint) = tint {
+            atom = tint.image(&atom);
+        }
         let mut whole = atom.pixels().to_vec();
         Canvas::new(&mut whole, w, h, w).blit(&writing, 0, 0);
-        Self { light: Light::new(&atom), atom, writing, whole: Image::new(w, h, whole) }
+        Self { light: Light::new(&atom, tint), atom, writing, whole: Image::new(w, h, whole) }
     }
 
     /// Draws a part, so much of 255, the picture with its corner at `x`, `y`.
@@ -117,7 +121,7 @@ impl Scene {
         if self.light.is_on() {
             let row = |y| &self.atom.line(y)[part.x as usize..part.right() as usize];
             let mut pixels: Vec<u32> = (part.y..part.bottom()).flat_map(row).copied().collect();
-            self.light.shine(&mut pixels, part, |_| 1.0);
+            self.light.shine(&mut pixels, part, |_, _| 1.0);
             let (w, h) = (part.w as usize, part.h as usize);
             Canvas::new(&mut pixels, w, h, w).blit_part(&self.writing, part, 0, 0);
             canvas.blit(&Image::new(w, h, pixels), x + part.x, y + part.y);

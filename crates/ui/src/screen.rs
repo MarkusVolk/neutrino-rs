@@ -75,6 +75,7 @@ impl Skin {
     /// After a change of the theme.
     pub fn take_inks(&self) {
         let t = &self.theme;
+        self.pictures.set_tint(crate::Tint::of(t));
         let [content, selected] = [t.content[0], t.selected[0]].map(|colour| colour | 0xff00_0000);
         // seen on both, and the knob in the colour of the text on it
         let switch = crate::canvas::mix(content, selected, 160);

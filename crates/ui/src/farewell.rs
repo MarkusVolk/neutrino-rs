@@ -2,7 +2,7 @@
 //! and all goes dark.
 
 use crate::orbits::{self, Orbits};
-use crate::{Canvas, Image, Rect};
+use crate::{Canvas, Image, Rect, Tint};
 use std::f32::consts::TAU;
 use std::time::Duration;
 
@@ -47,8 +47,8 @@ fn brighter(colour: u32, times: u32) -> u32 {
 }
 
 impl Farewell {
-    /// The picture is to fill the screen.
-    pub fn new(mut scene: Image) -> Self {
+    /// The picture is to fill the screen, and has these colours already.
+    pub fn new(mut scene: Image, tint: Option<Tint>) -> Self {
         let scale = orbits::scale(&scene);
         let half = (HALF * scale) as i32;
         let corner = ((SIGN.0 * scale) as i32 - half, (SIGN.1 * scale) as i32 - half);
@@ -71,7 +71,7 @@ impl Farewell {
         }
         scene = Image::new(w, h, pixels);
         let corner = (square.x, square.y);
-        Self { orbits: Orbits::new(scene), sign, corner, scale, seen, whole: None }
+        Self { orbits: Orbits::new(scene, tint), sign, corner, scale, seen, whole: None }
     }
 
     /// Draws the moment; false when it is over.
@@ -200,7 +200,7 @@ mod tests {
     #[test]
     fn it_ends_in_the_dark() {
         let ground = 0xff10_4010;
-        let mut farewell = Farewell::new(Image::new(W, H, vec![ground; W * H]));
+        let mut farewell = Farewell::new(Image::new(W, H, vec![ground; W * H]), None);
         let mut px = vec![0x1234_5678; W * H];
         let mut frame = |ms: u64| {
             let mut canvas = Canvas::new(&mut px, W, H, W);
@@ -227,7 +227,7 @@ mod tests {
         let mut pixels = vec![0xff00_0000; W * H];
         let mut canvas = Canvas::new(&mut pixels, W, H, W);
         canvas.fill(Rect::new(940, 550, 40, 56), 0xff20_80ff);
-        let farewell = Farewell::new(Image::new(W, H, pixels));
+        let farewell = Farewell::new(Image::new(W, H, pixels), None);
         let lit = |angle: f32| farewell.sign_turned(angle).iter().filter(|c| **c & 0xff > 0x80).count();
         let whole = lit(0.0);
         assert!(whole > 2000 && farewell.sign_turned(0.0) == farewell.sign.pixels());

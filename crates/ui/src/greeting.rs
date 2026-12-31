@@ -17,7 +17,7 @@ pub struct Greeting {
 impl Greeting {
     /// The picture is to fill the screen.
     pub fn new(scene: Image) -> Self {
-        Self { orbits: Orbits::new(scene), fades: None }
+        Self { orbits: Orbits::new(scene, None), fades: None }
     }
 
     /// Draws the moment, and says how much there is to be seen of it, in percent: nothing when it is over. It leaves

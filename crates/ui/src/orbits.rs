@@ -1,6 +1,6 @@
 //! The light that runs along the orbits of the atom in the pictures for the start and the shutdown.
 
-use crate::{Canvas, Image, Rect};
+use crate::{Canvas, Image, Rect, Tint};
 use std::f32::consts::TAU;
 use std::time::Duration;
 
@@ -26,6 +26,7 @@ pub const EVERY: Duration = Duration::from_secs(10);
 /// The light alone, for any picture with the orbits.
 pub struct Light {
     scale: f32,
+    colour: [f32; 3],
     way: Vec<(f32, f32)>,
     /// Where it and its tail were drawn.
     lit: Rect,
@@ -120,11 +121,12 @@ pub fn scale(picture: &Image) -> f32 {
 }
 
 impl Light {
-    /// For a picture of this size.
-    pub fn new(picture: &Image) -> Self {
+    /// For a picture of this size and with these colours.
+    pub fn new(picture: &Image, tint: Option<Tint>) -> Self {
         let scale = scale(picture);
         let way = way().into_iter().map(|(x, y)| (x * scale, y * scale)).collect();
-        Self { scale, way, lit: Rect::default(), head: usize::MAX }
+        let colour = tint.map_or([0.0, 1.3, 0.45], |tint| tint.orbits().map(|part| part * 1.3));
+        Self { scale, colour, way, lit: Rect::default(), head: usize::MAX }
     }
 
     /// Goes to a place on its way, from 0 to 1; its tail is gone, too, at the end. What changes in the picture by that.
@@ -148,8 +150,8 @@ impl Light {
         !self.lit.is_empty()
     }
 
-    /// The light with its tail, as light on the pixels of this part. Of each colour a share of it is `seen`.
-    pub fn shine(&self, pixels: &mut [u32], part: Rect, seen: impl Fn(u32) -> f32) {
+    /// The light with its tail, as light on the pixels of this part. Of it a share is `seen` at each of them.
+    pub fn shine(&self, pixels: &mut [u32], part: Rect, seen: impl Fn(usize, u32) -> f32) {
         let far = SHINES * self.scale;
         let mut light = vec![0.0_f32; pixels.len()];
         for i in 0..TAIL {
@@ -170,21 +172,23 @@ impl Light {
                 }
             }
         }
-        for (pixel, light) in pixels.iter_mut().zip(light).filter(|(_, light)| *light > 0.004) {
-            let light = light * seen(*pixel);
+        let lit = pixels.iter_mut().zip(light).enumerate().filter(|(_, (_, light))| *light > 0.004);
+        for (i, (pixel, light)) in lit {
+            let light = light * seen(i, *pixel);
             let [_, r, g, b] = pixel.to_be_bytes();
             let add = |c: u8, with: f32| (f32::from(c) + (255.0 - f32::from(c)) * with.min(1.0)) as u8;
             // white where it is brightest
             let white = light * light;
-            *pixel = u32::from_be_bytes([255, add(r, white), add(g, light * 1.3), add(b, white.max(light * 0.45))]);
+            let [with_r, with_g, with_b] = self.colour.map(|part| white.max(light * part));
+            *pixel = u32::from_be_bytes([255, add(r, with_r), add(g, with_g), add(b, with_b)]);
         }
     }
 }
 
 impl Orbits {
-    /// The picture is to fill the screen.
-    pub fn new(scene: Image) -> Self {
-        Self { light: Light::new(&scene), scene, is_begun: false }
+    /// The picture is to fill the screen, and has these colours already.
+    pub fn new(scene: Image, tint: Option<Tint>) -> Self {
+        Self { light: Light::new(&scene, tint), scene, is_begun: false }
     }
 
     pub fn scene(&self) -> &Image {
@@ -201,7 +205,7 @@ impl Orbits {
         if !part.is_empty() {
             let row = |y| &self.scene.line(y)[part.x as usize..part.right() as usize];
             let mut pixels: Vec<u32> = (part.y..part.bottom()).flat_map(row).copied().collect();
-            self.light.shine(&mut pixels, part, |_| 1.0);
+            self.light.shine(&mut pixels, part, |_, _| 1.0);
             canvas.blit(&Image::new(part.w as usize, part.h as usize, pixels), part.x, part.y);
         }
     }

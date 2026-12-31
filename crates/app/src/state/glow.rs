@@ -117,10 +117,18 @@ impl State {
         let Some(path) = self.backdrop() else { return false };
         let Known::There(scene) = self.skin.pictures.get(path, self.size) else { return false };
         let corner = ((self.size.0 - scene.width()) / 2, (self.size.1 - scene.height()) / 2);
-        let radio = &mut self.radio_glow;
-        if !radio.glow.as_ref().is_some_and(|glow| glow.is_of(&scene)) {
-            radio.glow = Some(Glow::new(scene));
+        if self.glow_of(&scene).is_none() {
+            let plain = match self.skin.pictures.tint() {
+                None => None,
+                Some(tint) => match self.skin.pictures.take_plain(path, self.size) {
+                    Known::There(plain) => Some((plain, tint)),
+                    // until then it stands still
+                    _ => return true,
+                },
+            };
+            self.radio_glow.glow = Some(Glow::new(scene, plain));
         }
+        let radio = &mut self.radio_glow;
         let since = radio.since.map(|since| since.elapsed()).unwrap_or_default();
         if let Some(glow) = &mut radio.glow {
             glow.go(canvas, corner, since, radio.level, &holes);

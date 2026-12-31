@@ -5,10 +5,11 @@
 //!
 //! While the box writes its own update it shows how far that is, in the mode that is on, until its input ends:
 //!
-//! `neutrino-splash -p <picture>` reads lines with a value from 0 to 100.
+//! `neutrino-splash -p <neutrino.conf> <picture>` reads lines with a value from 0 to 100.
 
+use nn_ui::theme::Theme;
 use nn_ui::updating::Updating;
-use nn_ui::{Canvas, Image, Rect};
+use nn_ui::{Canvas, Image, Rect, Tint};
 use std::ffi::{CStr, c_char, c_int};
 use std::io::BufRead;
 use std::path::{Path, PathBuf};
@@ -94,8 +95,8 @@ impl Display {
         }
     }
 
-    fn load(&self, picture: &Path) -> Result<Image, String> {
-        nn_pictures::load(picture, (self.width as i32, self.height as i32))
+    fn load(&self, picture: &Path, tint: Option<Tint>) -> Result<Image, String> {
+        nn_pictures::load_tinted(picture, (self.width as i32, self.height as i32), tint)
             .map_err(|e| format!("{}: {e}", picture.display()))
     }
 }
@@ -105,7 +106,8 @@ fn show(settings: &Path, picture: &Path) -> Result<(), String> {
     let mode = nn_config::display_mode(settings.get(nn_config::table::VIDEO_MODE));
     let (width, height, rate) = mode.unwrap_or((1920, 1080, "50"));
     let mut display = open(width, height, rate.parse().unwrap_or(50.0))?;
-    let image = display.load(picture);
+    // the boot loader has shown it in these colours until now
+    let image = display.load(picture, None);
     if let Ok(image) = &image {
         display.put(image.pixels(), (image.width(), image.height()), image.bounds());
     }
@@ -117,14 +119,16 @@ fn show(settings: &Path, picture: &Path) -> Result<(), String> {
     image.map(drop)
 }
 
-fn show_progress(picture: &Path) -> Result<(), String> {
+fn show_progress(settings: &Path, picture: &Path) -> Result<(), String> {
+    // the picture is worth more than its colours
+    let tint = Theme::load(settings).ok().and_then(|theme| Tint::of(&theme));
     // SAFETY: takes nothing
     unsafe { nn_splash_hurry() };
     let mut display = open(0, 0, 0.0)?;
-    let image = display.load(picture)?;
+    let image = display.load(picture, tint)?;
     let size = (image.width(), image.height());
     let (w, h) = (size.0 as usize, size.1 as usize);
-    let mut updating = Updating::new(image);
+    let mut updating = Updating::new(image, tint);
     let mut pixels = vec![0; w * h];
 
     let (tell, told) = mpsc::channel();
@@ -162,9 +166,9 @@ fn show_progress(picture: &Path) -> Result<(), String> {
 fn main() -> ExitCode {
     let args: Vec<_> = std::env::args_os().skip(1).map(PathBuf::from).collect();
     let done = match &args[..] {
-        [option, picture] if option.as_os_str() == "-p" => show_progress(picture),
+        [option, settings, picture] if option.as_os_str() == "-p" => show_progress(settings, picture),
         [settings, picture] => show(settings, picture),
-        _ => Err("<neutrino.conf> <picture> | -p <picture>".into()),
+        _ => Err("[-p] <neutrino.conf> <picture>".into()),
     };
     match done {
         Ok(()) => ExitCode::SUCCESS,

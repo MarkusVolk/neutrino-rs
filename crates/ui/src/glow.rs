@@ -2,7 +2,7 @@
 //! behind the writing.
 
 use crate::orbits::{EVERY, Light, RUNS};
-use crate::{Canvas, Image, Rect};
+use crate::{Canvas, Image, Rect, Tint};
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -19,6 +19,8 @@ pub struct Glow {
     /// The pixels that glow, line by line, and what the loudest sound adds to each of them.
     runs: Vec<Run>,
     adds: Vec<u32>,
+    /// How much of a light each pixel lets through, where its colour does not tell.
+    seen: Option<Vec<u8>>,
     /// How loud it is, as drawn last.
     level: u8,
 }
@@ -52,6 +54,12 @@ fn full(pixel: u32) -> u32 {
     (more / 4).min(255 - r) << 16 | more.min(255 - g) << 8 | (more / 3).min(255 - b)
 }
 
+/// As much of it as the pixel has room for.
+fn room(add: u32, pixel: u32) -> u32 {
+    let of = |shift: u32| (add >> shift & 0xff).min(255 - (pixel >> shift & 0xff)) << shift;
+    of(16) | of(8) | of(0)
+}
+
 /// The share of it at this level, red and blue in one go.
 fn brighter(pixel: u32, full: u32, level: u8) -> u32 {
     let level = u32::from(level);
@@ -83,22 +91,31 @@ fn without(whole: Rect, holes: &[Rect]) -> Vec<Rect> {
 }
 
 impl Glow {
-    pub fn new(scene: Rc<Image>) -> Self {
+    /// `plain` is the picture before it got its colours, which tell what is what.
+    pub fn new(scene: Rc<Image>, plain: Option<(Rc<Image>, Tint)>) -> Self {
+        let (plain, tint) = plain.map_or((scene.clone(), None), |(plain, tint)| (plain, Some(tint)));
         let mut orbits = Rect::default();
         let (mut runs, mut adds) = (Vec::new(), Vec::new());
         for y in 0..scene.height() {
             let mut x = 0;
-            for run in scene.line(y).chunk_by(|a, b| (full(*a) > 0) == (full(*b) > 0)) {
+            let coloured = scene.line(y);
+            let add = |(plain, to): (&u32, &u32)| match tint {
+                Some(tint) => room(tint.colour(full(*plain)), *to),
+                None => full(*plain),
+            };
+            for run in plain.line(y).chunk_by(|a, b| (full(*a) > 0) == (full(*b) > 0)) {
                 let w = run.len() as i32;
                 if full(run[0]) > 0 {
                     runs.push(Run { x, y, w, at: adds.len() });
-                    adds.extend(run.iter().map(|pixel| full(*pixel)));
+                    adds.extend(run.iter().zip(&coloured[x as usize..]).map(add));
                     orbits = orbits.union(&Rect::new(x, y, w, 1));
                 }
                 x += w;
             }
         }
-        Self { light: Light::new(&scene), scene, orbits, runs, adds, level: 0 }
+        let through = |pixel: &u32| (seen(*pixel) * 255.0) as u8;
+        let seen = tint.map(|_| plain.pixels().iter().map(through).collect());
+        Self { light: Light::new(&scene, tint), scene, orbits, runs, adds, seen, level: 0 }
     }
 
     pub fn is_of(&self, scene: &Rc<Image>) -> bool {
@@ -143,7 +160,12 @@ impl Glow {
         let row = |y| &self.scene.line(y)[part.x as usize..part.right() as usize];
         let mut pixels: Vec<u32> = (part.y..part.bottom()).flat_map(row).copied().collect();
         self.glow(&mut pixels, part.w as usize, part);
-        self.light.shine(&mut pixels, part, seen);
+        let through = |i: usize, pixel: u32| {
+            let Some(shares) = &self.seen else { return seen(pixel) };
+            let (x, y) = (part.x as usize + i % part.w as usize, part.y as usize + i / part.w as usize);
+            f32::from(shares[y * self.scene.width() as usize + x]) / 255.0
+        };
+        self.light.shine(&mut pixels, part, through);
         canvas.blit(&Image::new(part.w as usize, part.h as usize, pixels), x + part.x, y + part.y);
     }
 
@@ -194,7 +216,7 @@ mod tests {
     #[test]
     fn it_glows_behind_the_writing_and_beside_the_holes() {
         let scene = scene();
-        let mut glow = Glow::new(scene.clone());
+        let mut glow = Glow::new(scene.clone(), None);
         assert_eq!(glow.orbits, Rect::new(20, 20, 600, 320));
         let mut px = vec![0; W * H];
         let hole = Rect::new(0, 300, W as i32, 60);
@@ -221,6 +243,25 @@ mod tests {
         }
         assert!(lit > 100);
         assert_eq!(canvas.pixels().0, scene.pixels());
+    }
+
+    #[test]
+    fn with_other_colours_the_writing_is_known_from_the_plain_picture() {
+        let plain = scene();
+        let theme = crate::theme::Theme::parse("menu_Head_red=0\nmenu_Head_green=0\nmenu_Head_blue=50");
+        let tint = Tint::of(&theme).unwrap();
+        let scene = Rc::new(tint.image(&plain));
+        let mut glow = Glow::new(scene.clone(), Some((plain, tint)));
+        assert_eq!(glow.orbits, Rect::new(20, 20, 600, 320));
+        let mut px = scene.pixels().to_vec();
+        let mut canvas = Canvas::new(&mut px, W, H, W);
+        glow.go(&mut canvas, (0, 0), Duration::from_millis(600), 200, &[]);
+        let (now, before) = (canvas.pixels().0, scene.pixels());
+        let blue = |px: &[u32], i: usize| px[i] & 0xff;
+        assert!(blue(now, 100 * W + 100) > blue(before, 100 * W + 100));
+        for y in 150..210 {
+            assert_eq!(now[y * W + 280..y * W + 360], before[y * W + 280..y * W + 360]);
+        }
     }
 
     #[test]

@@ -5,7 +5,7 @@ mod svg;
 mod turn;
 
 use nn_ui::pictures::Wanted;
-use nn_ui::{Image, Inks};
+use nn_ui::{Image, Inks, Tint};
 use std::io::{self, Cursor, ErrorKind};
 use std::path::Path;
 use std::sync::mpsc::{self, Sender};
@@ -77,6 +77,15 @@ pub fn load(path: &Path, most: (i32, i32)) -> io::Result<Image> {
     load_with(path, most, None)
 }
 
+/// The same in other colours.
+pub fn load_tinted(path: &Path, most: (i32, i32), tint: Option<Tint>) -> io::Result<Image> {
+    let image = load(path, most)?;
+    Ok(match tint {
+        Some(tint) => tint.image(&image),
+        None => image,
+    })
+}
+
 /// The same for an icon, whose drawing takes the colours of the theme.
 pub fn load_icon(path: &Path, most: (i32, i32), inks: Inks) -> io::Result<Image> {
     load_with(path, most, Some(inks))
@@ -118,7 +127,7 @@ impl Reader {
         let (sender, wanted) = mpsc::channel::<Wanted>();
         std::thread::Builder::new().name("pictures".into()).spawn(move || {
             for wanted in wanted {
-                let image = load(&wanted.path, wanted.size);
+                let image = load_tinted(&wanted.path, wanted.size, wanted.tint);
                 if let Err(e) = &image {
                     eprintln!("[pictures] {}: {e}", wanted.path.display());
                 }
@@ -229,7 +238,7 @@ mod tests {
     fn the_reader_answers_everything() {
         let (sender, told) = mpsc::channel();
         let reader = Reader::start(move |wanted, image| sender.send((wanted, image)).unwrap()).unwrap();
-        let wanted = Wanted { path: "/none".into(), size: (1, 1) };
+        let wanted = Wanted { path: "/none".into(), size: (1, 1), tint: None };
         reader.read(wanted.clone());
         assert_eq!(told.recv().unwrap(), (wanted, None));
     }

@@ -1596,6 +1596,7 @@ impl Program {
             Err(e) => {
                 println!("[record] {id}: {e}");
                 self.recorded.remove(&id);
+                self.tuner.release(tuned.serial);
                 self.state.recording_refused(id, &e)
             }
         };

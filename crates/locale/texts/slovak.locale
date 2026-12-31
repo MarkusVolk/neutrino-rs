@@ -305,3 +305,17 @@ assistant.clients_hint Programy, ktorým bolo na televízore povolené ovládať
 assistant.needs_https Adresa musí začínať na https://.
 assistant.no_address Adresa musí začínať na http:// alebo https://.
 service.events Relácie v programovom sprievodcovi
+pip.title Obraz v obraze
+pip.corner Obraz v obraze: roh
+pip.corner_hint Kde je malý obraz
+pip.size Obraz v obraze: veľkosť
+pip.size_hint Šírka malého obrazu v pomere k obrazovke
+pip.top_left vľavo hore
+pip.top_right vpravo hore
+pip.bottom_right vpravo dole
+pip.bottom_left vľavo dole
+pip.failed Obraz v obraze nie je možný:
+pip.busy Všetky tunery sú obsadené.
+pip.no_picture Stanica nemá obraz alebo je kódovaná.
+pip.swap Vymeniť obrazy
+pip.next_corner Obraz v obraze: ďalší roh

@@ -38,6 +38,15 @@ int64_t nn_live_pts(void);
 /* where the video goes on an OSD of the given size; all of the first four -1 for the whole screen */
 void nn_video_window(int x, int y, int w, int h, int osd_w, int osd_h);
 
+/* A second picture without sound, on a plane of its own above the video; false where the display has none. */
+bool nn_pip_possible(void);
+bool nn_pip_start(int frontend, uint16_t video, int codec);
+void nn_pip_stop(void);
+void nn_pip_window(int x, int y, int w, int h, int osd_w, int osd_h);
+void nn_pip_show(bool on);
+/* started, shown and a picture decoded */
+bool nn_pip_has_picture(void);
+
 void nn_set_volume(int percent);
 /* DISPLAY_AR of the screen and DISPLAY_AR_MODE for 4:3 content */
 void nn_set_picture(int format, int mode_43);

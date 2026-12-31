@@ -20,6 +20,11 @@ extern cAudio *audioDecoder;
 
 static cDemux *video_dmx, *audio_dmx, *pcr_dmx;
 
+/* the unit of the picture in picture, live TV has 0 */
+static const int PIP_UNIT = 1;
+static cDemux *pip_dmx;
+static cVideo *pip_video;
+
 bool nn_hal_init(void)
 {
 	hal_api_init();
@@ -40,6 +45,9 @@ bool nn_hal_init(void)
 void nn_hal_exit(void)
 {
 	nn_live_stop(true);
+	nn_pip_stop();
+	delete pip_video;
+	pip_video = nullptr;
 	delete audioDecoder;
 	audioDecoder = nullptr;
 	delete videoDecoder;
@@ -197,6 +205,55 @@ int64_t nn_live_pts(void)
 void nn_video_window(int x, int y, int w, int h, int osd_w, int osd_h)
 {
 	videoDecoder->Pig(x, y, w, h, osd_w, osd_h);
+}
+
+bool nn_pip_possible(void)
+{
+	return get_hwcaps()->can_pip;
+}
+
+bool nn_pip_start(int frontend, uint16_t video, int codec)
+{
+	nn_pip_stop();
+	if (!pip_video)
+		pip_video = new cVideo(0, nullptr, nullptr, PIP_UNIT);
+	cDemux::SetSource(PIP_UNIT, frontend);
+	pip_dmx = new cDemux(PIP_UNIT);
+	pip_dmx->Open(DMX_VIDEO_CHANNEL);
+	pip_dmx->pesFilter(video);
+	pip_dmx->Start();
+	pip_video->SetStreamType(static_cast<VIDEO_FORMAT>(codec));
+	if (pip_video->Start(nullptr, 0, video) == 0)
+		return true;
+	nn_pip_stop();
+	return false;
+}
+
+void nn_pip_stop(void)
+{
+	if (!pip_dmx)
+		return;
+	pip_video->Stop();
+	pip_dmx->Stop();
+	delete pip_dmx;
+	pip_dmx = nullptr;
+}
+
+void nn_pip_window(int x, int y, int w, int h, int osd_w, int osd_h)
+{
+	if (pip_video)
+		pip_video->Pig(x, y, w, h, osd_w, osd_h);
+}
+
+void nn_pip_show(bool on)
+{
+	if (pip_video)
+		pip_video->ShowPig(on);
+}
+
+bool nn_pip_has_picture(void)
+{
+	return pip_video && !pip_video->getBlank();
 }
 
 void nn_set_volume(int percent)

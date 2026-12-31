@@ -50,10 +50,10 @@ use nn_dvb::ait::{AitWatch, App};
 use nn_dvb::allocate::Use;
 use nn_dvb::edit::Bouquets;
 use nn_dvb::memory::LastChannels;
-use nn_dvb::psi::Demux;
+use nn_dvb::psi::{Demux, Pmt};
 use nn_dvb::watch::PmtWatch;
 use nn_dvb::webchannels::WebList;
-use nn_dvb::{ChannelId, Lists, TransponderId, zap};
+use nn_dvb::{ChannelId, Lists, TransponderId, TunerId, zap};
 use nn_hal::{Cec, CecRequest, Hal, Input, KeyEvent, KeyState};
 use nn_locale::Texts;
 use nn_scan::BoxTuner;
@@ -106,6 +106,8 @@ enum Event {
     Tuned(Tuned),
     /// The zap with this number has other tracks now.
     Tables(u64, ChannelId, zap::Known),
+    /// The same for the small picture.
+    PipTables(u64, TunerId, Pmt),
     /// What the zap remembered of the channel is no longer so.
     WrongTables(u64, ChannelId),
     /// The applications of the zap with this number.
@@ -230,6 +232,18 @@ impl Options {
     }
 }
 
+/// The small picture.
+struct Pip {
+    /// Of the request for its tuner.
+    serial: u64,
+    begun: Instant,
+    /// There was a picture.
+    is_seen: bool,
+    video: Option<(u16, nn_hal::VideoCodec)>,
+    /// Who looks for changes of its tracks.
+    _watch: Option<PmtWatch>,
+}
+
 struct Program {
     keeper: Option<drives::Keeper>,
     displays: display::Displays,
@@ -292,6 +306,7 @@ struct Program {
     live: Option<u64>,
     /// The zap that is on, and who looks for changes of its tracks.
     on: Option<(u64, PmtWatch)>,
+    pip: Option<Pip>,
     /// Who reads the applications of the channel.
     apps: Option<AitWatch>,
     /// When to compare a transponder with its stored channels, and who does.
@@ -489,7 +504,12 @@ impl Program {
         })
     }
 
-    fn run(&mut self, effects: Vec<Effect>) -> Result<(), Box<dyn Error>> {
+    fn run(&mut self, mut effects: Vec<Effect>) -> Result<(), Box<dyn Error>> {
+        // before what is to play now needs the memory
+        if self.pip.is_some() && !self.state.pip_fits() {
+            self.close_pip();
+            effects.extend(self.state.pip_gone());
+        }
         for effect in effects {
             match effect {
                 Effect::Zap(channel) if self.film.is_some() => self.after_film = Some(channel),
@@ -602,6 +622,7 @@ impl Program {
                 }
                 Effect::Browser(BrowserOrder::StopResolving) => self.resolver.stop(),
                 Effect::LeaveLive => self.leave_live(),
+                Effect::Pip(channel) => self.set_pip(channel)?,
                 Effect::ReloadSources(all) => {
                     self.load_web_lists()?;
                     if !remote::Host::reload_lists(self)
@@ -866,6 +887,9 @@ impl Program {
             self.draw();
             self.subtitles.overdrawn();
         }
+        if self.pip.is_some() {
+            self.hal.pip_show(self.state.shows_pip());
+        }
         let window = self.state.window();
         if std::mem::replace(&mut self.window, window) != window {
             let area = self.state.area();
@@ -946,6 +970,9 @@ impl Program {
         }
         if key.starts_with("video_") {
             self.show_picture();
+        }
+        if key.starts_with("pip_") {
+            self.place_pip();
         }
         if key.starts_with("epg_") {
             self.guide.settings_changed(&self.state.settings);
@@ -1624,6 +1651,82 @@ impl Program {
         self.run(effects)
     }
 
+    // --- picture in picture ---
+
+    fn set_pip(&mut self, channel: Option<ChannelId>) -> std::io::Result<()> {
+        self.close_pip();
+        if let Some(channel) = channel {
+            let serial = self.tuner.tune(Use::Pip, channel)?;
+            self.pip = Some(Pip { serial, begun: Instant::now(), is_seen: false, video: None, _watch: None });
+        }
+        Ok(())
+    }
+
+    fn close_pip(&mut self) {
+        if let Some(pip) = self.pip.take() {
+            self.hal.pip_stop();
+            self.tuner.release(pip.serial);
+        }
+    }
+
+    fn place_pip(&mut self) {
+        self.hal.pip_window(hal_rect(self.state.pip_place()), state::pip::SCREEN);
+    }
+
+    fn pip_tuned(&mut self, tuned: Tuned) -> Result<(), Box<dyn Error>> {
+        self.tell_of_the_ended(&tuned)?;
+        let Some(pip) = self.pip.as_mut().filter(|pip| pip.serial == tuned.serial) else { return Ok(()) };
+        let name = self.lists.channel(tuned.channel).map_or("?", |c| c.display_name());
+        match tuned.result {
+            Ok((tuner, zap::Tuned { pmt, pmt_pid, timings, .. })) => {
+                println!("[pip] {name}: tuner {}, {timings}", tuner.number);
+                let (sender, serial) = (self.sender.clone(), tuned.serial);
+                let changed = move |pmt| {
+                    let _ = sender.send(Event::PipTables(serial, tuner, pmt));
+                };
+                match PmtWatch::start(tuner::demux(tuner), pmt_pid, pmt.clone(), changed) {
+                    Ok(watch) => pip._watch = Some(watch),
+                    Err(e) => eprintln!("[pip] {e}"),
+                }
+                self.show_pip(tuner, &pmt)
+            }
+            Err(e) => {
+                println!("[pip] {name}: {e}");
+                self.close_pip();
+                let effects = self.state.pip_failed(Some(&e));
+                self.run(effects)
+            }
+        }
+    }
+
+    /// At the start, and once the channel has other tracks.
+    fn show_pip(&mut self, tuner: TunerId, pmt: &Pmt) -> Result<(), Box<dyn Error>> {
+        let video = pmt.video.map(|(pid, codec)| (pid, state::video_codec(codec)));
+        let Some(pip) = self.pip.as_mut().filter(|pip| video.is_none() || pip.video != video) else { return Ok(()) };
+        pip.video = video;
+        if video.is_some_and(|video| self.hal.pip_start(tuner.number as i32, video)) {
+            self.place_pip();
+            self.hal.pip_show(self.state.shows_pip());
+            return Ok(());
+        }
+        self.close_pip();
+        let effects = self.state.pip_failed(None);
+        self.run(effects)
+    }
+
+    fn look_for_pip(&mut self) -> Result<(), Box<dyn Error>> {
+        let Some(pip) = self.pip.as_mut().filter(|pip| !pip.is_seen) else { return Ok(()) };
+        if self.hal.pip_has_picture() {
+            pip.is_seen = true;
+            println!("[pip] picture after {} ms", pip.begun.elapsed().as_millis());
+        } else if pip.begun.elapsed() > Self::PICTURE_TIME && self.state.shows_pip() {
+            self.close_pip();
+            let effects = self.state.pip_failed(None);
+            self.run(effects)?;
+        }
+        Ok(())
+    }
+
     /// Channels come and go without a scan. A recording must not find them changed.
     fn compare_services(&mut self, channel: ChannelId, demux: Demux) -> std::io::Result<()> {
         self.comparing = None;
@@ -1719,6 +1822,12 @@ impl Program {
                 self.tuner.release(serial);
             }
         }
+        if tuned.ended.iter().any(|task| task.kind == Use::Pip) {
+            println!("[pip] its tuner is needed");
+            self.close_pip();
+            let effects = self.state.pip_gone();
+            self.run(effects)?;
+        }
         if tuned.ended.iter().any(|task| task.kind == Use::Timeshift) {
             let effects = self.state.shift_lost();
             self.run(effects)?;
@@ -1789,6 +1898,9 @@ impl Program {
         }
         if tuned.kind == Use::Stream {
             return self.stream_tuned(tuned);
+        }
+        if tuned.kind == Use::Pip {
+            return self.pip_tuned(tuned);
         }
         if tuned.kind == Use::Guide {
             self.guide_tuned(tuned);
@@ -2375,6 +2487,7 @@ fn start() -> Result<ExitCode, Box<dyn Error>> {
         sender,
         live: None,
         on: None,
+        pip: None,
         subtitles,
         teletext: None,
         radio_text: RadioReading::default(),
@@ -2450,6 +2563,7 @@ fn start() -> Result<ExitCode, Box<dyn Error>> {
         program.scripts.run("deepstandby.off");
     }
     program.state.set_video_modes(program.hal.video_modes());
+    program.state.set_can_pip(program.hal.can_pip());
     program.hal.set_video_mode(program.state.settings.get(table::VIDEO_MODE) as i32);
     program.tell_boot_loader();
     program.show_picture();
@@ -2511,6 +2625,9 @@ fn start() -> Result<ExitCode, Box<dyn Error>> {
             }
         }
         program.look_after_greeting();
+        if program.pip.as_ref().is_some_and(|pip| !pip.is_seen) {
+            wait = wait.min(Duration::from_millis(100));
+        }
         if program.pending.is_some() || program.greeting.is_some() {
             wait = wait.min(Duration::from_millis(10));
         }
@@ -2553,6 +2670,11 @@ fn start() -> Result<ExitCode, Box<dyn Error>> {
                 if program.on.as_ref().is_some_and(|(on, _)| *on == serial) {
                     println!("[zap] the tables are not where they were, reading them");
                     program.run(vec![Effect::Zap(channel)])?;
+                }
+            }
+            Ok(Event::PipTables(serial, tuner, pmt)) => {
+                if program.pip.as_ref().is_some_and(|pip| pip.serial == serial) {
+                    program.show_pip(tuner, &pmt)?;
                 }
             }
             Ok(Event::Tables(serial, channel, known)) => {
@@ -2747,5 +2869,6 @@ fn start() -> Result<ExitCode, Box<dyn Error>> {
             Err(RecvTimeoutError::Timeout) => {}
         }
         program.look_for_picture()?;
+        program.look_for_pip()?;
     }
 }

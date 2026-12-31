@@ -71,6 +71,7 @@ const KEYS: &[(&str, u16)] = &[
     ("stop", 128),
     ("forward", 208),
     ("rewind", 168),
+    ("next", 407),
     ("record", 167),
     ("volume_up", 115),
     ("volume_down", 114),

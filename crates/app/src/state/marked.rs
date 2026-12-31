@@ -114,6 +114,7 @@ impl State {
             Quality::Uhd => "marker_uhd",
         });
         let symbols = [
+            (self.pip() == Some(id)).then_some("marker_pip"),
             self.recorded(id).then_some("marker_record"),
             channel.url.is_some().then_some("marker_streaming"),
             channel.scrambled.then_some("marker_scrambled"),

@@ -72,7 +72,7 @@ impl State {
     }
 
     /// Goes by itself.
-    fn say_shortly(&mut self, key: &str, more: &str) -> Vec<Effect> {
+    pub(super) fn say_shortly(&mut self, key: &str, more: &str) -> Vec<Effect> {
         let text = format!("{}\n{more}", self.text(key)).trim_end().to_owned();
         self.show_note(&Message { text, popup: false, silent: true, timeout: 0 })
     }

@@ -2,6 +2,7 @@
 
 use super::ad_zap::AdOrder;
 use super::manage::{ManageOrder, ThemeOrder};
+use super::pip::PipOrder;
 use super::timer_page::Picks;
 use super::{Content, Effect, Exit, State};
 use crate::films;
@@ -88,6 +89,7 @@ pub(crate) enum Order {
     /// The arrows change it for a while.
     Volume,
     BackInTime,
+    Pip(super::pip::PipOrder),
     /// The timeshift becomes a recording; true with all of it.
     KeepShift(bool),
     StopRecording(u32),
@@ -275,7 +277,7 @@ impl State {
         let hold = if self.is_held() { "mpkey.play" } else { "mpkey.pause" };
         let mut back = entry("extra.key_timeshift_back", Order::BackInTime);
         back.1.take_if(|_| !self.has_tape());
-        let entries = vec![
+        let mut entries = vec![
             entry("eventlist.name", Order::Events),
             entry("EPGMenu.epgplus", Order::Timeline),
             entry("EPGMenu.eventinfo", Order::About),
@@ -295,6 +297,12 @@ impl State {
             entry("plugins.title", Order::Plugins),
             entry("keybindingmenu.volume", Order::Volume),
         ];
+        if self.pip_fits() {
+            entries.push(entry("pip.title", Order::Pip(PipOrder::Turn)));
+            if self.pip().is_some() {
+                entries.push(entry("pip.swap", Order::Pip(PipOrder::Swap)));
+            }
+        }
         let title = self.text("quick.title").to_owned();
         self.show_choice(&title, entries, 0)
     }
@@ -577,6 +585,8 @@ impl State {
             Order::Lock(false) => self.ask_for_lock(),
             Order::Lock(true) => self.set_locked(true),
             Order::Sleep(minutes) => self.set_sleep(minutes),
+            Order::Pip(PipOrder::Turn) => self.turn_pip(),
+            Order::Pip(PipOrder::Swap) => self.swap_pip(),
             Order::Remove(removal) => self.remove_edited(removal),
             Order::DeleteChannels(gone_only, sure) => self.delete_channels(gone_only, sure),
             Order::LoadImage(image) => self.load_image(*image),
@@ -618,6 +628,11 @@ impl State {
             (None, "subtitles") => self.show_subtitles(),
             (None, "record") => self.record_channel(false),
             (None, "timers") => self.show_timers(),
+            (None, "yellow") if self.yellow_is_pip() => self.turn_pip(),
+            (None, "pip") => self.turn_pip(),
+            (None, "pip-swap" | "next") => self.swap_pip(),
+            (None, "pip-corner") => self.next_pip_corner(),
+            (Some(Content::Channels), "pip") => self.turn_pip_marked(),
             (None, "red") if self.red_starts_app() => self.press_red(),
             (None, _) if colour(name).is_some() || name.starts_with("menu-") => self.open_key_menu(name),
             (None | Some(Content::Channels), "television") => self.set_mode(false),

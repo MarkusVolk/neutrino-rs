@@ -22,6 +22,10 @@
   deleted, but not edited in place. If fetching one leads to a question about a conflict, it stays on the other box, too.
 - **Volume by the arrows**: in the quick menu, for a remote control without keys for it.
 - **Web channels**: if one does not play because the name of its address is unknown or blocked, a message says so.
+- **Picture in picture** (`state/pip.rs`, `Pip` in `main.rs`): where the display has a plane for it (`Hal::can_pip`).
+  Yellow keeps the running channel as a small picture and closes it, Next swaps the two, Play in the channel list takes
+  the marked channel. It has a tuner of its own unless the transponder is the same. It ends for a film, a page, a
+  plugin or a program, as they need the memory, and in radio mode.
 
-Left out: picture in picture, subchannels with the director mode, fading of windows, the dots behind the encryption bar,
+Left out: subchannels with the director mode, fading of windows, the dots behind the encryption bar,
 weather, OMDb, YouTube and Shoutcast (each needs a key of its own), plugins as `.so`.

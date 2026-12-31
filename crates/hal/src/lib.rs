@@ -76,6 +76,12 @@ mod ffi {
         pub fn nn_video_is_wide() -> bool;
         pub fn nn_live_pts() -> i64;
         pub fn nn_video_window(x: c_int, y: c_int, w: c_int, h: c_int, osd_w: c_int, osd_h: c_int);
+        pub fn nn_pip_possible() -> bool;
+        pub fn nn_pip_start(frontend: c_int, video: u16, codec: c_int) -> bool;
+        pub fn nn_pip_stop();
+        pub fn nn_pip_window(x: c_int, y: c_int, w: c_int, h: c_int, osd_w: c_int, osd_h: c_int);
+        pub fn nn_pip_show(on: bool);
+        pub fn nn_pip_has_picture() -> bool;
         pub fn nn_set_volume(percent: c_int);
         pub fn nn_set_picture(format: c_int, mode_43: c_int);
         pub fn nn_set_video_mode(mode: c_int);
@@ -318,6 +324,38 @@ impl Hal {
         let (_, w, h, _) = self.osd();
         let [x, y, pw, ph] = part.map_or([-1; 4], |r| [r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0]);
         unsafe { ffi::nn_video_window(x, y, pw, ph, w as i32, h as i32) }
+    }
+
+    /// Whether the display has a place for a second picture.
+    pub fn can_pip(&self) -> bool {
+        // SAFETY: Hal::open initialised it
+        unsafe { ffi::nn_pip_possible() }
+    }
+
+    /// The second picture, without sound. It is not seen before `pip_window` and `pip_show`.
+    pub fn pip_start(&mut self, frontend: i32, (video, codec): (u16, VideoCodec)) -> bool {
+        // SAFETY: Hal::open initialised it
+        unsafe { ffi::nn_pip_start(frontend, video, codec as i32) }
+    }
+
+    pub fn pip_stop(&mut self) {
+        // SAFETY: as in pip_start()
+        unsafe { ffi::nn_pip_stop() }
+    }
+
+    pub fn pip_window(&mut self, r: Rect, (w, h): (i32, i32)) {
+        // SAFETY: as in pip_start()
+        unsafe { ffi::nn_pip_window(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0, w, h) }
+    }
+
+    pub fn pip_show(&mut self, on: bool) {
+        // SAFETY: as in pip_start()
+        unsafe { ffi::nn_pip_show(on) }
+    }
+
+    pub fn pip_has_picture(&self) -> bool {
+        // SAFETY: as in pip_start()
+        unsafe { ffi::nn_pip_has_picture() }
     }
 
     pub fn set_volume(&mut self, percent: u8) {

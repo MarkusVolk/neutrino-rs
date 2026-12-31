@@ -28,6 +28,10 @@ settings! {
     VIDEO_FORMAT: Choice = "video_Format", Some("videomenu.videoformat"), Kind::Choice { default: 3, values: &[(1, "videomenu.videoformat_43"), (2, "videomenu.videoformat_149"), (3, "videomenu.videoformat_169"), (6, "videomenu.videoformat_1610"), (5, "videomenu.videoformat_219")] };
     VIDEO_43MODE: Choice = "video_43mode", Some("videomenu.43mode"), Kind::Choice { default: 1, values: &[(0, "videomenu.panscan"), (1, "videomenu.letterbox"), (2, "videomenu.fullscreen"), (3, "videomenu.panscan2")] };
 
+    PIP_CORNER: Choice = "pip_corner", Some("pip.corner"), Kind::Choice { default: 0, values: &[(0, "pip.top_left"), (1, "pip.top_right"), (2, "pip.bottom_right"), (3, "pip.bottom_left")] };
+    /// Its width, in percent of the screen.
+    PIP_SIZE: Int = "pip_size", Some("pip.size"), Kind::Int { default: 25, min: 15, max: 50 };
+
     // videomenu.hdmi_cec
     HDMI_CEC_MODE: Choice = "hdmi_cec_mode", Some("videomenu.hdmi_cec_mode"), Kind::Choice { default: 0, values: &[(0, "videomenu.hdmi_cec_mode_off"), (3, "videomenu.hdmi_cec_mode_tuner"), (1, "videomenu.hdmi_cec_mode_recorder")] };
     HDMI_CEC_VIEW_ON: Bool = "hdmi_cec_view_on", Some("videomenu.hdmi_cec_view_on"), Kind::Bool { default: false };

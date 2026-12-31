@@ -132,7 +132,7 @@ impl State {
             Entry::Value(value) => MenuItem {
                 value: self.shown(value),
                 longest: self.longest(value),
-                disabled: !(value.active)(&self.settings),
+                disabled: !(value.active)(&self.settings) || (value.setting.key.starts_with("pip_") && !self.can_pip()),
                 ..self.named(value.setting.label.unwrap_or(value.setting.key), value.hint)
             },
             Entry::Language => {

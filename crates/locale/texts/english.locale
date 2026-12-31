@@ -305,3 +305,17 @@ assistant.clients_hint Programs that were allowed on the TV to operate this box
 assistant.needs_https The address has to begin with https://.
 assistant.no_address The address has to begin with http:// or https://.
 service.events Events in the programme guide
+pip.title Picture in picture
+pip.corner Picture in picture: corner
+pip.corner_hint Where the small picture is
+pip.size Picture in picture: size
+pip.size_hint The width of the small picture as a share of the screen
+pip.top_left top left
+pip.top_right top right
+pip.bottom_right bottom right
+pip.bottom_left bottom left
+pip.failed Picture in picture is not possible:
+pip.busy All tuners are busy.
+pip.no_picture The channel has no picture or is scrambled.
+pip.swap Swap pictures
+pip.next_corner Picture in picture: next corner

@@ -25,7 +25,7 @@ const PLUGINS: &str = "15";
 const LINE: &str = "1";
 
 /// What can be in them but plugins: the number in the file, and the name.
-const FUNCTIONS: [(&str, &str); 30] = [
+const FUNCTIONS: [(&str, &str); 31] = [
     (LINE, "usermenu.item_bar"),
     ("2", "eventlist.name"),
     ("3", "EPGMenu.epgplus"),
@@ -56,6 +56,7 @@ const FUNCTIONS: [(&str, &str); 30] = [
     ("32", "inetradio.name"),
     ("36", "usermenu.item_adzap"),
     ("40", "lcd4l_support"),
+    ("41", "pip.title"),
 ];
 
 /// What only the old program can do. A file from there may name them.
@@ -94,7 +95,12 @@ impl State {
 
     fn key_items(&self, at: usize) -> Vec<String> {
         let own = self.settings.file().get(&Self::key_name(at, ""));
-        let items = own.unwrap_or(ITEMS.get(at).unwrap_or(&"")).split(',').map(str::trim);
+        let mut first = ITEMS.get(at).copied().unwrap_or_default().to_owned();
+        // where yellow is for the small picture, its menu goes to blue
+        if COLOURS.get(at) == Some(&Colour::Blue) && self.can_pip() {
+            first = format!("{first},{}", ITEMS[place(Colour::Yellow)]);
+        }
+        let items = own.unwrap_or(&first).split(',').map(str::trim);
         items.filter(|item| !item.is_empty() && *item != "0").map(str::to_owned).collect()
     }
 
@@ -167,6 +173,7 @@ impl State {
             "31" => Order::Media(MediaOrder::Music),
             "32" => Order::Media(MediaOrder::Radio),
             "36" => Order::Ads(if self.ads.is_some() { AdOrder::End } else { AdOrder::Open }),
+            "41" if self.pip_fits() => Order::Pip(super::pip::PipOrder::Turn),
             "40" if self.has_displays() => Order::Open(Form::Displays),
             PLUGINS => {
                 let on = |key: &str, default| self.settings.file().get(key).map_or(default, |text| text != "0");
@@ -236,6 +243,9 @@ impl State {
         let at = place(colour);
         if colour == Colour::Red && self.red_starts_app() {
             return Some(self.text("infoviewer.hbbtv").to_owned());
+        }
+        if colour == Colour::Yellow && self.yellow_is_pip() {
+            return Some(self.text("pip.title").to_owned());
         }
         if !self.key_is_on(at) {
             return None;

@@ -305,3 +305,17 @@ assistant.clients_hint Programme, denen am Fernseher erlaubt wurde, diese Box zu
 assistant.needs_https Die Adresse muss mit https:// beginnen.
 assistant.no_address Die Adresse muss mit http:// oder https:// beginnen.
 service.events Sendungen im Programmführer
+pip.title Bild in Bild
+pip.corner Bild in Bild: Ecke
+pip.corner_hint Wo das kleine Bild steht
+pip.size Bild in Bild: Größe
+pip.size_hint Die Breite des kleinen Bildes im Verhältnis zum Bildschirm
+pip.top_left oben links
+pip.top_right oben rechts
+pip.bottom_right unten rechts
+pip.bottom_left unten links
+pip.failed Bild in Bild ist nicht möglich:
+pip.busy Alle Tuner sind belegt.
+pip.no_picture Der Sender hat kein Bild oder ist verschlüsselt.
+pip.swap Bilder tauschen
+pip.next_corner Bild in Bild: nächste Ecke

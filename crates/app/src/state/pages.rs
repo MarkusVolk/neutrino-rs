@@ -383,6 +383,8 @@ pub(crate) static PICTURE: Page = Page {
         Entry::Value(value(table::VIDEO_43MODE.info(), "menu.hint_video_43mode")),
         Entry::Value(value(table::VIDEO_FORMAT.info(), "menu.hint_video_format")),
         Entry::Resolution,
+        Entry::Value(value(table::PIP_CORNER.info(), "pip.corner_hint")),
+        percent(table::PIP_SIZE.info(), "pip.size_hint"),
     ],
 };
 

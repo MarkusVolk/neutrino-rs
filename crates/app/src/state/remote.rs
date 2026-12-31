@@ -447,7 +447,9 @@ impl State {
         }
         let ended = self.page_ended().map(|why| format!("HbbTV ended: {why}.\n")).unwrap_or_default();
         let live = if self.is_radio() { "radio" } else { "TV" };
-        format!("No menu is open; live {live}.\n{}\n{ended}{}", self.osd(), self.status())
+        let pip = self.pip().and_then(|id| self.lists.channel(id));
+        let pip = pip.map(|channel| format!("Picture in picture: {}.\n", channel.display_name())).unwrap_or_default();
+        format!("No menu is open; live {live}.\n{}\n{pip}{ended}{}", self.osd(), self.status())
     }
 
     /// What is painted without a window to read.

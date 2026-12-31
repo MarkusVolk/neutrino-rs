@@ -14,7 +14,7 @@ const SEEN: Duration = Duration::from_secs(3);
 const NEEDED: [Action; 6] = [Action::Up, Action::Down, Action::Left, Action::Right, Action::Confirm, Action::Back];
 
 /// What a key can be chosen for, and its name; without a function a title.
-const FUNCTIONS: [(&str, &str); 52] = [
+const FUNCTIONS: [(&str, &str); 55] = [
     ("", "keybindingmenu.modechange"),
     ("command tv-radio", "keybindingmenu.tvradiomode"),
     ("command television", "mainmenu.tvmode"),
@@ -43,6 +43,9 @@ const FUNCTIONS: [(&str, &str); 52] = [
     ("command next-43mode", "extra.key_next43mode"),
     ("command next-resolution", "extra.key_switchformat"),
     ("command screenshot", "extra.key_screenshot"),
+    ("command pip", "pip.title"),
+    ("command pip-swap", "pip.swap"),
+    ("command pip-corner", "pip.next_corner"),
     ("", "mainmenu.movieplayer"),
     ("play-pause", "movieplayer.help_button_pause"),
     ("stop", "movieplayer.help_button_stop"),
@@ -200,7 +203,8 @@ impl State {
             (item, Does::Do(Order::Bind(BindOrder::Function(at))))
         };
         let reset = (self.named("options.default", "bindings.reset"), Does::Do(Order::Bind(BindOrder::Reset(false))));
-        let lines = FUNCTIONS.iter().enumerate().map(line);
+        let is_there = |(_, (function, _)): &(usize, &(&str, &str))| !function.contains(" pip") || self.can_pip();
+        let lines = FUNCTIONS.iter().enumerate().filter(is_there).map(line);
         lines.chain([(MenuItem::separator(), Does::Nothing), reset]).collect()
     }
 

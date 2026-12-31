@@ -305,3 +305,17 @@ assistant.clients_hint Programma's die op de tv toestemming kregen om deze box t
 assistant.needs_https Het adres moet met https:// beginnen.
 assistant.no_address Het adres moet met http:// of https:// beginnen.
 service.events Uitzendingen in de programmagids
+pip.title Beeld in beeld
+pip.corner Beeld in beeld: hoek
+pip.corner_hint Waar het kleine beeld staat
+pip.size Beeld in beeld: grootte
+pip.size_hint De breedte van het kleine beeld ten opzichte van het scherm
+pip.top_left linksboven
+pip.top_right rechtsboven
+pip.bottom_right rechtsonder
+pip.bottom_left linksonder
+pip.failed Beeld in beeld is niet mogelijk:
+pip.busy Alle tuners zijn bezet.
+pip.no_picture De zender heeft geen beeld of is versleuteld.
+pip.swap Beelden wisselen
+pip.next_corner Beeld in beeld: volgende hoek

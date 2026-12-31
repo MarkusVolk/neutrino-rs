@@ -496,6 +496,9 @@ impl State {
             }
         }
         commands.push(command("transponder", "channellist.current_tp"));
+        if self.can_pip() {
+            commands.push(command("pip", "pip.title"));
+        }
         let is_new = |at: usize| self.lists.channel(self.channels[at]).is_some_and(|channel| channel.is_new);
         if self.listed_now().is_some_and(is_new) {
             commands.push(command("not-new", "channellist.reset_flags"));

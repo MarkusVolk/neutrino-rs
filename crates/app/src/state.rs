@@ -39,6 +39,7 @@ mod other_boxes;
 mod over;
 mod own_menus;
 mod pages;
+pub mod pip;
 mod player;
 mod plugin;
 mod power;
@@ -73,7 +74,7 @@ pub mod walk;
 mod web;
 mod wizard;
 
-pub use live::{Moment, Programmes, Viewing, Voices};
+pub use live::{Moment, Programmes, Viewing, Voices, video_codec};
 pub use power::Exit;
 pub use shelves::channels_of;
 pub use shift::is_shift;
@@ -130,6 +131,8 @@ pub enum Effect {
     /// Stop what is running and look for this channel.
     Zap(ChannelId),
     Play(nn_hal::Live),
+    /// Another channel as a small picture, or none.
+    Pip(Option<ChannelId>),
     /// The player is for something else now.
     LeaveLive,
     /// Have a script find the stream of a web channel.
@@ -472,6 +475,9 @@ pub struct State {
     logos: crate::logos::Logos,
     /// What the display can show, a bit for each number of the setting.
     video_modes: u32,
+    /// The display has a place for a small picture, and the channel that is there.
+    can_pip: bool,
+    pip: Option<ChannelId>,
     /// The keys clients in the network press.
     classic: Profile,
     drives: drives::DriveState,
@@ -761,6 +767,8 @@ impl State {
             seen: reception::Seen::default(),
             logos,
             video_modes: 0,
+            can_pip: false,
+            pip: None,
             pressed: 0,
             repeats: false,
             binding: None,
@@ -1013,6 +1021,7 @@ impl State {
             Reply::Run(name) => self.command(&name),
             Reply::Ignored => match (&layer.content, action) {
                 (Content::Channels | Content::Games(_), Action::Info) => self.command("about"),
+                (Content::Channels, Action::PlayPause) => self.turn_pip_marked(),
                 (Content::Channels, Action::Stop) => self.stop_marked(),
                 (Content::Channels, Action::Mute) if self.settings.get(table::CHANNELLIST_NEW_ZAP_MODE) != 0 => {
                     self.turn_zapping()

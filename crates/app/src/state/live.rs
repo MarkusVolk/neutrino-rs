@@ -14,6 +14,15 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
+/// As the player calls it.
+pub fn video_codec(codec: VideoCodec) -> nn_hal::VideoCodec {
+    match codec {
+        VideoCodec::Mpeg2 => nn_hal::VideoCodec::Mpeg2,
+        VideoCodec::H264 => nn_hal::VideoCodec::H264,
+        VideoCodec::Hevc => nn_hal::VideoCodec::Hevc,
+    }
+}
+
 /// The guide as the screens ask it.
 #[derive(Clone)]
 pub struct Programmes {
@@ -626,14 +635,7 @@ impl State {
     }
 
     fn play(&mut self, playing: Playing) -> Vec<Effect> {
-        let video = playing.pmt.video.map(|(pid, codec)| {
-            let codec = match codec {
-                VideoCodec::Mpeg2 => nn_hal::VideoCodec::Mpeg2,
-                VideoCodec::H264 => nn_hal::VideoCodec::H264,
-                VideoCodec::Hevc => nn_hal::VideoCodec::Hevc,
-            };
-            (pid, codec)
-        });
+        let video = playing.pmt.video.map(|(pid, codec)| (pid, video_codec(codec)));
         let track = playing.pmt.audio.iter().find(|track| Some(track.pid) == playing.audio);
         let audio = track.and_then(|track| Some((track.pid, codec(track.codec)?)));
         let live = nn_hal::Live { frontend: playing.tuner.number as i32, pcr: zap::clock(&playing.pmt), video, audio };

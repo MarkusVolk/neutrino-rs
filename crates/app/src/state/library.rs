@@ -114,7 +114,8 @@ impl State {
 
     /// The library may have what the tuner records from now on.
     pub(super) fn look_meanwhile(&self, channel: ChannelId, entry: Entry) -> Vec<Effect> {
-        let is_wanted = self.settings.get(table::RECORDING_LIBRARY) && self.may_be_online(&entry);
+        let is_tv = self.lists.channel(channel).is_some_and(|channel| !channel.is_radio());
+        let is_wanted = is_tv && self.settings.get(table::RECORDING_LIBRARY) && !entry.title.is_empty();
         if !is_wanted || self.is_loading(channel, &entry) {
             return Vec::new();
         }
@@ -140,23 +141,38 @@ impl State {
         if self.is_loading(channel, entry) {
             return Vec::new();
         }
-        let programme = match self.programmes.event(entry).filter(|_| is_sure) {
+        let mut programme = match self.programmes.event(entry).filter(|_| is_sure) {
             Some(event) => self.programme_of(entry, &event),
             None => Programme { title: hit.title.clone(), description: hit.about.clone(), ..Programme::default() },
         };
+        let target = self.recorded_target(channel, entry.start);
+        let directory = target.filter(|target| !target.dir.is_empty()).map(|target| target.dir.clone().into());
+        if let Some(target) = target.filter(|target| target.title_given) {
+            programme.title.clone_from(&target.title);
+        }
+        // a part of it is worth nothing beside what the tuner has
+        let only_whole = target.is_some();
         self.media.loads += 1;
         let (id, title) = (self.media.loads, programme.title.clone());
         self.media.loading.push(Loading { id, channel, start: entry.start, title });
         self.timers_changed();
         let channel_name = self.lists.channel(channel).map_or(String::new(), |c| c.display_name().to_owned());
         let (address, length) = (hit.address.clone(), hit.length);
-        vec![Effect::Load(id, Box::new(Fetch { address, channel, channel_name, programme, length })), Effect::Draw]
+        vec![
+            Effect::Load(
+                id,
+                Box::new(Fetch { address, channel, channel_name, programme, length, directory, only_whole }),
+            ),
+            Effect::Draw,
+        ]
     }
 
     pub fn loaded(&mut self, news: News) -> Vec<Effect> {
         let (id, done) = match news {
             News::Done(id, done) => (id, done),
-            News::Found(channel, entry, Found { sure: Some(hit), .. }) if self.records(channel, entry.start) => {
+            News::Found(channel, entry, Found { sure: Some(hit), .. })
+                if self.recorded_target(channel, entry.start).is_some() =>
+            {
                 return self.load_online(channel, &entry, &hit, true);
             }
             News::Found(..) => return Vec::new(),
@@ -171,7 +187,7 @@ impl State {
         self.timers_changed();
         match done {
             // the tuner has it
-            Err(e) if self.records(channel, start) => eprintln!("[load] {title}: {e}"),
+            Err(e) if self.recorded_target(channel, start).is_some() => eprintln!("[load] {title}: {e}"),
             done => effects.extend(self.tell_of_load(&title, done)),
         }
         effects

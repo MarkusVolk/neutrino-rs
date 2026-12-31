@@ -26,6 +26,10 @@ pub struct Fetch {
     pub programme: Programme,
     /// How long it should be, 0 if nobody knows.
     pub length: Duration,
+    /// Where to, else to the directory of the settings.
+    pub directory: Option<PathBuf>,
+    /// If much is missing at the end, it is as if it had failed.
+    pub only_whole: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -48,12 +52,17 @@ fn fetch_by(
     now: &LocalTime,
     stop: &AtomicBool,
 ) -> Result<Fetched> {
-    let dir = drives.choose(&[&options.directory])?;
+    let wanted: Vec<_> = job.directory.iter().chain([&options.directory]).map(PathBuf::as_path).collect();
+    let dir = drives.choose(&wanted)?;
     let base = base_for(options, dir, Kind::Recording, &job.channel_name, &job.programme, now);
     let base = base.map_err(|e| Error::other(e.to_string()))?;
     clean(base.parent().unwrap_or(dir));
     let part = with_suffix(&base, PART);
     let loaded = load(program, &job.address, &part, stop).and_then(|length| {
+        let is_whole = length >= job.length.mul_f32(0.9);
+        if job.only_whole && !is_whole {
+            return Err(Error::other("the end is missing"));
+        }
         // a recording from the tuner may have taken the name meanwhile
         let base = free_base(&base, "").ok_or_else(|| Error::other("no free name"))?;
         let path = with_suffix(&base, ".ts");
@@ -64,7 +73,7 @@ fn fetch_by(
         info.save(&path)?;
         fs::rename(&part, &path)?;
         library::has_ended(&path);
-        Ok(Fetched { path, is_whole: length >= job.length.mul_f32(0.9) })
+        Ok(Fetched { path, is_whole })
     });
     if loaded.is_err() {
         let _ = fs::remove_file(&part);
@@ -148,7 +157,7 @@ mod tests {
         let dir = Dir::new("fetch");
         let program = dir.path("ffmpeg");
         let settings = Settings::load(dir.path("neutrino.conf")).unwrap();
-        let run = |script: &str, stop: bool| {
+        let run_as = |script: &str, stop: bool, only_whole: bool| {
             fs::write(&program, format!("#!/bin/sh\nfor last; do :; done\n{script}\n")).unwrap();
             fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
             let programme = Programme { title: "A film".into(), description: "Text".into(), ..Programme::default() };
@@ -158,11 +167,14 @@ mod tests {
                 channel_name: "One".into(),
                 programme,
                 length: Duration::from_secs(600),
+                directory: only_whole.then(|| dir.path("own")),
+                only_whole,
             };
             let options = Options { directory: dir.path("films"), ..Options::from_settings(&settings) };
             let drives = Drives { memory: true, ..Drives::default() };
             fetch_by(program.to_str().unwrap(), &job, &options, &drives, &NOW, &AtomicBool::new(stop))
         };
+        let run = |script: &str, stop: bool| run_as(script, stop, false);
         let names = || {
             let mut names: Vec<_> = fs::read_dir(dir.path("films")).unwrap().map(|e| e.unwrap().file_name()).collect();
             names.sort();
@@ -194,5 +206,11 @@ mod tests {
         let beside = run(taken, false).unwrap();
         assert_eq!(fs::read(&beside.path).unwrap(), b"film\n");
         assert_eq!(names().len(), 8);
+        // one beside a recording goes where that goes, and only as a whole
+        fs::create_dir_all(dir.path("own")).unwrap();
+        assert!(run_as("echo film > \"$last\"; echo out_time_us=300000000", false, true).is_err());
+        assert_eq!(fs::read_dir(dir.path("own")).unwrap().count(), 0);
+        let own = run_as("echo film > \"$last\"; echo out_time_us=598000000", false, true).unwrap();
+        assert!(own.path.starts_with(dir.path("own")));
     }
 }

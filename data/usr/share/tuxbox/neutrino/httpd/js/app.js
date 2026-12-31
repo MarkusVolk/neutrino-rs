@@ -125,19 +125,16 @@ function saveBouquet(id) {
 	try { localStorage.setItem("bouquet", id); } catch { /* no storage */ }
 }
 
-/* The box takes it from the media library if that has it: at once if it is still
- * to come, else beside the tuner, whose recording goes once it is there. */
+/* What is still to come may be in the media library already; for what is on the
+ * box looks there itself, beside its recording. */
 async function record(channel, ev) {
-	const early = ev.id && ev.start > now();
-	const load = async () => {
-		const found = ev.id ? await inLibrary(channel, ev).catch(() => null) : null;
-		if (!found?.first || !found.sure)
-			return false;
-		await loadFilm(channel, ev, found.sure);
-		return true;
-	};
-	if (early && await load())
-		return null;
+	if (ev.id && ev.start > now()) {
+		const found = await inLibrary(channel, ev).catch(() => null);
+		if (found?.first && found.sure) {
+			await loadFilm(channel, ev, found.sure);
+			return null;
+		}
+	}
 	const body = { kind: "record", channel_id: channel, start: ev.start, stop: ev.start + ev.duration,
 		title: ev.title, recording_safety: true };
 	if (ev.id) {
@@ -157,8 +154,6 @@ async function record(channel, ev) {
 		r = await api("timers", { method: "POST", body: { ...body, force: true } });
 	}
 	toast(tr("timer.recording_set", { title: ev.title }));
-	if (!early)
-		load().catch(() => {});
 	return r;
 }
 

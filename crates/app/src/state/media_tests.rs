@@ -595,6 +595,10 @@ fn the_library_beside_the_tuner() {
     let load = loading(&s.loaded(News::Found(channel, Box::new(now.clone()), sure()))).unwrap();
     assert!(!s.loaded(whole(load, false)).contains(&Effect::DropRecording(id)));
     s.act(Action::Back);
+    // it may have come with the programme
+    assert!(!looks(&s.tick(Moment { now: now.end() - 1, right: true })));
+    assert!(looks(&s.tick(Moment { now: now.end(), right: true })));
+    assert!(!looks(&s.tick(Moment { now: now.end() + 1, right: true })));
     let load = loading(&s.loaded(News::Found(channel, Box::new(now.clone()), sure()))).unwrap();
     assert!(s.loaded(whole(load, true)).contains(&Effect::DropRecording(id)));
     s.recording_news(crate::recorder::News::Ended(id));

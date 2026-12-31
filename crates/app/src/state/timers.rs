@@ -70,6 +70,8 @@ struct Taken {
     stage: Stage,
     /// Its file.
     tape: Option<Tape>,
+    /// When to look for it in the media libraries again.
+    look_at: Option<i64>,
 }
 
 pub struct Schedule {
@@ -229,6 +231,7 @@ impl State {
     pub(super) fn run_timers(&mut self) -> Vec<Effect> {
         let now = self.moment.now;
         let mut effects = self.run_series();
+        effects.extend(self.look_again());
         if self.next_timer().is_none_or(|at| at > now) {
             return effects;
         }
@@ -291,10 +294,11 @@ impl State {
         let scans = self.scanning.as_ref().is_some_and(|scan| scan.is_search());
         let stage = if busy < MAX_RECORDINGS && !scans { Stage::Tuning } else { Stage::Waiting };
         let channel = target.channel;
-        schedule.recordings.push(Taken { id, target, stage, tape: None });
+        schedule.recordings.push(Taken { id, target, stage, tape: None, look_at: None });
         // it is more important than a search or a test
         let mut effects = self.end_scan(None);
         effects.extend((stage == Stage::Tuning).then_some(Effect::Record(id, channel)));
+        effects.extend(self.look_beside_recording(id));
         effects
     }
 
@@ -442,16 +446,35 @@ impl State {
         effects
     }
 
-    /// Whether a tuner records this programme, or is to do so now.
-    pub(super) fn records(&self, channel: ChannelId, start: i64) -> bool {
-        let is_it = |target: &Target| (target.channel, target.epg_start) == (channel, start);
-        self.schedule.iter().any(|s| {
-            s.recordings.iter().any(|taken| is_it(&taken.target))
-                || s.timers
-                    .list()
-                    .iter()
-                    .any(|timer| timer.state <= nn_timer::State::Running && timer.recording().is_some_and(is_it))
-        })
+    /// What a tuner records of this programme, or is to do so now.
+    pub(super) fn recorded_target(&self, channel: ChannelId, start: i64) -> Option<&Target> {
+        let schedule = self.schedule.as_ref()?;
+        let timers = schedule.timers.list().iter().filter(|timer| timer.state <= nn_timer::State::Running);
+        let taken = schedule.recordings.iter().map(|taken| &taken.target);
+        taken.chain(timers.filter_map(Timer::recording)).find(|t| (t.channel, t.epg_start) == (channel, start))
+    }
+
+    /// Looks for it in the media libraries, now and once more when the programme is over: much comes there with it.
+    fn look_beside_recording(&mut self, id: u32) -> Vec<Effect> {
+        let now = self.moment.now;
+        let taken = self.schedule.as_ref().and_then(|s| s.recordings.iter().find(|taken| taken.id == id));
+        let Some((channel, start)) = taken.map(|taken| (taken.target.channel, taken.target.epg_start)) else {
+            return Vec::new();
+        };
+        let entry = self.programmes.list(channel).into_iter().find(|entry| entry.start == start);
+        let again = entry.as_ref().map(Entry::end).filter(|end| *end > now);
+        if let Some(taken) = self.schedule.as_mut().and_then(|schedule| schedule.taken(id)) {
+            taken.look_at = again;
+        }
+        entry.map(|entry| self.look_meanwhile(channel, entry)).unwrap_or_default()
+    }
+
+    fn look_again(&mut self) -> Vec<Effect> {
+        let now = self.moment.now;
+        let recordings = self.schedule.iter().flat_map(|schedule| &schedule.recordings);
+        let due: Vec<_> =
+            recordings.filter(|taken| taken.look_at.is_some_and(|at| at <= now)).map(|taken| taken.id).collect();
+        due.into_iter().flat_map(|id| self.look_beside_recording(id)).collect()
     }
 
     /// The whole programme is there from elsewhere. One that the viewer watches stays.
@@ -521,12 +544,8 @@ impl State {
         if !self.moment.right {
             return self.tell_of("infoviewer.waittime");
         }
-        let Some((id, target)) = self.add_running_timer(channel) else { return Vec::new() };
-        let start = target.epg_start;
-        let mut effects = self.start_recording(id, target);
-        let entry = self.programmes.list(channel).into_iter().find(|entry| entry.start == start);
-        effects.extend(entry.map(|entry| self.look_meanwhile(channel, entry)).unwrap_or_default());
-        effects
+        let new = self.add_running_timer(channel);
+        new.map(|(id, target)| self.start_recording(id, target)).unwrap_or_default()
     }
 
     /// The channel with its programme of now, and when that ends.
@@ -553,7 +572,7 @@ impl State {
     pub(super) fn add_recording(&mut self, channel: ChannelId) -> Option<u32> {
         let (id, target) = self.add_running_timer(channel)?;
         let schedule = self.schedule.as_mut()?;
-        schedule.recordings.push(Taken { id, target, stage: Stage::Tuning, tape: None });
+        schedule.recordings.push(Taken { id, target, stage: Stage::Tuning, tape: None, look_at: None });
         Some(id)
     }
 
@@ -648,11 +667,7 @@ impl State {
     }
 
     pub(super) fn plan_recording(&mut self, channel: ChannelId, entry: &Entry) -> Vec<Effect> {
-        let mut effects = self.add_unless_conflict(NewTimer::recording(channel, &programme(entry), self.moment.now));
-        if entry.start <= self.moment.now && self.is_to_be_recorded(channel, entry) {
-            effects.extend(self.look_meanwhile(channel, entry.clone()));
-        }
-        effects
+        self.add_unless_conflict(NewTimer::recording(channel, &programme(entry), self.moment.now))
     }
 
     pub(super) fn recording_for(&self, channel: ChannelId, entry: &Entry) -> Option<u32> {

@@ -2346,7 +2346,9 @@ fn start() -> Result<ExitCode, Box<dyn Error>> {
         if !is_first && !in_standby && options.plugin.is_none() {
             let path = options.data.join("neutrino/icons/start.jpg");
             let size = (nn_hal::OSD_SIZE.0 as i32, nn_hal::OSD_SIZE.1 as i32);
-            scene = Some(std::thread::spawn(move || nn_pictures::load(&path, size).map(Greeting::new)));
+            let tint = skin.pictures.tint();
+            let load = move || nn_pictures::load(&path, size).map(|picture| Greeting::new(picture, tint));
+            scene = Some(std::thread::spawn(load));
         }
     }
     let mut hal = Hal::open()?;

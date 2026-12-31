@@ -38,6 +38,18 @@ impl Image {
         Rect::new(0, 0, self.w as i32, self.h as i32)
     }
 
+    /// What is not black, or nearly so: some colour is more than that.
+    pub(crate) fn seen(&self, than: u8) -> Rect {
+        let is_seen = |c: &u32| c.to_be_bytes()[1..].iter().any(|c| *c > than);
+        (0..self.height()).fold(Rect::default(), |seen, y| {
+            let row = self.line(y);
+            match (row.iter().position(is_seen), row.iter().rposition(is_seen)) {
+                (Some(from), Some(to)) => seen.union(&Rect::new(from as i32, y, (to - from) as i32 + 1, 1)),
+                _ => seen,
+            }
+        })
+    }
+
     pub(crate) fn line(&self, y: i32) -> &[u32] {
         let y = y as usize * self.w;
         &self.pixels[y..y + self.w]

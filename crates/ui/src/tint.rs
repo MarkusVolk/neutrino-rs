@@ -5,7 +5,7 @@ use crate::{Image, canvas};
 use std::path::Path;
 
 /// Those that take the colours.
-const FILES: [&str; 4] = ["radiomode.jpg", "turntable.jpg", "turntable_arm.png", "turntable_label.png"];
+const FILES: [&str; 5] = ["start.jpg", "radiomode.jpg", "turntable.jpg", "turntable_arm.png", "turntable_label.png"];
 /// So much green belongs to the red of the writing.
 const YELLOW: u32 = 174;
 /// Blue so dark cannot be seen, and is no part of the sign: the compression has left it.

@@ -1,7 +1,7 @@
 //! What the picture for the shutdown does before the box goes off: a light runs along the orbits, the sign turns once,
 //! and all goes dark.
 
-use crate::orbits::{self, Orbits};
+use crate::orbits::{self, Orbits, ease};
 use crate::{Canvas, Image, Rect, Tint};
 use std::f32::consts::TAU;
 use std::time::Duration;
@@ -11,7 +11,6 @@ const SIGN: (f32, f32) = (1439.5, 867.5);
 const HALF: f32 = 92.0;
 /// The tube is so thick, as a part of the sign's width, when it is seen from the side.
 const THICK: f32 = 0.14;
-const CORES: usize = 4;
 /// How far away the eye is.
 const EYE: f32 = 420.0;
 
@@ -35,12 +34,6 @@ pub struct Farewell {
     whole: Option<Vec<u32>>,
 }
 
-/// Slow at both ends.
-fn ease(at: f32) -> f32 {
-    let at = at.clamp(0.0, 1.0);
-    at * at * (3.0 - 2.0 * at)
-}
-
 fn brighter(colour: u32, times: u32) -> u32 {
     let of = |shift: u32| (((colour >> shift & 0xff) * times) >> 8).min(255) << shift;
     0xff00_0000 | of(16) | of(8) | of(0)
@@ -62,14 +55,8 @@ impl Farewell {
             row.fill(0xff00_0000);
         }
         let sign = Image::new(square.w as usize, square.h as usize, sign);
-        let mut seen = square;
-        for (y, row) in pixels.chunks_exact(w).enumerate() {
-            let is_seen = |c: &u32| c.to_be_bytes()[1..].iter().any(|c| *c > 6);
-            if let (Some(from), Some(to)) = (row.iter().position(is_seen), row.iter().rposition(is_seen)) {
-                seen = seen.union(&Rect::new(from as i32, y as i32, (to - from) as i32 + 1, 1));
-            }
-        }
         scene = Image::new(w, h, pixels);
+        let seen = square.union(&scene.seen(6));
         let corner = (square.x, square.y);
         Self { orbits: Orbits::new(scene, tint), sign, corner, scale, seen, whole: None }
     }
@@ -123,14 +110,7 @@ impl Farewell {
             }
         };
         let mut pixels = vec![0xff00_0000; (w * h) as usize];
-        // too much for one core within a frame
-        let rows = (h as usize).div_ceil(CORES);
-        std::thread::scope(|scope| {
-            for (i, part) in pixels.chunks_mut(rows * w as usize).enumerate() {
-                let draw = &draw;
-                scope.spawn(move || draw(i * rows, part));
-            }
-        });
+        orbits::share_out(&mut pixels, w as usize, draw);
         pixels
     }
 

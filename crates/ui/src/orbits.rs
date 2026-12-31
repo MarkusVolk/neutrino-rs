@@ -18,6 +18,7 @@ const TAIL: usize = 70;
 const SHINES: f32 = 30.0;
 /// How far an orbit glows.
 const GLOWS: f32 = 30.0;
+const CORES: usize = 4;
 /// How long it takes.
 pub const RUNS: Duration = Duration::from_millis(1_700);
 /// From one light to the next, where it comes again and again.
@@ -115,6 +116,24 @@ fn way() -> Vec<(f32, f32)> {
     way
 }
 
+/// Draws rows of a picture with all cores, as this is too much for one of them within a frame. `draw` gets the number
+/// of the first row and some of them.
+pub(crate) fn share_out(pixels: &mut [u32], stride: usize, draw: impl Fn(usize, &mut [u32]) + Sync) {
+    let rows = (pixels.len() / stride).div_ceil(CORES).max(1);
+    std::thread::scope(|scope| {
+        for (i, part) in pixels.chunks_mut(rows * stride).enumerate() {
+            let draw = &draw;
+            scope.spawn(move || draw(i * rows, part));
+        }
+    });
+}
+
+/// Slow at both ends.
+pub(crate) fn ease(at: f32) -> f32 {
+    let at = at.clamp(0.0, 1.0);
+    at * at * (3.0 - 2.0 * at)
+}
+
 /// Of the places in this picture.
 pub fn scale(picture: &Image) -> f32 {
     picture.width() as f32 / WIDTH
@@ -204,9 +223,46 @@ impl Orbits {
         let part = self.light.go(at).intersect(&self.scene.bounds());
         if !part.is_empty() {
             let row = |y| &self.scene.line(y)[part.x as usize..part.right() as usize];
-            let mut pixels: Vec<u32> = (part.y..part.bottom()).flat_map(row).copied().collect();
-            self.light.shine(&mut pixels, part, |_, _| 1.0);
-            canvas.blit(&Image::new(part.w as usize, part.h as usize, pixels), part.x, part.y);
+            self.shine(canvas, part, (part.y..part.bottom()).flat_map(row).copied().collect());
+        }
+    }
+
+    fn shine(&self, canvas: &mut Canvas, part: Rect, mut pixels: Vec<u32>) {
+        self.light.shine(&mut pixels, part, |_, _| 1.0);
+        canvas.blit(&Image::new(part.w as usize, part.h as usize, pixels), part.x, part.y);
+    }
+
+    /// The same while the picture comes out of another one that is black outside of `seen`: so much of 256 is there.
+    pub fn draw_from(&mut self, canvas: &mut Canvas, at: f32, before: &Image, seen: Rect, share: u32) {
+        if !std::mem::replace(&mut self.is_begun, true) {
+            canvas.fill(canvas.bounds(), 0xff00_0000);
+        }
+        let scene = &self.scene;
+        let mix = |y: i32, from: i32, row: &mut [u32]| {
+            let columns = from as usize..from as usize + row.len();
+            let pairs = before.line(y)[columns.clone()].iter().zip(&scene.line(y)[columns]);
+            // two colours at once, this is most of the screen
+            let of = |a: u32, b: u32| ((a & 0xff_00ff) * (256 - share) + (b & 0xff_00ff) * share) >> 8 & 0xff_00ff;
+            for (to, (a, b)) in row.iter_mut().zip(pairs) {
+                *to = 0xff00_0000 | of(*a, *b) | (of(a >> 8, b >> 8) & 0xff) << 8;
+            }
+        };
+        let lit = self.light.go(at).intersect(&scene.bounds());
+        let seen = seen.intersect(&canvas.bounds());
+        canvas.note(seen);
+        let (pixels, stride) = canvas.pixels();
+        let rows = &mut pixels[seen.y as usize * stride..][..seen.h as usize * stride];
+        share_out(rows, stride, |first, rows| {
+            for (y, line) in (seen.y + first as i32..).zip(rows.chunks_mut(stride)) {
+                mix(y, seen.x, &mut line[seen.x as usize..seen.right() as usize]);
+            }
+        });
+        if !lit.is_empty() {
+            let mut pixels = vec![0; (lit.w * lit.h) as usize];
+            for (y, row) in (lit.y..).zip(pixels.chunks_mut(lit.w as usize)) {
+                mix(y, lit.x, row);
+            }
+            self.shine(canvas, lit, pixels);
         }
     }
 }

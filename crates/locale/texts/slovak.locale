@@ -241,6 +241,11 @@ find.extended Popis
 find.anywhere Názov a texty
 find.nothing Nič sa nenašlo
 find.forget Vymazať zoznam
+online.title Mediatéka
+online.watch Pozrieť v mediatéke
+online.looking Prehľadávajú sa mediatéky …
+online.nothing V mediatékach sa nič nenašlo.
+online.failed Mediatéky sa nedajú prehľadať.
 timeline.before Predchádzajúci buket
 timeline.after Ďalší buket
 timeline.hours Viac alebo menej hodín

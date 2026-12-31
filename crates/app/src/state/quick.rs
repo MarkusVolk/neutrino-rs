@@ -122,6 +122,8 @@ pub(crate) enum Order {
     /// Something with the films of the list.
     OfFilms(super::film_tools::FilmsOrder),
     Write(super::setup::Words),
+    /// Something of the media libraries.
+    Online(Box<crate::online::Hit>),
     /// Something about the films, the music and the pictures of the viewer.
     Media(super::media::MediaOrder),
     // --- of the film that is on ---
@@ -431,6 +433,7 @@ impl State {
                 effects.extend(self.write(words));
                 return effects;
             }
+            Order::Online(hit) => return self.play_online(&hit),
             Order::Loudness => return self.show_loudness(),
             Order::MakeLoud(percent) => return self.make_loud(percent),
             Order::ForgetLoudness => return self.forget_loudness(),
@@ -660,6 +663,7 @@ impl State {
             (Some(Content::Events(_) | Content::About(_)), "zap-timer") => self.timer_for_shown(false),
             (Some(Content::Assistant(_)), name) => self.assistant_command(name),
             (Some(Content::Terminal(_)), name) => self.terminal_command(name),
+            (Some(Content::About(_)), "online") => self.look_online(),
             (Some(Content::About(_)), "large") => self.change_size(),
             _ => Vec::new(),
         }

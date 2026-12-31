@@ -24,6 +24,7 @@ mod glow;
 mod guide_scan;
 pub mod hbbtv;
 mod jukebox;
+mod library;
 mod live;
 mod lock;
 pub mod manage;

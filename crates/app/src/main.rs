@@ -21,6 +21,7 @@ mod keys;
 mod logos;
 mod media;
 mod network;
+mod online;
 mod others;
 mod plugins;
 mod programs;

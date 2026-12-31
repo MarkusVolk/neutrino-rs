@@ -11,3 +11,10 @@
 - `scan.rs` only decides; whoever tunes calls `complete` at `Notice::Complete`.
 - `Upkeep::due` says what the housekeeping has to do, asked every `PERIOD`.
 - `saved.rs` and `xmltv.rs` work on files; downloads, `epgdone.sh` and setting the clock belong to the program.
+
+## Media libraries
+
+`online.rs` looks for a programme in the public index of MediathekViewWeb, only when the viewer asks for it (green in
+the details of a programme). `pick` decides whether a hit is beyond doubt: the same broadcast, the same
+episode, or the only film of this name. Otherwise the viewer gets the list. What ORF and SRF offer is often shown in
+their own country only, so it comes last and never plays by itself, but for programmes of their own channels.

@@ -241,6 +241,11 @@ find.extended Beschrijving
 find.anywhere Titel en teksten
 find.nothing Niets gevonden
 find.forget Lijst wissen
+online.title Mediatheek
+online.watch In de mediatheek bekijken
+online.looking De mediatheken worden doorzocht …
+online.nothing Niet gevonden in de mediatheken.
+online.failed De mediatheken kunnen niet worden doorzocht.
 timeline.before Vorig boeket
 timeline.after Volgend boeket
 timeline.hours Meer of minder uren

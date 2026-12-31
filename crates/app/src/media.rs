@@ -461,6 +461,8 @@ pub enum Job {
     /// The last one tells whether it is to be played at once.
     Collect(u64, Vec<Goes>, Kind, bool),
     Stations(u64, Source),
+    /// Looks for a programme in the media libraries.
+    Online(u64, crate::online::Wanted),
     /// The picture at this address.
     Picture(String),
     Save(PathBuf, Vec<Track>),
@@ -476,6 +478,7 @@ pub enum News {
     Found(u64, Found),
     Collected(u64, Kind, Vec<Track>, bool),
     Stations(u64, Result<Vec<Track>, String>),
+    Online(u64, Result<crate::online::Found, String>),
     /// Where it is now.
     Picture(String, Option<PathBuf>),
     Saver(Vec<PathBuf>),
@@ -509,7 +512,7 @@ pub struct Worker {
 
 impl Worker {
     pub fn run(&mut self, job: Job, tell: impl FnOnce(News) + Send + 'static) -> io::Result<()> {
-        if let Job::Look(id, ..) | Job::Collect(id, ..) | Job::Stations(id, _) = &job {
+        if let Job::Look(id, ..) | Job::Collect(id, ..) | Job::Stations(id, _) | Job::Online(id, _) = &job {
             self.wanted.store(*id, SeqCst);
         }
         let mut into = PathBuf::new();
@@ -539,6 +542,7 @@ impl Worker {
                     News::Collected(id, kind, collect(chosen, kind, || wanted.load(SeqCst) == id), plays)
                 }
                 Job::Stations(id, source) => News::Stations(id, read_stations(&source).map_err(|e| e.to_string())),
+                Job::Online(id, wanted) => News::Online(id, crate::online::look(&wanted)),
                 Job::Picture(address) => {
                     let loaded = load_picture(&address, &into);
                     if let Err(e) = &loaded {

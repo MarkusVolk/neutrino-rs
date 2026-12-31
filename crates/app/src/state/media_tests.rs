@@ -4,6 +4,7 @@ use super::tests::state;
 use super::*;
 use crate::films::{News, Tracks};
 use crate::media::{Filter, Found, Goes, Item, Job, Kind, News as MediaNews, Place, Track};
+use crate::online::{Found as OnlineFound, Hit};
 use std::path::Path;
 use std::time::Duration;
 
@@ -468,4 +469,52 @@ fn music_from_a_server() {
     assert!(s.jukebox_plays());
     let end = s.act(Action::Back);
     assert!(end.contains(&Effect::Film(FilmOrder::Close)) && tuned(&end));
+}
+
+fn hit(title: &str) -> Hit {
+    Hit { title: title.into(), address: format!("https://a/{title}"), ..Hit::default() }
+}
+
+/// The number of the search for the programme that is shown.
+fn asks_online(s: &mut State) -> Option<u64> {
+    let effects = s.act(Action::Command("green".into()));
+    effects
+        .iter()
+        .find_map(|effect| match effect {
+            Effect::Media(Job::Online(id, wanted)) => Some((*id, wanted.title.as_str())),
+            _ => None,
+        })
+        .map(|(id, title)| {
+            assert_eq!(title, "Now");
+            id
+        })
+}
+
+#[test]
+fn a_programme_from_the_media_libraries() {
+    let Some(mut s) = super::tests::with_bar("online") else { return };
+    s.show_running(1);
+    let id = asks_online(&mut s).unwrap();
+    assert!(matches!(s.top(), Some(Content::Busy(..))));
+    // nobody waits for it any more
+    s.act(Action::Back);
+    let found = OnlineFound { sure: Some(hit("x")), all: vec![hit("x")] };
+    assert!(s.media_news(MediaNews::Online(id, Ok(found.clone()))).is_empty());
+    let id = asks_online(&mut s).unwrap();
+    let effects = s.media_news(MediaNews::Online(id, Ok(found)));
+    assert_eq!(opened(&effects).unwrap().1, "https://a/x");
+    s.leave_film();
+    assert!(matches!(s.top(), Some(Content::About(_))));
+    // the viewer picks one, and is back at the list after it
+    let id = asks_online(&mut s).unwrap();
+    s.media_news(MediaNews::Online(id, Ok(OnlineFound { sure: None, all: vec![hit("y"), hit("z")] })));
+    s.act(Action::Down);
+    assert_eq!(opened(&s.act(Action::Confirm)).unwrap().1, "https://a/z");
+    s.leave_film();
+    assert!(matches!(s.top(), Some(Content::Choice { .. })));
+    s.act(Action::Back);
+    let id = asks_online(&mut s).unwrap();
+    s.media_news(MediaNews::Online(id, Ok(OnlineFound::default())));
+    assert!(matches!(s.top(), Some(Content::Told(_))));
+    s.act(Action::Back);
 }

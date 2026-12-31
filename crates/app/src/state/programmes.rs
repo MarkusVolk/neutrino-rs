@@ -325,9 +325,6 @@ impl State {
         let (skin, profile) = (self.skin.clone(), self.profile.clone());
         let mut screen = DetailsScreen::new(skin, profile, self.size, self.large);
         screen.set_clock(self.clock());
-        let mut commands = self.timer_commands();
-        commands.push(Command::new("large", self.text("action.large_text")));
-        screen.set_commands(self.text("messagebox.back"), self.text("action.options"), commands);
         let mut about = About { screen, channel, entry: entry.clone(), live: false };
         self.fill_about(&mut about, entry);
         about
@@ -356,6 +353,12 @@ impl State {
         about.live = self.passed(&entry).is_some();
         about.entry = entry;
         let entry = &about.entry;
+        let mut commands = self.timer_commands();
+        if self.may_be_online(entry) {
+            commands.push(Command::new("online", self.text("online.watch")).on(Colour::Green));
+        }
+        commands.push(Command::new("large", self.text("action.large_text")));
+        about.screen.set_commands(self.text("messagebox.back"), self.text("action.options"), commands);
         let (list, at) = self.place(about);
         let event = self.programmes.event(entry).unwrap_or_default();
         let (short, long) = self.programmes.texts(&event);

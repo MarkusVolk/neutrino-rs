@@ -240,7 +240,7 @@ fn starts_again_only_when_a_track_is_gone() {
 const NOW: Moment = Moment { now: 1_798_836_450, right: true };
 
 /// With an infobar that comes by itself, and a programme on the second channel.
-fn with_bar(name: &str) -> Option<State> {
+pub(super) fn with_bar(name: &str) -> Option<State> {
     let mut s = state(name)?;
     s.viewing = Viewing { stays: Some(Duration::from_secs(6)), ..Viewing::default() };
     with_programmes(&mut s, 1, &[(NOW.now - 1830, 3600, "Now"), (NOW.now + 1770, 2700, "Later")]);
@@ -559,6 +559,7 @@ fn info_twice_is_for_more() {
     assert_eq!(about(&s).title, "Now");
     let effects = s.act(Action::Context);
     assert_eq!(effects, [Effect::Draw]);
+    s.act(Action::Down);
     s.act(Action::Down);
     s.act(Action::Down);
     assert_eq!(s.act(Action::Confirm).last(), Some(&Effect::LargeText(true)));

@@ -74,11 +74,16 @@ impl State {
                 effects.extend(self.stations_read(found));
                 effects
             }
+            News::Online(id, found) if id == self.media.asked => {
+                let mut effects = self.close_busy(With::Media);
+                effects.extend(self.found_online(found));
+                effects
+            }
             News::Saver(pictures) => {
                 self.saver_pictures(pictures);
                 vec![Effect::Draw]
             }
-            News::Found(..) | News::Collected(..) | News::Stations(..) => Vec::new(),
+            News::Found(..) | News::Collected(..) | News::Stations(..) | News::Online(..) => Vec::new(),
             News::Picture(address, path) => {
                 self.media.loaded.insert(address, path);
                 let mut effects = self.renew_photo();

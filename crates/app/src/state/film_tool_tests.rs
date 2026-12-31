@@ -124,6 +124,19 @@ fn a_film_of_its_own_ends_the_marked_ones() {
     assert!(s.film.is_none());
 }
 
+#[test]
+fn the_list_after_a_film_has_its_own_time() {
+    let Some(mut s) = films("tools-time") else { return };
+    s.viewing.wall_time = Some(Duration::from_secs(60));
+    s.act(Action::Confirm);
+    s.film_news(opened());
+    // left over from the infobar
+    s.close_at = Some(Instant::now());
+    s.film_news(crate::films::News::Ended(s.films));
+    assert!(matches!(s.top(), Some(Content::Films(_))));
+    assert!(s.closing().is_some_and(|at| at > Instant::now() + Duration::from_secs(5)));
+}
+
 /// GUI-MOVIE-45, GUI-MOVIE-47, GUI-MOVIE-48
 #[test]
 fn what_is_known_about_films() {

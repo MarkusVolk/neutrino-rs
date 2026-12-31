@@ -339,6 +339,7 @@ impl State {
         if let Some(group) = self.last_group.take() {
             effects.extend(self.show_film_wall(Some(group)));
         }
+        self.stay();
         effects
     }
 

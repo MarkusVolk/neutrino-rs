@@ -130,7 +130,7 @@ function saveBouquet(id) {
 async function record(channel, ev) {
 	if (ev.id && ev.start > now()) {
 		const found = await inLibrary(channel, ev).catch(() => null);
-		if (found?.first && found.sure) {
+		if (found?.first && found.certain) {
 			await loadFilm(channel, ev, found.sure);
 			return null;
 		}
@@ -387,10 +387,10 @@ async function loadFilm(channel, ev, o) {
 }
 
 /* Does it with the programme itself, or with the one picked if it is not beyond
- * doubt which one that is. */
-async function fromLibrary(ch, ev, name, act) {
+ * doubt which one that is, or if it may be another edition and that matters. */
+async function fromLibrary(ch, ev, name, act, careful) {
 	const found = await inLibrary(ch.id, ev);
-	if (found.sure)
+	if (found.sure && (found.certain || !careful))
 		return act(found.sure);
 	if (!found.items.length)
 		return toast(tr("library.none"));
@@ -430,7 +430,7 @@ function eventDialog(ch, ev, el, series) {
 	else if (may("write") && over)
 		timerButton = h("button", { class: "btn primary", onclick: () => {
 			d.close();
-			fromLibrary(ch, ev, tr("record"), (o) => loadFilm(ch.id, ev, o)).catch(fail);
+			fromLibrary(ch, ev, tr("record"), (o) => loadFilm(ch.id, ev, o), true).catch(fail);
 		} }, tr("record"));
 	else if (may("write"))
 		timerButton = h("button", { class: "btn primary", onclick: () => {

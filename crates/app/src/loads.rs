@@ -62,7 +62,7 @@ impl Loads {
         tell: impl FnOnce(News) + Send + 'static,
     ) -> io::Result<()> {
         let look = move || match online::look(&wanted) {
-            Ok(found) if found.sure.is_some() => tell(News::Found(channel, entry, found)),
+            Ok(found) if found.is_certain => tell(News::Found(channel, entry, found)),
             Ok(_) => {}
             Err(e) => eprintln!("[load] {}: {e}", wanted.title),
         };

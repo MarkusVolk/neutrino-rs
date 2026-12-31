@@ -413,9 +413,10 @@ impl Guide for Remote {
     fn library(&self, channel: ChannelId, entry: &Entry) -> Result<Library, String> {
         let guide = &self.fixed.programmes;
         let event = guide.store.read().event(entry.id);
-        let episode = event.map(|event| event.text(&guide.languages)).unwrap_or_default();
+        let texts = event.map(|event| (event.text(&guide.languages), event.extended(&guide.languages)));
+        let (episode, about) = texts.unwrap_or_default();
         let name = self.known().channels.all.get(&channel).map_or("", |channel| channel.display_name()).to_owned();
-        let found = online::look(&online::Wanted::new(name, entry, episode))?;
+        let found = online::look(&online::Wanted::new(name, entry, episode, about))?;
         let offer = |hit: online::Hit| Offer {
             title: hit.title,
             channel: hit.channel,
@@ -426,7 +427,7 @@ impl Guide for Remote {
         };
         let is_first = self.ask(|host| host.state().settings.get(table::RECORDING_LIBRARY)).unwrap_or(false);
         let all = found.all.into_iter().map(offer).collect();
-        Ok(Library { sure: found.sure.map(offer), all, is_first })
+        Ok(Library { sure: found.sure.map(offer), all, is_first, is_certain: found.is_certain })
     }
 
     fn search(&self, words: &str, everywhere: bool) -> Vec<Entry> {

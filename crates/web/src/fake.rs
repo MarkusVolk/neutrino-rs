@@ -203,7 +203,7 @@ impl Guide for FakeTv {
         let offer = Offer { title: entry.title.clone(), address: "https://a/b".into(), ..Offer::default() };
         match entry.title.as_str() {
             "none" => Err("no answer".into()),
-            _ => Ok(Library { sure: Some(offer.clone()), all: vec![offer], is_first: true }),
+            _ => Ok(Library { sure: Some(offer.clone()), all: vec![offer], is_first: true, is_certain: true }),
         }
     }
 

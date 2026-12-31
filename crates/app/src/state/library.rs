@@ -22,9 +22,9 @@ impl State {
 
     fn wanted_online(&self, channel: ChannelId, entry: &Entry) -> Wanted {
         let event = self.programmes.event(entry);
-        let episode = event.map(|event| self.programmes.texts(&event).0).unwrap_or_default();
+        let (episode, about) = event.map(|event| self.programmes.texts(&event)).unwrap_or_default();
         let channel = self.lists.channel(channel).map_or(String::new(), |c| c.display_name().to_owned());
-        Wanted::new(channel, entry, episode)
+        Wanted::new(channel, entry, episode, about)
     }
 
     pub(super) fn look_online(&mut self, aim: Aim) -> Vec<Effect> {
@@ -42,7 +42,7 @@ impl State {
     pub(super) fn found_online(&mut self, found: Result<Found, String>) -> Vec<Effect> {
         let aim = std::mem::take(&mut self.media.aim);
         match found {
-            Ok(Found { sure: Some(hit), .. }) => match aim {
+            Ok(Found { sure: Some(hit), is_certain, .. }) if is_certain || !matches!(aim, Aim::Keep(..)) => match aim {
                 Aim::Keep(channel, entry) => self.keep_online(channel, &entry, &hit, true),
                 Aim::Watch | Aim::OrZap => self.play_online(&hit),
             },
@@ -170,7 +170,7 @@ impl State {
     pub fn loaded(&mut self, news: News) -> Vec<Effect> {
         let (id, done) = match news {
             News::Done(id, done) => (id, done),
-            News::Found(channel, entry, Found { sure: Some(hit), .. })
+            News::Found(channel, entry, Found { sure: Some(hit), is_certain: true, .. })
                 if self.recorded_target(channel, entry.start).is_some() =>
             {
                 return self.load_online(channel, &entry, &hit, true);

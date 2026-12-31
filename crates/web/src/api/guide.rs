@@ -91,6 +91,7 @@ pub fn library(call: &Call) -> Answer {
     let (_, _, found) = look(call, id, call.query("start").and_then(parse_uint))?;
     let mut answer = items(found.all.iter().map(offer));
     answer["first"] = found.is_first.into();
+    answer["certain"] = found.is_certain.into();
     answer["sure"] = found.sure.as_ref().map(offer).into();
     Ok(json(200, &answer))
 }

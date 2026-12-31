@@ -13,8 +13,9 @@ use nn_dvb::psi::Pmt;
 use nn_epg::Entry;
 use nn_record::timeshift::Rules;
 use nn_record::{Job, Kind, MAX_RECORDINGS, Options, Warning};
-use nn_timer::{Action, Event, NewTimer, Programme, SeriesRules, Target, Timer, Timers};
+use nn_timer::{Action, Event, NewTimer, Programme, Repeat, SeriesRules, Target, Timer, Timers};
 use nn_ui::{Answer as Choice, Colour, MenuItem, Shortcut};
+use std::collections::HashMap;
 use std::path::Path;
 
 const SERIES: &str = "series-timers.json";
@@ -74,6 +75,22 @@ struct Taken {
     look_at: Option<i64>,
 }
 
+/// Looks for what the timers wait for in the media libraries, one at a time.
+#[derive(Default)]
+struct Search {
+    /// The programmes and when each was looked for.
+    done: HashMap<(ChannelId, i64), i64>,
+    next: i64,
+}
+
+impl Search {
+    /// Seconds from one programme to the next.
+    const PAUSE: i64 = 10;
+    /// Until new timers are looked at.
+    const IDLE: i64 = 60;
+    const DAY: i64 = 86400;
+}
+
 pub struct Schedule {
     pub(super) timers: Timers,
     pub(super) rules: SeriesRules,
@@ -86,6 +103,7 @@ pub struct Schedule {
     /// How many seconds before the programme a zap timer zaps.
     zap_before: i64,
     recordings: Vec<Taken>,
+    search: Search,
     /// When the timers have to be looked at again.
     next: Option<i64>,
     /// They have changed since the last look.
@@ -105,6 +123,7 @@ impl Schedule {
             with_programme: settings.get(table::RECORDING_EPG_FOR_END) != 0,
             zap_before: settings.get(table::ZAPTO_PRE_TIME) * 60,
             recordings: Vec::new(),
+            search: Search::default(),
             next: None,
             stale: true,
         })
@@ -232,6 +251,7 @@ impl State {
         let now = self.moment.now;
         let mut effects = self.run_series();
         effects.extend(self.look_again());
+        effects.extend(self.look_ahead());
         if self.next_timer().is_none_or(|at| at > now) {
             return effects;
         }
@@ -477,6 +497,30 @@ impl State {
         due.into_iter().flat_map(|id| self.look_beside_recording(id)).collect()
     }
 
+    /// What a timer waits for may be there already. Its timer stays until the film is there.
+    fn look_ahead(&mut self) -> Vec<Effect> {
+        let now = self.moment.now;
+        if !self.moment.right || !self.settings.get(table::RECORDING_LIBRARY) {
+            return Vec::new();
+        }
+        let Some(schedule) = self.schedule.as_mut().filter(|schedule| schedule.search.next <= now) else {
+            return Vec::new();
+        };
+        let search = &mut schedule.search;
+        search.done.retain(|(_, start), at| *start > now && *at > now - Search::DAY);
+        let waits = |timer: &&Timer| timer.state < nn_timer::State::Running && timer.repeat == Repeat::Once;
+        let waiting = schedule.timers.list().iter().filter(waits).filter_map(Timer::recording);
+        let mut waiting = waiting.map(|target| (target.channel, target.epg_start));
+        let Some(what) = waiting.find(|what| what.1 > now && !search.done.contains_key(what)) else {
+            search.next = now + Search::IDLE;
+            return Vec::new();
+        };
+        search.done.insert(what, now);
+        search.next = now + Search::PAUSE;
+        let entry = self.programmes.list(what.0).into_iter().find(|entry| entry.start == what.1);
+        entry.map(|entry| self.look_meanwhile(what.0, entry)).unwrap_or_default()
+    }
+
     /// The whole programme is there from elsewhere. One that the viewer watches stays.
     pub(super) fn drop_recordings(&mut self, channel: ChannelId, start: i64) -> Vec<Effect> {
         let watched = self.film.as_ref().and_then(|film| film.path()).cloned();
@@ -492,6 +536,14 @@ impl State {
                 Stage::Waiting => effects.extend(self.recording_over(id)),
                 _ => effects.push(Effect::DropRecording(id)),
             }
+        }
+        let waits = |timer: &&Timer| {
+            let is_it = timer.recording().is_some_and(|t| (t.channel, t.epg_start) == (channel, start));
+            is_it && timer.state < nn_timer::State::Running && timer.repeat == Repeat::Once
+        };
+        let waiting: Vec<_> = self.all_timers().filter(waits).map(|timer| timer.id).collect();
+        if !waiting.is_empty() {
+            self.with_timers(|timers, _| waiting.into_iter().filter(|id| timers.remove(*id)).count());
         }
         effects
     }

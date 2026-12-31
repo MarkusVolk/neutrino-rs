@@ -512,7 +512,7 @@ fn what_is_over_is_loaded() {
         })
     };
     let id = asked(&record(&mut s)).unwrap();
-    let found = OnlineFound { sure: Some(hit("x")), all: vec![hit("x")] };
+    let found = OnlineFound { is_certain: true, sure: Some(hit("x")), all: vec![hit("x")] };
     let effects = s.media_news(MediaNews::Online(id, Ok(found)));
     assert_eq!(load(&effects), Some((1, "https://a/x".into(), "Now".into())));
     assert_eq!(s.timer_symbols(channel, &entry), ["marker_record"]);
@@ -524,7 +524,7 @@ fn what_is_over_is_loaded() {
     s.act(Action::Back);
     // one that the viewer picks keeps its own name
     let id = asked(&record(&mut s)).unwrap();
-    s.media_news(MediaNews::Online(id, Ok(OnlineFound { sure: None, all: vec![hit("y"), hit("z")] })));
+    s.media_news(MediaNews::Online(id, Ok(OnlineFound { all: vec![hit("y"), hit("z")], ..OnlineFound::default() })));
     s.act(Action::Down);
     assert_eq!(load(&s.act(Action::Confirm)), Some((2, "https://a/z".into(), "z".into())));
     s.act(Action::Back);
@@ -541,7 +541,7 @@ fn a_programme_from_the_media_libraries() {
     assert!(matches!(s.top(), Some(Content::Busy(..))));
     // nobody waits for it any more
     s.act(Action::Back);
-    let found = OnlineFound { sure: Some(hit("x")), all: vec![hit("x")] };
+    let found = OnlineFound { is_certain: true, sure: Some(hit("x")), all: vec![hit("x")] };
     assert!(s.media_news(MediaNews::Online(id, Ok(found.clone()))).is_empty());
     let id = asks_online(&mut s).unwrap();
     let effects = s.media_news(MediaNews::Online(id, Ok(found)));
@@ -550,7 +550,7 @@ fn a_programme_from_the_media_libraries() {
     assert!(matches!(s.top(), Some(Content::About(_))));
     // the viewer picks one, and is back at the list after it
     let id = asks_online(&mut s).unwrap();
-    s.media_news(MediaNews::Online(id, Ok(OnlineFound { sure: None, all: vec![hit("y"), hit("z")] })));
+    s.media_news(MediaNews::Online(id, Ok(OnlineFound { all: vec![hit("y"), hit("z")], ..OnlineFound::default() })));
     s.act(Action::Down);
     assert_eq!(opened(&s.act(Action::Confirm)).unwrap().1, "https://a/z");
     s.leave_film();
@@ -566,10 +566,10 @@ fn a_programme_from_the_media_libraries() {
 fn the_library_beside_the_tuner() {
     use crate::loads::News;
     let Some(mut s) = super::tests::with_timers("beside") else { return };
-    super::tests::with_programmes(&mut s, 0, &[(999_000, 5400, "Now"), (1_004_400, 5400, "Later")]);
+    super::tests::with_programmes(&mut s, 0, &[(999_000, 5400, "Now"), (1_020_000, 5400, "Later")]);
     let channel = s.channels[0];
     let programme = |s: &mut State, at: usize| s.programmes.list(channel).swap_remove(at);
-    let sure = || OnlineFound { sure: Some(hit("x")), all: vec![hit("x")] };
+    let sure = || OnlineFound { is_certain: true, sure: Some(hit("x")), all: vec![hit("x")] };
     let looks = |effects: &[Effect]| {
         effects
             .iter()
@@ -606,7 +606,7 @@ fn the_library_beside_the_tuner() {
     // what is no longer recorded is not loaded
     assert!(s.loaded(News::Found(channel, Box::new(now), sure())).is_empty());
 
-    s.tick(Moment { now: 1_000_001, right: true });
+    s.tick(Moment { now: 1_004_500, right: true });
     // what is to come is taken at once, or gets its timer
     while s.top().is_some() {
         s.act(Action::Back);
@@ -617,6 +617,20 @@ fn the_library_beside_the_tuner() {
     let asked = effects.iter().find_map(|e| if let Effect::Media(Job::Online(id, _)) = e { Some(*id) } else { None });
     s.media_news(MediaNews::Online(asked.unwrap(), Ok(OnlineFound::default())));
     assert!(s.is_to_be_recorded(channel, &later));
+    // it is looked for once a day until it is there, and then the timer goes
+    let ahead = |effects: &[Effect]| {
+        effects.iter().any(|e| matches!(e, Effect::LookBeside(_, entry, _) if entry.title == "Later"))
+    };
+    assert!(ahead(&s.tick(Moment { now: 1_004_600, right: true })));
+    assert!(!ahead(&s.tick(Moment { now: 1_004_800, right: true })));
+    let doubtful = OnlineFound { is_certain: false, ..sure() };
+    assert_eq!(loading(&s.loaded(News::Found(channel, Box::new(later.clone()), doubtful))), None);
+    let load = loading(&s.loaded(News::Found(channel, Box::new(later.clone()), sure()))).unwrap();
+    s.loaded(News::Done(load, Err("no".into())));
+    assert!(s.is_to_be_recorded(channel, &later));
+    let load = loading(&s.loaded(News::Found(channel, Box::new(later.clone()), sure()))).unwrap();
+    s.loaded(whole(load, true));
+    assert!(!s.is_to_be_recorded(channel, &later));
 
     s.settings.set(table::RECORDING_LIBRARY, false);
     while s.top().is_some() {

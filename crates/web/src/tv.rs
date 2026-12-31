@@ -241,6 +241,8 @@ pub struct Library {
     pub all: Vec<Offer>,
     /// Whether it is recorded from there rather than from the tuner.
     pub is_first: bool,
+    /// It cannot be another edition of a show.
+    pub is_certain: bool,
 }
 
 /// The programme guide. Channels are given by the id their guide is under, see `Channels::guide`.

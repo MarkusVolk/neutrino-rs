@@ -255,7 +255,7 @@ online.loaded Aus der Mediathek geladen:
 online.short Geladen, aber das Ende fehlt:
 online.stopped Laden abgebrochen.
 recording.library Aus der Mediathek aufnehmen
-recording.library_hint Was die Mediathek des Senders hat, kommt von dort: vollständig und ohne Vor- und Nachlauf, aber ohne Dolby Digital, Videotext und weitere Sprachen. Bis es da ist, nimmt der Tuner gleichzeitig auf.
+recording.library_hint Was die Mediathek des Senders hat, kommt von dort: vollständig und ohne Vor- und Nachlauf, aber ohne Dolby Digital, Videotext und weitere Sprachen. Bis es da ist, nimmt der Tuner gleichzeitig auf. Timer laden schon vor der Sendung, wenn es geht.
 timeline.before Bouquet davor
 timeline.after Nächstes Bouquet
 timeline.hours Mehr oder weniger Stunden

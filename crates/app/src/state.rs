@@ -178,6 +178,9 @@ pub enum Effect {
     FetchCover(PathBuf, bool),
     /// Looks up the name of a host, for the zap with this number.
     CheckName(u64, String),
+    /// Brings a film of a media library to the recordings.
+    Load(u32, Box<nn_record::fetch::Fetch>),
+    StopLoad(u32),
     /// The picture with this path.
     DeleteCover(PathBuf),
     /// Reads what is recorded, for this.

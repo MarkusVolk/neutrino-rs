@@ -231,6 +231,7 @@ pub struct Offer {
     /// Seconds.
     pub duration: u64,
     pub address: String,
+    pub about: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -307,6 +308,10 @@ pub trait Recordings: Send + Sync {
 
     /// Plays it with this title; false if the box does not take it.
     fn play(&self, file: &Path, title: &str) -> bool;
+
+    /// Brings a film of a media library to the recordings; what the guide says goes with it if it is `is_sure` that it
+    /// is this programme. False if it is on its way already.
+    fn load(&self, channel: ChannelId, entry: &Entry, offer: &Offer, is_sure: bool) -> bool;
 
     /// Plays a film of the network.
     fn play_address(&self, address: &str, title: &str) -> bool;

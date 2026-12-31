@@ -369,8 +369,9 @@ function shortText(text, max) {
 }
 
 /* What the media libraries of the broadcasters have of a programme, to play
- * here or on the TV. Much of it is there before it is sent. */
-async function libraryDialog(ch, ev) {
+ * here or on the TV or to keep. Much of it is there before it is sent. With
+ * keep the programme itself is taken without a question. */
+async function libraryDialog(ch, ev, keep) {
 	const list = h("div", { class: "found" }, h("p", { class: "dim" }, tr("loading")));
 	const d = h("dialog", {}, h("h2", {}, ev.title), list,
 		h("div", { class: "buttons" }, h("button", { class: "btn", onclick: () => d.close() }, tr("close"))));
@@ -384,6 +385,15 @@ async function libraryDialog(ch, ev) {
 		d.close();
 		throw e;
 	}
+	const load = async (o) => {
+		try {
+			await api("epg/library/record", { method: "POST", body: { channel: ch.id, start: ev.start, url: o.url } });
+			toast(tr("library.loading", { title: o.title }));
+			d.close();
+		} catch (e) { fail(e); }
+	};
+	if (keep && found.sure)
+		return load(found.sure);
 	const row = (o) => h("div", { class: "row" },
 		h("div", {}, h("div", {}, o.title),
 			h("div", { class: "dim small" }, `${o.channel} - ${day(o.start)} - ${tr("minutes", { n: Math.round(o.duration / 60) })}`)),
@@ -395,7 +405,8 @@ async function libraryDialog(ch, ev) {
 				toast(tr("recordings.playing_tv", { title: o.title }));
 				d.close();
 			} catch (e) { fail(e); }
-		} }, tr("recordings.play_tv")) : null);
+		} }, tr("recordings.play_tv")) : null,
+		may("write") ? h("button", { class: "btn", onclick: () => load(o) }, tr("record")) : null);
 	const offers = found.sure ? [found.sure] : found.items;
 	list.replaceChildren(...offers.length ? offers.map(row) : [h("p", {}, tr("library.none"))]);
 }
@@ -422,7 +433,12 @@ function eventDialog(ch, ev, el, series) {
 				toast(running ? tr("timer.stopped", { title: ev.title }) : tr("timer.deleted", { title: ev.title }));
 			} catch (e) { fail(e); }
 		} }, running ? tr("timer.stop") : tr("timer.delete"));
-	else if (may("write") && !over)
+	else if (may("write") && over)
+		timerButton = h("button", { class: "btn primary", onclick: () => {
+			d.close();
+			libraryDialog(ch, ev, true).catch(fail);
+		} }, tr("record"));
+	else if (may("write"))
 		timerButton = h("button", { class: "btn primary", onclick: () => {
 			record(ch.id, ev).then((r) => {
 				if (el && r?.id !== undefined) {

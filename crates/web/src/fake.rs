@@ -432,6 +432,10 @@ impl Recordings for FakeTv {
         self.does(format!("play {} {title}", file.file_name().unwrap().display()))
     }
 
+    fn load(&self, _: ChannelId, entry: &Entry, offer: &Offer, is_sure: bool) -> bool {
+        self.does(format!("load {} {} {is_sure}", entry.title, offer.address))
+    }
+
     fn play_address(&self, address: &str, title: &str) -> bool {
         self.does(format!("play {address} {title}"))
     }

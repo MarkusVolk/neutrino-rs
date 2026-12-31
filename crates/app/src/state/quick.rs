@@ -124,6 +124,7 @@ pub(crate) enum Order {
     Write(super::setup::Words),
     /// Something of the media libraries.
     Online(Box<crate::online::Hit>),
+    KeepOnline(Box<(ChannelId, Entry, crate::online::Hit)>),
     /// Something about the films, the music and the pictures of the viewer.
     Media(super::media::MediaOrder),
     // --- of the film that is on ---
@@ -434,6 +435,12 @@ impl State {
                 return effects;
             }
             Order::Online(hit) => return self.play_online(&hit),
+            Order::KeepOnline(what) => {
+                let (channel, entry, hit) = *what;
+                let mut effects = self.pop();
+                effects.extend(self.keep_online(channel, &entry, &hit, false));
+                return effects;
+            }
             Order::Loudness => return self.show_loudness(),
             Order::MakeLoud(percent) => return self.make_loud(percent),
             Order::ForgetLoudness => return self.forget_loudness(),

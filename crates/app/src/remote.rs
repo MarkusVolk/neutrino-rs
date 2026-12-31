@@ -422,6 +422,7 @@ impl Guide for Remote {
             start: hit.start,
             duration: hit.length.as_secs(),
             address: hit.address,
+            about: hit.about,
         };
         Ok(Library { sure: found.sure.map(offer), all: found.all.into_iter().map(offer).collect() })
     }

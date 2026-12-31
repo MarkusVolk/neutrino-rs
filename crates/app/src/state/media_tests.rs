@@ -491,6 +491,49 @@ fn asks_online(s: &mut State) -> Option<u64> {
 }
 
 #[test]
+fn what_is_over_is_loaded() {
+    let Some(mut s) = super::tests::with_bar("load") else { return };
+    s.show_running(1);
+    let (channel, entry) = s.shown_programme().unwrap();
+    s.act(Action::Back);
+    s.tick(Moment { now: entry.end() + 60, right: true });
+    s.show_about(channel, entry.clone());
+    let record = |s: &mut State| s.act(Action::Command("red".into()));
+    let asked = |effects: &[Effect]| {
+        effects.iter().find_map(|effect| match effect {
+            Effect::Media(Job::Online(id, _)) => Some(*id),
+            _ => None,
+        })
+    };
+    let load = |effects: &[Effect]| {
+        effects.iter().find_map(|effect| match effect {
+            Effect::Load(id, job) => Some((*id, job.address.clone(), job.programme.title.clone())),
+            _ => None,
+        })
+    };
+    let id = asked(&record(&mut s)).unwrap();
+    let found = OnlineFound { sure: Some(hit("x")), all: vec![hit("x")] };
+    let effects = s.media_news(MediaNews::Online(id, Ok(found)));
+    assert_eq!(load(&effects), Some((1, "https://a/x".into(), "Now".into())));
+    assert_eq!(s.timer_symbols(channel, &entry), ["marker_record"]);
+    assert!(s.load_online(channel, &entry, &hit("x"), true).is_empty());
+    s.act(Action::Back);
+    // the same key takes it back
+    assert!(record(&mut s).contains(&Effect::StopLoad(1)));
+    assert!(s.timer_symbols(channel, &entry).is_empty());
+    s.act(Action::Back);
+    // one that the viewer picks keeps its own name
+    let id = asked(&record(&mut s)).unwrap();
+    s.media_news(MediaNews::Online(id, Ok(OnlineFound { sure: None, all: vec![hit("y"), hit("z")] })));
+    s.act(Action::Down);
+    assert_eq!(load(&s.act(Action::Confirm)), Some((2, "https://a/z".into(), "z".into())));
+    s.act(Action::Back);
+    assert!(s.loaded(crate::loads::News(1, Err("late".into()))).is_empty());
+    s.loaded(crate::loads::News(2, Err("no".into())));
+    assert!(matches!(s.top(), Some(Content::Told(_))) && s.timer_symbols(channel, &entry).is_empty());
+}
+
+#[test]
 fn a_programme_from_the_media_libraries() {
     let Some(mut s) = super::tests::with_bar("online") else { return };
     s.show_running(1);

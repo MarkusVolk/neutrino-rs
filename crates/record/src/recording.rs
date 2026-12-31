@@ -33,7 +33,7 @@ pub struct Now {
 }
 
 /// What the guide says about what is recorded.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Programme {
     pub event: u64,
     /// Its planned start, 0 if nobody knows.
@@ -396,38 +396,12 @@ impl Recording {
     }
 
     fn name(&self, dir: &Path, kind: Kind, now: &Now) -> Result<PathBuf, StartError> {
-        let Programme { title, subtitle, .. } = &self.job.programme;
-        let channel = self.job.channel_name.as_str();
-        let name = file_name(&self.options.template, Parts { channel, title, subtitle }, &now.local);
-        let (mut dir, mut suffix) = (dir.to_owned(), TIMESHIFT);
-        if kind == Kind::Recording {
-            suffix = "";
-            let own = names::channel_directory(channel).filter(|_| self.options.channel_directories);
-            if let Some(own) = own.map(|own| dir.join(own)).filter(|own| fs::create_dir_all(own).is_ok()) {
-                dir = own;
-            }
-        }
-        let base = dir.join(name);
-        free_base(&base, suffix).ok_or(StartError::Name(base))
+        base_for(&self.options, dir, kind, &self.job.channel_name, &self.job.programme, &now.local)
     }
 
     fn describe(&self) -> MovieInfo {
-        let Job { programme, pmt, channel_name, .. } = &self.job;
-        let or = |text: &str, other: &str| if text.is_empty() { other.to_owned() } else { text.to_owned() };
-        let mut info = MovieInfo {
-            channel_name: or(channel_name, "unknown"),
-            title: or(&programme.title, "not available"),
-            channel: self.job.channel.0,
-            subtitle: programme.subtitle.clone(),
-            description: programme.description.clone(),
-            event: programme.event,
-            genre: programme.genre,
-            minutes: programme.minutes,
-            year: programme.year,
-            age: programme.age,
-            ..Default::default()
-        };
-        if let Some(pmt) = pmt {
+        let mut info = describe(self.job.channel, &self.job.channel_name, &self.job.programme);
+        if let Some(pmt) = &self.job.pmt {
             info.mode = if pmt.video.is_some() { 1 } else { 2 };
             (info.video_pid, info.video_type) =
                 pmt.video.map_or((0, 0), |(pid, codec)| (pid, streams::video_type(codec)));
@@ -446,6 +420,47 @@ impl Recording {
             name: streams::track_name(self.job.track_names.get(&track.pid).unwrap_or(&track.language), track.codec),
         };
         tracks.iter().map(track).collect()
+    }
+}
+
+/// A free name in this directory, without `.ts`.
+pub(crate) fn base_for(
+    options: &Options,
+    dir: &Path,
+    kind: Kind,
+    channel: &str,
+    programme: &Programme,
+    now: &LocalTime,
+) -> Result<PathBuf, StartError> {
+    let Programme { title, subtitle, .. } = programme;
+    let name = file_name(&options.template, Parts { channel, title, subtitle }, now);
+    let (mut dir, mut suffix) = (dir.to_owned(), TIMESHIFT);
+    if kind == Kind::Recording {
+        suffix = "";
+        let own = names::channel_directory(channel).filter(|_| options.channel_directories);
+        if let Some(own) = own.map(|own| dir.join(own)).filter(|own| fs::create_dir_all(own).is_ok()) {
+            dir = own;
+        }
+    }
+    let base = dir.join(name);
+    free_base(&base, suffix).ok_or(StartError::Name(base))
+}
+
+/// What the guide says.
+pub(crate) fn describe(channel: ChannelId, channel_name: &str, programme: &Programme) -> MovieInfo {
+    let or = |text: &str, other: &str| if text.is_empty() { other.to_owned() } else { text.to_owned() };
+    MovieInfo {
+        channel_name: or(channel_name, "unknown"),
+        title: or(&programme.title, "not available"),
+        channel: channel.0,
+        subtitle: programme.subtitle.clone(),
+        description: programme.description.clone(),
+        event: programme.event,
+        genre: programme.genre,
+        minutes: programme.minutes,
+        year: programme.year,
+        age: programme.age,
+        ..Default::default()
     }
 }
 

@@ -5,6 +5,8 @@ use super::busy::With;
 use super::{Content, Effect, Layer, State, disk, gallery, jukebox, reel};
 use crate::films;
 use crate::media::{Job, Kind, News, Place, Source, Track};
+use nn_dvb::ChannelId;
+use nn_epg::Entry;
 use nn_ui::Fact;
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -33,6 +35,17 @@ pub(super) enum Aim {
     Watch,
     /// It is still to come: if it is not there, the viewer wants its channel.
     OrZap,
+    /// To have it among the recordings.
+    Keep(ChannelId, Entry),
+}
+
+/// A programme on its way from a media library to the recordings.
+pub(super) struct Loading {
+    pub id: u32,
+    pub channel: ChannelId,
+    /// When the guide says it begins.
+    pub start: i64,
+    pub title: String,
 }
 
 #[derive(Default)]
@@ -46,6 +59,9 @@ pub(super) struct Media {
     pub asked: u64,
     /// What the viewer wants with what is found in the media libraries.
     pub aim: Aim,
+    pub loading: Vec<Loading>,
+    /// The number of the last one.
+    pub loads: u32,
     /// Live TV has ended for something here.
     pub is_tv_gone: bool,
     /// Pictures from the network, None as long as they are on their way or if there are none.

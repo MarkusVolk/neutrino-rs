@@ -2,13 +2,16 @@
 
 use super::{Remote, lock};
 use crate::media::{Kind, Track};
+use crate::online::Hit;
+use crate::state::State;
 use nn_config::table;
 use nn_dvb::ChannelId;
+use nn_epg::Entry;
 use nn_record::{MovieInfo, library};
 use nn_timer::{Change, NewTimer, NoRule, Rule, Target, Timer, Tracks};
-use nn_web::tv::{Recordings, Timers};
+use nn_web::tv::{Offer, Recordings, Timers};
 use std::path::{Path, PathBuf};
-use std::time::SystemTime;
+use std::time::{Duration, SystemTime};
 
 impl Timers for Remote {
     fn timers(&self) -> Vec<Timer> {
@@ -129,6 +132,22 @@ impl Recordings for Remote {
             (effects.is_some(), effects.unwrap_or_default())
         });
         played.unwrap_or(false)
+    }
+
+    fn load(&self, channel: ChannelId, entry: &Entry, offer: &Offer, is_sure: bool) -> bool {
+        let hit = Hit {
+            title: offer.title.clone(),
+            about: offer.about.clone(),
+            address: offer.address.clone(),
+            length: Duration::from_secs(offer.duration),
+            ..Hit::default()
+        };
+        let entry = entry.clone();
+        let load = move |state: &mut State| {
+            let effects = state.load_online(channel, &entry, &hit, is_sure);
+            (!effects.is_empty(), effects)
+        };
+        self.act(load).unwrap_or(false)
     }
 
     fn play_address(&self, address: &str, title: &str) -> bool {

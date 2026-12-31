@@ -215,7 +215,12 @@ impl State {
 
     /// Sets a timer for the programme the viewer looks at, or takes it back.
     pub(super) fn timer_for_shown(&mut self, record: bool) -> Vec<Effect> {
-        self.shown_programme().map(|(channel, entry)| self.toggle_timer(channel, &entry, record)).unwrap_or_default()
+        let Some((channel, entry)) = self.shown_programme() else { return Vec::new() };
+        let is_over = entry.end() <= self.moment.now && self.may_be_online(&entry);
+        if record && (is_over || self.is_loading(channel, &entry)) {
+            return self.toggle_load(channel, entry);
+        }
+        self.toggle_timer(channel, &entry, record)
     }
 
     /// The one the viewer looks at, in a list or alone.

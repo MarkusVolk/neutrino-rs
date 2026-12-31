@@ -335,18 +335,9 @@ impl State {
         let (title, start) = (target.title.clone(), target.epg_start);
         let mut programme = nn_record::Programme { title, start, ..Default::default() };
         if let Some((entry, event)) = event {
-            let (subtitle, description) = self.programmes.texts(&event);
-            programme = nn_record::Programme {
-                event: entry.id.0,
-                start,
-                title: if target.title_given { programme.title } else { entry.title.clone() },
-                subtitle,
-                description,
-                genre: event.content.into(),
-                age: event.age().into(),
-                minutes: event.duration / 60,
-                year: 0,
-            };
+            let known = self.programme_of(entry, &event);
+            programme =
+                if target.title_given { nn_record::Programme { title: programme.title, ..known } } else { known };
         }
         let live = self.playing.as_ref().filter(|playing| playing.channel == target.channel);
         let mut options = schedule.options.clone();
@@ -363,6 +354,22 @@ impl State {
             directory: (!target.dir.is_empty()).then(|| target.dir.clone().into()),
         };
         Some((job, options))
+    }
+
+    /// What the guide says about it, for the file beside a recording.
+    pub(super) fn programme_of(&self, entry: &Entry, event: &nn_epg::Event) -> nn_record::Programme {
+        let (subtitle, description) = self.programmes.texts(event);
+        nn_record::Programme {
+            event: entry.id.0,
+            start: entry.start,
+            title: entry.title.clone(),
+            subtitle,
+            description,
+            genre: event.content.into(),
+            age: event.age().into(),
+            minutes: event.duration / 60,
+            year: 0,
+        }
     }
 
     /// No tuner for a recording. It waits if one may become free.
@@ -579,7 +586,8 @@ impl State {
     /// The icons of its timers.
     pub(super) fn timer_symbols(&self, channel: ChannelId, entry: &Entry) -> Vec<&'static str> {
         let icon = |timer: &Timer| if timer.recording().is_some() { "marker_record" } else { "marker_zap" };
-        let mut icons: Vec<_> = self.timers_for(channel, entry).map(icon).collect();
+        let loads = self.is_loading(channel, entry).then_some("marker_record");
+        let mut icons: Vec<_> = self.timers_for(channel, entry).map(icon).chain(loads).collect();
         icons.dedup();
         icons
     }

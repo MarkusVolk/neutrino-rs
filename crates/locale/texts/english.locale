@@ -113,6 +113,7 @@ web.new_cert_ask Devices that trust the certificate of now have to trust the new
 web.no_https HTTPS is not running. Switch it on, leave the page and save.
 web.off The web server was switched off at the start.
 web.library.none Not found in the media libraries.
+web.library.loading Loading {title} into the recordings
 web.error.library_unavailable The media libraries cannot be searched.
 volume.mounted mounted
 volume.free free
@@ -249,6 +250,10 @@ online.or_zap Watch or go to channel
 online.looking Searching the media libraries …
 online.nothing Not found in the media libraries.
 online.failed The media libraries cannot be searched.
+online.loading Loading it from the media library into the recordings.
+online.loaded Loaded from the media library:
+online.short Loaded, but the end is missing:
+online.stopped Loading has been stopped.
 timeline.before Bouquet before
 timeline.after Next bouquet
 timeline.hours More or fewer hours

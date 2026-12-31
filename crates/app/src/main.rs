@@ -18,6 +18,7 @@ mod games;
 mod guide;
 mod guide_scan;
 mod keys;
+mod loads;
 mod logos;
 mod media;
 mod network;
@@ -124,6 +125,7 @@ enum Event {
     /// It could not be deleted, and why.
     NotDeleted(String),
     Cut(films::Cut),
+    Loaded(loads::News),
     Others(others::News),
     /// From the conversation with this number.
     Assistant(u64, assistant::News),
@@ -235,6 +237,7 @@ struct Program {
     told: Instant,
     /// Goes first, as the tuners have to stay until all is written.
     recorder: Recorder,
+    loads: loads::Loads,
     /// The numbers of the recordings, and of what they asked of the tuners.
     recorded: HashMap<u32, u64>,
     config: PathBuf,
@@ -543,6 +546,10 @@ impl Program {
                     })?;
                 }
                 Effect::StopCut => self.cutter.stop(),
+                Effect::Load(id, job) => {
+                    self.loads.start(id, *job, nn_record::Options::from_settings(&self.state.settings));
+                }
+                Effect::StopLoad(id) => self.loads.stop(id),
                 Effect::Others(mut job) => {
                     self.fill_in_passwords(&mut job);
                     let sender = self.sender.clone();
@@ -2256,6 +2263,10 @@ fn start() -> Result<ExitCode, Box<dyn Error>> {
     let recorder = Recorder::new(state.settings.get(table::RECORDING_SLOW_WARNING), move |news| {
         let _ = recording.send(Event::Recording(news));
     })?;
+    let fetched = sender.clone();
+    let loads = loads::Loads::new(move |news| {
+        let _ = fetched.send(Event::Loaded(news));
+    })?;
     let news = sender.clone();
     let mut guide = Guide::start(&state.settings, &options.config, move |n| {
         let _ = news.send(Event::News(n));
@@ -2313,6 +2324,7 @@ fn start() -> Result<ExitCode, Box<dyn Error>> {
         told: Instant::now(),
         keeper: keeper.inspect_err(|e| eprintln!("[drives] {e}")).ok(),
         recorder,
+        loads,
         recorded: HashMap::new(),
         config: options.config.clone(),
         films,
@@ -2599,6 +2611,14 @@ fn start() -> Result<ExitCode, Box<dyn Error>> {
             Ok(Event::Assistant(..)) => {}
             Ok(Event::Others(news)) => {
                 let effects = program.state.others_news(news);
+                program.run(effects)?;
+            }
+            Ok(Event::Loaded(news)) => {
+                let path = news.1.as_ref().ok().map(|done| done.path.clone());
+                if let Some(path) = path.filter(|_| program.state.settings.get(table::AUTO_COVER)) {
+                    program.fetch_cover(path, false);
+                }
+                let effects = program.state.loaded(news);
                 program.run(effects)?;
             }
             Ok(Event::Cut(news)) => {

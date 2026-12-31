@@ -23,5 +23,10 @@ The timeline goes back as far as `epg_old_events` says, a week unless it is chan
 already; if it is not beyond doubt, OK goes to the channel as it does for what is on. Rewind and forward go
 by whole days, as do the options.
 
+Record on a programme that is over brings it from the library to the recordings (`loads.rs`, `nn_record::fetch`): `ffmpeg`
+copies the streams of a file or an HLS list into a `.ts`, one film at a time, as `.ts.part` until it is whole. The same
+key again stops it. One that is on or to come gets a timer as before. The file holds the programme alone, so it has no
+marks for its start, end or breaks.
+
 The guide key opens the timeline, and pressed again the list of the marked channel, and so on. With `eventlist_epgplus`
 off it only opens the list. In the channel list it opens the list of the marked channel first.

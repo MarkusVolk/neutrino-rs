@@ -231,6 +231,14 @@ fn the_guide() {
     assert_eq!(code(&play("https://a/b --x")), is(400, "bad-string"));
     test.tv.state().playing = true;
     assert_eq!(code(&play("https://a/b")), is(409, "busy"));
+    let record = |start: i64, url: &str| {
+        let body = json!({"channel": format!("{FIRST:x}"), "start": start, "url": url});
+        test.post("/api/v1/epg/library/record", &body.to_string())
+    };
+    assert_eq!(record(start, "https://a/b").status, 202);
+    assert_eq!(code(&record(start, "https://a/c")), is(404, "not-found"));
+    assert_eq!(code(&record(1, "https://a/b")), is(404, "no-such-event"));
+    assert_eq!(code(&record(-1, "https://a/b")), is(400, "bad-int"));
 
     let broadcast = |start| Broadcast { id: 0x10, start, duration: 60, info2: "long".into(), ..Broadcast::default() };
     test.tv.state().broadcasts = vec![broadcast(100), broadcast(200)];

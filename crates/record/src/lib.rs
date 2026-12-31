@@ -5,6 +5,7 @@
 pub mod cut;
 mod engine;
 pub mod episodes;
+pub mod fetch;
 pub mod info;
 pub mod library;
 pub mod logo;

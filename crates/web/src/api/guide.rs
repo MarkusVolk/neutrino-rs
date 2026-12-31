@@ -106,6 +106,21 @@ fn look(call: &Call, id: &str, start: Option<u64>) -> Result<(ChannelId, Entry, 
     Ok((id, entry, found))
 }
 
+/// Brings what a media library has of a programme to the recordings.
+pub fn record(call: &Call) -> Answer {
+    let body = call.body(&["channel", "start", "url"], &["channel", "start", "url"])?;
+    let (id, address) = (body.text("channel", 16)?, body.text("url", 2048)?);
+    // only what is really there
+    let (id, entry, found) = look(call, &id, u64::try_from(body.int("start")?).ok())?;
+    let is_sure = found.sure.as_ref().is_some_and(|offer| offer.address == address);
+    let offer = found.sure.iter().chain(&found.all).find(|offer| offer.address == address);
+    let offer = offer.ok_or_else(|| problem(404, "not-found", "the media libraries have no such film"))?;
+    match call.site.tv.load(id, &entry, offer, is_sure) {
+        true => Ok(Response::new(202)),
+        false => Err(problem(409, "busy", "it is on its way already")),
+    }
+}
+
 /// Shows a film of a media library on the TV.
 pub fn play(call: &Call) -> Answer {
     let body = call.body(&["url", "title"], &["url", "title"])?;

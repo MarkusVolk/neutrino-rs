@@ -113,6 +113,7 @@ web.new_cert_ask Apparaten die het huidige certificaat vertrouwen, moeten het ni
 web.no_https HTTPS draait niet. Schakel het in, verlaat de pagina en sla op.
 web.off De webserver is bij de start uitgeschakeld.
 web.library.none Niet gevonden in de mediatheken.
+web.library.loading {title} wordt naar de opnamen geladen
 web.error.library_unavailable De mediatheken kunnen niet worden doorzocht.
 volume.mounted gekoppeld
 volume.free vrij
@@ -249,6 +250,10 @@ online.or_zap Bekijken of naar zender
 online.looking De mediatheken worden doorzocht …
 online.nothing Niet gevonden in de mediatheken.
 online.failed De mediatheken kunnen niet worden doorzocht.
+online.loading Wordt uit de mediatheek naar de opnamen geladen.
+online.loaded Uit de mediatheek geladen:
+online.short Geladen, maar het einde ontbreekt:
+online.stopped Laden afgebroken.
 timeline.before Vorig boeket
 timeline.after Volgend boeket
 timeline.hours Meer of minder uren

@@ -93,7 +93,8 @@ impl State {
         let ahead = self.schedule.as_ref().filter(|_| self.moment.right);
         Status {
             standby: self.rest.is_standby,
-            recording: self.schedule.as_ref().is_some_and(|s| !s.recorded_now().is_empty()),
+            recording: self.schedule.as_ref().is_some_and(|s| !s.recorded_now().is_empty())
+                || !self.media.loading.is_empty(),
             recording_ahead: ahead.is_some_and(|s| s.is_recording_ahead(self.moment.now)),
             scanning: self.scanning.is_some() || self.is_writing() || self.rest.is_standby && self.reads_guide,
             streaming: self.is_streaming,

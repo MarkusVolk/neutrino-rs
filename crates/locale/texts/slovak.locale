@@ -113,6 +113,7 @@ web.new_cert_ask Zariadenia, ktoré dôverujú terajšiemu certifikátu, musia d
 web.no_https HTTPS nebeží. Zapnite ho, opustite stránku a uložte.
 web.off Webový server bol pri štarte vypnutý.
 web.library.none V mediatékach sa nič nenašlo.
+web.library.loading {title} sa načítava do nahrávok
 web.error.library_unavailable Mediatéky sa nedajú prehľadať.
 volume.mounted pripojené
 volume.free voľné
@@ -249,6 +250,10 @@ online.or_zap Pozrieť alebo na stanicu
 online.looking Prehľadávajú sa mediatéky …
 online.nothing V mediatékach sa nič nenašlo.
 online.failed Mediatéky sa nedajú prehľadať.
+online.loading Načítava sa z mediatéky do nahrávok.
+online.loaded Načítané z mediatéky:
+online.short Načítané, ale koniec chýba:
+online.stopped Načítavanie bolo zastavené.
 timeline.before Predchádzajúci buket
 timeline.after Ďalší buket
 timeline.hours Viac alebo menej hodín

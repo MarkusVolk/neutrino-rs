@@ -1358,6 +1358,11 @@ impl State {
         if self.draw_saver(canvas) || self.draw_deck(canvas) || self.draw_glow(canvas) {
             return;
         }
+        self.draw_layers(canvas);
+        self.draw_behind_wizard(canvas);
+    }
+
+    fn draw_layers(&mut self, canvas: &mut Canvas) {
         let cover = self.cover_beside();
         if !self.shows_clock() {
             // it would stay away below whatever is on top

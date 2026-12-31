@@ -314,6 +314,17 @@ impl<'a> Canvas<'a> {
         }
     }
 
+    /// Puts an image behind what is there already: it is seen where that shines through.
+    pub fn blit_under(&mut self, image: &Image, x: i32, y: i32) {
+        let Some(c) = self.touch(Rect::new(x, y, image.width(), image.height())) else { return };
+        for line in c.y..c.bottom() {
+            let s = &image.line(line - y)[(c.x - x) as usize..(c.right() - x) as usize];
+            for (p, &s) in self.span(c.x, c.right(), line).iter_mut().zip(s) {
+                *p = over(s, *p);
+            }
+        }
+    }
+
     /// Colours the pixels a mask covers.
     pub fn stamp(&mut self, mask: &Mask, x: i32, y: i32, ink: &mut Ink) {
         let Some(c) = self.touch(Rect::new(x, y, mask.w, mask.h)) else {
@@ -366,6 +377,17 @@ mod tests {
         assert_eq!(c.take_damage(), None);
         assert_eq!(px.iter().filter(|&&p| p == 7).count(), 20);
         assert_eq!(px[6 * 12 + 10], 0);
+    }
+
+    #[test]
+    fn what_is_put_under_shines_through() {
+        let mut px = vec![0u32, 0x80ff_ffff, 0xff12_3456, 0];
+        let mut c = Canvas::new(&mut px, 4, 1, 4);
+        let image = Image::new(3, 1, vec![0xff00_0000; 3]);
+        c.blit_under(&image, 0, 0);
+        c.blit_under(&image, 0, 0);
+        assert_eq!(c.take_damage(), Some(Rect::new(0, 0, 3, 1)));
+        assert_eq!(px, [0xff00_0000, 0xff80_8080, 0xff12_3456, 0]);
     }
 
     #[test]

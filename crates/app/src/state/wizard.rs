@@ -2,6 +2,7 @@
 
 use super::quick::Order;
 use super::*;
+use nn_ui::pictures::Known;
 
 const STEPS: usize = 8;
 
@@ -65,6 +66,14 @@ impl State {
 
     pub(super) fn take_initial_channels(&mut self) -> Vec<Effect> {
         self.initial_channels().map(|dir| Effect::InitialChannels(dir.clone())).into_iter().collect()
+    }
+
+    /// A menu clears its place, and television may be on already below it.
+    pub(super) fn draw_behind_wizard(&self, canvas: &mut Canvas) {
+        let Some(wizard) = &self.wizard else { return };
+        if let Known::There(image) = self.skin.pictures.get(&wizard.picture, self.size) {
+            canvas.blit_under(&image, (self.size.0 - image.width()) / 2, (self.size.1 - image.height()) / 2);
+        }
     }
 
     /// The picture behind everything while there is no video.

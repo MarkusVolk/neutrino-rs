@@ -515,6 +515,12 @@ impl State {
         }
     }
 
+    /// Whether it is open, its place, its length and whether it stands, if it is the one.
+    pub(super) fn film_with(&self, id: u64) -> Option<(bool, Duration, Duration, bool)> {
+        let film = self.film.as_ref().filter(|film| film.id == id)?;
+        Some((film.open, film.at, film.length, film.speed == 0))
+    }
+
     // --- the bar ---
 
     pub(super) fn bar_shown(&self) -> bool {
@@ -637,7 +643,7 @@ impl State {
         }
     }
 
-    fn set_speed(&mut self, speed: i32) -> Vec<Effect> {
+    pub(super) fn set_speed(&mut self, speed: i32) -> Vec<Effect> {
         let Some(film) = self.film.as_mut().filter(|film| film.open) else { return Vec::new() };
         film.speed = speed;
         let mut effects = vec![Effect::Film(films::Order::Speed(speed))];

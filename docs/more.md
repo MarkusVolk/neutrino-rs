@@ -22,6 +22,11 @@
   player, one at a time. The jump waits a little longer for it. Not for streams.
 - **Timers of other boxes** (`state/other_boxes.rs`): the name of the box stands in front. They can be fetched, sent and
   deleted, but not edited in place. If fetching one leads to a question about a conflict, it stays on the other box, too.
+- **From the phone to the TV** (`nn_web::renderer`, `nn_web::ssdp`, `state/cast.rs`): the box is a UPnP media renderer
+  (DLNA). It takes addresses of `http` and `https`, only from the home network, and not where the web interface wants a
+  password, as a phone cannot sign in. It does not take the screen from a film or a plugin of the viewer. After a title
+  or a picture live TV stays away for 8 s, as another one may follow. There is no list of what comes next, the phone
+  sends it.
 - **Volume by the arrows**: in the quick menu, for a remote control without keys for it.
 - **Web channels**: if one does not play because the name of its address is unknown or blocked, a message says so.
 - **Recording radio of the internet** (`state/radio_tape.rs`, `nn_record::radio`): the record key takes the marked station of

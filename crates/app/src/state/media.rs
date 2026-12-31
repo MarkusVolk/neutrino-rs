@@ -2,7 +2,7 @@
 //! read for them elsewhere.
 
 use super::busy::With;
-use super::{Content, Effect, Layer, State, disk, gallery, jukebox, reel};
+use super::{Content, Effect, Layer, State, cast, disk, gallery, jukebox, reel};
 use crate::films;
 use crate::media::{Job, Kind, News, Place, Source, Track};
 use nn_dvb::ChannelId;
@@ -70,6 +70,8 @@ pub(super) struct Media {
     pub taping: Vec<Taping>,
     /// The number of the last one of both.
     pub loads: u32,
+    /// What a phone has handed over.
+    pub cast: Option<cast::Handed>,
     /// Live TV has ended for something here.
     pub is_tv_gone: bool,
     /// Pictures from the network, None as long as they are on their way or if there are none.
@@ -230,6 +232,15 @@ impl State {
         }
         let mut effects = self.end_media();
         effects.extend(self.tune_in_again());
+        effects
+    }
+
+    /// All of these screens go.
+    pub(super) fn close_media(&mut self) -> Vec<Effect> {
+        self.layers.retain(|layer| !is_of_media(layer));
+        self.rearranged = true;
+        let mut effects = self.left_media();
+        effects.push(Effect::Draw);
         effects
     }
 

@@ -534,6 +534,7 @@ impl State {
             self.ask_again_at(),
             self.stream_due(),
             self.slide_due(),
+            self.cast_due(),
             self.shift.wake_at(),
             self.saver_due(),
             self.deck_due(),
@@ -574,6 +575,9 @@ impl State {
         }
         if self.slide_due().is_some_and(|at| at <= now) {
             return self.next_slide();
+        }
+        if self.cast_due().is_some_and(|at| at <= now) {
+            return self.end_cast();
         }
         if self.saver_due().is_some_and(|at| at <= now) {
             return self.run_saver(now);

@@ -331,6 +331,7 @@ settings! {
 
     // mainsettings.multimedia
     MOVIEPLAYER_DISPLAY_PLAYTIME: Bool = "movieplayer_display_playtime", Some("movieplayer.display_playtime"), Kind::Bool { default: false };
+    RENDERER: Bool = "renderer", Some("cast.setting"), Kind::Bool { default: true };
     MOVIEPLAYER_STILLS: Bool = "movieplayer_stills", Some("films.stills"), Kind::Bool { default: true };
     MOVIEPLAYER_EOF_CNT: Int = "movieplayer_eof_cnt", Some("movieplayer.eof_cnt"), Kind::Int { default: 1, min: 1, max: 10 };
 

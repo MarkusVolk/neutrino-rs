@@ -330,3 +330,6 @@ web.series.missed.few {n} minulé časti sa hľadajú v mediatékach
 web.series.missed.one {n} minulá časť sa hľadá v mediatékach
 web.series.missed.other {n} minulých častí sa hľadá v mediatékach
 timer.series.made Časovač seriálu vytvorený:
+cast.head Z telefónu na televízor
+cast.setting Prehrávať z telefónu
+cast.setting_hint Telefóny a programy v domácej sieti tu môžu prehrávať filmy, hudbu a obrázky (DLNA)

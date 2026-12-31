@@ -14,9 +14,12 @@ use std::sync::Arc;
 use std::time::Duration;
 
 /// All of it. Whatever has the parts is one.
-pub trait Tv: Viewer + Look + Live + Guide + Timers + Recordings + Drives + Extras + Assistant + 'static {}
+pub trait Tv:
+    Viewer + Look + Live + Guide + Timers + Recordings + Drives + Extras + Casts + Assistant + 'static
+{
+}
 
-impl<T: Viewer + Look + Live + Guide + Timers + Recordings + Drives + Extras + Assistant + 'static> Tv for T {}
+impl<T: Viewer + Look + Live + Guide + Timers + Recordings + Drives + Extras + Casts + Assistant + 'static> Tv for T {}
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Colour(pub u8, pub u8, pub u8);
@@ -530,6 +533,58 @@ pub trait Extras: Send + Sync {
     /// Moves the recording timers to another box of the settings, given by its name or its address; `force` removes
     /// them here also when that box did not take them. False if there is no such box.
     fn send_timers(&self, to: &str, by_name: bool, force: bool) -> bool;
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CastKind {
+    Film,
+    Music,
+    Picture,
+}
+
+/// What a phone or a program at home gives to the box to play.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Cast {
+    pub address: String,
+    /// None if nobody said it.
+    pub kind: Option<CastKind>,
+    pub title: String,
+    pub by: String,
+    /// The address of a picture.
+    pub cover: String,
+    pub length: Duration,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Stage {
+    #[default]
+    Stopped,
+    Opening,
+    Plays,
+    Stands,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Casting {
+    pub stage: Stage,
+    pub at: Duration,
+    /// 0 as long as it is not known.
+    pub length: Duration,
+}
+
+/// Playing what others at home hand over. All but `cast` is only about that.
+pub trait Casts: Send + Sync {
+    /// The viewer wants it.
+    fn takes_casts(&self) -> bool;
+
+    /// False while the viewer has something else on.
+    fn cast(&self, cast: &Cast) -> bool;
+    fn casting(&self) -> Casting;
+
+    /// False if nothing of this plays.
+    fn hold_cast(&self, on: bool) -> bool;
+    fn seek_cast(&self, to: Duration) -> bool;
+    fn stop_cast(&self);
 }
 
 /// The server for assistants, as it is set.

@@ -4,7 +4,9 @@ use crate::cert::Names;
 use crate::config::{Config, HTTP_FALLBACK, HTTP_PORT, HTTPS_FALLBACK, HTTPS_PORT};
 use crate::http::{Limits, Server, listen};
 use crate::pairing::Pairing;
+use crate::renderer::Events;
 use crate::site::{Ports, Site};
+use crate::ssdp::Announced;
 use crate::tls;
 use rustls::ServerConfig;
 use std::io::{Error, Result};
@@ -17,6 +19,8 @@ pub struct Servers {
     pub site: Arc<Site>,
     /// What does not work, for the log. HTTP does.
     pub problems: Vec<String>,
+    _announced: Option<Announced>,
+    _events: Option<Events>,
     _http: Server,
     _https: Option<Server>,
 }
@@ -53,7 +57,10 @@ impl Servers {
             Some((listener, _, tls)) => Some(Server::start(listener, site.clone(), Some(tls), limits)?),
             None => None,
         };
-        Ok(Self { site, problems, _http: http, _https: https })
+        let announced =
+            Announced::start(site.clone()).map_err(|e| problems.push(format!("phones do not find it: {e}")));
+        let events = Events::start(site.clone()).map_err(|e| problems.push(format!("no events: {e}")));
+        Ok(Self { site, problems, _announced: announced.ok(), _events: events.ok(), _http: http, _https: https })
     }
 }
 

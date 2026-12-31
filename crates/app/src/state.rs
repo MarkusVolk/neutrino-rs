@@ -10,6 +10,7 @@ pub mod bindings;
 mod bouquets;
 pub(crate) mod browse;
 mod busy;
+mod cast;
 mod dish;
 mod disk;
 pub mod display;
@@ -1589,6 +1590,8 @@ mod hbbtv_tests;
 #[cfg(test)]
 mod away_tests;
 
+#[cfg(test)]
+mod cast_tests;
 #[cfg(test)]
 mod display_tests;
 #[cfg(test)]

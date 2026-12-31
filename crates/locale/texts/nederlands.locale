@@ -330,3 +330,6 @@ web.series.missed.few {n} voorbije afleveringen worden in de mediatheken gezocht
 web.series.missed.one {n} voorbije aflevering wordt in de mediatheken gezocht
 web.series.missed.other {n} voorbije afleveringen worden in de mediatheken gezocht
 timer.series.made Serietimer gemaakt:
+cast.head Van telefoon naar tv
+cast.setting Van telefoon afspelen
+cast.setting_hint Telefoons en programma's in het thuisnetwerk kunnen hier films, muziek en foto's afspelen (DLNA)

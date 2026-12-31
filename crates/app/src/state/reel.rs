@@ -19,7 +19,7 @@ pub(super) struct Reel {
     /// Sorted by the date instead of the name.
     by_date: bool,
     /// 1 repeats the film, 2 all of them.
-    repeat: i64,
+    pub repeat: i64,
     /// The screens it was started from.
     layers: Vec<Layer>,
 }

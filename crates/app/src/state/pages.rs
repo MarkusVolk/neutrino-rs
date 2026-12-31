@@ -234,6 +234,8 @@ static MEDIA: Page = Page {
         Entry::Heading("pictureviewer.head"),
         folder(table::NETWORK_NFS_PICTUREDIR.info(), "menu.hint_pictureviewer_defdir"),
         Entry::Value(value(table::PICVIEWER_SLIDE_TIME.info(), "menu.hint_pictureviewer_slide_time")),
+        Entry::Heading("cast.head"),
+        Entry::Value(value(table::RENDERER.info(), "cast.setting_hint")),
         Entry::Heading("filebrowser.head"),
         Entry::Value(value(table::FILEBROWSER_DENYDIRECTORYLEAVE.info(), "menu.hint_filebrowser_denydirectoryleave")),
         Entry::Value(value(table::FILEBROWSER_SHOWRIGHTS.info(), "menu.hint_filebrowser_showrights")),

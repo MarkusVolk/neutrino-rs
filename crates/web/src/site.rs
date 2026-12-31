@@ -8,6 +8,7 @@ use crate::control;
 use crate::http::plain;
 use crate::http::{Files, Handler, Headers, Params, Request, Response, SERVER, Url, form_fields};
 use crate::mcp::{self, Clients, Tool};
+use crate::renderer::{self, Renderer};
 use crate::tv::Tv;
 use std::net::IpAddr;
 use std::path::PathBuf;
@@ -29,6 +30,7 @@ pub struct Site {
     pub(crate) tools: Vec<Tool>,
     /// Held while the picture of the screen is taken.
     pub(crate) capture: Mutex<()>,
+    pub(crate) renderer: Renderer,
     settings: Mutex<()>,
     /// Below it are the files of the system that `/control` shows.
     pub(crate) root: PathBuf,
@@ -58,6 +60,7 @@ impl Site {
             clients,
             tools: mcp::tools(),
             capture,
+            renderer: Renderer::default(),
             settings,
             root,
             mode_time,
@@ -147,6 +150,9 @@ impl Handler for Site {
         }
         if api::handles(&url.path) {
             return api::answer(self, &request, &url);
+        }
+        if renderer::handles(&url.path) {
+            return renderer::answer(self, &request, &url);
         }
         if !["GET", "HEAD", "POST", "PUT", "DELETE", "TRACE"].contains(&request.method.as_str()) {
             return error(501);

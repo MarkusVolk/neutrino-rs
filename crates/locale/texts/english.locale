@@ -330,3 +330,6 @@ web.series.missed.few {n} episodes that are over are looked for in the media lib
 web.series.missed.one {n} episode that is over is looked for in the media libraries
 web.series.missed.other {n} episodes that are over are looked for in the media libraries
 timer.series.made Series timer made:
+cast.head Phone to TV
+cast.setting Play from phones
+cast.setting_hint Phones and programs at home can play films, music and pictures here (DLNA)

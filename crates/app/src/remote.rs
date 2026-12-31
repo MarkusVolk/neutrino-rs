@@ -2,6 +2,7 @@
 //! do and wait a moment for the answer. What may be read from any thread, as the guide and the lists, is read here.
 
 mod bouquets;
+mod casts;
 mod drives;
 mod lists;
 mod media;
@@ -85,6 +86,7 @@ struct Kept {
     movie_dir: PathBuf,
     enabled: bool,
     public_url: String,
+    takes_casts: bool,
 }
 
 impl Kept {
@@ -95,6 +97,7 @@ impl Kept {
             movie_dir: settings.get(table::NETWORK_NFS_MOVIEDIR).into(),
             enabled: settings.get(table::ASSISTANT_BOX_SERVER),
             public_url: settings.get(table::ASSISTANT_BOX_SERVER_URL),
+            takes_casts: settings.get(table::RENDERER),
         }
     }
 }

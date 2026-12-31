@@ -67,6 +67,9 @@ pub struct State {
     pub web_lists: WebLists,
     pub movie_dirs: Vec<PathBuf>,
     pub channel_dir: PathBuf,
+    pub takes_no_casts: bool,
+    pub cast: Option<Cast>,
+    pub casting: Casting,
 }
 
 #[derive(Default)]
@@ -509,6 +512,33 @@ impl Drives for FakeTv {
             ("me", "right") => Ok(vec![(format!("{host} {nfs}"), "comment".into())]),
             _ => Err((NoList::NeedsLogin, "sign in".into())),
         }
+    }
+}
+
+impl Casts for FakeTv {
+    fn takes_casts(&self) -> bool {
+        !self.state().takes_no_casts
+    }
+
+    fn cast(&self, cast: &Cast) -> bool {
+        self.state().cast = Some(cast.clone());
+        self.does(format!("cast {}", cast.address))
+    }
+
+    fn casting(&self) -> Casting {
+        self.state().casting
+    }
+
+    fn hold_cast(&self, on: bool) -> bool {
+        self.does(format!("hold {on}"))
+    }
+
+    fn seek_cast(&self, to: Duration) -> bool {
+        self.does(format!("seek {}", to.as_secs()))
+    }
+
+    fn stop_cast(&self) {
+        self.does("stop cast");
     }
 }
 

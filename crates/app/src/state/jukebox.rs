@@ -131,6 +131,21 @@ impl State {
         self.media.jukebox.on.as_ref().is_some_and(|on| on.is_open && !on.stands)
     }
 
+    /// Whether it is open, its place, its length and whether it stands, if it is on.
+    pub(super) fn title_with(&self, id: u64) -> Option<(bool, Duration, Duration, bool)> {
+        let on = self.media.jukebox.on.as_ref().filter(|on| on.id == id)?;
+        Some((on.is_open, on.place, on.length, on.stands))
+    }
+
+    /// It does not play any more.
+    pub(super) fn take_title_out(&mut self, address: &str) {
+        let titles = &mut self.media.jukebox.titles[0];
+        if let Some(at) = titles.iter().rposition(|track| track.address == address) {
+            titles.remove(at);
+            self.fill_music();
+        }
+    }
+
     pub(super) fn title_playing(&self) -> Option<Title> {
         let on = self.media.jukebox.on.as_ref()?;
         let (artist, title) = (on.says("artist"), on.says("title"));
@@ -382,6 +397,12 @@ impl State {
     fn title_ended(&mut self) -> Vec<Effect> {
         let repeats = self.settings.get(table::AUDIOPLAYER_REPEAT_ON);
         let Some(on) = &self.media.jukebox.on else { return Vec::new() };
+        if self.is_cast(on.id) {
+            let mut effects = self.stop_music();
+            self.cast_is_over();
+            effects.push(Effect::Draw);
+            return effects;
+        }
         let count = self.media.jukebox.titles[usize::from(on.radio)].len();
         let next = on.at.map_or(0, |at| at + 1);
         let next = if next < count { Some(next) } else { (repeats && count > 0).then_some(0) };
@@ -400,7 +421,7 @@ impl State {
         effects
     }
 
-    fn pause_music(&mut self) -> Vec<Effect> {
+    pub(super) fn pause_music(&mut self) -> Vec<Effect> {
         let Some(on) = &mut self.media.jukebox.on else { return Vec::new() };
         on.stands = !on.stands;
         let speed = i32::from(!on.stands);
@@ -413,6 +434,13 @@ impl State {
             return Vec::new();
         };
         let to = if forward { on.place + STEP } else { on.place.saturating_sub(STEP) };
+        self.go_to_in_title(to)
+    }
+
+    pub(super) fn go_to_in_title(&mut self, to: Duration) -> Vec<Effect> {
+        let Some(on) = self.media.jukebox.on.as_mut().filter(|on| on.is_open && !on.length.is_zero()) else {
+            return Vec::new();
+        };
         if to >= on.length {
             return self.title_ended();
         }

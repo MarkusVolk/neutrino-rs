@@ -175,6 +175,11 @@ impl Access {
         }
     }
 
+    /// Whoever is at home may operate the box without signing in.
+    pub(crate) fn is_open_at_home(&self) -> bool {
+        !self.authenticate
+    }
+
     pub fn surroundings(&self) -> &dyn Surroundings {
         &*self.surroundings
     }
@@ -452,7 +457,7 @@ fn cookie<'a>(headers: &'a Headers, wanted: &str) -> &'a str {
     pairs.find(|(name, _)| *name == wanted).map_or("", |(_, value)| value)
 }
 
-fn is_private(address: IpAddr) -> bool {
+pub(crate) fn is_private(address: IpAddr) -> bool {
     match address {
         IpAddr::V4(v4) => v4.is_loopback() || v4.is_private() || v4.is_link_local(),
         IpAddr::V6(v6) => v6.is_loopback() || v6.is_unique_local() || v6.is_unicast_link_local(),

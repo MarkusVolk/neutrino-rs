@@ -2,13 +2,14 @@
 
 use crate::media::{Goes, Item, Kind, Place, Track};
 use crate::webchannels::curl;
+use nn_web::renderer::duration;
+use nn_web::ssdp::GROUP;
 use roxmltree::{Document, Node};
 use std::io::{self, Write};
 use std::net::{Ipv4Addr, UdpSocket};
 use std::process::Stdio;
 use std::time::{Duration, Instant};
 
-const GROUP: (Ipv4Addr, u16) = (Ipv4Addr::new(239, 255, 255, 250), 1900);
 const DIRECTORY: &str = "urn:schemas-upnp-org:service:ContentDirectory:1";
 /// How long the servers have to answer; they are told to do it within two seconds.
 const PATIENCE: Duration = Duration::from_millis(2500);
@@ -182,12 +183,6 @@ fn item(node: Node, folder: &Folder) -> Option<Item> {
     };
     let size = source.attribute("size").and_then(|size| size.parse().ok()).unwrap_or(0);
     Some(Item { name, goes: Goes::Plays(kind, track), size, time: 0, mode: None })
-}
-
-/// Hours, minutes and seconds.
-fn duration(text: &str) -> Duration {
-    let whole = text.split('.').next().unwrap_or_default();
-    Duration::from_secs(whole.split(':').fold(0, |sum, part| sum * 60 + part.trim().parse::<u64>().unwrap_or(0)))
 }
 
 #[cfg(test)]

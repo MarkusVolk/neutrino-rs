@@ -330,3 +330,6 @@ web.series.missed.few {n} vergangene Folgen werden in den Mediatheken gesucht
 web.series.missed.one {n} vergangene Folge wird in den Mediatheken gesucht
 web.series.missed.other {n} vergangene Folgen werden in den Mediatheken gesucht
 timer.series.made Serien-Timer angelegt:
+cast.head Vom Handy auf den Fernseher
+cast.setting Vom Handy abspielen
+cast.setting_hint Handys und Programme im Heimnetz können hier Filme, Musik und Bilder abspielen (DLNA)

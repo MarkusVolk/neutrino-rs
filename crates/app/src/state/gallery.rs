@@ -94,6 +94,18 @@ impl State {
         effects
     }
 
+    pub(super) fn take_picture_out(&mut self, address: &str) {
+        self.media.gallery.pictures.retain(|picture| picture.address != address);
+        self.fill_gallery();
+    }
+
+    /// On the whole screen.
+    pub(super) fn shows_picture(&self, address: &str) -> bool {
+        let gallery = &self.media.gallery;
+        let is_there = self.layers.iter().any(|layer| matches!(layer.content, Content::Photo(_)));
+        is_there && gallery.pictures.get(gallery.at).is_some_and(|picture| picture.address == address)
+    }
+
     /// Those of a media server, instead of what is in the list.
     pub(super) fn show_these(&mut self, tracks: Vec<Track>, at: usize) -> Vec<Effect> {
         self.media.gallery.pictures = tracks;

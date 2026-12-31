@@ -15,5 +15,6 @@
   docs/remote.md has how the program does it, and what is missing.
 - `Viewer::ask` puts a `Question` on the TV. Only the viewer may see and answer it, No is preselected, and it goes
   away after `ASK_TIME`.
+- `renderer.rs` lets phones play something (`/dlna/`), `ssdp.rs` makes that known. What it does is in the trait `Casts`.
 - `mcp/tools.json` has the tools; `Assistant::run_tool` does their work.
 - `start.rs` opens the ports and leaves address and token for the programs of the box.

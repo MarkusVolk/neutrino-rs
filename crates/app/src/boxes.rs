@@ -4,6 +4,7 @@
 use crate::webchannels::curl;
 use nn_dvb::Cancel;
 use nn_epg::read::Task;
+use nn_web::ssdp::{GROUP, SERVER, listen, own_address};
 use rustix::event::{PollFd, PollFlags, Timespec, poll};
 use std::collections::BTreeMap;
 use std::fs;
@@ -14,9 +15,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::time::{Duration, Instant};
 
-const GROUP: SocketAddrV4 = SocketAddrV4::new(Ipv4Addr::new(239, 255, 255, 250), 1900);
 const KIND: &str = "urn:tuxbox-org:device:neutrino-tuner:1";
-const SERVER: &str = "Linux UPnP/1.1 Neutrino/1.0";
 /// The one of the old program.
 const FILE: &str = "boxdiscovery.state";
 
@@ -134,9 +133,7 @@ fn goodbye(own: &str) -> String {
 
 /// Where the box is asked from the side of the other one.
 fn location(to: SocketAddrV4, port: u16) -> io::Result<String> {
-    let socket = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0))?;
-    socket.connect(to)?;
-    Ok(format!("http://{}:{port}/api/v1/system/info", socket.local_addr()?.ip()))
+    Ok(format!("http://{}:{port}/api/v1/system/info", own_address(to)?))
 }
 
 /// The name of the box: that of its first network card, the wired one before others. It does not need to be up.
@@ -153,15 +150,6 @@ fn own_name() -> String {
     let is_real = |mac: &String| !mac.is_empty() && mac.bytes().any(|b| b != b'0');
     let macs = names.iter().filter_map(|name| read(name)).map(|mac| mac.trim().replace(':', ""));
     format!("uuid:neutrino-{}", macs.into_iter().find(is_real).unwrap_or_default())
-}
-
-/// A socket for what is sent to all; others on the box may listen there, too.
-fn listen() -> io::Result<UdpSocket> {
-    use rustix::net::{AddressFamily, SocketFlags, SocketType, bind, socket_with, sockopt};
-    let socket = socket_with(AddressFamily::INET, SocketType::DGRAM, SocketFlags::CLOEXEC, None)?;
-    sockopt::set_socket_reuseaddr(&socket, true)?;
-    bind(&socket, &SocketAddrV4::new(Ipv4Addr::UNSPECIFIED, GROUP.port()))?;
-    Ok(socket.into())
 }
 
 /// The other boxes, with when they were heard of.

@@ -31,6 +31,7 @@ mod recorder;
 mod remote;
 mod resolver;
 mod state;
+mod stills;
 mod streaming;
 mod sysinfo;
 mod system;
@@ -162,6 +163,7 @@ enum Event {
     Cover(games::News),
     /// None if it cannot be read.
     Picture(Wanted, Option<nn_ui::Image>),
+    Still(stills::Wanted, Option<nn_ui::Image>),
     Drives(drives::News),
     Update(update::News),
     Media(media::News),
@@ -290,6 +292,7 @@ struct Program {
     /// The recordings that run, by their numbers.
     covered: HashMap<u32, PathBuf>,
     pictures: nn_pictures::Reader,
+    stills: stills::Finder,
     /// While text is wanted.
     keyboard: Option<Keyboard>,
     /// Goes before the tuners it has.
@@ -521,6 +524,10 @@ impl Program {
                     self.films.order(order);
                 }
                 Effect::FindFilms(known) => self.find_films(known)?,
+                Effect::Still(wanted) => {
+                    let found = self.sender.clone();
+                    self.stills.find(wanted, move |wanted, image| drop(found.send(Event::Still(wanted, image))))?;
+                }
                 Effect::FetchCover(movie, begins) => self.fetch_cover(movie, begins),
                 Effect::FindRecorded(wants) => {
                     let dir = self.state.settings.get(table::NETWORK_NFS_RECORDINGDIR).into();
@@ -2482,6 +2489,7 @@ fn start() -> Result<ExitCode, Box<dyn Error>> {
         cutter: films::Cutter::default(),
         covered: HashMap::new(),
         pictures,
+        stills: stills::Finder::default(),
         keyboard: None,
         scanner: nn_scan::Scanner::default(),
         tuner,
@@ -2835,6 +2843,10 @@ fn start() -> Result<ExitCode, Box<dyn Error>> {
             Ok(Event::Picture(wanted, image)) => {
                 program.state.pictures().put(wanted, image);
                 let effects = program.state.picture_read();
+                program.run(effects)?;
+            }
+            Ok(Event::Still(wanted, image)) => {
+                let effects = program.state.still_found(&wanted, image);
                 program.run(effects)?;
             }
             Ok(Event::Ask(job)) => {

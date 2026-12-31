@@ -324,3 +324,5 @@ radio.recording Der Sender wird aufgenommen:
 radio.recorded Aufgenommen:
 radio.files Dateien: %d
 radio.unfinished unvollständig
+films.stills Vorschaubilder beim Springen
+films.stills_hint Zeigt das Bild der Stelle, zu der ein Sprung führt; er kommt dann etwas später, mit OK sofort

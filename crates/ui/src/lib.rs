@@ -60,7 +60,7 @@ pub use menu::{MenuData, MenuItem, MenuItemKind, MenuScreen, Shortcut};
 pub use panel::{PanelScreen, Part, ProgressScreen};
 pub use photo::PhotoScreen;
 pub use pictures::Pictures;
-pub use playerbar::{PlayerBar, PlayerData};
+pub use playerbar::{PlayerBar, PlayerData, Still};
 pub use profile::{Press, Profile};
 pub use rect::Rect;
 pub use saver::SaverScreen;

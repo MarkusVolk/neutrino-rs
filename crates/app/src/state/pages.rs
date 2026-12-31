@@ -229,6 +229,8 @@ static MEDIA: Page = Page {
         Entry::Value(value(table::RADIO_GLOW.info(), "menu.hint_audioplayer_radio_glow")),
         Entry::Value(value(table::INETRADIO_AUTOSTART.info(), "menu.hint_inetradio_autostart")),
         Entry::Value(value(table::AUDIOPLAYER_ENABLE_SC_METADATA.info(), "menu.hint_audioplayer_sc_metadata")),
+        Entry::Heading("mainmenu.movieplayer"),
+        Entry::Value(value(table::MOVIEPLAYER_STILLS.info(), "films.stills_hint")),
         Entry::Heading("pictureviewer.head"),
         folder(table::NETWORK_NFS_PICTUREDIR.info(), "menu.hint_pictureviewer_defdir"),
         Entry::Value(value(table::PICVIEWER_SLIDE_TIME.info(), "menu.hint_pictureviewer_slide_time")),

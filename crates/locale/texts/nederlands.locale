@@ -324,3 +324,5 @@ radio.recording De zender wordt opgenomen:
 radio.recorded Opgenomen:
 radio.files Bestanden: %d
 radio.unfinished onvolledig
+films.stills Voorbeelden bij het springen
+films.stills_hint Toont het beeld van de plaats waar een sprong heen gaat; die komt dan iets later, met OK meteen

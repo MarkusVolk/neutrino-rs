@@ -200,6 +200,8 @@ pub enum Effect {
     SaveSettings,
     /// Something for the player.
     Film(FilmOrder),
+    /// Looks for the picture of a place in a film.
+    Still(crate::stills::Wanted),
     /// Look for films; these are known.
     FindFilms(Vec<nn_record::library::Entry>),
     DeleteFilm(PathBuf),

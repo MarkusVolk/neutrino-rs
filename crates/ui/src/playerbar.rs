@@ -2,7 +2,7 @@
 
 use crate::bar::Bar;
 use crate::window::{Button, Metrics, Scale};
-use crate::{Action, Canvas, Corners, Face, Paint, Rect, Reply, Screen, Skin, Text};
+use crate::{Action, Canvas, Corners, Face, Image, Paint, Rect, Reply, Screen, Skin, Text};
 use std::rc::Rc;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -16,6 +16,23 @@ pub struct PlayerData {
     pub length: String,
     /// How much is over, in thousandths.
     pub progress: u16,
+}
+
+/// The picture of the place a jump leads to.
+#[derive(Clone)]
+pub enum Still {
+    Awaited,
+    There(Rc<Image>),
+}
+
+impl Still {
+    fn is(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Awaited, Self::Awaited) => true,
+            (Self::There(one), Self::There(other)) => Rc::ptr_eq(one, other),
+            _ => false,
+        }
+    }
 }
 
 struct Layout {
@@ -36,6 +53,9 @@ pub struct PlayerBar {
     bar: Option<Bar>,
     hints: Vec<Button>,
     data: PlayerData,
+    still: Option<Still>,
+    /// Where one is on the screen.
+    drawn: Option<Rect>,
     /// All of it, or only what the data says.
     stale: (bool, bool),
 }
@@ -74,7 +94,7 @@ impl PlayerBar {
         };
         let bar = Bar::new(&skin.theme, skin.theme.bar, bar.w, bar.h);
         let hints = hints.into_iter().map(|(icon, label)| Button { label, icon: Some(icon) }).collect();
-        Self { skin, title, text, small, layout, bar, hints, data, stale: (true, true) }
+        Self { skin, title, text, small, layout, bar, hints, data, still: None, drawn: None, stale: (true, true) }
     }
 
     /// Whether it has to be drawn again.
@@ -83,6 +103,22 @@ impl PlayerBar {
         self.stale.1 |= changed;
         self.data = data;
         changed
+    }
+
+    /// How large the pictures of places have to be.
+    pub fn still_size((width, height): (i32, i32)) -> (i32, i32) {
+        (width / 4, height / 4)
+    }
+
+    /// Whether it has to be drawn again.
+    pub fn set_still(&mut self, still: Option<Still>) -> bool {
+        let same = match (&self.still, &still) {
+            (Some(old), Some(new)) => old.is(new),
+            (old, new) => old.is_none() && new.is_none(),
+        };
+        self.stale.1 |= !same;
+        self.still = still;
+        !same
     }
 
     pub fn data(&self) -> &PlayerData {
@@ -140,6 +176,29 @@ impl PlayerBar {
     }
 }
 
+/// The picture stands above its place in the bar.
+impl PlayerBar {
+    fn draw_still(&mut self, canvas: &mut Canvas) {
+        if let Some(old) = self.drawn.take() {
+            canvas.fill(old, 0);
+        }
+        let Some(still) = &self.still else { return };
+        let (l, t) = (&self.layout, &self.skin.theme);
+        let edge = l.m.small_gap;
+        let (w, h) = Self::still_size((canvas.width() as i32, canvas.height() as i32));
+        let (all_w, all_h) = (w + 2 * edge, h + 2 * edge);
+        let place = l.bar.x + l.bar.w * i32::from(self.data.progress.min(1000)) / 1000;
+        let x = (place - all_w / 2).clamp(l.all.x, l.all.right() - all_w);
+        let frame = Rect::new(x, l.all.y - l.m.gap - all_h, all_w, all_h);
+        canvas.fill_round(frame, l.m.radius.min(edge), Corners::ALL, t.infobar[0]);
+        match still {
+            Still::Awaited => canvas.fill(Rect::new(x + edge, frame.y + edge, w, h), 0xff00_0000),
+            Still::There(image) => canvas.blit(image, x + edge, frame.y + edge),
+        }
+        self.drawn = Some(frame);
+    }
+}
+
 impl Screen for PlayerBar {
     fn on_action(&mut self, _: Action) -> Reply {
         Reply::Ignored
@@ -152,6 +211,7 @@ impl Screen for PlayerBar {
         }
         if all || data {
             self.draw_data(canvas);
+            self.draw_still(canvas);
         }
     }
 
@@ -184,6 +244,22 @@ mod tests {
             assert!(!bar.set(data("0:27:00", "+10:00")) && stage.draw(&mut bar).is_none());
             assert!(bar.set(PlayerData { icon: "mp_pause", progress: 900, ..data("1:21:00", "") }));
             assert!(stage.draw(&mut bar).unwrap().bottom() <= bar.layout.foot.y);
+            stage.assert_fresh(&mut bar);
+            // the picture of a place comes, moves and goes
+            let (w, h) = PlayerBar::still_size((1280, 720));
+            let image = Rc::new(Image::new(w as usize, h as usize, vec![0xff12_3456; (w * h) as usize]));
+            for (still, progress) in
+                [(Still::Awaited, 0), (Still::There(image.clone()), 400), (Still::There(image), 1000)]
+            {
+                bar.set(PlayerData { progress, ..data("1:21:00", "") });
+                assert!(bar.set_still(Some(still.clone())) || progress == 1000);
+                assert!(!bar.set_still(Some(still)));
+                let drawn = stage.draw(&mut bar).unwrap();
+                assert!(drawn.x >= 0 && drawn.right() <= 1280 && drawn.y < bar.layout.all.y - h);
+                stage.assert_fresh(&mut bar);
+            }
+            assert!(bar.set_still(None));
+            stage.draw(&mut bar);
             stage.assert_fresh(&mut bar);
         }
     }

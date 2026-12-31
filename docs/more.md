@@ -18,6 +18,8 @@
 - **Hidden menu entries and own menus** (`state/own_menus.rs`): there is no PIN; the parental lock is gone altogether.
 - **Films** (`state/film_tools.rs`): a cut film gets new times from its beginning, so that every player can jump in it.
   What is changed of a film is saved at once, for all that are marked if some are.
+- **Pictures of places** (`stills.rs`): while a jump is being made, ffmpeg reads the nearest whole picture beside the
+  player, one at a time. The jump waits a little longer for it. Not for streams.
 - **Timers of other boxes** (`state/other_boxes.rs`): the name of the box stands in front. They can be fetched, sent and
   deleted, but not edited in place. If fetching one leads to a question about a conflict, it stays on the other box, too.
 - **Volume by the arrows**: in the quick menu, for a remote control without keys for it.

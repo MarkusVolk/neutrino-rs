@@ -324,3 +324,5 @@ radio.recording Stanica sa nahráva:
 radio.recorded Nahrané:
 radio.files Súbory: %d
 radio.unfinished neúplné
+films.stills Náhľady pri skoku
+films.stills_hint Ukáže obraz miesta, kam skok vedie; skok potom príde o niečo neskôr, s OK hneď

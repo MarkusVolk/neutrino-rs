@@ -1409,6 +1409,38 @@ fn the_list_of_films_goes_to_the_last_one() {
 }
 
 #[test]
+fn a_jump_shows_where_it_leads() {
+    let Some((mut s, path, _)) = with_film("stills", Default::default()) else { return };
+    s.film_news(opened());
+    s.film_news(at(600));
+    let wanted = |effects: &[Effect]| {
+        effects.iter().find_map(|effect| if let Effect::Still(wanted) = effect { Some(wanted.clone()) } else { None })
+    };
+    let image = || Some(nn_ui::Image::new(1, 1, vec![0]));
+    let first = wanted(&s.act(Action::Right)).unwrap();
+    assert_eq!((first.film, &first.path, first.at.as_secs()), (1, &path, 610));
+    assert_eq!(s.still_found(&first, image()), [Effect::Draw]);
+    let second = wanted(&s.act(Action::Right)).unwrap();
+    assert_eq!(second.at.as_secs(), 630);
+    // it is known already
+    assert_eq!(wanted(&s.act(Action::Left)), None);
+    // the one looked for is still to come
+    assert_eq!(wanted(&s.act(Action::Right)), None);
+    s.act(Action::Left);
+    // back where it began
+    assert_eq!(wanted(&s.act(Action::Left)), None);
+    // that of another film
+    assert!(s.still_found(&crate::stills::Wanted { film: 9, ..second }, image()).is_empty());
+    // a film without pictures
+    for _ in 0..3 {
+        let next = wanted(&s.act(Action::Left)).unwrap();
+        s.still_found(&next, None);
+    }
+    assert_eq!(wanted(&s.act(Action::Left)), None);
+    assert!(s.jump_at().unwrap() <= std::time::Instant::now() + Duration::from_millis(750));
+}
+
+#[test]
 fn a_jump_counts_from_where_the_last_one_led() {
     let info = nn_record::MovieInfo { title: "A film".into(), minutes: 90, ..Default::default() };
     let Some((mut s, ..)) = with_film("jumps", info) else { return };

@@ -5,16 +5,24 @@ use super::shift::{AT_END, Tape};
 use super::skips::Skips;
 use super::{Answer, Content, Effect, Layer, State};
 use crate::films::{self, Edit, Film, News, Note, Number, Tracks};
+use crate::stills;
+use nn_config::table;
 use nn_dvb::ChannelId;
 use nn_record::MovieInfo;
 use nn_record::info::{Bookmark, MAX_BOOKMARKS};
 use nn_script::{Played, Video};
-use nn_ui::{Action, Colour, MenuItem, PlayerBar, PlayerData, Shortcut};
+use nn_ui::{Action, Colour, Image, MenuItem, PlayerBar, PlayerData, Shortcut, Still};
 use std::path::PathBuf;
+use std::rc::Rc;
 use std::time::{Duration, Instant, SystemTime};
 
 /// A jump is made this long after the last press.
 const JUMP_DELAY: Duration = Duration::from_millis(750);
+/// So that the picture of the place can be seen before.
+const LOOK_DELAY: Duration = Duration::from_millis(1500);
+/// Pictures of places that are kept, and how many may be missing in a row before no more are looked for.
+const STILLS: usize = 8;
+const MISSES: u32 = 3;
 /// The seconds of the presses of one jump, and those each further one adds.
 const JUMPS: [u64; 6] = [10, 30, 60, 180, 300, 600];
 const FURTHER: u64 = 600;
@@ -41,6 +49,29 @@ struct Jump {
     at: Instant,
 }
 
+/// The pictures of places, as far as they are wanted.
+#[derive(Default)]
+struct Stills {
+    known: Vec<(Duration, Option<Rc<Image>>)>,
+    asked: Option<Duration>,
+    misses: u32,
+}
+
+impl Stills {
+    fn of(&self, at: Duration) -> Option<&Option<Rc<Image>>> {
+        self.known.iter().find(|(known, _)| *known == at).map(|(_, image)| image)
+    }
+
+    fn put(&mut self, at: Duration, image: Option<Image>) {
+        self.asked.take_if(|asked| *asked == at);
+        self.misses = if image.is_some() { 0 } else { self.misses + 1 };
+        if self.known.len() == STILLS {
+            self.known.remove(0);
+        }
+        self.known.push((at, image.map(Rc::new)));
+    }
+}
+
 /// The film that is on.
 pub(super) struct Showing {
     id: u64,
@@ -65,6 +96,8 @@ pub(super) struct Showing {
     /// The place before a jump, and until when the player may still tell of it.
     seeking: Option<(Duration, Instant)>,
     skips: Skips,
+    /// None if they are not wanted.
+    stills: Option<Stills>,
     asker: Option<Asker>,
     /// It is live TV from before.
     tape: Option<Tape>,
@@ -187,6 +220,35 @@ impl Showing {
         }
     }
 
+    /// The file, if it has pictures of its places.
+    fn file_of_stills(&self) -> Option<&PathBuf> {
+        self.stills.as_ref().filter(|stills| stills.misses < MISSES)?;
+        self.tape.as_ref().map(|tape| &tape.path).or(self.path.as_ref())
+    }
+
+    /// The picture of where the jump leads.
+    fn still(&self) -> Option<Still> {
+        let jump = self.jump.as_ref().filter(|jump| jump.to != jump.from)?;
+        self.file_of_stills()?;
+        match self.stills.as_ref()?.of(jump.to) {
+            None => Some(Still::Awaited),
+            Some(image) => image.clone().map(Still::There),
+        }
+    }
+
+    /// The one looked for before is given up for it.
+    fn wanted_still(&mut self, size: (i32, i32)) -> Option<Effect> {
+        let at = self.jump.as_ref().filter(|jump| jump.to != jump.from)?.to;
+        let path = self.file_of_stills()?.clone();
+        let stills = self.stills.as_mut()?;
+        if stills.asked == Some(at) || stills.of(at).is_some() {
+            return None;
+        }
+        stills.asked = Some(at);
+        let size = PlayerBar::still_size(size);
+        Some(Effect::Still(stills::Wanted { film: self.id, path, at, size }))
+    }
+
     /// What is marked after `from` and up to `to`.
     fn mark(&self, from: Duration, to: Duration) -> Option<Mark> {
         let between = |at: u32| at > 0 && from.max(self.marks_off) < seconds(at) && seconds(at) <= to;
@@ -270,6 +332,7 @@ impl State {
             skip_from: None,
             seeking: None,
             skips: Skips::default(),
+            stills: self.settings.get(table::MOVIEPLAYER_STILLS).then(Stills::default),
             asker: None,
             tape: None,
         });
@@ -461,7 +524,10 @@ impl State {
     fn bar_changed(&mut self) -> Vec<Effect> {
         let Some(film) = &self.film else { return Vec::new() };
         match self.layers.last_mut().map(|l| &mut l.content) {
-            Some(Content::Player(bar)) => bar.set(film.data()).then_some(Effect::Draw).into_iter().collect(),
+            Some(Content::Player(bar)) => {
+                let changed = bar.set(film.data()) | bar.set_still(film.still());
+                changed.then_some(Effect::Draw).into_iter().collect()
+            }
             _ => Vec::new(),
         }
     }
@@ -475,7 +541,7 @@ impl State {
         if self.bar_shown() {
             return self.bar_changed();
         }
-        let data = film.data();
+        let (data, still) = (film.data(), film.still());
         let hint = |icon, key: &str| (icon, self.text(key).to_owned());
         let hints = vec![
             hint("up", "movieplayer.help_button_up"),
@@ -483,7 +549,8 @@ impl State {
             hint("right", "mpkey.forward"),
             hint("down", "mpkey.audio"),
         ];
-        let bar = PlayerBar::new(self.skin.clone(), self.size, hints, data);
+        let mut bar = PlayerBar::new(self.skin.clone(), self.size, hints, data);
+        bar.set_still(still);
         self.push(Content::Player(Box::new(bar)))
     }
 
@@ -608,16 +675,27 @@ impl State {
     fn jump_further(&mut self, by: i32, lengths: &[u64]) -> Vec<Effect> {
         let Some(film) = self.film.as_mut().filter(|film| film.open) else { return Vec::new() };
         let last = film.last().max(film.at);
+        let delay = if film.file_of_stills().is_some() { LOOK_DELAY } else { JUMP_DELAY };
         let (at, now) = (film.at, Instant::now());
         let jump = film.jump.get_or_insert(Jump { steps: 0, from: at, to: at, at: now });
-        jump.at = now + JUMP_DELAY;
+        jump.at = now + delay;
         let at_end = if by > 0 { jump.steps > 0 && jump.to >= last } else { jump.steps < 0 && jump.to.is_zero() };
         if !at_end {
             jump.steps += by;
             let length = jump_length(jump.steps.unsigned_abs(), lengths);
             jump.to = if jump.steps < 0 { jump.from.saturating_sub(length) } else { (jump.from + length).min(last) };
         }
-        self.show_bar()
+        let still = film.wanted_still(self.size);
+        let mut effects = self.show_bar();
+        effects.extend(still);
+        effects
+    }
+
+    /// The picture of a place is there, or there is none.
+    pub fn still_found(&mut self, wanted: &stills::Wanted, mut image: Option<Image>) -> Vec<Effect> {
+        let Some(film) = self.film.as_mut().filter(|film| film.id == wanted.film) else { return Vec::new() };
+        film.stills.iter_mut().for_each(|stills| stills.put(wanted.at, image.take()));
+        self.bar_changed()
     }
 
     pub(super) fn jump_at(&self) -> Option<Instant> {

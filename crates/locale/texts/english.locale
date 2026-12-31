@@ -324,3 +324,5 @@ radio.recording The station is being recorded:
 radio.recorded Recorded:
 radio.files Files: %d
 radio.unfinished incomplete
+films.stills Pictures when jumping
+films.stills_hint Shows the picture of the place a jump leads to; it is made a little later then, with OK at once

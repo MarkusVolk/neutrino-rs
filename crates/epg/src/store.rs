@@ -275,7 +275,7 @@ impl Store {
         while self.limits.events.is_some_and(|max| self.count >= max) {
             let first = |(&id, list): (&ChannelId, &Vec<Packed>)| Some((list.first()?.end(), id));
             let last = |(&id, list): (&ChannelId, &Vec<Packed>)| Some((list.last()?.end(), id));
-            let oldest = self.channels.iter().filter_map(first).min().filter(|(end, _)| *end < now - self.limits.old);
+            let oldest = self.channels.iter().filter_map(first).min().filter(|(end, _)| *end < now);
             let (id, at) = if let Some((_, id)) = oldest {
                 (id, 0)
             } else {

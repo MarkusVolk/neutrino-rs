@@ -1031,6 +1031,8 @@ impl State {
                 (Content::Events(_) | Content::About(_), Action::Left) => self.turn_page(-1),
                 (Content::Timeline(_), Action::Left) => self.step_in_timeline(-1),
                 (Content::Timeline(_), Action::Right) => self.step_in_timeline(1),
+                (Content::Timeline(_), Action::SeekBack) => self.turn_day(-1),
+                (Content::Timeline(_), Action::SeekForward) => self.turn_day(1),
                 (Content::Timeline(_), Action::Info) => self.command("about"),
                 (Content::Events(_) | Content::About(_), Action::Right) => self.turn_page(1),
                 (Content::Page { .. }, Action::Left) => self.step_value(-1),
@@ -1200,7 +1202,7 @@ impl State {
                 self.take_words(words, text)
             }
             Content::Events(_) => self.show_selected(index),
-            Content::Timeline(_) => self.zap_in_timeline(),
+            Content::Timeline(_) => self.choose_in_timeline(),
             Content::Films(_) => self.choose_film(),
             Content::FilmWall(_) => self.choose_on_film_wall(),
             Content::Games(_) => self.start_tile(index),

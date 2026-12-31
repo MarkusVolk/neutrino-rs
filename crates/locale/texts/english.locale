@@ -243,6 +243,7 @@ find.nothing Nothing was found
 find.forget Clear the list
 online.title Media library
 online.watch Watch in the media library
+online.or_zap Watch or go to channel
 online.looking Searching the media libraries …
 online.nothing Not found in the media libraries.
 online.failed The media libraries cannot be searched.

@@ -182,7 +182,7 @@ settings! {
     EPG_CACHE_TIME: Int = "epg_cache_time", Some("miscsettings.epg_cache"), Kind::Int { default: 7, min: 0, max: 99 };
     EPG_EXTENDEDCACHE_TIME: Int = "epg_extendedcache_time", Some("miscsettings.epg_extendedcache"), Kind::Int { default: 168, min: 0, max: 999 };
     EPG_MAX_EVENTS: Int = "epg_max_events", Some("miscsettings.epg_max_events"), Kind::Int { default: 60000, min: 0, max: 999999 };
-    EPG_OLD_EVENTS: Int = "epg_old_events", Some("miscsettings.epg_old_events"), Kind::Int { default: 1, min: 0, max: 999 };
+    EPG_OLD_EVENTS: Int = "epg_old_events", Some("miscsettings.epg_old_events"), Kind::Int { default: 168, min: 0, max: 999 };
     EPG_READ: Bool = "epg_read", Some("miscsettings.epg_read"), Kind::Bool { default: true };
     EPG_READ_FREQUENTLY: Bool = "epg_read_frequently", Some("miscsettings.epg_read_frequently"), Kind::Bool { default: true };
     EPG_SAVE: Bool = "epg_save", Some("miscsettings.epg_save"), Kind::Bool { default: false };

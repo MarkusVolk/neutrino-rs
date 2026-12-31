@@ -1,6 +1,7 @@
 //! The programmes of a bouquet side by side on a line of time.
 
 use super::live::time_of_day;
+use super::media::Aim;
 use super::shelves::Shelf;
 use super::*;
 use nn_epg::Entry;
@@ -9,10 +10,11 @@ use nn_ui::{Around, Colour, Command, GridCell, GridRow, GridScreen, Span};
 /// The line begins with a full quarter of an hour.
 const QUARTER: i64 = 900;
 const HALF: i64 = 1800;
+const DAY: i64 = 86400;
 /// How many hours are shown at a time.
 const HOURS: std::ops::RangeInclusive<i64> = 1..=4;
 /// As far as anybody looks ahead, in seconds.
-const FAR: i64 = 28 * 86400;
+const FAR: i64 = 28 * DAY;
 
 pub(crate) struct Timeline {
     pub screen: GridScreen,
@@ -42,15 +44,6 @@ impl State {
         }
         let mut screen = GridScreen::new(self.skin.clone(), self.profile.clone(), self.size);
         screen.set_clock(self.clock());
-        let commands = vec![
-            Command::new("timer", self.text("timerlist.type.record")).on(Colour::Red),
-            Command::new("shelf-before", self.text("timeline.before")).on(Colour::Green),
-            Command::new("zap-timer", self.text("timerlist.type.zapto")).on(Colour::Yellow),
-            Command::new("shelf-after", self.text("timeline.after")).on(Colour::Blue),
-            Command::new("about", self.text("EPGMenu.eventinfo")),
-            Command::new("hours", self.text("timeline.hours")),
-        ];
-        screen.set_commands(self.text("timeline.zap"), self.text("action.options"), commands);
         let mut shelf = self.shelf.clone();
         shelf.go_to(self.current);
         let mut line = Timeline { screen, shelf };
@@ -80,10 +73,15 @@ impl State {
         let now = self.moment.now;
         let lowest = now - now.rem_euclid(QUARTER);
         let length = self.hours * 3600;
-        let at = at.clamp(lowest, now + FAR);
-        let mut from = line.screen.span().from.max(lowest);
+        let earliest = lowest - self.settings.get(table::EPG_OLD_EVENTS).max(0) * 3600;
+        let shown = line.screen.span();
+        // it goes along with the time, unless the viewer looks at what was before
+        let since = shown.now - shown.now.rem_euclid(QUARTER);
+        let least = if shown.from >= since && at >= since { lowest } else { earliest };
+        let at = at.clamp(least, now + FAR);
+        let mut from = shown.from.max(least);
         if !(from..from + length).contains(&at) {
-            from = (at - at.rem_euclid(HALF)).max(lowest);
+            from = (at - at.rem_euclid(HALF)).max(if at < lowest { earliest } else { lowest });
         }
         let to = from + length;
         let step = if self.hours > 2 { 2 * HALF } else { HALF };
@@ -109,13 +107,44 @@ impl State {
             line.screen.set_cells(row, shown.map(cell).collect());
         }
         let around = line.screen.selected_cell().map(|cell| Around {
-            left: format!("{}, {} - {}", self.day(cell.start), time_of_day(cell.start), time_of_day(cell.end)),
+            left: format!(
+                "{}, {}, {} - {}",
+                self.day(cell.start),
+                self.date(cell.start),
+                time_of_day(cell.start),
+                time_of_day(cell.end)
+            ),
             right: cell.title.clone(),
-            ways: (cell.start > lowest, true),
+            ways: (cell.start > earliest, true),
             progress: (cell.start <= now && now < cell.end)
                 .then(|| ((now - cell.start) * 1000 / (cell.end - cell.start)) as u16),
         });
         line.screen.set_around(around.unwrap_or_default());
+        self.name_keys(line);
+    }
+
+    /// OK is for the programme where it cannot be for the channel.
+    fn name_keys(&self, line: &mut Timeline) {
+        let mut commands = vec![
+            Command::new("timer", self.text("timerlist.type.record")).on(Colour::Red),
+            Command::new("shelf-before", self.text("timeline.before")).on(Colour::Green),
+            Command::new("zap-timer", self.text("timerlist.type.zapto")).on(Colour::Yellow),
+            Command::new("shelf-after", self.text("timeline.after")).on(Colour::Blue),
+            Command::new("about", self.text("EPGMenu.eventinfo")),
+            Command::new("day-before", self.text("web.epg.prev_day")),
+            Command::new("day-after", self.text("web.epg.next_day")),
+            Command::new("hours", self.text("timeline.hours")),
+        ];
+        let entry = self.programme_in(line).map(|(_, entry)| entry).filter(|entry| self.may_be_online(entry));
+        if entry.is_some() {
+            commands.push(Command::new("online", self.text("online.watch")));
+        }
+        let confirm = match entry {
+            Some(entry) if entry.end() <= self.moment.now => "online.watch",
+            Some(entry) if entry.start > self.moment.now => "online.or_zap",
+            _ => "timeline.zap",
+        };
+        line.screen.set_commands(self.text(confirm), self.text("action.options"), commands);
     }
 
     fn with_timeline(&mut self, change: impl FnOnce(&Self, &mut Timeline)) -> Vec<Effect> {
@@ -136,8 +165,25 @@ impl State {
         self.with_timeline(|state, line| {
             let at = line.screen.time();
             let Some(&id) = line.channel().and_then(|place| state.channels.get(place)) else { return };
-            let next = beside(&state.programmes.list(id), at, by);
-            state.fill_timeline(line, next.unwrap_or(at + by as i64 * HALF));
+            let (list, now) = (state.programmes.list(id), state.moment.now);
+            let next = beside(&list, at, by);
+            let is_on =
+                |start: &i64| list.iter().any(|entry| entry.start == *start && *start <= now && now < entry.end());
+            let next = next.map(|start| if is_on(&start) { now } else { start });
+            let step = at + by as i64 * HALF;
+            // what was before is only known where there is a programme
+            let step = if by < 0 { step.max(at.min(now)) } else { step };
+            state.fill_timeline(line, next.unwrap_or(step));
+        })
+    }
+
+    /// To the same time of another day.
+    pub(super) fn turn_day(&mut self, by: i64) -> Vec<Effect> {
+        self.with_timeline(|state, line| {
+            let span = line.screen.span();
+            // the marked programme may have begun before
+            let at = line.screen.time().max(span.from) + by * DAY;
+            state.fill_timeline(line, at);
         })
     }
 
@@ -145,12 +191,15 @@ impl State {
         match name {
             "timer" | "record" => self.timer_for_shown(true),
             "zap-timer" => self.timer_for_shown(false),
+            "online" => self.look_online(Aim::Watch),
             "about" => self.shown_programme().map(|(id, entry)| self.show_about(id, entry)).unwrap_or_default(),
             "hours" => {
                 self.hours = if self.hours == *HOURS.end() { *HOURS.start() } else { self.hours + 1 };
                 self.timeline_moved();
                 vec![Effect::Draw]
             }
+            "day-before" => self.turn_day(-1),
+            "day-after" => self.turn_day(1),
             "shelf-before" | "shelf-after" => self.with_timeline(|state, line| {
                 line.shelf.open = line.shelf.beside(if name == "shelf-after" { 1 } else { -1 });
                 state.fill_channels(line, line.screen.time());
@@ -163,6 +212,16 @@ impl State {
         let id = *self.channels.get(line.channel()?)?;
         let start = line.screen.selected_cell()?.start;
         Some((id, self.programmes.list(id).into_iter().find(|entry| entry.start == start)?))
+    }
+
+    /// Goes to the channel, or plays what is over or there already.
+    pub(super) fn choose_in_timeline(&mut self) -> Vec<Effect> {
+        let now = self.moment.now;
+        match self.shown_programme().filter(|(_, entry)| self.may_be_online(entry)) {
+            Some((_, entry)) if entry.end() <= now => self.look_online(Aim::Watch),
+            Some((_, entry)) if entry.start > now => self.look_online(Aim::OrZap),
+            _ => self.zap_in_timeline(),
+        }
     }
 
     /// The window stays open.
@@ -225,5 +284,78 @@ mod tests {
         shown(&s);
         s.act(Action::Back);
         assert!(s.top().is_none());
+    }
+
+    #[test]
+    fn what_was_and_what_comes() {
+        let Some(mut s) = state("timeline_past") else { return };
+        let now = 1_798_836_450;
+        s.tick(Moment { now, right: true });
+        s.start();
+        let old = now - 5 * 3600;
+        with_programmes(&mut s, 1, &[(old, 3600, "Old"), (now - 600, 1200, "Now"), (now + 600, 5400, "Next")]);
+        s.show_timeline();
+        s.act(Action::Down);
+        let title = |s: &State| {
+            let Some(Content::Timeline(line)) = s.top() else { panic!("no line") };
+            assert!((line.screen.span().from..line.screen.span().to).contains(&line.screen.time()));
+            line.screen.selected_cell().map(|cell| cell.title.clone()).unwrap_or_default()
+        };
+        let asks = |effects: &[Effect]| {
+            effects.iter().find_map(|effect| match effect {
+                Effect::Media(crate::media::Job::Online(id, wanted)) => Some((*id, wanted.title.clone())),
+                _ => None,
+            })
+        };
+        s.act(Action::Left);
+        assert_eq!(title(&s), "Old");
+        // nothing is known from before
+        s.act(Action::Left);
+        assert_eq!(title(&s), "Old");
+        // it stays there as time goes by
+        s.tick(Moment { now: now + 1000, right: true });
+        assert_eq!(title(&s), "Old");
+        s.tick(Moment { now, right: true });
+        let (id, wanted) = asks(&s.act(Action::Confirm)).unwrap();
+        assert_eq!(wanted, "Old");
+        s.media_news(crate::media::News::Online(id, Ok(crate::online::Found::default())));
+        assert!(matches!(s.top(), Some(Content::Told(_))));
+        s.act(Action::Back);
+        s.act(Action::Right);
+        assert_eq!(title(&s), "Now");
+        s.act(Action::Right);
+        // not there yet, so the channel is what remains
+        let (id, wanted) = asks(&s.act(Action::Confirm)).unwrap();
+        assert_eq!((wanted.as_str(), s.current), ("Next", 0));
+        s.media_news(crate::media::News::Online(id, Ok(crate::online::Found::default())));
+        assert!(s.current == 1 && matches!(s.top(), Some(Content::Timeline(_))));
+    }
+
+    #[test]
+    fn day_by_day() {
+        let Some(mut s) = state("timeline_days") else { return };
+        let now = 1_798_836_450;
+        s.tick(Moment { now, right: true });
+        s.start();
+        let day = |by: i64, title: &'static str| (now + by * DAY - 600, 3600, title);
+        let days = [day(-7, "Last week"), day(-1, "Yesterday"), day(0, "Today"), day(1, "Tomorrow")];
+        with_programmes(&mut s, 0, &days);
+        s.show_timeline();
+        let title = |s: &State| s.shown_programme().map_or(String::new(), |(_, entry)| entry.title);
+        for wanted in ["Yesterday", ""] {
+            s.act(Action::SeekBack);
+            assert_eq!(title(&s), wanted);
+        }
+        for wanted in ["Yesterday", "Today", "Tomorrow"] {
+            s.act(Action::SeekForward);
+            assert_eq!(title(&s), wanted);
+        }
+        // not further than the guide is kept
+        for _ in 0..12 {
+            s.timeline_command("day-before");
+        }
+        let Some(Content::Timeline(line)) = s.top() else { panic!("no line") };
+        assert_eq!(line.screen.time(), now - 150 - 7 * DAY);
+        assert_eq!(title(&s), "Last week");
     }
 }

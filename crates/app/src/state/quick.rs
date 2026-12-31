@@ -663,7 +663,7 @@ impl State {
             (Some(Content::Events(_) | Content::About(_)), "zap-timer") => self.timer_for_shown(false),
             (Some(Content::Assistant(_)), name) => self.assistant_command(name),
             (Some(Content::Terminal(_)), name) => self.terminal_command(name),
-            (Some(Content::About(_)), "online") => self.look_online(),
+            (Some(Content::About(_)), "online") => self.look_online(super::media::Aim::Watch),
             (Some(Content::About(_)), "large") => self.change_size(),
             _ => Vec::new(),
         }

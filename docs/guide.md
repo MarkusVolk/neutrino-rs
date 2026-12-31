@@ -15,6 +15,10 @@
 ## Media libraries
 
 `online.rs` looks for a programme in the public index of MediathekViewWeb, only when the viewer asks for it (green in
-the details of a programme). `pick` decides whether a hit is beyond doubt: the same broadcast, the same
+the details of a programme, OK in the timeline on one that is over or still to come). `pick` decides whether a hit is beyond doubt: the same broadcast, the same
 episode, or the only film of this name. Otherwise the viewer gets the list. What ORF and SRF offer is often shown in
 their own country only, so it comes last and never plays by itself, but for programmes of their own channels.
+
+The timeline goes back as far as `epg_old_events` says, a week unless it is changed. What is still to come is often there
+already; if it is not beyond doubt, OK goes to the channel as it does for what is on. Rewind and forward go
+by whole days, as do the options.

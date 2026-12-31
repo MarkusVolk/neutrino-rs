@@ -413,7 +413,10 @@ impl Guide for Remote {
     fn search(&self, words: &str, everywhere: bool) -> Vec<Entry> {
         let guide = &self.fixed.programmes;
         let field = if everywhere { Field::All } else { Field::Title };
-        guide.store.read().search(&Search::new(words, field), None, &guide.languages)
+        let mut found = guide.store.read().search(&Search::new(words, field), None, &guide.languages);
+        let now = nn_hal::now();
+        found.retain(|entry| entry.end() > now);
+        found
     }
 }
 

@@ -1,5 +1,6 @@
 //! What is on, or was, from the media libraries of the broadcasters.
 
+use super::media::Aim;
 use super::quick::Order;
 use super::{Effect, State};
 use crate::media::{Job, Track};
@@ -13,7 +14,7 @@ impl State {
         !entry.title.is_empty() && !self.is_radio()
     }
 
-    pub(super) fn look_online(&mut self) -> Vec<Effect> {
+    pub(super) fn look_online(&mut self, aim: Aim) -> Vec<Effect> {
         let Some((channel, entry)) = self.shown_programme().filter(|(_, entry)| self.may_be_online(entry)) else {
             return Vec::new();
         };
@@ -21,6 +22,7 @@ impl State {
         let episode = event.map(|event| self.programmes.texts(&event).0).unwrap_or_default();
         let channel = self.lists.channel(channel).map_or(String::new(), |c| c.display_name().to_owned());
         let wanted = Wanted::new(channel, &entry, episode);
+        self.media.aim = aim;
         let mut effects = self.wait_for_media("online.title", "online.looking");
         effects.push(self.ask_media(|id| Job::Online(id, wanted)));
         effects
@@ -28,8 +30,10 @@ impl State {
 
     /// Plays the one that is meant, or lets the viewer choose.
     pub(super) fn found_online(&mut self, found: Result<Found, String>) -> Vec<Effect> {
+        let aim = std::mem::take(&mut self.media.aim);
         match found {
             Ok(Found { sure: Some(hit), .. }) => self.play_online(&hit),
+            _ if matches!(aim, Aim::OrZap) => self.zap_in_timeline(),
             Ok(Found { all, .. }) if all.is_empty() => {
                 let text = self.text("online.nothing").to_owned();
                 self.tell(&text)

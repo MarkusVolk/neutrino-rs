@@ -28,6 +28,14 @@ pub(crate) enum MediaOrder {
 }
 
 #[derive(Default)]
+pub(super) enum Aim {
+    #[default]
+    Watch,
+    /// It is still to come: if it is not there, the viewer wants its channel.
+    OrZap,
+}
+
+#[derive(Default)]
 pub(super) struct Media {
     pub jukebox: jukebox::Jukebox,
     pub gallery: gallery::Gallery,
@@ -36,6 +44,8 @@ pub(super) struct Media {
     pub places: [Option<Place>; 4],
     /// The number of the last job that is waited for.
     pub asked: u64,
+    /// What the viewer wants with what is found in the media libraries.
+    pub aim: Aim,
     /// Live TV has ended for something here.
     pub is_tv_gone: bool,
     /// Pictures from the network, None as long as they are on their way or if there are none.

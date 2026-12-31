@@ -393,7 +393,7 @@ fn the_box() {
     }
     assert_eq!(
         test.get("/api/v1/theme").text(),
-        r##"{"accent":"#0080ff","accent_text":"#010203","language":"de","rounded":true}"##
+        r##"{"accent":"#0080ff","accent_text":"#010203","language":"de","rounded":true,"second":"#040506"}"##
     );
     assert_eq!(test.get("/api/v1/texts").text(), r#"{"language":"de","texts":{"a":"web.a"}}"#);
 }

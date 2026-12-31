@@ -126,7 +126,7 @@ pub fn theme(call: &Call) -> Answer {
     let hex = |crate::tv::Colour(r, g, b)| format!("#{r:02x}{g:02x}{b:02x}");
     Ok(json(
         200,
-        &json!({"accent": hex(theme.accent), "accent_text": hex(theme.accent_text), "rounded": theme.rounded,
+        &json!({"accent": hex(theme.accent), "accent_text": hex(theme.accent_text), "second": hex(theme.second), "rounded": theme.rounded,
             "language": call.site.tv.language()}),
     ))
 }

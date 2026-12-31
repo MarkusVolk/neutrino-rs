@@ -122,7 +122,7 @@ impl Look for FakeTv {
     }
 
     fn theme(&self) -> Theme {
-        Theme { accent: Colour(0, 0x80, 0xff), accent_text: Colour(1, 2, 3), rounded: true }
+        Theme { accent: Colour(0, 0x80, 0xff), accent_text: Colour(1, 2, 3), second: Colour(4, 5, 6), rounded: true }
     }
 }
 

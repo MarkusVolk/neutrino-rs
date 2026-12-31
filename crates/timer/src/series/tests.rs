@@ -59,6 +59,8 @@ fn names() {
         ("Folge 12", "Folge 12", ""),
         ("2012", "2012", ""),
         ("\u{e4}\u{f6}\u{fc} 1", "\u{e4}\u{f6}\u{fc} 1", ""),
+        ("Show (S04/E03)", "Show", "04/03"),
+        ("Show (SE)", "Show (SE)", ""),
         ("", "", ""),
     ] {
         assert_eq!((series_name(title), number_in(title).as_str()), (name, number), "{title:?}");

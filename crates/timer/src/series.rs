@@ -23,7 +23,7 @@ pub struct Rule {
     pub title: String,
     pub channel: ChannelId,
     pub created: i64,
-    /// Recordings of the series that wait, at the last look.
+    /// Recordings of the series that wait, when they were counted last.
     pub timers: usize,
     /// Broadcasts left out at the last look, for want of a tuner.
     pub conflicts: usize,
@@ -180,6 +180,14 @@ impl SeriesRules {
         true
     }
 
+    /// Timers were set or have gone.
+    pub fn count(&mut self, now: i64, timers: &Timers) {
+        let waiting = || timers.list().iter().filter(|timer| timer.alarm > now).filter_map(Timer::recording);
+        for rule in &mut self.rules {
+            rule.timers = waiting().filter(|target| rule.is_for(target)).count();
+        }
+    }
+
     /// Look again in `delay` seconds at the latest: 180 after the start, 120 after the guide of a transponder is read,
     /// so that a scan through all of them asks seldom.
     pub fn kick(&mut self, now: i64, delay: i64) {
@@ -214,6 +222,7 @@ impl SeriesRules {
             looked.asks |= of_rule.asks;
             self.changed |= before != (rule.set.clone(), rule.made.clone(), rule.fillers.clone());
         }
+        self.count(now, timers);
         looked
     }
 }
@@ -245,7 +254,7 @@ impl Rule {
             made: times("made"),
             fillers: list("generic").filter_map(|text| Some(text.as_str()?.into())).collect(),
             raw: raw.clone(),
-            ..Self::new(text("id"), text("title"), text("channel_id").parse().ok()?, created)
+            ..Self::new(text("id"), series_name(text("title")), text("channel_id").parse().ok()?, created)
         };
         (!rule.id.is_empty() && !rule.title.is_empty() && rule.channel.0 != 0).then_some(rule)
     }
@@ -266,6 +275,12 @@ impl Rule {
         Value::Object(raw)
     }
 
+    /// A timer of its own may have no title.
+    fn is_for(&self, target: &Target) -> bool {
+        target.channel == self.channel
+            && (same_series(&target.title, &self.title) || self.set.contains(&target.epg_start))
+    }
+
     fn look(&mut self, now: i64, timers: &mut Timers, world: &impl World, recordings: Option<&[Recorded]>) -> Looked {
         self.set.retain(|&start| start > now);
         self.made.retain(|&start| start > now);
@@ -283,7 +298,6 @@ impl Rule {
         }
 
         let (mut known, mut taken) = (Vec::new(), Vec::new());
-        self.timers = 0;
         let mut guides: HashMap<ChannelId, Vec<Programme>> = HashMap::new();
         for timer in timers.list() {
             let Some(target) = timer.recording() else { continue };
@@ -294,7 +308,6 @@ impl Rule {
             let guide = guides.entry(target.channel).or_insert_with(|| world.programmes(target.channel));
             if let Some(p) = planned(guide, target).filter(|p| same_series(&p.title, &self.title)) {
                 known.push(Episode::new(&p.title, &p.info1, &p.info2));
-                self.timers += usize::from(here && timer.alarm > now);
             }
         }
 
@@ -340,7 +353,6 @@ impl Rule {
             taken.push((start, stop, start));
             added += 1;
         }
-        self.timers += added;
         Looked { added, asks }
     }
 
@@ -425,7 +437,7 @@ fn number_in(title: &str) -> String {
     number
 }
 
-/// The series in the title of a broadcast: without a number in brackets or "Folge" and a number at the end, which some
+/// The series in the title of a broadcast: without a number in brackets, also that of a season, or "Folge" and a number at the end, which some
 /// channels put there. Rules are kept and compared by it.
 pub fn series_name(title: &str) -> &str {
     let title = trim(title);
@@ -436,7 +448,8 @@ pub fn series_name(title: &str) -> &str {
             && !head.is_empty()
             && let Some(number) = tail.strip_suffix(')')
             && !number.is_empty()
-            && number.bytes().all(|b| b.is_ascii_digit() || b == b'/')
+            && number.bytes().any(|b| b.is_ascii_digit())
+            && number.bytes().all(|b| b.is_ascii_digit() || b"/SE ".contains(&b))
         {
             name = trim(head);
         }

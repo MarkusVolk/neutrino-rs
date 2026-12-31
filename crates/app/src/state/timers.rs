@@ -243,7 +243,9 @@ impl State {
         let schedule = self.schedule.as_mut()?;
         schedule.stale = true;
         let world = World { programmes: &self.programmes, reach: &schedule.reach };
-        Some(change(&mut schedule.timers, &world))
+        let answer = change(&mut schedule.timers, &world);
+        schedule.rules.count(self.moment.now, &schedule.timers);
+        Some(answer)
     }
 
     /// Does what is due.

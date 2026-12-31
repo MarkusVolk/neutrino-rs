@@ -1,6 +1,6 @@
 //! A film of a media library as a recording: `ffmpeg` brings it, whatever it comes as, without coding it again.
 
-use crate::names::{LocalTime, with_suffix};
+use crate::names::{LocalTime, free_base, with_suffix};
 use crate::recording::{Kind, Programme, base_for, describe};
 use crate::{Drives, Options, library};
 use nn_dvb::ChannelId;
@@ -54,6 +54,8 @@ fn fetch_by(
     clean(base.parent().unwrap_or(dir));
     let part = with_suffix(&base, PART);
     let loaded = load(program, &job.address, &part, stop).and_then(|length| {
+        // a recording from the tuner may have taken the name meanwhile
+        let base = free_base(&base, "").ok_or_else(|| Error::other("no free name"))?;
         let path = with_suffix(&base, ".ts");
         let mut info = describe(job.channel, &job.channel_name, &job.programme);
         info.mode = 1;
@@ -187,5 +189,10 @@ mod tests {
         let stopped = run("echo film > \"$last\"; echo out_time_us=1; exec sleep 20", true);
         assert_eq!(stopped.unwrap_err().kind(), ErrorKind::Interrupted);
         assert_eq!(names().len(), 5);
+        // the tuner began a recording of the same name after it
+        let taken = "echo tuner > \"${last%.part}\"; echo film > \"$last\"; echo out_time_us=598000000";
+        let beside = run(taken, false).unwrap();
+        assert_eq!(fs::read(&beside.path).unwrap(), b"film\n");
+        assert_eq!(names().len(), 8);
     }
 }

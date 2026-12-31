@@ -653,7 +653,6 @@ Not removed at the end. NR keeps its own `~/.config/neutrino-remote/{host,token,
 | `/tmp/adzap.data` | id hex, name, seconds, m:ss, seconds left, m:ss; one per line (src/gui/adzap.cpp:225-249) |
 | `/tmp/ecm.info` | written by softcams; first line with the CA id as `0x….` (src/gui/streaminfo2.cpp:1350-1359) |
 | `/tmp/neutrino.input` | FIFO of the HAL for keys; excluded from clean-up by MN's tmpfiles rule |
-| `/tmp/neutrino.launch` | written by MN's Kodi script on webOS, not by us |
 | `/tmp/{zapit,sectionsd,timerd,neutrino,luaclient}.sock` | sockets of pzapit, sectionsdcontrol, luaclient and the like (src/zapit/client/msgtypes.h:30, lib/sectionsdclient/sectionsdMsg.h:34, lib/timerdclient/timerdmsg.h:33, src/driver/neutrino_msg_t.h:18, lib/luaclient/luaclient.h:23) |
 
 ## 9. Not atomic today

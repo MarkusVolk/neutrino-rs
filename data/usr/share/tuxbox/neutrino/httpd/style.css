@@ -322,11 +322,23 @@ svg.remote .key .glyph .line { fill: none; stroke: #d7dce5; stroke-width: 1.6; s
 .recording { display: grid; grid-template-columns: 60px 1fr auto; gap: 12px; align-items: center; }
 @media (max-width: 640px) { .recording { grid-template-columns: 48px 1fr; } .recording > .row { grid-column: 1 / -1; } }
 
+.recording > input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent); pointer-events: none; }
+@media (max-width: 640px) { .picking .recording { grid-template-columns: 48px 1fr auto; } }
+.picking .recording { cursor: pointer; user-select: none; }
+.picking .recording.picked { border-color: var(--accent); }
+.picking .fixed { opacity: .5; cursor: default; }
+.picking .tile.picked .pic { outline: 4px solid var(--accent); outline-offset: -4px; }
+.picking .tile.partly .pic { outline: 4px dashed var(--accent); outline-offset: -4px; }
+.pickbar { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+	padding: 10px 16px; margin-bottom: 14px; }
+.pickbar[hidden] { display: none; }
+.pickbar strong { flex: 1; }
+[aria-pressed="true"].btn { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+
 .segmented { display: inline-flex; }
 .segmented .btn { border-radius: 0; }
 .segmented .btn:first-child { border-radius: var(--radius) 0 0 var(--radius); }
 .segmented .btn:last-child { border-radius: 0 var(--radius) var(--radius) 0; margin-left: -1px; }
-.segmented .btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
 .segmented .btn:hover { position: relative; z-index: 1; }
 .daypick .btn + .btn { margin-left: -1px; }
 .daypick .day { border-radius: 0; min-width: 10em; justify-content: center; cursor: default; }

@@ -1006,6 +1006,65 @@ async function viewRecordings(main) {
 	let items = [];
 	let shown = "";
 	const content = h("div", {});
+	/* to delete several at once: the ids picked, or null; what is on the page
+	   to pick them by, each with its recordings; and the bar with the rest */
+	let picked = null, pickable = [];
+	const bar = h("div", { class: "card pickbar", hidden: true });
+	const pick = (el, list, otherwise) => {
+		const free = list.filter((r) => !r.busy);
+		pickable.push({ el, free });
+		el.addEventListener("click", () => {
+			if (!picked)
+				return otherwise?.();
+			const all = free.every((r) => picked.has(r.id));
+			free.forEach((r) => all ? picked.delete(r.id) : picked.add(r.id));
+			mark();
+		});
+		return el;
+	};
+	const mark = () => {
+		for (const { el, free } of pickable) {
+			const n = picked ? free.filter((r) => picked.has(r.id)).length : 0;
+			el.classList.toggle("picked", n > 0 && n === free.length);
+			el.classList.toggle("partly", n > 0 && n < free.length);
+			el.classList.toggle("fixed", Boolean(picked) && !free.length);
+			const box = el.querySelector("input[type=checkbox]");
+			if (box)
+				box.checked = n > 0;
+		}
+		selectButton.setAttribute("aria-pressed", String(Boolean(picked)));
+		bar.hidden = !picked;
+		if (!picked)
+			return;
+		const list = items.filter((r) => picked.has(r.id));
+		const bytes = size(list.reduce((sum, r) => sum + (r.size || 0), 0));
+		bar.replaceChildren(h("strong", {}, `${trn("recordings.parts", list.length)}${list.length ? ` · ${bytes}` : ""}`),
+			h("button", { class: "btn", onclick: () => {
+				picked = new Set(items.filter((r) => !r.busy).map((r) => r.id));
+				mark();
+			} }, tr("recordings.select_all")),
+			h("button", { class: "btn", onclick: () => select(false) }, tr("cancel")),
+			h("button", { class: "btn danger", disabled: !list.length, onclick: () => deleteMany(list, bytes).catch(fail) }, tr("delete")));
+	};
+	const select = (on) => {
+		picked = on ? new Set() : null;
+		render();
+	};
+	const deleteMany = async (list, bytes) => {
+		if (!await confirmDialog(trn("recordings.delete_many_ask", list.length, { size: bytes }), tr("delete"), true))
+			return;
+		bar.querySelectorAll("button").forEach((b) => { b.disabled = true; });
+		try {
+			for (const r of list) {
+				await api(`recordings/${r.id}`, { method: "DELETE" });
+				picked?.delete(r.id);
+			}
+			picked = null;
+			toast(trn("recordings.deleted_many", list.length));
+		} catch (e) { fail(e); }
+		await show(true);
+	};
+	const selectButton = h("button", { class: "btn", onclick: () => select(!picked) }, tr("recordings.select"));
 	const run = async (fn, done) => {
 		try {
 			await fn();
@@ -1044,12 +1103,13 @@ async function viewRecordings(main) {
 	const meta = (r) => [r.genre_detail || r.genre, r.channel, `${day(r.time)} ${hm(r.time)}`, r.length ? tr("minutes", { n: r.length }) : "",
 		size(r.size), r.busy ? tr("recordings.now") : ""].filter(Boolean).join(" · ");
 	const row = (r) => {
-		return h("div", { class: "card recording" }, tilePicture(r),
+		const box = picked ? h("input", { type: "checkbox", disabled: Boolean(r.busy), "aria-label": r.title }) : null;
+		return pick(h("div", { class: "card recording" }, tilePicture(r),
 			h("div", {},
 				h("strong", {}, r.title),
 				h("div", { class: "dim small" }, meta(r)),
 				r.info ? h("div", { class: "dim small" }, r.info) : null),
-			actions(r));
+			box ?? actions(r)), [r]);
 	};
 	const details = (r) => {
 		const d = h("dialog", { class: "recording-details" });
@@ -1065,20 +1125,20 @@ async function viewRecordings(main) {
 		document.body.append(d);
 		d.showModal();
 	};
-	const tile = (r) => h("button", { class: "tile", title: r.title, onclick: () => details(r) },
+	const tile = (r) => pick(h("button", { class: "tile", title: r.title },
 		tilePicture(r),
 		r.busy ? h("span", { class: "badge live" }, "REC") : null,
 		h("span", { class: "caption" }, r.serie || r.title),
-		h("span", { class: "dim small" }, r.episode_name || `${day(r.time)} ${hm(r.time)}`));
+		h("span", { class: "dim small" }, r.episode_name || `${day(r.time)} ${hm(r.time)}`)), [r], () => details(r));
 	const parts = (n) => trn("recordings.parts", n);
 	const episodeList = (name, list, count = episodes) => {
 		const d = h("dialog", { class: "recording-details episodes" });
 		const close = () => d.close();
-		const pick = (r) => h("div", { class: "card recording" }, tilePicture(r),
+		const one = (r) => h("div", { class: "card recording" }, tilePicture(r),
 			h("div", {}, h("strong", {}, r.episode_name || r.title), h("div", { class: "dim small" }, meta(r))),
 			actions(r, close));
 		d.append(h("h2", {}, name), h("div", { class: "dim small" }, count(list.length)),
-			h("div", { class: "list" }, ...list.map(pick)),
+			h("div", { class: "list" }, ...list.map(one)),
 			h("div", { class: "buttons" }, h("button", { class: "btn", onclick: close }, tr("close"))));
 		d.addEventListener("close", () => d.remove());
 		document.body.append(d);
@@ -1086,11 +1146,11 @@ async function viewRecordings(main) {
 	};
 	const seriesTile = (name, list, count = episodes) => {
 		const pic = list.find((r) => r.cover && !r.cover_wide) || list.find((r) => r.cover);
-		return h("button", { class: "tile", title: name, onclick: () => episodeList(name, list, count) },
+		return pick(h("button", { class: "tile", title: name },
 			tilePicture(pic),
 			list.some((r) => r.busy) ? h("span", { class: "badge live" }, "REC") : null,
 			h("span", { class: "caption" }, name),
-			h("span", { class: "dim small" }, count(list.length)));
+			h("span", { class: "dim small" }, count(list.length))), list, () => episodeList(name, list, count));
 	};
 	/* one tile per title: the episodes of a series, or the parts and
 	   repeats of anything else, in the shelf where it belongs */
@@ -1142,10 +1202,13 @@ async function viewRecordings(main) {
 		return h("div", { class: "wall" }, ...shelves);
 	};
 	const render = () => {
+		pickable = [];
+		content.classList.toggle("picking", Boolean(picked));
 		if (!items.length)
 			content.replaceChildren(h("div", { class: "card empty" }, tr("recordings.none")));
 		else
 			content.replaceChildren(view === "wall" ? wall() : h("div", { class: "list" }, ...items.map(row)));
+		mark();
 	};
 	/* a refresh that changed nothing keeps the shelves where they were scrolled */
 	const show = async (force) => {
@@ -1166,13 +1229,14 @@ async function viewRecordings(main) {
 	} }, label);
 	main.append(h("div", { class: "toolbar" }, h("h1", {}, tr("nav.recordings")),
 		h("div", { class: "segmented", role: "group", "aria-label": tr("recordings.view") }, toggle("list", tr("recordings.list")), toggle("wall", tr("recordings.wall"))),
+		may("system") ? selectButton : null,
 		may("system") ? h("button", { class: "btn", title: tr("recordings.fetch_hint"), onclick: async () => {
 			try {
 				const r = await api("recordings/covers", { method: "POST" });
 				toast(r?.queued ? trn("recordings.fetching", r.queued) : tr("recordings.all_have_pictures"));
 			} catch (e) { fail(e); }
 		} }, tr("recordings.fetch")) : null,
-		h("button", { class: "btn icon", title: tr("reload"), html: icon("refresh"), onclick: () => show(true).catch(fail) })), content);
+		h("button", { class: "btn icon", title: tr("reload"), html: icon("refresh"), onclick: () => show(true).catch(fail) })), bar, content);
 	/* the list of the last visit at once, while a sleeping disk wakes up for the new one */
 	try {
 		const last = localStorage.getItem("recordings");

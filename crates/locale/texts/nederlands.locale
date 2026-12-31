@@ -333,3 +333,11 @@ timer.series.made Serietimer gemaakt:
 cast.head Van telefoon naar tv
 cast.setting Van telefoon afspelen
 cast.setting_hint Telefoons en programma's in het thuisnetwerk kunnen hier films, muziek en foto's afspelen (DLNA)
+web.recordings.select Selecteren
+web.recordings.select_all Alles selecteren
+web.recordings.delete_many_ask.few {n} opnamen ({size}) verwijderen?
+web.recordings.delete_many_ask.one {n} opname ({size}) verwijderen?
+web.recordings.delete_many_ask.other {n} opnamen ({size}) verwijderen?
+web.recordings.deleted_many.few {n} opnamen verwijderd
+web.recordings.deleted_many.one {n} opname verwijderd
+web.recordings.deleted_many.other {n} opnamen verwijderd

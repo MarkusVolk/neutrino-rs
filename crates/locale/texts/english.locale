@@ -333,3 +333,11 @@ timer.series.made Series timer made:
 cast.head Phone to TV
 cast.setting Play from phones
 cast.setting_hint Phones and programs at home can play films, music and pictures here (DLNA)
+web.recordings.select Select
+web.recordings.select_all Select all
+web.recordings.delete_many_ask.few Delete {n} recordings ({size})?
+web.recordings.delete_many_ask.one Delete {n} recording ({size})?
+web.recordings.delete_many_ask.other Delete {n} recordings ({size})?
+web.recordings.deleted_many.few {n} recordings deleted
+web.recordings.deleted_many.one {n} recording deleted
+web.recordings.deleted_many.other {n} recordings deleted

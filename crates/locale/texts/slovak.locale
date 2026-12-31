@@ -333,3 +333,11 @@ timer.series.made Časovač seriálu vytvorený:
 cast.head Z telefónu na televízor
 cast.setting Prehrávať z telefónu
 cast.setting_hint Telefóny a programy v domácej sieti tu môžu prehrávať filmy, hudbu a obrázky (DLNA)
+web.recordings.select Vybrať
+web.recordings.select_all Vybrať všetko
+web.recordings.delete_many_ask.few Vymazať {n} nahrávky ({size})?
+web.recordings.delete_many_ask.one Vymazať {n} nahrávku ({size})?
+web.recordings.delete_many_ask.other Vymazať {n} nahrávok ({size})?
+web.recordings.deleted_many.few {n} nahrávky vymazané
+web.recordings.deleted_many.one {n} nahrávka vymazaná
+web.recordings.deleted_many.other {n} nahrávok vymazaných

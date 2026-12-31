@@ -333,3 +333,11 @@ timer.series.made Serien-Timer angelegt:
 cast.head Vom Handy auf den Fernseher
 cast.setting Vom Handy abspielen
 cast.setting_hint Handys und Programme im Heimnetz können hier Filme, Musik und Bilder abspielen (DLNA)
+web.recordings.select Auswählen
+web.recordings.select_all Alle auswählen
+web.recordings.delete_many_ask.few {n} Aufnahmen ({size}) löschen?
+web.recordings.delete_many_ask.one {n} Aufnahme ({size}) löschen?
+web.recordings.delete_many_ask.other {n} Aufnahmen ({size}) löschen?
+web.recordings.deleted_many.few {n} Aufnahmen gelöscht
+web.recordings.deleted_many.one {n} Aufnahme gelöscht
+web.recordings.deleted_many.other {n} Aufnahmen gelöscht

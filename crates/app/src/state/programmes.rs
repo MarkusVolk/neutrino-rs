@@ -228,6 +228,18 @@ impl State {
         }
     }
 
+    /// Marks the programme that begins then.
+    pub(super) fn mark_event(&mut self, start: Option<i64>) {
+        self.with_top(|state, content| {
+            if let Content::Events(events) = content
+                && let Some(at) = events.entries.iter().position(|(_, entry)| Some(entry.start) == start)
+            {
+                events.screen.select(at);
+                state.fill_selected(events);
+            }
+        });
+    }
+
     pub(super) fn events_moved(&mut self) {
         self.with_top(|state, content| {
             if let Content::Events(events) = content {

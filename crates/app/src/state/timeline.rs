@@ -39,20 +39,59 @@ fn beside(list: &[Entry], at: i64, by: isize) -> Option<i64> {
 
 impl State {
     pub(super) fn show_timeline(&mut self) -> Vec<Effect> {
+        self.show_timeline_at(self.current, self.moment.now)
+    }
+
+    /// The timeline with the list of one channel behind the same key, if the viewer wants it at all.
+    pub(super) fn show_guide(&mut self) -> Vec<Effect> {
+        if self.settings.get(table::EVENTLIST_EPGPLUS) && self.moment.right {
+            return self.show_timeline();
+        }
+        self.show_events(self.current)
+    }
+
+    /// From the timeline to the list of the marked channel or back; the programme stays marked.
+    pub(super) fn turn_guide(&mut self) -> Vec<Effect> {
+        let marked = self.shown_programme().map(|(_, entry)| entry.start);
+        let (channel, is_line) = match self.layers.last().map(|layer| &layer.content) {
+            Some(Content::Timeline(line)) => (line.channel(), true),
+            Some(Content::Events(events)) if !events.is_search() => (Some(events.channel), false),
+            _ => return Vec::new(),
+        };
+        let Some(channel) = channel else { return Vec::new() };
+        if !is_line && !self.moment.right {
+            return Vec::new();
+        }
+        let mut effects = self.pop();
+        if is_line {
+            effects.extend(self.show_events(channel));
+            self.mark_event(marked);
+        } else {
+            let now = self.moment.now;
+            // what is on is marked by the time of now
+            let is_on =
+                self.programmes.now_next(self.channels[channel], now).current.map(|entry| entry.start) == marked;
+            effects.extend(self.show_timeline_at(channel, marked.filter(|_| !is_on).unwrap_or(now)));
+        }
+        effects
+    }
+
+    /// With this channel and time marked.
+    fn show_timeline_at(&mut self, channel: usize, at: i64) -> Vec<Effect> {
         if self.channels.is_empty() || !self.moment.right {
             return self.tell_of("epgviewer.notfound");
         }
         let mut screen = GridScreen::new(self.skin.clone(), self.profile.clone(), self.size);
         screen.set_clock(self.clock());
         let mut shelf = self.shelf.clone();
-        shelf.go_to(self.current);
+        shelf.go_to(channel);
         let mut line = Timeline { screen, shelf };
-        self.fill_channels(&mut line, self.moment.now);
+        self.fill_channels(&mut line, channel, at);
         self.push(Content::Timeline(Box::new(line)))
     }
 
-    /// Other channels, with the one that is on marked if it is there.
-    fn fill_channels(&self, line: &mut Timeline, at: i64) {
+    /// Other channels, with this one marked if it is there.
+    fn fill_channels(&self, line: &mut Timeline, marked: usize, at: i64) {
         let name = |place: &usize| {
             let channel = self.channels.get(*place).and_then(|id| self.lists.channel(*id));
             GridRow {
@@ -61,8 +100,8 @@ impl State {
             }
         };
         line.screen.set_rows(line.shelf.channels().iter().map(name).collect());
-        let current = line.shelf.channels().iter().position(|place| *place == self.current);
-        line.screen.select(current.unwrap_or(0));
+        let marked = line.shelf.channels().iter().position(|place| *place == marked);
+        line.screen.select(marked.unwrap_or(0));
         let group = line.shelf.groups.get(line.shelf.open).map_or("", |group| &group.name);
         line.screen.set_title(format!("{}: {group}", self.text("EPGMenu.epgplus")));
         self.fill_timeline(line, at);
@@ -202,7 +241,7 @@ impl State {
             "day-after" => self.turn_day(1),
             "shelf-before" | "shelf-after" => self.with_timeline(|state, line| {
                 line.shelf.open = line.shelf.beside(if name == "shelf-after" { 1 } else { -1 });
-                state.fill_channels(line, line.screen.time());
+                state.fill_channels(line, state.current, line.screen.time());
             }),
             _ => Vec::new(),
         }
@@ -329,6 +368,34 @@ mod tests {
         assert_eq!((wanted.as_str(), s.current), ("Next", 0));
         s.media_news(crate::media::News::Online(id, Ok(crate::online::Found::default())));
         assert!(s.current == 1 && matches!(s.top(), Some(Content::Timeline(_))));
+    }
+
+    #[test]
+    fn one_key_for_both() {
+        let Some(mut s) = state("guide_key") else { return };
+        let now = 1_798_836_450;
+        s.tick(Moment { now, right: true });
+        s.start();
+        with_programmes(&mut s, 1, &[(now - 600, 1200, "Now"), (now + 600, 5400, "Next")]);
+        let press = |s: &mut State| s.act(Action::Command("epg".into()));
+        let title = |s: &State| s.shown_programme().map_or(String::new(), |(_, entry)| entry.title);
+        press(&mut s);
+        assert!(matches!(s.top(), Some(Content::Timeline(_))));
+        s.act(Action::Down);
+        s.act(Action::Right);
+        assert_eq!(title(&s), "Next");
+        press(&mut s);
+        assert!(matches!(s.top(), Some(Content::Events(_))));
+        assert_eq!(title(&s), "Next");
+        press(&mut s);
+        assert!(matches!(s.top(), Some(Content::Timeline(_))));
+        assert_eq!(title(&s), "Next");
+        s.act(Action::Back);
+        assert!(s.top().is_none());
+        // without the timeline it is the list as before
+        s.settings.set(table::EVENTLIST_EPGPLUS, false);
+        press(&mut s);
+        assert!(matches!(s.top(), Some(Content::Events(_))));
     }
 
     #[test]

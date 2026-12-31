@@ -22,3 +22,6 @@ their own country only, so it comes last and never plays by itself, but for prog
 The timeline goes back as far as `epg_old_events` says, a week unless it is changed. What is still to come is often there
 already; if it is not beyond doubt, OK goes to the channel as it does for what is on. Rewind and forward go
 by whole days, as do the options.
+
+The guide key opens the timeline, and pressed again the list of the marked channel, and so on. With `eventlist_epgplus`
+off it only opens the list. In the channel list it opens the list of the marked channel first.

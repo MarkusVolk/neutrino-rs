@@ -1033,6 +1033,9 @@ impl State {
                 (Content::Timeline(_), Action::Right) => self.step_in_timeline(1),
                 (Content::Timeline(_), Action::SeekBack) => self.turn_day(-1),
                 (Content::Timeline(_), Action::SeekForward) => self.turn_day(1),
+                (Content::Events(_) | Content::Timeline(_), Action::Command(name)) if name == "epg" => {
+                    self.turn_guide()
+                }
                 (Content::Timeline(_), Action::Info) => self.command("about"),
                 (Content::Events(_) | Content::About(_), Action::Right) => self.turn_page(1),
                 (Content::Page { .. }, Action::Left) => self.step_value(-1),

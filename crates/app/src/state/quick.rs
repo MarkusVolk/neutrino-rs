@@ -601,7 +601,8 @@ impl State {
         }
         match (self.layers.last().map(|l| &l.content), name) {
             (None, "films") => self.show_films(),
-            (None, "epg") => self.show_events(self.current),
+            (None, "epg") => self.show_guide(),
+            (Some(Content::Events(_) | Content::Timeline(_)), "epg") => self.turn_guide(),
             (None, "teletext") => self.show_teletext(),
             (None, "history") => self.show_history(),
             (None, "transponder") => self.show_transponder(self.current()),

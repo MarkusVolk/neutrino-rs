@@ -13,6 +13,7 @@ pub mod marks;
 pub mod names;
 mod options;
 mod psi;
+pub mod radio;
 mod recording;
 mod rules;
 pub mod source;

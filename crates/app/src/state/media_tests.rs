@@ -406,6 +406,17 @@ fn stations_of_the_internet() {
     s.film_news(News::About(id, vec![("icy-title".into(), "Now".into()), ("title".into(), "Other".into())]));
     assert_eq!(list(&s).below().unwrap()[1].0, "Now");
     assert_eq!(list(&s).rows()[0].name, "x");
+    // it is recorded while another one may play
+    let record = |s: &mut State| s.act(Action::Command("record".into()));
+    let taped = record(&mut s);
+    let Some(Effect::RecordRadio(tape, job)) = taped.iter().find(|e| matches!(e, Effect::RecordRadio(..))) else {
+        panic!("not recorded")
+    };
+    assert_eq!((job.address.as_str(), job.station.as_str()), ("/m/x", "x"));
+    assert_eq!(list(&s).rows()[0].symbols, ["marker_record"]);
+    assert_eq!(record(&mut s), [Effect::StopLoad(*tape)]);
+    s.loaded(crate::loads::News::Heard(*tape, Ok(3)));
+    assert!(list(&s).rows()[0].symbols.is_empty());
     // a station that ends is not followed by the next one
     assert!(opened(&s.film_news(News::Ended(id))).is_none());
 }
@@ -565,7 +576,7 @@ fn a_programme_from_the_media_libraries() {
 #[test]
 fn the_library_beside_the_tuner() {
     use crate::loads::News;
-    let Some(mut s) = super::tests::with_timers("beside") else { return };
+    let Some(mut s) = super::tests::with_timers("beside-tuner") else { return };
     super::tests::with_programmes(&mut s, 0, &[(999_000, 5400, "Now"), (1_020_000, 5400, "Later")]);
     let channel = s.channels[0];
     let programme = |s: &mut State, at: usize| s.programmes.list(channel).swap_remove(at);

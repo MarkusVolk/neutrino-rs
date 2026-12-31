@@ -48,6 +48,13 @@ pub(super) struct Loading {
     pub title: String,
 }
 
+/// A station that is recorded.
+pub(super) struct Taping {
+    pub id: u32,
+    pub address: String,
+    pub name: String,
+}
+
 #[derive(Default)]
 pub(super) struct Media {
     pub jukebox: jukebox::Jukebox,
@@ -60,7 +67,8 @@ pub(super) struct Media {
     /// What the viewer wants with what is found in the media libraries.
     pub aim: Aim,
     pub loading: Vec<Loading>,
-    /// The number of the last one.
+    pub taping: Vec<Taping>,
+    /// The number of the last one of both.
     pub loads: u32,
     /// Live TV has ended for something here.
     pub is_tv_gone: bool,

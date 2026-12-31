@@ -319,3 +319,8 @@ pip.busy All tuners are busy.
 pip.no_picture The channel has no picture or is scrambled.
 pip.swap Swap pictures
 pip.next_corner Picture in picture: next corner
+radio.record Record
+radio.recording The station is being recorded:
+radio.recorded Recorded:
+radio.files Files: %d
+radio.unfinished incomplete

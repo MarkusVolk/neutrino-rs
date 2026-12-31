@@ -170,6 +170,7 @@ impl State {
     pub fn loaded(&mut self, news: News) -> Vec<Effect> {
         let (id, done) = match news {
             News::Done(id, done) => (id, done),
+            News::Heard(id, done) => return self.station_recorded(id, done),
             News::Found(channel, entry, Found { sure: Some(hit), is_certain: true, .. })
                 if self.recorded_target(channel, entry.start).is_some() =>
             {

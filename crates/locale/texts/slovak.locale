@@ -319,3 +319,8 @@ pip.busy Všetky tunery sú obsadené.
 pip.no_picture Stanica nemá obraz alebo je kódovaná.
 pip.swap Vymeniť obrazy
 pip.next_corner Obraz v obraze: ďalší roh
+radio.record Nahrávať
+radio.recording Stanica sa nahráva:
+radio.recorded Nahrané:
+radio.files Súbory: %d
+radio.unfinished neúplné

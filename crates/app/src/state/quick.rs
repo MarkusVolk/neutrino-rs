@@ -93,6 +93,7 @@ pub(crate) enum Order {
     /// The timeshift becomes a recording; true with all of it.
     KeepShift(bool),
     StopRecording(u32),
+    StopRadio(u32),
     /// True without a question.
     StopAll(bool),
     Timers,
@@ -572,6 +573,7 @@ impl State {
             Order::BackInTime => self.go_back_in_time(),
             Order::KeepShift(from_start) => self.keep_shift(from_start),
             Order::StopRecording(id) => self.end_recording(id),
+            Order::StopRadio(id) => self.stop_station(id),
             Order::StopAll(sure) => self.end_all_recordings(sure),
             Order::AddTimer(new) => self.add_timer(*new),
             Order::DeleteTimer(id) => self.delete_timer(id, true),

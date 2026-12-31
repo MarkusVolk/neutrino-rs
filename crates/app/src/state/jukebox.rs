@@ -180,6 +180,7 @@ impl State {
             event: if track.length.is_zero() { String::new() } else { clock(track.length) },
             marked: Some(at) == running,
             lead: (Some(at) == running).then_some(lead),
+            symbols: if radio && self.taping(&track.address).is_some() { vec!["marker_record"] } else { Vec::new() },
             ..Row::default()
         };
         let mut rows: Vec<_> = self.titles().iter().enumerate().map(row).collect();
@@ -211,6 +212,9 @@ impl State {
         }
         if !is_empty && !radio {
             commands.push(command("save", "audioplayer.save_playlist"));
+        }
+        if !is_empty && radio {
+            commands.push(command("record", "radio.record"));
         }
         let title = self.text(if radio { "inetradio.name" } else { "audioplayer.head" }).to_owned();
         let (confirm, options) = (self.text("audioplayer.play").to_owned(), self.text("action.options").to_owned());
@@ -495,6 +499,7 @@ impl State {
                 return vec![Effect::Draw];
             }
             "save" => return self.write(Words::Playlist),
+            "record" if self.media.jukebox.radio => return self.record_station(selected),
             _ => return Vec::new(),
         }
         self.fill_music();

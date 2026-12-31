@@ -570,6 +570,12 @@ impl Program {
                     self.loads.start(id, *job, nn_record::Options::from_settings(&self.state.settings));
                 }
                 Effect::StopLoad(id) => self.loads.stop(id),
+                Effect::RecordRadio(id, job) => {
+                    let sender = self.sender.clone();
+                    self.loads.record(id, *job, move |news| {
+                        let _ = sender.send(Event::Loaded(news));
+                    })?;
+                }
                 Effect::LookBeside(channel, entry, wanted) => {
                     let sender = self.sender.clone();
                     loads::Loads::look(channel, entry, wanted, move |news| {

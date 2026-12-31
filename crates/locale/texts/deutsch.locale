@@ -319,3 +319,8 @@ pip.busy Alle Tuner sind belegt.
 pip.no_picture Der Sender hat kein Bild oder ist verschlüsselt.
 pip.swap Bilder tauschen
 pip.next_corner Bild in Bild: nächste Ecke
+radio.record Aufnehmen
+radio.recording Der Sender wird aufgenommen:
+radio.recorded Aufgenommen:
+radio.files Dateien: %d
+radio.unfinished unvollständig

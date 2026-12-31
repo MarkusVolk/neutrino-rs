@@ -96,7 +96,8 @@ impl State {
             radio: self.is_radio(),
             volume: self.volume,
             muted: self.muted,
-            recordings: self.schedule.as_ref().map_or(0, |schedule| schedule.recorded_now().len()),
+            recordings: self.schedule.as_ref().map_or(0, |schedule| schedule.recorded_now().len())
+                + self.media.taping.len(),
             timers: self.next_timer().is_some(),
             radio_text: self.has_radio_text(),
             size: reception.size,

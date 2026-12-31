@@ -46,6 +46,7 @@ mod power;
 pub mod programmes;
 mod quick;
 mod radio;
+mod radio_tape;
 pub mod reception;
 mod reel;
 pub mod remote;
@@ -161,6 +162,8 @@ pub enum Effect {
     Clear,
     /// Look for a tuner and record this channel, for the timer with this number.
     Record(u32, ChannelId),
+    /// Until it is stopped as a load is.
+    RecordRadio(u32, Box<nn_record::radio::Job>),
     StopRecording(u32),
     /// With its files.
     DiscardRecording(u32),

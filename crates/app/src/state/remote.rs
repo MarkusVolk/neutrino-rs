@@ -388,6 +388,15 @@ impl State {
     /// Starts or ends the recording of the channel that is on. False if there was nothing to do it with.
     pub fn record_current(&mut self, on: bool) -> (bool, Vec<Effect>) {
         let Some(channel) = self.current() else { return (false, Vec::new()) };
+        if self.is_web(channel) {
+            let taped = self.taped(channel);
+            let effects = match taped {
+                Some(id) if !on => self.stop_station(id),
+                None if on => self.record_web(channel),
+                _ => Vec::new(),
+            };
+            return (if on { self.taped(channel).is_some() } else { taped.is_some() }, effects);
+        }
         let running: Vec<u32> = self.schedule.iter().flat_map(|schedule| schedule.recordings_of(channel)).collect();
         if on {
             let effects = if running.is_empty() { self.record_channel(true) } else { Vec::new() };
@@ -449,7 +458,9 @@ impl State {
         let live = if self.is_radio() { "radio" } else { "TV" };
         let pip = self.pip().and_then(|id| self.lists.channel(id));
         let pip = pip.map(|channel| format!("Picture in picture: {}.\n", channel.display_name())).unwrap_or_default();
-        format!("No menu is open; live {live}.\n{}\n{pip}{ended}{}", self.osd(), self.status())
+        let taped: String =
+            self.media.taping.iter().map(|one| format!("Records the station: {}.\n", one.name)).collect();
+        format!("No menu is open; live {live}.\n{}\n{pip}{taped}{ended}{}", self.osd(), self.status())
     }
 
     /// What is painted without a window to read.

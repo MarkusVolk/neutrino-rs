@@ -107,7 +107,7 @@ fn load(program: &str, address: &str, part: &Path, stop: &AtomicBool) -> Result<
     }
 }
 
-fn last_line(from: Option<impl Read>) -> String {
+pub(crate) fn last_line(from: Option<impl Read>) -> String {
     let mut last = String::new();
     for line in from.into_iter().flat_map(|from| BufReader::new(from).split(b'\n')).map_while(Result::ok) {
         last = String::from_utf8_lossy(&line).trim().to_owned();

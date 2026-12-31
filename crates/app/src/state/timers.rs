@@ -593,7 +593,7 @@ impl State {
 
     pub(super) fn record(&mut self, channel: ChannelId) -> Vec<Effect> {
         if self.is_web(channel) {
-            return self.tell_of("recording.no_web");
+            return self.record_web(channel);
         }
         if !self.moment.right {
             return self.tell_of("infoviewer.waittime");
@@ -639,7 +639,7 @@ impl State {
     /// What is recorded now, to be stopped.
     pub(super) fn show_recordings(&mut self) -> Vec<Effect> {
         let recordings: Vec<&Taken> = self.schedule.iter().flat_map(|s| &s.recordings).collect();
-        if recordings.is_empty() {
+        if recordings.is_empty() && self.media.taping.is_empty() {
             return self.tell_of("recordingmenu.record_is_not_running");
         }
         let record = MenuItem {
@@ -654,12 +654,18 @@ impl State {
             let item = MenuItem { value: taken.target.title.clone(), key, ..MenuItem::entry(name) };
             entries.push((item, Some(Order::StopRecording(taken.id))));
         }
+        let stations = self.media.taping.iter().zip(recordings.len()..).map(|(station, at)| {
+            let key = (at < 9).then(|| Shortcut::Digit(at as u8 + 1));
+            let name = format!("{} {}", self.text("mainmenu.recording_stop"), station.name);
+            (MenuItem { key, ..MenuItem::entry(name) }, Some(Order::StopRadio(station.id)))
+        });
+        entries.extend(stations);
         let count = recordings.len();
         if count > 1 {
             entries.push((MenuItem::entry(self.text("recordingmenu.multimenu.stop_all")), Some(Order::StopAll(false))));
         }
         let title = self.text("mainmenu.recording").to_owned();
-        let selected = if count > 1 { count + 1 } else { 1 };
+        let selected = if count > 1 { entries.len() - 1 } else { 1 };
         self.show_choice(&title, entries, selected)
     }
 

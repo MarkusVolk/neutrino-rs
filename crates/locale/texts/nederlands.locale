@@ -319,3 +319,8 @@ pip.busy Alle tuners zijn bezet.
 pip.no_picture De zender heeft geen beeld of is versleuteld.
 pip.swap Beelden wisselen
 pip.next_corner Beeld in beeld: volgende hoek
+radio.record Opnemen
+radio.recording De zender wordt opgenomen:
+radio.recorded Opgenomen:
+radio.files Bestanden: %d
+radio.unfinished onvolledig

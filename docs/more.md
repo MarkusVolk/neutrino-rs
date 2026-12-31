@@ -22,6 +22,12 @@
   deleted, but not edited in place. If fetching one leads to a question about a conflict, it stays on the other box, too.
 - **Volume by the arrows**: in the quick menu, for a remote control without keys for it.
 - **Web channels**: if one does not play because the name of its address is unknown or blocked, a message says so.
+- **Recording radio of the internet** (`state/radio_tape.rs`, `nn_record::radio`): the record key takes the marked station of
+  the internet radio, or the web channel that is on in radio mode, and stops it again. Each song becomes a file with
+  its names, in a directory for the station below the music in `radio`, cut where the station says that another one
+  plays; the sound stays as it is sent. What is short or has no title falls away, a song that is there already, too, and
+  one without its beginning or its end says so in its name. A station of HLS names no songs and becomes a single file.
+  It goes on for at most the hours of a recording without a programme. It goes on in standby.
 - **Picture in picture** (`state/pip.rs`, `Pip` in `main.rs`): where the display has a plane for it (`Hal::can_pip`).
   Yellow keeps the running channel as a small picture and closes it, Next swaps the two, Play in the channel list takes
   the marked channel. It has a tuner of its own unless the transponder is the same. It ends for a film, a page, a

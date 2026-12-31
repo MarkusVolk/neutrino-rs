@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<zapit>
+<!--
+	<filter channel_id="401a04210001ef10" new_epg_id="4f1a044100012ee3"/> -- mapping RTL to RTL HD
+	<filter channel_id="ffffffffff6adf80">5f1213ba0ecebc00070e170f</filter> -- mapping a WebTV channel to its id
+-->
+</zapit>

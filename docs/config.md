@@ -70,5 +70,5 @@ The secret service of a desktop is still missing; it becomes a third `Store`.
 
 ## Texts
 
-`crates/locale` reads the locale files of the old program. Texts it does not have are in `crates/locale/texts`, in all four
+`crates/locale` reads the locale files in `data/usr/share/tuxbox/neutrino/locale`. Later texts are in `crates/locale/texts`, in all four
 languages; a test compares their keys.

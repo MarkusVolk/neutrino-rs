@@ -13,5 +13,7 @@ Settings are in the format of the old program and are taken over at the first st
 
 - `crates/app` is the program; `state.rs` turns events into effects, `main.rs` carries them out.
 - `crates/ui` has the screens, `crates/web` the web server, the others one task each.
+- `browser` is the program for HbbTV pages, `data` what is installed beside the programs: icons, texts, themes, the pages of
+  the web server and the settings of the first start.
 - `docs/*.md` say how the parts work and where they differ from the old program; `docs/more.md` has the small ones.
 - `docs/contracts` are the formats and protocols others rely on, `docs/checklist` what the old program does.

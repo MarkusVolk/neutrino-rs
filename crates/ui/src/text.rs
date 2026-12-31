@@ -345,15 +345,9 @@ fn embolden(thin: &Mask, spread: usize) -> Mask {
 pub(crate) mod tests {
     use super::*;
 
-    /// The font of the old Neutrino is not part of this repository.
     pub(crate) fn fonts() -> Option<Fonts> {
-        let home = std::env::var_os("HOME")?;
-        let dir = Path::new(&home).join("git/neutrino/data/fonts");
-        let fonts = Fonts::load(dir.join("neutrino.ttf"), &[dir.join("UnDotum.ttf")]).ok();
-        if fonts.is_none() {
-            eprintln!("skipped: no font in {}", dir.display());
-        }
-        fonts
+        let dir = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/usr/share/tuxbox/fonts"));
+        Some(Fonts::load(dir.join("neutrino.ttf"), &[dir.join("tuxtxt.ttf")]).unwrap())
     }
 
     #[test]
@@ -388,7 +382,7 @@ pub(crate) mod tests {
     fn fallback_and_missing() {
         let Some(fonts) = fonts() else { return };
         let f = fonts.face(20, false);
-        assert!(f.width("한국") > 10, "from the fallback font");
+        assert!(f.width("ἀῶ") > 10, "from the fallback font");
         assert_eq!(f.width("\u{10fffd}"), 0);
         assert!(f.width("Жизнь Ελλάδα") > 50);
     }

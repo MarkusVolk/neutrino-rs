@@ -1,12 +1,12 @@
 # . ./env.sh host|sf8008 : compiler, sysroot and cargo target for one device
 B=$HOME/bitbake-builds/master/builds
 case $1 in
-host) W=$(ls -d $B/umbriel/tmp/work/corei7-64-oe-linux/neutrino/*/ | tail -1); T=x86_64-unknown-linux-gnu; X=x86_64-oe-linux; F="-m64 -march=nehalem" ;;
-sf8008) W=$(ls -d $B/neutrino-sf8008-mainline/tmp/work/*/neutrino/*/ 2>/dev/null | tail -1); T=aarch64-unknown-linux-gnu; X=aarch64-oe-linux; F="-mcpu=cortex-a53+crc" ;;
+host) W=$(ls -d $B/umbriel/tmp/work/*/neutrino-rs/*/ | tail -1); T=x86_64-unknown-linux-gnu; X=x86_64-oe-linux; F="-m64 -march=nehalem" ;;
+sf8008) W=$(ls -d $B/neutrino-sf8008-mainline/tmp/work/*/neutrino-rs/*/ 2>/dev/null | tail -1); T=aarch64-unknown-linux-gnu; X=aarch64-oe-linux; F="-mcpu=cortex-a53+crc" ;;
 *) echo "usage: . ./env.sh host|sf8008"; return 1 ;;
 esac
 W=${W%/}; S=$W/recipe-sysroot; N=$W/recipe-sysroot-native
-[ -d "$S/usr/include" ] || { echo "no sysroot in $W: the image build has not reached neutrino yet"; return 1; }
+[ -d "$S/usr/include" ] || { echo "no sysroot in $W: run bitbake -c configure neutrino-rs there"; return 1; }
 export PATH=$HOME/.cache/neutrino-rs/rust/bin:$N/usr/bin/$X:$PATH
 export CARGO_BUILD_TARGET=$T NN_SYSROOT=$S
 u=$(echo $T | tr a-z- A-Z_); l=$(echo $T | tr - _)

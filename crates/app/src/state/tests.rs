@@ -5,7 +5,6 @@ use nn_dvb::psi::{Audio, AudioCodec, Pmt, Subtitle, VideoCodec};
 use nn_epg::read::Notice;
 use nn_script::{Hint, Input, Item, ItemKind, Menu, MessageBox};
 use nn_ui::{CellFont, Fonts, Icons, InfoData, Theme};
-use std::path::Path;
 
 const SERVICES: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
 <zapit api="4">
@@ -30,10 +29,9 @@ pub(crate) fn texts(language: &str) -> Arc<Texts> {
     Arc::new(texts)
 }
 
-/// None where the font of the old program is not at hand.
 pub(crate) fn state(name: &str) -> Option<State> {
-    let font = Path::new(&std::env::var_os("HOME")?).join("git/neutrino/data/fonts/neutrino.ttf");
-    let fonts = Fonts::load(&font, &[]).ok()?;
+    let font = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/usr/share/tuxbox/fonts/neutrino.ttf");
+    let fonts = Fonts::load(font, &[]).unwrap();
     let dir = std::env::temp_dir().join(format!("nn-state-{}-{name}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("services.xml"), SERVICES).unwrap();
@@ -53,7 +51,7 @@ pub(crate) fn state(name: &str) -> Option<State> {
         colon_off: Default::default(),
     };
     let profile = Profile::parse(Profile::DPAD).unwrap();
-    let teletext = Teletext::load(None, Rc::new(CellFont::load(&[font]).ok()?), true);
+    let teletext = Teletext::load(None, Rc::new(CellFont::load(&[font.into()]).ok()?), true);
     let look = Look { skin: Rc::new(skin), profile: Rc::new(profile), size: (1280, 720), texts: texts("english") };
     let mut state = State::new(Arc::new(lists), None, look, settings, voices, teletext);
     state.viewing = Viewing::default();

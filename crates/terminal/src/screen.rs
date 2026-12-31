@@ -305,19 +305,16 @@ mod tests {
     use std::path::PathBuf;
     use std::sync::mpsc::{Receiver, channel};
 
-    /// The screen of a script; None where there is no font.
+    /// The screen of a script.
     fn screen(name: &str, script: &str, reads: bool) -> Option<(TerminalScreen, Receiver<()>, PathBuf)> {
-        let font = Path::new(&std::env::var_os("HOME")?).join("git/neutrino/data/fonts/tuxtxt.ttf");
-        if !font.exists() {
-            return None;
-        }
+        let font = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/usr/share/tuxbox/fonts/tuxtxt.ttf");
         let file = std::env::temp_dir().join(format!("nn-terminal-{}-{name}", std::process::id()));
         std::fs::write(&file, script).unwrap();
         let (sender, news) = channel();
         let tell = move || {
             let _ = sender.send(());
         };
-        let font = CellFont::load(&[font]).unwrap();
+        let font = CellFont::load(&[font.into()]).unwrap();
         let screen = TerminalScreen::start(name.into(), &file, reads, (1280, 720), font, tell).unwrap();
         Some((screen, news, file))
     }

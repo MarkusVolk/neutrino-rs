@@ -15,11 +15,10 @@ impl Drop for Bench {
     }
 }
 
-/// None where there is no font.
 fn bench(name: &str, script: &str, reads: bool) -> Option<Bench> {
     let mut s = state(&format!("terminal-{name}"))?;
-    let font = PathBuf::from(std::env::var_os("HOME")?).join("git/neutrino/data/fonts/tuxtxt.ttf");
-    s.settings.set(table::FONT_FILE_MONOSPACE, font.to_str()?.to_owned());
+    let font = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/usr/share/tuxbox/fonts/tuxtxt.ttf");
+    s.settings.set(table::FONT_FILE_MONOSPACE, font.to_owned());
     let file = std::env::temp_dir().join(format!("nn-app-terminal-{}-{name}", std::process::id()));
     std::fs::write(&file, script).unwrap();
     let (sender, news) = channel();

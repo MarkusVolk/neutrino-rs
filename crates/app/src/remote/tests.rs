@@ -89,7 +89,6 @@ impl Drop for Bench {
     }
 }
 
-/// None where the font of the old program is not at hand.
 fn bench(name: &str) -> Option<Bench> {
     let dir = std::env::temp_dir().join(format!("nn-remote-{}-{name}", std::process::id()));
     fs::create_dir_all(dir.join("movies")).unwrap();

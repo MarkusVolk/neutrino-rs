@@ -26,7 +26,6 @@ impl Drop for Bench {
 }
 
 impl Bench {
-    /// None where the font of the old program is not at hand.
     fn new<C: Commands + 'static>(name: &str, commands: impl Fn() -> C + 'static) -> Option<Self> {
         let state = crate::state::tests::state(&format!("plugins-{name}"))?;
         let dir = std::env::temp_dir().join(format!("nn-plugins-{}-{name}", std::process::id()));

@@ -413,13 +413,9 @@ mod tests {
     }
 
     #[test]
-    fn all_old_themes_load() {
-        let Some(home) = std::env::var_os("HOME") else { return };
-        let dir = Path::new(&home).join("git/neutrino/data/themes");
-        let Ok(files) = std::fs::read_dir(&dir) else {
-            return eprintln!("skipped: no {}", dir.display());
-        };
-        for f in files.map(|f| f.unwrap().path()) {
+    fn all_themes_load() {
+        let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/usr/share/tuxbox/neutrino/themes");
+        for f in std::fs::read_dir(dir).unwrap().map(|f| f.unwrap().path()) {
             if f.extension().is_some_and(|e| e == "theme") {
                 assert_ne!(Theme::load(&f).unwrap(), Theme::default(), "{f:?}");
             }

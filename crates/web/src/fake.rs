@@ -199,6 +199,14 @@ impl Guide for FakeTv {
         self.state().guide.iter().filter(|entry| entry.channel == channel).cloned().collect()
     }
 
+    fn library(&self, _: ChannelId, entry: &Entry) -> Result<Library, String> {
+        let offer = Offer { title: entry.title.clone(), address: "https://a/b".into(), ..Offer::default() };
+        match entry.title.as_str() {
+            "none" => Err("no answer".into()),
+            _ => Ok(Library { sure: Some(offer.clone()), all: vec![offer] }),
+        }
+    }
+
     fn broadcast(&self, id: u64, start: Option<i64>) -> Option<Broadcast> {
         let state = self.state();
         state.broadcasts.iter().find(|b| b.id == id && start.is_none_or(|start| start == b.start)).cloned()
@@ -422,6 +430,10 @@ impl Recordings for FakeTv {
 
     fn play(&self, file: &Path, title: &str) -> bool {
         self.does(format!("play {} {title}", file.file_name().unwrap().display()))
+    }
+
+    fn play_address(&self, address: &str, title: &str) -> bool {
+        self.does(format!("play {address} {title}"))
     }
 
     fn fetch_cover(&self, file: &Path, is_running: bool) -> bool {

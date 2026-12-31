@@ -391,6 +391,8 @@ dialog {
 	max-width: min(520px, calc(100vw - 32px));
 }
 
+.found { display: grid; gap: 20px; max-height: 60vh; overflow: auto; }
+.found .row > :first-child { flex: 1 0 100%; }
 dialog::backdrop { background: rgb(0 0 0 / .55); }
 dialog .buttons { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 16px; }
 

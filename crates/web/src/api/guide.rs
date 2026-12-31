@@ -1,7 +1,10 @@
 //! The programme guide.
 
 use super::channels::{exists, limit, of_bouquet, page, wanted};
-use super::{Answer, Call, items, json, parse_hex, parse_uint, problem};
+use super::{Answer, Call, Problem, items, json, parse_hex, parse_uint, problem};
+use crate::http::Response;
+use crate::tv::{Library, Offer};
+use nn_dvb::ChannelId;
 use nn_epg::Entry;
 use serde_json::{Value, json};
 
@@ -64,11 +67,12 @@ pub fn grid(call: &Call) -> Answer {
     let mut answer = items(page.into_iter().map(|channel| {
         let id = channel.id.to_string();
         let events = call.site.tv.list(channels.guide(channel.id));
-        // how far the guide reaches, for the page to know its last day
+        // how far the guide reaches, for the page to know its first and last day
         let until = events.iter().map(Entry::end).max().unwrap_or(0);
         let shown = events.iter().filter(|event| event.start < to && event.end() > from);
         let shown: Value = shown.map(|event| entry(event, &id)).collect();
-        json!({"channel_id": id, "events": shown, "truncated": false, "until": until})
+        let since = events.iter().map(|event| event.start).min().unwrap_or(0);
+        json!({"channel_id": id, "events": shown, "truncated": false, "since": since, "until": until})
     }));
     if let Some(next) = next {
         answer["next_cursor"] = next.into();
@@ -76,7 +80,50 @@ pub fn grid(call: &Call) -> Answer {
     Ok(json(200, &answer))
 }
 
+fn offer(offer: &Offer) -> Value {
+    json!({"title": offer.title, "channel": offer.channel, "start": offer.start, "duration": offer.duration,
+        "url": offer.address})
+}
+
+/// A programme in the media libraries of the broadcasters, whether it is over or still to come.
+pub fn library(call: &Call) -> Answer {
+    let id = call.query("channel").ok_or_else(|| problem(400, "missing-parameter", "parameter channel is needed"))?;
+    let (_, _, found) = look(call, id, call.query("start").and_then(parse_uint))?;
+    let mut answer = items(found.all.iter().map(offer));
+    answer["sure"] = found.sure.as_ref().map(offer).into();
+    Ok(json(200, &answer))
+}
+
+fn look(call: &Call, id: &str, start: Option<u64>) -> Result<(ChannelId, Entry, Library), Problem> {
+    let start = start.and_then(|start| i64::try_from(start).ok());
+    let start = start.ok_or_else(|| problem(400, "bad-int", "start is a time in seconds"))?;
+    let tv = &call.site.tv;
+    let channels = tv.channels();
+    let id = wanted(&channels, id)?.id;
+    let entry = tv.list(channels.guide(id)).into_iter().find(|entry| entry.start == start);
+    let entry = entry.ok_or_else(|| problem(404, "no-such-event", "the guide has no such programme"))?;
+    let found = tv.library(id, &entry).map_err(|e| problem(502, "library-unavailable", e))?;
+    Ok((id, entry, found))
+}
+
+/// Shows a film of a media library on the TV.
+pub fn play(call: &Call) -> Answer {
+    let body = call.body(&["url", "title"], &["url", "title"])?;
+    let (address, title) = (body.text("url", 2048)?, body.text("title", 512)?);
+    let is_plain = !address.contains(|c: char| c.is_control() || c.is_whitespace());
+    if !(is_plain && (address.starts_with("https://") || address.starts_with("http://"))) {
+        return Err(problem(400, "bad-string", "url is no web address"));
+    }
+    if call.site.tv.is_playing() {
+        return Err(problem(409, "busy", "the box plays something already"));
+    }
+    match call.site.tv.play_address(&address, &title) {
+        true => Ok(Response::new(202)),
+        false => Err(problem(503, "busy", "the box did not take the playback")),
+    }
+}
+
 /// Series timers need a channel that exists, too.
-pub fn is_there(call: &Call, id: u64) -> Result<nn_dvb::ChannelId, super::Problem> {
-    exists(&call.site.tv.channels(), nn_dvb::ChannelId(id)).map(|channel| channel.id)
+pub fn is_there(call: &Call, id: u64) -> Result<ChannelId, Problem> {
+    exists(&call.site.tv.channels(), ChannelId(id)).map(|channel| channel.id)
 }

@@ -200,7 +200,7 @@ fn the_guide() {
     assert_eq!(
         answer["items"][1],
         json!({"channel_id": "b35803f300012b67", "events": [], "truncated": false,
-        "until": 0})
+        "since": 0, "until": 0})
     );
     let answer = value(&grid(&format!("{window}&bouquet=2&limit=1")));
     assert_eq!((answer["items"].as_array().unwrap().len(), &answer["next_cursor"]), (1, &"b35803f300012b66".into()));
@@ -219,6 +219,19 @@ fn the_guide() {
         assert_eq!(code(&grid(&query)), is(400, wanted), "{query}");
     }
 
+    let library = |query: &str| test.get(&format!("/api/v1/epg/library?{query}"));
+    let start = answer_start(&test);
+    let found = value(&library(&format!("channel={FIRST:x}&start={start}")));
+    assert_eq!((&found["sure"]["url"], found["items"].as_array().unwrap().len()), (&"https://a/b".into(), 1));
+    assert_eq!(code(&library(&format!("channel={FIRST:x}&start=1"))), is(404, "no-such-event"));
+    assert_eq!(code(&library(&format!("channel={FIRST:x}"))), is(400, "bad-int"));
+    let play = |url: &str| test.post("/api/v1/epg/library/play", &json!({"url": url, "title": "T"}).to_string());
+    assert_eq!(play("https://a/b").status, 202);
+    assert_eq!(code(&play("/etc/passwd")), is(400, "bad-string"));
+    assert_eq!(code(&play("https://a/b --x")), is(400, "bad-string"));
+    test.tv.state().playing = true;
+    assert_eq!(code(&play("https://a/b")), is(409, "busy"));
+
     let broadcast = |start| Broadcast { id: 0x10, start, duration: 60, info2: "long".into(), ..Broadcast::default() };
     test.tv.state().broadcasts = vec![broadcast(100), broadcast(200)];
     assert_eq!(value(&test.get("/api/v1/epg/events/10"))["start"], 100);
@@ -227,6 +240,11 @@ fn the_guide() {
     assert_eq!(code(&test.get("/api/v1/epg/events/0")), is(400, "bad-int"));
     assert_eq!(code(&test.get("/api/v1/epg/events/10?start=x")), is(400, "bad-int"));
     assert_eq!(code(&test.get("/api/v1/epg/events/11")), is(404, "no-such-event"));
+}
+
+/// When the first programme of the first channel begins.
+fn answer_start(test: &Test) -> i64 {
+    test.tv.state().guide[0].start
 }
 
 fn new_timer(test: &Test, body: Value) -> crate::http::Response {

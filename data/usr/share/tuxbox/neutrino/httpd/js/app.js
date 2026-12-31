@@ -368,6 +368,38 @@ function shortText(text, max) {
 	return `${text.slice(0, cut > max / 2 ? cut : max)} …`;
 }
 
+/* What the media libraries of the broadcasters have of a programme, to play
+ * here or on the TV. Much of it is there before it is sent. */
+async function libraryDialog(ch, ev) {
+	const list = h("div", { class: "found" }, h("p", { class: "dim" }, tr("loading")));
+	const d = h("dialog", {}, h("h2", {}, ev.title), list,
+		h("div", { class: "buttons" }, h("button", { class: "btn", onclick: () => d.close() }, tr("close"))));
+	d.addEventListener("close", () => d.remove());
+	document.body.append(d);
+	d.showModal();
+	let found;
+	try {
+		found = await api(`epg/library?channel=${ch.id}&start=${ev.start}`);
+	} catch (e) {
+		d.close();
+		throw e;
+	}
+	const row = (o) => h("div", { class: "row" },
+		h("div", {}, h("div", {}, o.title),
+			h("div", { class: "dim small" }, `${o.channel} - ${day(o.start)} - ${tr("minutes", { n: Math.round(o.duration / 60) })}`)),
+		onBox ? null : h("button", { class: "btn icon", title: tr("recordings.play_here"), html: icon("stream"),
+			onclick: () => playUrl(o.url).catch(fail) }),
+		may("write") ? h("button", { class: "btn", onclick: async () => {
+			try {
+				await api("epg/library/play", { method: "POST", body: { url: o.url, title: o.title } });
+				toast(tr("recordings.playing_tv", { title: o.title }));
+				d.close();
+			} catch (e) { fail(e); }
+		} }, tr("recordings.play_tv")) : null);
+	const offers = found.sure ? [found.sure] : found.items;
+	list.replaceChildren(...offers.length ? offers.map(row) : [h("p", {}, tr("library.none"))]);
+}
+
 /* el is the programme in the guide; el.timerId the recording set for it.
  * series: the rules of the series timers and how to draw the guide anew
  * once a rule has set its timers */
@@ -375,6 +407,7 @@ function eventDialog(ch, ev, el, series) {
 	const end = ev.start + ev.duration;
 	const running = ev.start <= now() && now() < end;
 	const timerId = el?.timerId;
+	const over = end <= now();
 	let timerButton = null;
 	if (may("write") && timerId !== undefined)
 		timerButton = h("button", { class: "btn danger", onclick: async () => {
@@ -389,7 +422,7 @@ function eventDialog(ch, ev, el, series) {
 				toast(running ? tr("timer.stopped", { title: ev.title }) : tr("timer.deleted", { title: ev.title }));
 			} catch (e) { fail(e); }
 		} }, running ? tr("timer.stop") : tr("timer.delete"));
-	else if (may("write"))
+	else if (may("write") && !over)
 		timerButton = h("button", { class: "btn primary", onclick: () => {
 			record(ch.id, ev).then((r) => {
 				if (el && r?.id !== undefined) {
@@ -424,7 +457,11 @@ function eventDialog(ch, ev, el, series) {
 		ev.description ? h("p", {}, ev.description) : null,
 		h("div", { class: "buttons" },
 			h("button", { class: "btn", onclick: () => d.close() }, tr("close")),
-			onBox ? null : h("button", { class: "btn", onclick: () => { stream(ch.id).catch(fail); d.close(); } }, tr("stream")),
+			/* what is over or still to come is streamed from the media libraries */
+			onBox && running ? null : h("button", { class: "btn", onclick: () => {
+				d.close();
+				(running ? stream(ch.id) : libraryDialog(ch, ev)).catch(fail);
+			} }, tr("stream")),
 			may("write") ? h("button", { class: "btn", onclick: () => { zap(ch).catch(fail); d.close(); } }, tr("zap")) : null,
 			seriesButton, timerButton));
 	d.addEventListener("close", () => d.remove());
@@ -446,8 +483,8 @@ async function viewEpg(main) {
 		d.setDate(d.getDate() + n);
 		return d.getTime() / 1000;
 	};
-	/* a whole day is shown, from today up to the last day the guide reaches */
-	let start = midnight(now()), last = start;
+	/* a whole day is shown, from the first to the last day the guide reaches */
+	let start = midnight(now()), first = start, last = start;
 	/* the day shown and the time its grid begins with */
 	let shown = null;
 	/* the wheel goes through the channels over their names, elsewhere through the day */
@@ -464,7 +501,7 @@ async function viewEpg(main) {
 		onclick: () => { start = midnight(start, 1); show(sel.value).catch(fail); } });
 	const pager = () => {
 		dayText.textContent = day(start);
-		prev.disabled = start <= midnight(now());
+		prev.disabled = start <= first;
 		next.disabled = start >= last;
 	};
 	const show = async (id) => {
@@ -482,6 +519,7 @@ async function viewEpg(main) {
 			seriesRules(),
 		]);
 		last = Math.max(midnight(now()), ...grid.map((r) => midnight(Math.max(0, (r.until || 0) - 1))));
+		first = Math.min(midnight(now()), ...grid.filter((r) => r.since).map((r) => midnight(r.since)));
 		pager();
 		/* a new rule has set timers: the guide anew, where it was scrolled to */
 		const series = { rules, refresh: async () => {
@@ -495,7 +533,7 @@ async function viewEpg(main) {
 		const recordFor = (ch, ev, end) => records.find((tm) => tm.channel_id === ch.id &&
 			((tm.epg_id && tm.epg_id === ev.id) || Math.min(tm.stop, end) - Math.max(tm.start, ev.start) > (end - ev.start) / 2));
 		const events = new Map(grid.map((r) => [r.channel_id, r.events || []]));
-		/* the guide keeps nothing that has ended: today begins with its first programme */
+		/* the guide may not reach back to midnight: today begins with its first programme */
 		let from = start;
 		if (start === midnight(now()))
 			from = Math.max(start, Math.floor(Math.min(now(), ...grid.flatMap((r) => (r.events || []).map((ev) => ev.start))) / 1800) * 1800);

@@ -112,6 +112,8 @@ network.password_not_kept Das Passwort konnte nicht gespeichert werden.
 web.new_cert_ask Geräte, die dem jetzigen Zertifikat vertrauen, müssen dem neuen vertrauen. Ein neues erstellen?
 web.no_https HTTPS läuft nicht. Bitte einschalten, die Seite verlassen und speichern.
 web.off Der Webserver wurde beim Start abgeschaltet.
+web.library.none In den Mediatheken nicht gefunden.
+web.error.library_unavailable Die Mediatheken können nicht durchsucht werden.
 volume.mounted eingehängt
 volume.free frei
 volume.mounting Das Netzlaufwerk wird eingehängt ...

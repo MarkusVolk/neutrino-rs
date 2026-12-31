@@ -222,6 +222,24 @@ pub struct Broadcast {
     pub age: u8,
 }
 
+/// A film of a media library.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Offer {
+    pub title: String,
+    pub channel: String,
+    pub start: i64,
+    /// Seconds.
+    pub duration: u64,
+    pub address: String,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Library {
+    /// The programme itself, if that is beyond doubt.
+    pub sure: Option<Offer>,
+    pub all: Vec<Offer>,
+}
+
 /// The programme guide. Channels are given by the id their guide is under, see `Channels::guide`.
 pub trait Guide: Send + Sync {
     fn now_next(&self, channel: ChannelId) -> NowNext;
@@ -231,6 +249,9 @@ pub trait Guide: Send + Sync {
 
     /// `start` tells apart programmes with one id.
     fn broadcast(&self, id: u64, start: Option<i64>) -> Option<Broadcast>;
+
+    /// Looks for the programme of a channel in the media libraries; this may take seconds. What went wrong in English.
+    fn library(&self, channel: ChannelId, entry: &Entry) -> Result<Library, String>;
 
     /// The programmes of all channels with these words in the title, or `everywhere` in their texts, sorted by time.
     fn search(&self, words: &str, everywhere: bool) -> Vec<Entry>;
@@ -286,6 +307,9 @@ pub trait Recordings: Send + Sync {
 
     /// Plays it with this title; false if the box does not take it.
     fn play(&self, file: &Path, title: &str) -> bool;
+
+    /// Plays a film of the network.
+    fn play_address(&self, address: &str, title: &str) -> bool;
 
     /// Fetches a cover for a recording. A running one gets its poster only, no picture of its own.
     fn fetch_cover(&self, file: &Path, is_running: bool) -> bool;

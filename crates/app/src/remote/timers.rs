@@ -1,6 +1,7 @@
 //! Timers and recordings for clients.
 
 use super::{Remote, lock};
+use crate::media::{Kind, Track};
 use nn_config::table;
 use nn_dvb::ChannelId;
 use nn_record::{MovieInfo, library};
@@ -128,6 +129,11 @@ impl Recordings for Remote {
             (effects.is_some(), effects.unwrap_or_default())
         });
         played.unwrap_or(false)
+    }
+
+    fn play_address(&self, address: &str, title: &str) -> bool {
+        let track = Track { address: address.to_owned(), name: title.to_owned(), ..Track::default() };
+        self.act(move |state| (true, state.play_track(Kind::Film, track))).unwrap_or(false)
     }
 
     fn fetch_cover(&self, file: &Path, is_running: bool) -> bool {

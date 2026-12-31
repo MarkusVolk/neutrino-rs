@@ -57,6 +57,8 @@ const ROUTES: &[Route] = &[
     route("GET", "epg/current", Read, guide::current),
     route("GET", "epg/grid", Read, guide::grid),
     route("GET", "epg/events/{}", Read, guide::event),
+    route("GET", "epg/library", Read, guide::library),
+    route("POST", "epg/library/play", Write, guide::play),
     route("GET", "timers", Read, timers::list),
     route("POST", "timers", Write, timers::new),
     route("GET", "timers/series", Read, timers::series),

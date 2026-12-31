@@ -131,8 +131,10 @@ Unknown query parameters are ignored, W and R append `at=` to defeat caches (W a
 | route | level | parameters | answer and errors | source | used by |
 |---|---|---|---|---|---|
 | GET epg/current | read | `channel` | event of now; 404 `no-current-event` | api:1488 | **-** |
-| GET epg/grid | read | `from`, `to` required; `bouquet` or `channels` (ids with commas, up to 200); `limit` 1-100 = 20 channels; `cursor` | `items` [{`channel_id`, `events`, `truncated` false, `until`}], `next_cursor`; 400 `bad-int`, `missing-parameter`, `too-many-channels` | api:1519-1614 | W app.js:289, 463, R remote.py:285 |
+| GET epg/grid | read | `from`, `to` required; `bouquet` or `channels` (ids with commas, up to 200); `limit` 1-100 = 20 channels; `cursor` | `items` [{`channel_id`, `events`, `truncated` false, `since`, `until`}], `next_cursor`; 400 `bad-int`, `missing-parameter`, `too-many-channels` | api:1519-1614 | W app.js:289, 463, R remote.py:285 |
 | GET epg/events/{id} | read | `start` | `id`, `title`, `info1`, `info2`, `start`, `duration`; 404 `no-such-event` | api:1461 | W app.js:342, 601 |
+| GET epg/library | read | `channel`, `start` | `sure` {`title`, `channel`, `start`, `duration`, `url`} or null, `items` of the same; 404 `no-such-event`, 502 `library-unavailable` | new | W app.js |
+| POST epg/library/play | write | body `url`, `title` | 202; 400 `bad-string`, 409 `busy` | new | W app.js |
 
 #### Timers
 

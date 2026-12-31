@@ -112,6 +112,8 @@ network.password_not_kept Heslo sa nepodarilo uložiť.
 web.new_cert_ask Zariadenia, ktoré dôverujú terajšiemu certifikátu, musia dôverovať novému. Vytvoriť nový?
 web.no_https HTTPS nebeží. Zapnite ho, opustite stránku a uložte.
 web.off Webový server bol pri štarte vypnutý.
+web.library.none V mediatékach sa nič nenašlo.
+web.error.library_unavailable Mediatéky sa nedajú prehľadať.
 volume.mounted pripojené
 volume.free voľné
 volume.mounting Pripája sa sieťový priečinok ...

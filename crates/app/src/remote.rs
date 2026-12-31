@@ -14,7 +14,7 @@ mod tests;
 
 use crate::state::reception::Reception;
 use crate::state::{Effect, Exit, Programmes, State, programmes};
-use crate::{recorder, sysinfo};
+use crate::{online, recorder, sysinfo};
 pub use lists::Shown;
 use nn_config::{Settings, table};
 use nn_dvb::ChannelId;
@@ -408,6 +408,22 @@ impl Guide for Remote {
             content: event.content,
             age: event.age(),
         })
+    }
+
+    fn library(&self, channel: ChannelId, entry: &Entry) -> Result<Library, String> {
+        let guide = &self.fixed.programmes;
+        let event = guide.store.read().event(entry.id);
+        let episode = event.map(|event| event.text(&guide.languages)).unwrap_or_default();
+        let name = self.known().channels.all.get(&channel).map_or("", |channel| channel.display_name()).to_owned();
+        let found = online::look(&online::Wanted::new(name, entry, episode))?;
+        let offer = |hit: online::Hit| Offer {
+            title: hit.title,
+            channel: hit.channel,
+            start: hit.start,
+            duration: hit.length.as_secs(),
+            address: hit.address,
+        };
+        Ok(Library { sure: found.sure.map(offer), all: found.all.into_iter().map(offer).collect() })
     }
 
     fn search(&self, words: &str, everywhere: bool) -> Vec<Entry> {

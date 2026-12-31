@@ -112,6 +112,8 @@ network.password_not_kept The password could not be saved.
 web.new_cert_ask Devices that trust the certificate of now have to trust the new one. Make a new one?
 web.no_https HTTPS is not running. Switch it on, leave the page and save.
 web.off The web server was switched off at the start.
+web.library.none Not found in the media libraries.
+web.error.library_unavailable The media libraries cannot be searched.
 volume.mounted mounted
 volume.free free
 volume.mounting The network volume is being mounted ...

@@ -251,6 +251,7 @@ impl State {
         film: Film,
     ) -> Vec<Effect> {
         let start = film.start;
+        self.next_films.clear();
         self.film = Some(Showing {
             id: self.films,
             title,

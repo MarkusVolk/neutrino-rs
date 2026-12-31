@@ -258,7 +258,6 @@ impl State {
         let Some(entry) = self.library.iter().find(|entry| entry.path == path) else { return Vec::new() };
         let growing = entry.is_busy(SystemTime::now());
         let info = entry.info.clone().unwrap_or_default();
-        self.next_films.clear();
         (self.last_film, self.last_group) = (Some(path.to_owned()), self.open_group());
         self.play_film(path.to_owned(), info, growing, at)
     }

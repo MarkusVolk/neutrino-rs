@@ -109,6 +109,21 @@ fn several_films() {
     assert_eq!(titles(&s), ["C"]);
 }
 
+#[test]
+fn a_film_of_its_own_ends_the_marked_ones() {
+    let Some(mut s) = films("tools-left") else { return };
+    s.act(Action::PlayPause);
+    s.act(Action::PlayPause);
+    s.act(Action::Confirm);
+    s.film_news(opened());
+    assert_eq!(s.next_films.len(), 1);
+    s.end_film();
+    s.play_film("/x/other.ts".into(), MovieInfo::default(), false, Duration::ZERO);
+    let id = s.films;
+    s.film_news(crate::films::News::Ended(id));
+    assert!(s.film.is_none());
+}
+
 /// GUI-MOVIE-45, GUI-MOVIE-47, GUI-MOVIE-48
 #[test]
 fn what_is_known_about_films() {

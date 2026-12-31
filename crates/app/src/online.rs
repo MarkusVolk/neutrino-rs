@@ -10,8 +10,11 @@ use std::time::Duration;
 
 const INDEX: &str = "https://mediathekviewweb.de/api/query";
 const MOST: usize = 60;
-/// Seconds between the guide and the library that still mean the same broadcast.
-const NEAR: i64 = 30 * 60;
+/// Seconds between the guide and the library that still mean the same broadcast. It is less for a short programme, as
+/// the one before has the same name.
+const NEAR: std::ops::RangeInclusive<i64> = 10 * 60..=30 * 60;
+/// Seconds. What has the same name and is shorter may be the edition of another day.
+const FILM: i64 = 60 * 60;
 /// So much of the name of an episode has to be there, in percent.
 const EPISODE: usize = 60;
 /// Seconds two copies of the same film may differ by.
@@ -192,7 +195,8 @@ fn pick<'a>(wanted: &Wanted, hits: &'a [Hit]) -> Option<&'a Hit> {
     let fits = |hit: &&Hit| !is_version(hit) && !is_away(wanted, hit) && (seconds(hit) - wanted.length).abs() <= slack;
     let hits: Vec<_> = hits.iter().filter(fits).collect();
     let away = |hit: &&&Hit| (hit.start - wanted.start).abs();
-    if let Some(hit) = hits.iter().filter(|hit| away(hit) < NEAR).min_by_key(away) {
+    let near = wanted.length.clamp(*NEAR.start(), *NEAR.end());
+    if let Some(hit) = hits.iter().filter(|hit| away(hit) < near).min_by_key(away) {
         return Some(hit);
     }
     let title = words(&wanted.title);
@@ -207,7 +211,8 @@ fn pick<'a>(wanted: &Wanted, hits: &'a [Hit]) -> Option<&'a Hit> {
     let is_named = |hit: &&&Hit| words(&hit.title) == title && numbers(&hit.title) == numbers(&wanted.title);
     let named: Vec<_> = hits.iter().filter(is_named).filter(|_| !title.is_empty()).collect();
     let first = named.first()?;
-    named.iter().all(|hit| (seconds(hit) - seconds(first)).abs() <= SAME).then_some(first)
+    let is_same = |hit: &&&Hit| seconds(hit) >= FILM && (seconds(hit) - seconds(first)).abs() <= SAME;
+    (named.len() == 1 || named.iter().all(is_same)).then_some(first)
 }
 
 #[cfg(test)]
@@ -276,6 +281,11 @@ mod tests {
         // which of two is not known
         let two = [hit("The Film", 90, old), hit("The Film", 97, old)];
         assert_eq!(pick(&wanted("The Film", "", 95), &two), None);
+        let copies = [hit("The Film", 90, old), hit("The Film", 91, 2 * old)];
+        assert_eq!(pick(&wanted("The Film", "", 95), &copies), Some(&copies[0]));
+        // the news of other days, or of an hour ago
+        let news = [hit("News", 15, START - 86_400), hit("News", 15, START - 1200), hit("News", 15, old)];
+        assert_eq!(pick(&wanted("News", "", 15), &news), None);
         let parts = [hit("The Film · Coast (2/2)", 44, old), hit("The Film · Coast (1/2)", 49, old)];
         assert_eq!(pick(&wanted("The Film - Coast (1/2)", "Drama 1999", 50), &parts), Some(&parts[1]));
         assert_eq!(pick(&wanted("The Film - Coast (02/2)", "", 50), &parts), Some(&parts[0]));

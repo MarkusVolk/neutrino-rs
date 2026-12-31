@@ -1,6 +1,8 @@
 # HbbTV
 
-The browser is the program `neutrino-hbbtv` of the old Neutrino, unchanged. Without it in PATH there are no applications.
+The browser is the program `neutrino-hbbtv` in `browser/`, in C on WPE WebKit and built with Meson. Without it in PATH there
+are no applications. `hbbtv.js` is in each page and stands in for what HbbTV has and WebKit lacks, `sites` has a script for
+some channels, which names their videos and lets a client in the network choose.
 
 - `nn_dvb::ait` reads the applications of the running channel, on the PID the PMT names, for as long as it is on.
 - `app/src/state/hbbtv.rs` has all that is decided: which application starts, what the browser says, its video, and what clients in the network do with it.

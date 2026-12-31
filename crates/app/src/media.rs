@@ -323,6 +323,7 @@ fn load(address: &str, seconds: u32) -> io::Result<Vec<u8>> {
 
 /// An M3U or PLS list. Files are searched for from `base` on.
 fn playlist(text: &str, base: Option<&Path>) -> Vec<Track> {
+    let text = text.trim_start_matches('\u{feff}');
     let mut tracks: Vec<Track> = Vec::new();
     let mut next = Track::default();
     let place = |line: &str| {
@@ -337,14 +338,22 @@ fn playlist(text: &str, base: Option<&Path>) -> Vec<Track> {
         let name = if next.name.is_empty() { Track::file(Path::new(&address)).name } else { next.name };
         Track { address, name, ..next }
     };
+    // only a PLS list has sections, and only there a line with = is no file
+    let has_settings = text.lines().any(|line| line.trim().starts_with('[') && line.trim().ends_with(']'));
     for line in text.lines().map(str::trim) {
         if let Some(about) = line.strip_prefix("#EXTINF:") {
-            let (length, name) = about.split_once(',').unwrap_or((about, ""));
+            // a value in quotes may have a comma
+            let mut quoted = false;
+            let is_end = |c: char| {
+                quoted ^= c == '"';
+                c == ',' && !quoted
+            };
+            let (length, name) = about.split_once(is_end).unwrap_or((about, ""));
             let length = length.split(' ').next().and_then(|length| length.parse::<i64>().ok()).unwrap_or(0);
             let (by, name) = name.split_once(" - ").unwrap_or(("", name));
             next.length = Duration::from_secs(length.max(0) as u64);
             (next.by, next.name) = (by.trim().to_owned(), name.trim().to_owned());
-        } else if let Some((key, value)) = line.split_once('=').filter(|(key, _)| !key.contains([':', '/', '#'])) {
+        } else if let Some((key, value)) = line.split_once('=').filter(|_| has_settings) {
             let key = key.trim().to_lowercase();
             let last = tracks.last_mut();
             if key.starts_with("file") || key == "url" {
@@ -352,7 +361,7 @@ fn playlist(text: &str, base: Option<&Path>) -> Vec<Track> {
             } else if let Some(last) = last.filter(|_| key.starts_with("title") && !value.trim().is_empty()) {
                 last.name = value.trim().to_owned();
             }
-        } else if !line.is_empty() && !line.starts_with(['#', '[']) {
+        } else if !line.is_empty() && !line.starts_with('#') && !has_settings {
             tracks.push(named(place(line), std::mem::take(&mut next)));
         }
     }
@@ -620,10 +629,16 @@ mod tests {
         assert!(collect(vec![Goes::Into(Place::Dir(dir.clone()))], Kind::Music, || false).is_empty());
         std::fs::remove_dir_all(dir).unwrap();
 
-        let pls = playlist("[playlist]\nFile1=http://a/b?c=d\nTitle1=One\nLength1=-1\nFile2=/x/two.mp3\n", None);
+        let pls =
+            playlist("\u{feff}[playlist]\nFile1=http://a/b?c=d\nTitle1=One\nLength1=-1\nFile2=/x/two.mp3\n", None);
         assert_eq!(
             pls.iter().map(|t| (t.address.as_str(), t.name.as_str())).collect::<Vec<_>>(),
             [("http://a/b?c=d", "One"), ("/x/two.mp3", "two")]
+        );
+        let named = "#EXTINF:5 logo=\"a,b\",By - \"One\", Two\nE=mc2.mp3\n#EXTINF:6,Next\n[sub] x=y.mp3\n";
+        assert_eq!(
+            playlist(named, None).iter().map(|t| (t.address.as_str(), t.name.as_str())).collect::<Vec<_>>(),
+            [("E=mc2.mp3", "\"One\", Two"), ("[sub] x=y.mp3", "Next")]
         );
         // a page of the player's own kind is left to it
         assert!(!is_playlist("http://a/live.m3u8?x=1") && is_playlist("http://a/live.m3u?x=1"));

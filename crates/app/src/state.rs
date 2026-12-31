@@ -1044,8 +1044,9 @@ impl State {
                     Content::Page { .. } | Content::Form { .. } | Content::Choice { .. } | Content::Games(_),
                     Action::MainMenu,
                 ) => {
-                    self.end_wizard();
-                    self.leave_form().unwrap_or_else(|| self.close_menus())
+                    let mut effects = self.end_wizard();
+                    effects.extend(self.leave_form().unwrap_or_else(|| self.close_menus()));
+                    effects
                 }
                 (Content::Disk(_), action) => self.act_on_disk(action),
                 (Content::Music(_), action) => self.act_on_music(action),

@@ -1,6 +1,7 @@
 # Smaller parts, and where they differ from the old program
 
-- **First start** (`state/wizard.rs`): works without any channel list.
+- **First start** (`state/wizard.rs`): works without any channel list. Its pages show the settings that came with the
+  package; it comes again until it was gone through or left with the menu key.
 - **Speech** (`crates/speech`, `state/speech.rs`): eSpeak NG and ALSA, both loaded when the first text comes. Holding the
   help key switches it on and off.
 - **AdZap** (`state/ad_zap.rs`): once, or each time the channel is left until its programme ends; said 15 seconds before.

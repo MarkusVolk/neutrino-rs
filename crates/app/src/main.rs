@@ -2124,8 +2124,8 @@ fn start() -> Result<ExitCode, Box<dyn Error>> {
     if nn_config::import(&options.import, &options.config)? {
         println!("[start] settings taken from {}", options.import.display());
     }
-    let is_first = !options.config.join("neutrino.conf").exists();
     let mut settings = Settings::load(options.config.join("neutrino.conf"))?;
+    let is_first = settings.is_first_start();
     let mut secrets = remote::secrets(&options.config);
     secrets.adopt(&mut settings);
     if !settings.file().contains(webchannels::SCRIPTS) {

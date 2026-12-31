@@ -138,7 +138,7 @@ fn without_a_file() {
     settings.reset(HDMI_CEC_MODE);
     settings.save().unwrap();
     let again = Settings::load(copy.path()).unwrap();
-    assert_eq!((again.is_first_start(), again.get(HDMI_CEC_MODE)), (false, 3));
+    assert_eq!(again.get(HDMI_CEC_MODE), 3);
 
     // nothing changed, nothing written
     fs::remove_file(copy.path()).unwrap();
@@ -146,6 +146,28 @@ fn without_a_file() {
     assert!(!copy.path().exists());
     settings.export(&copy.0.join("copy.conf")).unwrap();
     assert_eq!(KeyValues::load(&copy.0.join("copy.conf")).unwrap().as_ref(), Some(again.file()));
+}
+
+#[test]
+fn the_wizard_comes_until_it_is_over() {
+    let copy = Copy::new("wizard", None);
+    let is_first = || Settings::load(copy.path()).unwrap().is_first_start();
+    // that of the package has no theme, that of the old program has one
+    fs::write(copy.path(), "video_Mode=13\n").unwrap();
+    assert!(is_first());
+    fs::write(copy.path(), "video_Mode=13\nmenu_Head_red=5\n").unwrap();
+    assert!(!is_first());
+
+    let mut settings = Settings::load(copy.path()).unwrap();
+    settings.set_wizard(true);
+    settings.save().unwrap();
+    assert!(is_first());
+    settings.set_wizard(false);
+    settings.save().unwrap();
+    assert!(!is_first());
+    settings.clear();
+    settings.save().unwrap();
+    assert!(!is_first() && !settings.file().contains("menu_Head_red"));
 }
 
 #[test]

@@ -10,6 +10,7 @@ impl State {
     /// `initial` has channel lists that came with the program.
     pub fn begin_wizard(&mut self, picture: PathBuf, initial: Option<PathBuf>) {
         self.wizard = Some(Wizard { step: 0, picture, initial });
+        self.settings.set_wizard(true);
         self.rearranged = true;
     }
 
@@ -18,11 +19,14 @@ impl State {
     }
 
     /// The viewer wants none of the rest.
-    pub(super) fn end_wizard(&mut self) {
-        if self.wizard.take().is_some() {
-            println!("[wizard] over");
-            self.rearranged = true;
+    pub(super) fn end_wizard(&mut self) -> Vec<Effect> {
+        if self.wizard.take().is_none() {
+            return Vec::new();
         }
+        println!("[wizard] over");
+        self.settings.set_wizard(false);
+        self.rearranged = true;
+        vec![Effect::SaveSettings]
     }
 
     /// Opens the next page once the one before is closed.
@@ -33,7 +37,7 @@ impl State {
             let step = wizard.step;
             wizard.step += 1;
             if step >= STEPS {
-                self.end_wizard();
+                effects.extend(self.end_wizard());
                 effects.extend(self.refresh());
                 break;
             }

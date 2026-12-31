@@ -20,6 +20,7 @@ fn pages_follow_each_other() {
     let Some(mut s) = begun("wizard-pages") else { return };
     let mut seen = vec![title(&s)];
     assert!(s.backdrop().is_some());
+    assert_eq!(s.settings.file().get("start_wizard"), Some("1"));
     // the time of a menu does not end it
     s.timeout(Instant::now() + Duration::from_secs(3600));
     assert_eq!(s.layers.len(), 1);
@@ -40,7 +41,8 @@ fn pages_follow_each_other() {
 #[test]
 fn the_menu_key_ends_it() {
     let Some(mut s) = begun("wizard-ends") else { return };
-    s.act(Action::MainMenu);
+    assert!(s.act(Action::MainMenu).contains(&Effect::SaveSettings));
+    assert_eq!(s.settings.file().get("start_wizard"), Some("0"));
     s.tick(NOW);
     assert!(s.layers.is_empty() && !s.has_wizard());
 }

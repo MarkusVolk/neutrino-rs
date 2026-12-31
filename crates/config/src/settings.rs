@@ -1,7 +1,10 @@
-use crate::{Bool, Choice, Int, KeyValues, Kind, Setting, Typed, migrate, table};
+use crate::{Bool, Choice, Int, KeyValues, Kind, Setting, Typed, look, migrate, table};
 use std::collections::HashMap;
 use std::io::Result;
 use std::path::{Path, PathBuf};
+
+/// Whether the start wizard is due. Without it, a file that has no theme yet tells.
+const WIZARD: &str = "start_wizard";
 
 /// The settings of the program, in a file the scripts and plugins read, too.
 #[derive(Debug)]
@@ -18,17 +21,23 @@ impl Settings {
     pub fn load(path: impl Into<PathBuf>) -> Result<Self> {
         let path = path.into();
         let found = KeyValues::load(&path)?;
-        let first_start = found.is_none();
+        let is_new = found.is_none();
         let mut file = found.unwrap_or_default();
+        let first_start = file.get(WIZARD).map_or(!file.contains(look::FIRST), |due| due == "1");
         let before = file.clone();
         migrate::migrate(&mut file);
-        let changed = first_start || file != before;
+        let changed = is_new || file != before;
         Ok(Self { path, file, defaults: HashMap::new(), changed, first_start })
     }
 
-    /// There was no file: the start wizard is due.
+    /// The start wizard is due: there are at most the settings that came with the package, or it was cut off.
     pub fn is_first_start(&self) -> bool {
         self.first_start
+    }
+
+    /// As long as it is due, each start is the first one.
+    pub fn set_wizard(&mut self, due: bool) {
+        self.set_raw(WIZARD, if due { "1" } else { "0" });
     }
 
     pub fn set_default<T: Typed>(&mut self, setting: T, value: T::Value) {
@@ -85,10 +94,11 @@ impl Settings {
         self.changed |= self.file.remove(key);
     }
 
-    /// As if there had never been a file.
+    /// As if there had never been a file, but without the wizard.
     pub fn clear(&mut self) {
         self.file = KeyValues::default();
         self.changed = true;
+        self.set_wizard(false);
     }
 
     /// Takes those of another file instead. None: there is no such file.

@@ -29,7 +29,7 @@ pub struct Theme {
     /// Of what is selected, and of the text on it.
     pub accent: Colour,
     pub accent_text: Colour,
-    /// Of the head of a menu.
+    /// The other one of the theme, mostly of the head of a menu.
     pub second: Colour,
     pub rounded: bool,
 }

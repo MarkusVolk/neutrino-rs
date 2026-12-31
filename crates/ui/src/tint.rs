@@ -17,6 +17,7 @@ const ALIKE: u32 = 100;
 /// A light is at least so bright, of 255.
 const BRIGHT: u32 = 100;
 const WHITE: u32 = 0xffff_ffff;
+const SILVER: u32 = 0xffa0_a0a0;
 
 /// What becomes of the green, of the yellow and of the blue.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -55,6 +56,18 @@ fn bright(colour: u32) -> u32 {
     (0..=240).step_by(16).map(paler).find(|colour| level(parts(*colour)) >= BRIGHT).unwrap_or(WHITE)
 }
 
+/// What stands beside the colour of the bars where they have only one: that of the windows, or none.
+pub fn second(theme: &Theme) -> Option<u32> {
+    let [head, selected, window] = [theme.head[0], theme.selected[0], theme.content[0]].map(light);
+    if differ(head, selected) >= ALIKE {
+        return None;
+    }
+    if window != WHITE && differ(window, head) >= ALIKE {
+        return Some(window);
+    }
+    Some(if head == WHITE { SILVER } else { WHITE })
+}
+
 impl Tint {
     /// None for a theme that has the colours of the pictures.
     pub fn of(theme: &Theme) -> Option<Self> {
@@ -62,14 +75,12 @@ impl Tint {
         if differ(orbits, OWN[0]) < ALIKE && differ(writing, OWN[1]) < ALIKE {
             return None;
         }
-        let (mut orbits, mut writing) = (bright(orbits), bright(writing));
-        if differ(orbits, writing) < ALIKE {
-            if orbits == WHITE {
-                orbits = 0xffa0_a0a0;
-            } else {
-                writing = canvas::mix(writing, WHITE, 150);
-            }
-        }
+        let (orbits, writing) = match second(theme) {
+            Some(second) if orbits == WHITE => (second, writing),
+            Some(second) => (orbits, second),
+            None => (orbits, writing),
+        };
+        let (orbits, writing) = (bright(orbits), bright(writing));
         let sign = canvas::mix(orbits, WHITE, 90);
         Some(Self { orbits: parts(orbits), writing: parts(writing), sign: parts(sign) })
     }
@@ -91,8 +102,8 @@ impl Tint {
         // a pale colour is not to outshine the one it stands for
         let orbits = green.min(level([0, green, 0]) * 255 / level(self.orbits));
         let writing = red.min(level([red, yellow, 0]) * 255 / level(self.writing));
-        // the glow is orange, and in one colour with the letters only darker than they are
-        let writing = writing * (most + yellow + 1) / (2 * most + 1);
+        // the glow is orange: in one colour with the letters it has to be darker, and they stay clean when brighter
+        let writing = (writing * (2 * most + 3 * yellow + 1) / (4 * most + 1)).min(red);
         let of = |i: usize| {
             let sum = orbits * self.orbits[i] + writing * self.writing[i] + blue * self.sign[i];
             (white + sum / 255).min(255)
@@ -141,11 +152,27 @@ mod tests {
     }
 
     #[test]
-    fn a_pale_colour_is_no_brighter_than_the_own_one() {
+    fn the_windows_help_out_where_the_bars_have_one_colour() {
+        let parse =
+            |head: &str, window: &str| Theme::parse(&format!("{head}\n{window}\nmenu_Content_Selected_blue=27"));
+        let head = "menu_Head_red=0\nmenu_Head_green=0\nmenu_Head_blue=28";
+        let selected = "menu_Content_Selected_red=0\nmenu_Content_Selected_green=0";
+        let cream =
+            parse(head, &format!("{selected}\nmenu_Content_red=100\nmenu_Content_green=100\nmenu_Content_blue=70"));
+        assert_eq!(second(&cream), Some(light(cream.content[0])));
+        let writing = parts(Tint::of(&cream).unwrap().colour(YELLOW));
+        assert!(writing[0] == writing[1] && writing[0] > writing[2], "{writing:?}");
+        let grey = parse(head, &format!("{selected}\nmenu_Content_red=8\nmenu_Content_green=8\nmenu_Content_blue=9"));
+        assert_eq!(second(&grey), Some(WHITE));
+    }
+
+    #[test]
+    fn a_pale_glow_is_no_brighter_than_the_own_one() {
         let tint = tint([0, 0, 40], [60, 60, 60]).unwrap();
-        for pixel in [YELLOW, 0xffc8_3200, 0xff40_1000] {
+        for pixel in [0xffc8_3200, 0xff40_1000] {
             assert!(level(parts(tint.colour(pixel))) <= level(parts(pixel)));
         }
+        assert!(level(parts(tint.colour(YELLOW))) < 240);
     }
 
     #[test]

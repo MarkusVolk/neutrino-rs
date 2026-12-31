@@ -214,9 +214,9 @@ export function osdUrl() {
 }
 
 /* The selection colour of the box's OSD theme becomes the accent of the page,
- * that of its menu heads marks what is on now. Both get lighter or darker where
- * they would not stand out enough against the page's own background (contrast
- * 3:1 for controls). Backgrounds and text stay the
+ * its second one, mostly that of the menu heads, marks what is on now. Both get
+ * lighter or darker where they would not stand out enough against the page's
+ * own background (contrast 3:1 for controls). Backgrounds and text stay the
  * page's, light or dark as the browser asks. */
 function luminance(hex) {
 	const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
@@ -252,12 +252,6 @@ function standOut(hex, grounds) {
 	return null;
 }
 
-/* as the pictures of the box have it */
-function alike(a, b) {
-	const part = (hex, i) => parseInt(hex.slice(i, i + 2), 16);
-	return [1, 3, 5].reduce((sum, i) => sum + Math.abs(part(a, i) - part(b, i)), 0) < 100;
-}
-
 function cssHex(name) {
 	const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 	return /^#[0-9a-f]{6}$/i.test(v) ? v : null;
@@ -288,7 +282,7 @@ export async function applyTheme() {
 		root.setProperty("--accent-fg", text);
 		const second = /^#[0-9a-f]{6}$/i.test(theme.second) && standOut(theme.second, [panel, bg]);
 		if (second)
-			root.setProperty("--second", alike(accent, second) ? "var(--fg)" : second);
+			root.setProperty("--second", second);
 	};
 	/* a theme chosen on the box shows without reloading the page */
 	const load = async () => {

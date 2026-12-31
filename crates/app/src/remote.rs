@@ -153,7 +153,7 @@ pub fn theme(theme: &nn_ui::Theme) -> Theme {
     Theme {
         accent: colour(theme.selected[0]),
         accent_text: colour(theme.selected_text),
-        second: colour(theme.head[0]),
+        second: colour(nn_ui::tint::second(theme).unwrap_or(theme.head[0])),
         rounded: theme.rounded_corners,
     }
 }

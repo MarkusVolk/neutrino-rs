@@ -3521,7 +3521,7 @@ web.series.delete Serietimer wissen
 web.series.delete_ask De serietimer “{title}” en de timers die hij heeft ingesteld wissen?
 web.series.deleted Serietimer gewist
 web.series.heading Serietimers
-web.series.hint Neemt elke nieuwe aflevering op zodra die in de EPG staat
+web.series.hint Neemt alle afleveringen op die de EPG kent; voorbije komen uit de mediatheken
 web.series.record_all Alle afleveringen opnemen
 web.series.set.few Serietimer gemaakt, {n} timers ingesteld
 web.series.set.one Serietimer gemaakt, {n} timer ingesteld

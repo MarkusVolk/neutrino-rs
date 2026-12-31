@@ -3521,7 +3521,7 @@ web.series.delete Serien-Timer löschen
 web.series.delete_ask Den Serien-Timer „{title}“ und die Timer, die er gesetzt hat, löschen?
 web.series.deleted Serien-Timer gelöscht
 web.series.heading Serien-Timer
-web.series.hint Nimmt jede neue Folge auf, sobald sie im EPG steht
+web.series.hint Nimmt alle Folgen auf, die das EPG kennt; vergangene kommen aus den Mediatheken
 web.series.record_all Alle Folgen aufnehmen
 web.series.set.few Serien-Timer angelegt, {n} Timer gesetzt
 web.series.set.one Serien-Timer angelegt, {n} Timer gesetzt

@@ -143,7 +143,7 @@ Unknown query parameters are ignored, W and R append `at=` to defeat caches (W a
 | GET timers | read | | `items` by start: `id` **number**, `kind`, `channel_id`, `start`, `stop`, `title`, `repeat`, `repeat_count`, `state` 0-4, `announce`, `epg_id`, `epg_start`, `standby_on`, `recording_dir`; 503 `timer-list-unavailable` | api:1650-1682 | W app.js:464, 610 |
 | POST timers | write | body `kind`, `start` required; `channel_id`, `stop`, `title`, `repeat`, `repeat_count`, `announce`, `epg_id`, `epg_start`, `standby_on`, `recording_dir`, `recording_safety`, `auto_adjust`, `force` | 201 {`id`: **string**}, `Location`. 400 `timer-without-channel`, `recording-without-duration`, `timer-in-the-past`, `no-such-parameter` (stop for something else than a recording), `not-a-listed-value`; 404 `no-such-channel`; 409 `timer-conflict` with `conflicts` [{`title`, `start`, `stop`}], overridden by `force`; 500 `timer-not-created` | api:1685-1828 | W app.js:137, 145, R remote.py:378 |
 | DELETE timers/{number} | write | | 204; 404 `no-such-timer`; 503 `timer-not-removed` | api:1830-1852 | W app.js:369, 633 |
-| GET timers/series | read | | `items` [{`id`, `title`, `channel_id`, `channel`, `created`, `timers`, `conflicts`}], the last two are counts | api:1857-1879 | W app.js:164 |
+| GET timers/series | read | | `items` [{`id`, `title`, `channel_id`, `channel`, `created`, `timers`, `conflicts`, `missed`}], the last three are counts | api:1857-1879 | W app.js:164 |
 | POST timers/series | write | body `title`, `channel_id` | 201 the rule plus `added`; 409 `series-rule-exists` with `id`; 500 `series-rule-not-created` | api:1881 | W app.js:167 |
 | DELETE timers/series/{id} | write | | 204; 404 `no-such-series-rule` | api:1914 | W app.js:391, 579, 598 |
 

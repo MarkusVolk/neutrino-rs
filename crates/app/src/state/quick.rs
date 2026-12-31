@@ -396,7 +396,8 @@ impl State {
             let item = MenuItem { key: c.colour.map(Shortcut::Colour), ..MenuItem::entry(c.label.clone()) };
             (item, Some(Order::Command(c.name.clone())))
         };
-        let entries = commands.iter().map(entry).collect();
+        let series = self.series_command();
+        let entries = commands.iter().chain(&series).map(entry).collect();
         let title = self.text("action.options").to_owned();
         self.show_choice(&title, entries, 0)
     }
@@ -680,6 +681,7 @@ impl State {
             (Some(Content::Reel(_)), name) => self.reel_command(name),
             (Some(Content::Photo(_)), name) => self.photo_command(name),
             (Some(Content::Events(_)), "sort") => self.sort_events(),
+            (Some(Content::Events(_) | Content::Timeline(_) | Content::About(_)), "series") => self.turn_series(),
             (Some(Content::Timeline(_)), name) => self.timeline_command(name),
             (Some(Content::Events(_)), "timeline") => self.show_timeline(),
             (Some(Content::Events(_)), "find") => self.find_order(super::finder::FindOrder::Open),

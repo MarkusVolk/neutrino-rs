@@ -499,7 +499,8 @@ impl State {
         due.into_iter().flat_map(|id| self.look_beside_recording(id)).collect()
     }
 
-    /// What a timer waits for may be there already. Its timer stays until the film is there.
+    /// What a timer waits for may be there already, and what a series timer came too late for. The timer stays until the
+    /// film is there.
     fn look_ahead(&mut self) -> Vec<Effect> {
         let now = self.moment.now;
         if !self.moment.right || !self.settings.get(table::RECORDING_LIBRARY) {
@@ -509,11 +510,12 @@ impl State {
             return Vec::new();
         };
         let search = &mut schedule.search;
-        search.done.retain(|(_, start), at| *start > now && *at > now - Search::DAY);
+        search.done.retain(|_, at| *at > now - Search::DAY);
         let waits = |timer: &&Timer| timer.state < nn_timer::State::Running && timer.repeat == Repeat::Once;
         let waiting = schedule.timers.list().iter().filter(waits).filter_map(Timer::recording);
-        let mut waiting = waiting.map(|target| (target.channel, target.epg_start));
-        let Some(what) = waiting.find(|what| what.1 > now && !search.done.contains_key(what)) else {
+        let waiting = waiting.map(|target| (target.channel, target.epg_start)).filter(|what| what.1 > now);
+        let what = waiting.chain(schedule.rules.missed()).find(|what| !search.done.contains_key(what));
+        let Some(what) = what else {
             search.next = now + Search::IDLE;
             return Vec::new();
         };

@@ -174,7 +174,7 @@ const seriesRules = () => api("timers/series").then((r) => r.items || [], () => 
 
 async function recordSeries(channel, ev) {
 	const r = await api("timers/series", { method: "POST", body: { title: ev.title, channel_id: channel } });
-	toast([trn("series.set", r.added), r.conflicts ? trn("series.conflicts", r.conflicts) : ""].filter(Boolean).join(" - "));
+	toast([trn("series.set", r.added), r.missed ? trn("series.missed", r.missed) : "", r.conflicts ? trn("series.conflicts", r.conflicts) : ""].filter(Boolean).join(" - "));
 	return r;
 }
 
@@ -635,7 +635,7 @@ async function viewTimers(main) {
 			h("div", {},
 				h("div", {}, h("strong", {}, r.title)),
 				h("div", { class: "dim small" },
-					[r.channel, trn("series.waiting", r.timers), r.conflicts ? trn("series.conflicts", r.conflicts) : ""].filter(Boolean).join(" - "))),
+					[r.channel, trn("series.waiting", r.timers), r.missed ? trn("series.missed", r.missed) : "", r.conflicts ? trn("series.conflicts", r.conflicts) : ""].filter(Boolean).join(" - "))),
 			may("write") ? h("button", { class: "btn icon danger", title: tr("series.delete"), html: icon("trash"),
 				onclick: async () => {
 					if (!await confirmDialog(tr("series.delete_ask", { title: r.title }), tr("delete"), true))

@@ -326,3 +326,7 @@ radio.files Bestanden: %d
 radio.unfinished onvolledig
 films.stills Voorbeelden bij het springen
 films.stills_hint Toont het beeld van de plaats waar een sprong heen gaat; die komt dan iets later, met OK meteen
+web.series.missed.few {n} voorbije afleveringen worden in de mediatheken gezocht
+web.series.missed.one {n} voorbije aflevering wordt in de mediatheken gezocht
+web.series.missed.other {n} voorbije afleveringen worden in de mediatheken gezocht
+timer.series.made Serietimer gemaakt:

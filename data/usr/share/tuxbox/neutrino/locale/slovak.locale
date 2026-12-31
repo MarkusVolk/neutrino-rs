@@ -3521,7 +3521,7 @@ web.series.delete Zmazať časovač seriálu
 web.series.delete_ask Zmazať časovač seriálu „{title}“ a časovače, ktoré nastavil?
 web.series.deleted Časovač seriálu zmazaný
 web.series.heading Časovače seriálov
-web.series.hint Nahrá každú novú epizódu, hneď ako je v EPG
+web.series.hint Nahrá všetky časti, ktoré EPG pozná; minulé prídu z mediaték
 web.series.record_all Nahrať všetky epizódy
 web.series.set.few Časovač seriálu vytvorený, nastavené {n} časovače
 web.series.set.one Časovač seriálu vytvorený, nastavený {n} časovač

@@ -177,6 +177,52 @@ fn every_episode() {
 }
 
 #[test]
+fn a_series_brings_what_is_over() {
+    use crate::loads::News;
+    use crate::online::{Found, Hit};
+    let Some(mut s) = super::tests::with_timers("series-over") else { return };
+    super::tests::with_programmes(&mut s, 0, &[(997_000, 1000, "A series (1)"), (998_100, 1000, "A series (2)")]);
+    let channel = s.channels[0];
+    s.show_events(0);
+    let options = |s: &mut State| {
+        s.show_options();
+        s.screen_text()
+    };
+    assert!(options(&mut s).contains("web.series.record_all"));
+    s.act(Action::Back);
+    s.command("series");
+    assert_eq!(s.series_rules()[0].title, "A series");
+    assert!(options(&mut s).contains("web.series.delete"));
+    s.act(Action::Back);
+    s.look_for_episodes(Some(&[]));
+    let looked = |effects: &[Effect]| {
+        effects.iter().find_map(|e| if let Effect::LookBeside(_, entry, _) = e { Some(entry.clone()) } else { None })
+    };
+    let loading = |effects: &[Effect]| {
+        effects.iter().find_map(|e| if let Effect::Load(id, job) = e { Some((*id, job.only_whole)) } else { None })
+    };
+    let first = looked(&s.tick(Moment { now: 1_000_061, right: true })).unwrap();
+    let second = looked(&s.tick(Moment { now: 1_000_075, right: true })).unwrap();
+    assert_eq!((first.start, second.start), (997_000, 998_100));
+    assert_eq!(looked(&s.tick(Moment { now: 1_000_090, right: true })), None);
+    let found =
+        |entry| News::Found(channel, entry, Found { is_certain: true, sure: Some(Hit::default()), all: vec![] });
+    // nobody is told if it fails, and it is still wanted
+    let (id, only_whole) = loading(&s.loaded(found(first.clone()))).unwrap();
+    let layers = s.layers.len();
+    s.loaded(News::Done(id, Err("no".into())));
+    assert!(only_whole && s.layers.len() == layers && s.is_missed(channel, first.start));
+    let (id, _) = loading(&s.loaded(found(first.clone()))).unwrap();
+    s.loaded(News::Done(id, Ok(nn_record::fetch::Fetched { path: "/f.ts".into(), is_whole: true })));
+    assert!(!s.is_missed(channel, first.start) && s.is_missed(channel, second.start));
+    assert_eq!(loading(&s.loaded(found(first))), None);
+    // stopped by the viewer
+    s.loaded(found(second.clone()));
+    s.toggle_load(channel, *second.clone());
+    assert!(!s.is_missed(channel, second.start));
+}
+
+#[test]
 fn a_series_without_a_timer_is_in_the_list() {
     let Some(mut s) = with_guide("series-waits", &["Other"]) else { return };
     let channel = s.channels[1];

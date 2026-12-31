@@ -9,8 +9,8 @@ use super::{Effect, State};
 use nn_config::table;
 use nn_dvb::ChannelId;
 use nn_epg::Entry;
-use nn_timer::{NoRule, Recorded, Rule, SeriesRules, Timer, Timers};
-use nn_ui::{Colour, MenuItem, Shortcut};
+use nn_timer::{NoRule, Recorded, Rule, SeriesRules, Timer, Timers, series_name};
+use nn_ui::{Colour, Command, MenuItem, Shortcut};
 
 /// The guide has to come in first.
 const AFTER_START: i64 = 180;
@@ -104,6 +104,42 @@ impl State {
     pub fn add_series(&mut self, title: &str, channel: ChannelId) -> Result<String, NoRule> {
         let now = self.moment.now;
         self.with_rules(|rules, _, _| rules.add(title, channel, now)).unwrap_or(Err(NoRule::Nothing))
+    }
+
+    /// The rule for the programme the viewer looks at, if it can have one.
+    fn shown_series(&self) -> Option<(ChannelId, String, Option<String>)> {
+        let (channel, entry) = self.shown_programme().filter(|(_, entry)| !entry.title.trim().is_empty())?;
+        let rule = self.schedule.as_ref()?.rules.find(&entry.title, channel).map(|rule| rule.id.clone());
+        Some((channel, entry.title, rule))
+    }
+
+    /// What the options say of it.
+    pub(super) fn series_command(&self) -> Option<Command> {
+        let (.., rule) = self.shown_series()?;
+        let text = if rule.is_some() { "web.series.delete" } else { "web.series.record_all" };
+        Some(Command::new("series", self.text(text)))
+    }
+
+    /// All episodes of the programme the viewer looks at, or no longer.
+    pub(super) fn turn_series(&mut self) -> Vec<Effect> {
+        match self.shown_series() {
+            Some((.., Some(rule))) => self.ask_to_end_series(rule),
+            Some((channel, title, None)) => match self.add_series(&title, channel) {
+                Ok(_) => self.say_shortly("timer.series.made", series_name(&title)),
+                Err(_) => self.tell_of("timer.series.failed"),
+            },
+            None => Vec::new(),
+        }
+    }
+
+    pub(super) fn is_missed(&self, channel: ChannelId, start: i64) -> bool {
+        self.schedule.iter().flat_map(|schedule| schedule.rules.missed()).any(|missed| missed == (channel, start))
+    }
+
+    pub(super) fn settle_missed(&mut self, channel: ChannelId, start: i64) {
+        if self.is_missed(channel, start) {
+            self.with_rules(|rules, _, _| rules.is_settled(channel, start));
+        }
     }
 
     pub(super) fn begin_series(&mut self, title: &str, channel: ChannelId) -> Vec<Effect> {

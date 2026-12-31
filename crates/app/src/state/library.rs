@@ -107,6 +107,7 @@ impl State {
         if effects.is_empty() {
             return self.look_online(Aim::Keep(channel, entry));
         }
+        self.settle_missed(channel, entry.start);
         self.timers_changed();
         effects.extend(self.say_shortly("online.stopped", ""));
         effects
@@ -151,7 +152,7 @@ impl State {
             programme.title.clone_from(&target.title);
         }
         // a part of it is worth nothing beside what the tuner has
-        let only_whole = target.is_some();
+        let only_whole = target.is_some() || self.is_missed(channel, entry.start);
         self.media.loads += 1;
         let (id, title) = (self.media.loads, programme.title.clone());
         self.media.loading.push(Loading { id, channel, start: entry.start, title });
@@ -172,7 +173,7 @@ impl State {
             News::Done(id, done) => (id, done),
             News::Heard(id, done) => return self.station_recorded(id, done),
             News::Found(channel, entry, Found { sure: Some(hit), is_certain: true, .. })
-                if self.recorded_target(channel, entry.start).is_some() =>
+                if self.recorded_target(channel, entry.start).is_some() || self.is_missed(channel, entry.start) =>
             {
                 return self.load_online(channel, &entry, &hit, true);
             }
@@ -185,10 +186,14 @@ impl State {
         if is_whole && self.settings.get(table::RECORDING_LIBRARY) {
             effects = self.drop_recordings(channel, start);
         }
+        let is_missed = self.is_missed(channel, start);
+        if is_whole {
+            self.settle_missed(channel, start);
+        }
         self.timers_changed();
         match done {
-            // the tuner has it
-            Err(e) if self.recorded_target(channel, start).is_some() => eprintln!("[load] {title}: {e}"),
+            // the tuner has it, or it is looked for again
+            Err(e) if is_missed || self.recorded_target(channel, start).is_some() => eprintln!("[load] {title}: {e}"),
             done => effects.extend(self.tell_of_load(&title, done)),
         }
         effects

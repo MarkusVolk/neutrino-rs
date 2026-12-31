@@ -354,7 +354,7 @@ fn series() {
     assert_eq!(
         rule,
         json!({"id": id, "title": "Series", "channel_id": "b35803f300012b66", "channel": "First", "created": NOW,
-            "timers": 0, "conflicts": 0, "added": 3})
+            "timers": 0, "conflicts": 0, "missed": 0, "added": 3})
     );
     let again = test.post("/api/v1/timers/series", body);
     assert_eq!((code(&again), &value(&again)["id"]), (is(409, "series-rule-exists"), &rule["id"]));

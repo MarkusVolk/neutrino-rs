@@ -168,6 +168,39 @@ fn sets_timers_once() {
     assert_eq!(b.look(), 0);
 }
 
+#[test]
+fn what_is_over() {
+    let guide = vec![
+        broadcast(1, "A series (1)", "", ""),
+        broadcast(2, "A series (2)", "", ""),
+        broadcast(3, "A series (3)", "", ""),
+        broadcast(4, "A series (4)", "", ""),
+        broadcast(8, "A series (4)", "", ""),
+        broadcast(9, "A series (5)", "", ""),
+    ];
+    let mut b = Box::new(guide);
+    let now = 6 * DAY;
+    b.timers.tick(Some(now), &b.world);
+    b.rules = SeriesRules::default();
+    b.rules.add("A series", CHANNEL, now).unwrap();
+    let look = |b: &mut Box, now| {
+        let recorded = [Recorded { title: "A series (3)".into(), ..Recorded::default() }];
+        b.rules.look(now, &mut b.timers, &b.world, Some(&recorded));
+        b.rules.missed().map(|(_, start)| start / DAY).collect::<Vec<_>>()
+    };
+    // but for the one that is there and the one that comes again
+    assert_eq!((look(&mut b, now), b.days()), (vec![1, 2], vec![8, 9]));
+    // the recordings are not read again for it
+    assert!(!b.rules.look(now, &mut b.timers, &b.world, None).asks);
+    b.rules.is_settled(CHANNEL, 2 * DAY);
+    b.rules = SeriesRules::parse(&b.rules.to_bytes());
+    assert_eq!(look(&mut b, now), vec![1]);
+    b.rules.is_settled(CHANNEL, DAY);
+    // the viewer has deleted this timer, and that is still so when its time is over
+    b.timers.remove(b.timers.list().iter().find(|t| t.target().unwrap().epg_start == 9 * DAY).unwrap().id);
+    assert!(look(&mut b, 10 * DAY).is_empty());
+}
+
 /// SER-05, SER-06, SER-10
 #[test]
 fn no_episode_twice() {

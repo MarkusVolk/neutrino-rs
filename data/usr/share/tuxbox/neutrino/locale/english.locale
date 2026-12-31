@@ -3521,7 +3521,7 @@ web.series.delete Delete series timer
 web.series.delete_ask Delete the series timer “{title}” and the timers it has set?
 web.series.deleted Series timer deleted
 web.series.heading Series timers
-web.series.hint Records every new episode as soon as the EPG has it
+web.series.hint Records all episodes the EPG has; those that are over come from the media libraries
 web.series.record_all Record all episodes
 web.series.set.few Series timer made, {n} timers set
 web.series.set.one Series timer made, {n} timer set

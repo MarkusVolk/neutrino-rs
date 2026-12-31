@@ -7,6 +7,10 @@ broadcast.
 - A series timer needs to know what is recorded only when it would set a timer. Then the state asks for it
   (`Effect::FindRecorded`), a thread of its own reads the recordings, and the look is repeated with them. A drive that
   sleeps is not woken each hour, and a slow one does not hold up the remote control.
+- A series timer is for all broadcasts the guide has. What is over and not among the recordings is looked for once a day
+  in the media libraries, as long as the guide has it. One whose timer was deleted, or that was loaded once, is left
+  alone.
+- Besides the page of a timer, the options of the guide and of a programme make a series timer or delete it.
 - Looks: 3 minutes after the start, 2 minutes after the guide of a transponder was read, then each hour.
 
 Other than in the old program:

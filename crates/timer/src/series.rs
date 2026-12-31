@@ -11,6 +11,8 @@ use std::path::Path;
 
 const MOST_RULES: usize = 200;
 const LOOK_EVERY: i64 = 3600;
+/// Longer than any guide goes back.
+const KEPT: i64 = 15 * 86400;
 /// So many broadcasts with one long text, and it tells no episode.
 const FILLER_FROM: usize = 3;
 const MOST_FILLERS: usize = 50;
@@ -33,6 +35,8 @@ pub struct Rule {
     made: Vec<i64>,
     /// Marks of long texts that tell no episode.
     fillers: Vec<String>,
+    /// Those that are over, and nobody has recorded them.
+    missed: Vec<i64>,
     /// All the file says about it.
     raw: Map<String, Value>,
 }
@@ -161,6 +165,20 @@ impl SeriesRules {
     }
 
     /// The recordings it made go, too, but not one that runs and not that of the broadcast starting at `keep`.
+    /// Broadcasts that are over and nowhere to be found among the recordings.
+    pub fn missed(&self) -> impl Iterator<Item = (ChannelId, i64)> {
+        self.rules.iter().flat_map(|rule| rule.missed.iter().map(|start| (rule.channel, *start)))
+    }
+
+    /// One that was missed is there now, or the viewer does not want it.
+    pub fn is_settled(&mut self, channel: ChannelId, start: i64) {
+        for rule in self.rules.iter_mut().filter(|rule| rule.channel == channel && rule.missed.contains(&start)) {
+            rule.missed.retain(|missed| *missed != start);
+            rule.set.push(start);
+            self.changed = true;
+        }
+    }
+
     pub fn remove(&mut self, id: &str, keep: Option<i64>, timers: &mut Timers) -> bool {
         let Some(at) = self.rules.iter().position(|rule| rule.id == id) else { return false };
         let rule = self.rules.remove(at);
@@ -239,6 +257,7 @@ impl Rule {
             set: Vec::new(),
             made: Vec::new(),
             fillers: Vec::new(),
+            missed: Vec::new(),
             raw: Map::new(),
         }
     }
@@ -276,20 +295,27 @@ impl Rule {
     }
 
     /// A timer of its own may have no title.
+    /// How many broadcasts that are over are still looked for.
+    pub fn missed(&self) -> usize {
+        self.missed.len()
+    }
+
     fn is_for(&self, target: &Target) -> bool {
         target.channel == self.channel
             && (same_series(&target.title, &self.title) || self.set.contains(&target.epg_start))
     }
 
     fn look(&mut self, now: i64, timers: &mut Timers, world: &impl World, recordings: Option<&[Recorded]>) -> Looked {
-        self.set.retain(|&start| start > now);
+        self.set.retain(|&start| start > now - KEPT);
         self.made.retain(|&start| start > now);
 
         let guide = world.programmes(self.channel);
-        let coming = |p: &&Programme| p.id != 0 && p.start > now && same_series(&p.title, &self.title);
-        let mut coming: Vec<&Programme> = guide.iter().filter(coming).collect();
-        coming.sort_by_key(|p| p.start);
-        let episodes: Vec<Episode> = coming.iter().map(|p| Episode::new(&p.title, &p.info1, &p.info2)).collect();
+        let is_of_it =
+            |p: &&Programme| p.id != 0 && (p.start > now || p.stop <= now) && same_series(&p.title, &self.title);
+        let mut broadcasts: Vec<&Programme> = guide.iter().filter(is_of_it).collect();
+        // what is over is only looked for if it does not come again
+        broadcasts.sort_by_key(|p| (p.start <= now, p.start));
+        let episodes: Vec<Episode> = broadcasts.iter().map(|p| Episode::new(&p.title, &p.info1, &p.info2)).collect();
         let second_titles: BTreeSet<&str> =
             episodes.iter().map(|e| e.info1.as_str()).filter(|t| !t.is_empty()).collect();
         let distinct = second_titles.len() > 1;
@@ -313,7 +339,8 @@ impl Rule {
 
         self.conflicts = 0;
         let (mut added, mut asks) = (0, false);
-        for (programme, episode) in coming.into_iter().zip(episodes) {
+        let missed = std::mem::take(&mut self.missed);
+        for (programme, episode) in broadcasts.into_iter().zip(episodes) {
             let (start, stop) = (programme.start, programme.stop);
             // one that was set by hand counts as well, or from before the guide moved the broadcast a little
             let covers = |&(from, to, epg_start): &(i64, i64, i64)| {
@@ -332,12 +359,26 @@ impl Rule {
             if known.iter().any(repeats) {
                 continue;
             }
+            if missed.contains(&start) {
+                self.missed.push(start);
+                known.push(episode);
+                continue;
+            }
             let Some(recordings) = recordings else {
                 asks = true;
                 continue;
             };
             let same = |r: &&Recorded| same_series(&r.title, &self.title);
             if recordings.iter().filter(same).any(|r| repeats(&Episode::new(&r.title, &r.info1, &r.info2))) {
+                if start <= now {
+                    // the recordings need not be read again for it
+                    self.set.push(start);
+                }
+                continue;
+            }
+            if start <= now {
+                self.missed.push(start);
+                known.push(episode);
                 continue;
             }
             if !timers.conflicts(start, stop, Some(self.channel), world).is_empty() {

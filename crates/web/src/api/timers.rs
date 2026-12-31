@@ -184,7 +184,7 @@ fn rule_json(call: &Call, rule: &Rule) -> Value {
     let channels = call.site.tv.channels();
     let name = channels.get(rule.channel).map_or("", |channel| channel.display_name());
     json!({"id": rule.id, "title": rule.title, "channel_id": rule.channel.to_string(), "channel": name,
-        "created": rule.created, "timers": rule.timers, "conflicts": rule.conflicts})
+        "created": rule.created, "timers": rule.timers, "conflicts": rule.conflicts, "missed": rule.missed()})
 }
 
 pub fn series(call: &Call) -> Answer {

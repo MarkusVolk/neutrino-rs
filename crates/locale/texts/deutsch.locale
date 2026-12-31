@@ -326,3 +326,7 @@ radio.files Dateien: %d
 radio.unfinished unvollständig
 films.stills Vorschaubilder beim Springen
 films.stills_hint Zeigt das Bild der Stelle, zu der ein Sprung führt; er kommt dann etwas später, mit OK sofort
+web.series.missed.few {n} vergangene Folgen werden in den Mediatheken gesucht
+web.series.missed.one {n} vergangene Folge wird in den Mediatheken gesucht
+web.series.missed.other {n} vergangene Folgen werden in den Mediatheken gesucht
+timer.series.made Serien-Timer angelegt:

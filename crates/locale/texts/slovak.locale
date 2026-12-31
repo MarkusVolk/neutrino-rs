@@ -326,3 +326,7 @@ radio.files Súbory: %d
 radio.unfinished neúplné
 films.stills Náhľady pri skoku
 films.stills_hint Ukáže obraz miesta, kam skok vedie; skok potom príde o niečo neskôr, s OK hneď
+web.series.missed.few {n} minulé časti sa hľadajú v mediatékach
+web.series.missed.one {n} minulá časť sa hľadá v mediatékach
+web.series.missed.other {n} minulých častí sa hľadá v mediatékach
+timer.series.made Časovač seriálu vytvorený:

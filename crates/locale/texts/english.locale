@@ -326,3 +326,7 @@ radio.files Files: %d
 radio.unfinished incomplete
 films.stills Pictures when jumping
 films.stills_hint Shows the picture of the place a jump leads to; it is made a little later then, with OK at once
+web.series.missed.few {n} episodes that are over are looked for in the media libraries
+web.series.missed.one {n} episode that is over is looked for in the media libraries
+web.series.missed.other {n} episodes that are over are looked for in the media libraries
+timer.series.made Series timer made:

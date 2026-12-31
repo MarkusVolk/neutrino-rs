@@ -88,7 +88,7 @@ impl Scene {
 
         let [_, r, g, b] = colour.to_be_bytes().map(f32::from);
         let most = r.max(g).max(b).max(1.0);
-        let [_, tr, tg, tb] = skin.theme.infobar_text.to_be_bytes().map(|c| f32::from(c) * 0.7);
+        let [_, tr, tg, tb] = skin.theme.infobar_head_text.to_be_bytes().map(|c| f32::from(c) * 0.7);
         let pixel = |i: usize| {
             let (sharp, title) = (sharp[i], title[i]);
             let glow = (glow[i] * 1.3).min(0.85) * (1.0 - sharp) * (1.0 - title);

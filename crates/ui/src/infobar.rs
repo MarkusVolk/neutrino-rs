@@ -232,11 +232,11 @@ impl InfoBar {
             canvas.fill_round(r.moved(shadow, shadow), radius, Corners::ALL, t.shadow[0]);
         }
         let right_top = Corners { top_left: false, ..Corners::TOP };
-        canvas.fill_round(l.head, radius, right_top, t.infobar[0]);
+        canvas.fill_round(l.head, radius, right_top, t.infobar_head);
         canvas.fill(l.body, t.infobar[0]);
         let lines = t.foot_gradient.lines(t.foot[0], t.infobar[0], l.foot.h);
         canvas.fill_round(l.foot, radius, Corners::BOTTOM, Paint::Lines(&lines));
-        canvas.fill_round(l.number, radius, Corners::ALL, t.infobar[0]);
+        canvas.fill_round(l.number, radius, Corners::ALL, t.infobar_head);
         let Some(r) = l.systems else { return };
         if self.look.framed {
             draw_framed(canvas, r, radius, t.infobar[2], t.infobar[0]);
@@ -276,7 +276,7 @@ impl InfoBar {
     fn draw_number(&self, canvas: &mut Canvas) {
         let (l, f, d) = (&self.layout, &self.faces, &self.data);
         let t = &self.skin.theme;
-        let color = if d.other { t.coloured_event_text } else { t.infobar_text };
+        let color = if d.other { t.coloured_event_text } else { t.infobar_head_text };
         let r = l.number;
         let room = r.w - 2 * l.m.small_gap;
         let mut centred = |face: &Face, text: &str, y: i32, h: i32| {
@@ -308,7 +308,7 @@ impl InfoBar {
 
     fn draw_head(&self, canvas: &mut Canvas) {
         let (l, f, d) = (&self.layout, &self.faces.name, &self.data);
-        let color = self.skin.theme.infobar_text;
+        let color = self.skin.theme.infobar_head_text;
         let r = l.head;
         let base = f.baseline(r.y, r.h);
         let clock = f.width(&d.clock);

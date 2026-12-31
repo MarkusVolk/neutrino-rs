@@ -139,6 +139,9 @@ pub struct Theme {
     pub foot_gradient: Gradient,
     pub infobar: Ramp,
     pub infobar_text: u32,
+    /// Of its line with the logo, which is made for a dark ground, and of the number.
+    pub infobar_head: u32,
+    pub infobar_head_text: u32,
     pub coloured_event_text: u32,
     /// Which programme has that colour in the channel list and in the infobar.
     pub coloured_in_list: Coloured,
@@ -311,6 +314,11 @@ impl Theme {
         let bar = v.int("progressbar_design", 3);
         let content_alpha = alpha(content[3]);
         let fade = |c: Percent, t: Percent| ramp(rgb(c), rgb(t), alpha(c[3]));
+        let is_light = |ground: Percent, text: Percent| ground[..3].iter().sum::<i32>() > text[..3].iter().sum();
+        let has_dark_head = is_light(infobar, infobar_text) && !is_light(head, head_text);
+        let (infobar_head, infobar_head_text) = if has_dark_head { (head, head_text) } else { (infobar, infobar_text) };
+        // dark text has to stay readable
+        let shade = if is_light(content, content_text) { 0.9 } else { 0.6 };
 
         Self {
             head: fade(head, head_text),
@@ -319,7 +327,7 @@ impl Theme {
             content: fade(content, content_text),
             content_text: text(content_text),
             content_text_marked: darker(text(content_text), 16),
-            content_dark: ramp(rgb(part(content, 0.6, 0)), rgb(content_text), content_alpha),
+            content_dark: ramp(rgb(part(content, shade, 0)), rgb(content_text), content_alpha),
             selected: fade(selected, selected_text),
             selected_text: text(selected_text),
             inactive: fade(inactive, inactive_text),
@@ -329,10 +337,12 @@ impl Theme {
             foot_gradient: Gradient::from_number(v.int("menu_Foot_gradient", 0)),
             infobar: fade(infobar, infobar_text),
             infobar_text: text(infobar_text),
+            infobar_head: fade(infobar_head, infobar_head_text)[0],
+            infobar_head_text: text(infobar_head_text),
             coloured_event_text: text(v.colour("colored_events", [95, 70, 0, 0])),
             coloured_in_list: Coloured::of(v.int("colored_events_channellist", 0)),
             coloured_in_infobar: Coloured::of(v.int("colored_events_infobar", 0)),
-            description_text: text(v.colour("channellist_Description_Text", [98, 98, 98, 0])),
+            description_text: text(v.colour("channellist_Description_Text", content_text)),
             clock_text: text(v.colour("clock_Digit", content_text)),
             shadow: fade(shadow, shadow),
             bar: BarDesign::from_number(bar),
@@ -388,6 +398,21 @@ mod tests {
         let current = Current::from(Theme::default());
         current.set(Theme::parse(file));
         assert_eq!(*current, Theme::parse(file));
+    }
+
+    #[test]
+    fn a_light_infobar_gets_the_head_of_a_menu() {
+        let of = |ground: i32, text: i32, more: &str| {
+            let lines = [("infobar", ground), ("infobar_Text", text)]
+                .map(|(name, c)| format!("{name}_red={c}\n{name}_green={c}\n{name}_blue={c}\n"));
+            Theme::parse(&(lines.concat() + more))
+        };
+        let (light, dark) = (of(90, 5, ""), of(5, 90, ""));
+        assert_eq!((light.infobar_head, light.infobar_head_text), (light.head[0], light.head_text));
+        assert_eq!((dark.infobar_head, dark.infobar_head_text), (dark.infobar[0], dark.infobar_text));
+        // one that is light, too, would be no better
+        let light = of(90, 5, "menu_Head_red=80\nmenu_Head_green=80\nmenu_Head_blue=80");
+        assert_eq!(light.infobar_head, light.infobar[0]);
     }
 
     #[test]

@@ -125,7 +125,19 @@ function saveBouquet(id) {
 	try { localStorage.setItem("bouquet", id); } catch { /* no storage */ }
 }
 
+/* The box takes it from the media library if that has it: at once if it is still
+ * to come, else beside the tuner, whose recording goes once it is there. */
 async function record(channel, ev) {
+	const early = ev.id && ev.start > now();
+	const load = async () => {
+		const found = ev.id ? await inLibrary(channel, ev).catch(() => null) : null;
+		if (!found?.first || !found.sure)
+			return false;
+		await loadFilm(channel, ev, found.sure);
+		return true;
+	};
+	if (early && await load())
+		return null;
 	const body = { kind: "record", channel_id: channel, start: ev.start, stop: ev.start + ev.duration,
 		title: ev.title, recording_safety: true };
 	if (ev.id) {
@@ -145,6 +157,8 @@ async function record(channel, ev) {
 		r = await api("timers", { method: "POST", body: { ...body, force: true } });
 	}
 	toast(tr("timer.recording_set", { title: ev.title }));
+	if (!early)
+		load().catch(() => {});
 	return r;
 }
 
@@ -368,47 +382,32 @@ function shortText(text, max) {
 	return `${text.slice(0, cut > max / 2 ? cut : max)} …`;
 }
 
-/* What the media libraries of the broadcasters have of a programme, to play
- * here or on the TV or to keep. Much of it is there before it is sent. With
- * keep the programme itself is taken without a question. */
-async function libraryDialog(ch, ev, keep) {
-	const list = h("div", { class: "found" }, h("p", { class: "dim" }, tr("loading")));
-	const d = h("dialog", {}, h("h2", {}, ev.title), list,
+/* What the media libraries of the broadcasters have of a programme. Much of it
+ * is there before it is sent. */
+const inLibrary = (channel, ev) => api(`epg/library?channel=${channel}&start=${ev.start}`);
+
+async function loadFilm(channel, ev, o) {
+	await api("epg/library/record", { method: "POST", body: { channel, start: ev.start, url: o.url } });
+	toast(tr("library.loading", { title: o.title }));
+}
+
+/* Does it with the programme itself, or with the one picked if it is not beyond
+ * doubt which one that is. */
+async function fromLibrary(ch, ev, name, act) {
+	const found = await inLibrary(ch.id, ev);
+	if (found.sure)
+		return act(found.sure);
+	if (!found.items.length)
+		return toast(tr("library.none"));
+	const d = h("dialog", {}, h("h2", {}, ev.title),
+		h("div", { class: "found" }, found.items.map((o) => h("div", { class: "row" },
+			h("div", {}, h("div", {}, o.title),
+				h("div", { class: "dim small" }, `${o.channel} - ${day(o.start)} - ${tr("minutes", { n: Math.round(o.duration / 60) })}`)),
+			h("button", { class: "btn", onclick: () => { d.close(); act(o).catch(fail); } }, name)))),
 		h("div", { class: "buttons" }, h("button", { class: "btn", onclick: () => d.close() }, tr("close"))));
 	d.addEventListener("close", () => d.remove());
 	document.body.append(d);
 	d.showModal();
-	let found;
-	try {
-		found = await api(`epg/library?channel=${ch.id}&start=${ev.start}`);
-	} catch (e) {
-		d.close();
-		throw e;
-	}
-	const load = async (o) => {
-		try {
-			await api("epg/library/record", { method: "POST", body: { channel: ch.id, start: ev.start, url: o.url } });
-			toast(tr("library.loading", { title: o.title }));
-			d.close();
-		} catch (e) { fail(e); }
-	};
-	if (keep && found.sure)
-		return load(found.sure);
-	const row = (o) => h("div", { class: "row" },
-		h("div", {}, h("div", {}, o.title),
-			h("div", { class: "dim small" }, `${o.channel} - ${day(o.start)} - ${tr("minutes", { n: Math.round(o.duration / 60) })}`)),
-		onBox ? null : h("button", { class: "btn icon", title: tr("recordings.play_here"), html: icon("stream"),
-			onclick: () => playUrl(o.url).catch(fail) }),
-		may("write") ? h("button", { class: "btn", onclick: async () => {
-			try {
-				await api("epg/library/play", { method: "POST", body: { url: o.url, title: o.title } });
-				toast(tr("recordings.playing_tv", { title: o.title }));
-				d.close();
-			} catch (e) { fail(e); }
-		} }, tr("recordings.play_tv")) : null,
-		may("write") ? h("button", { class: "btn", onclick: () => load(o) }, tr("record")) : null);
-	const offers = found.sure ? [found.sure] : found.items;
-	list.replaceChildren(...offers.length ? offers.map(row) : [h("p", {}, tr("library.none"))]);
 }
 
 /* el is the programme in the guide; el.timerId the recording set for it.
@@ -436,7 +435,7 @@ function eventDialog(ch, ev, el, series) {
 	else if (may("write") && over)
 		timerButton = h("button", { class: "btn primary", onclick: () => {
 			d.close();
-			libraryDialog(ch, ev, true).catch(fail);
+			fromLibrary(ch, ev, tr("record"), (o) => loadFilm(ch.id, ev, o)).catch(fail);
 		} }, tr("record"));
 	else if (may("write"))
 		timerButton = h("button", { class: "btn primary", onclick: () => {
@@ -474,11 +473,11 @@ function eventDialog(ch, ev, el, series) {
 		h("div", { class: "buttons" },
 			h("button", { class: "btn", onclick: () => d.close() }, tr("close")),
 			/* what is over or still to come is streamed from the media libraries */
-			onBox && running ? null : h("button", { class: "btn", onclick: () => {
+			onBox ? null : h("button", { class: "btn", onclick: () => {
 				d.close();
-				(running ? stream(ch.id) : libraryDialog(ch, ev)).catch(fail);
+				(running ? stream(ch.id) : fromLibrary(ch, ev, tr("stream"), (o) => playUrl(o.url))).catch(fail);
 			} }, tr("stream")),
-			may("write") ? h("button", { class: "btn", onclick: () => { zap(ch).catch(fail); d.close(); } }, tr("zap")) : null,
+			may("write") && !over ? h("button", { class: "btn", onclick: () => { zap(ch).catch(fail); d.close(); } }, tr("zap")) : null,
 			seriesButton, timerButton));
 	d.addEventListener("close", () => d.remove());
 	document.body.append(d);

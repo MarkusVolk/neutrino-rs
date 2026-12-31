@@ -254,6 +254,8 @@ online.loading Loading it from the media library into the recordings.
 online.loaded Loaded from the media library:
 online.short Loaded, but the end is missing:
 online.stopped Loading has been stopped.
+recording.library Record from the media library
+recording.library_hint What the media library of the broadcaster has is taken from there: whole, without what comes before and after, but without Dolby Digital, teletext and further languages. The tuner records at the same time until it is there.
 timeline.before Bouquet before
 timeline.after Next bouquet
 timeline.hours More or fewer hours

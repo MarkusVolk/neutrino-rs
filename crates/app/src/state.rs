@@ -181,6 +181,10 @@ pub enum Effect {
     /// Brings a film of a media library to the recordings.
     Load(u32, Box<nn_record::fetch::Fetch>),
     StopLoad(u32),
+    /// Whether a media library has what the tuner records.
+    LookBeside(ChannelId, Box<nn_epg::Entry>, crate::online::Wanted),
+    /// A recording that is not needed any more, with its picture.
+    DropRecording(u32),
     /// The picture with this path.
     DeleteCover(PathBuf),
     /// Reads what is recorded, for this.

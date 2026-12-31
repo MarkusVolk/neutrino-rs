@@ -424,6 +424,7 @@ static RECORDING: Page = Page {
         Entry::Value(value(table::RECORDING_ALREADY_FOUND_CHECK.info(), "menu.hint_record_already_found_check")),
         Entry::Value(value(table::RECORDING_STARTSTOP_MSG.info(), "menu.hint_record_startstop_msg")),
         Entry::Value(value(table::RECORDING_MARK_ADS.info(), "menu.hint_record_mark_ads")),
+        Entry::Value(value(table::RECORDING_LIBRARY.info(), "recording.library_hint")),
         Entry::Value(value(table::AUTO_COVER.info(), "menu.hint_record_auto_cover")),
         Entry::Value(Value {
             active: |s| s.get(table::AUTO_COVER),

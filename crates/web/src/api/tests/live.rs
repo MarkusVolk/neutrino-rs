@@ -225,12 +225,6 @@ fn the_guide() {
     assert_eq!((&found["sure"]["url"], found["items"].as_array().unwrap().len()), (&"https://a/b".into(), 1));
     assert_eq!(code(&library(&format!("channel={FIRST:x}&start=1"))), is(404, "no-such-event"));
     assert_eq!(code(&library(&format!("channel={FIRST:x}"))), is(400, "bad-int"));
-    let play = |url: &str| test.post("/api/v1/epg/library/play", &json!({"url": url, "title": "T"}).to_string());
-    assert_eq!(play("https://a/b").status, 202);
-    assert_eq!(code(&play("/etc/passwd")), is(400, "bad-string"));
-    assert_eq!(code(&play("https://a/b --x")), is(400, "bad-string"));
-    test.tv.state().playing = true;
-    assert_eq!(code(&play("https://a/b")), is(409, "busy"));
     let record = |start: i64, url: &str| {
         let body = json!({"channel": format!("{FIRST:x}"), "start": start, "url": url});
         test.post("/api/v1/epg/library/record", &body.to_string())

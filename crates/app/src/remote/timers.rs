@@ -1,7 +1,6 @@
 //! Timers and recordings for clients.
 
 use super::{Remote, lock};
-use crate::media::{Kind, Track};
 use crate::online::Hit;
 use crate::state::State;
 use nn_config::table;
@@ -148,11 +147,6 @@ impl Recordings for Remote {
             (!effects.is_empty(), effects)
         };
         self.act(load).unwrap_or(false)
-    }
-
-    fn play_address(&self, address: &str, title: &str) -> bool {
-        let track = Track { address: address.to_owned(), name: title.to_owned(), ..Track::default() };
-        self.act(move |state| (true, state.play_track(Kind::Film, track))).unwrap_or(false)
     }
 
     fn fetch_cover(&self, file: &Path, is_running: bool) -> bool {

@@ -424,7 +424,9 @@ impl Guide for Remote {
             address: hit.address,
             about: hit.about,
         };
-        Ok(Library { sure: found.sure.map(offer), all: found.all.into_iter().map(offer).collect() })
+        let is_first = self.ask(|host| host.state().settings.get(table::RECORDING_LIBRARY)).unwrap_or(false);
+        let all = found.all.into_iter().map(offer).collect();
+        Ok(Library { sure: found.sure.map(offer), all, is_first })
     }
 
     fn search(&self, words: &str, everywhere: bool) -> Vec<Entry> {

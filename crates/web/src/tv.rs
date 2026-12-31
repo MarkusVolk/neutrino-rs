@@ -239,6 +239,8 @@ pub struct Library {
     /// The programme itself, if that is beyond doubt.
     pub sure: Option<Offer>,
     pub all: Vec<Offer>,
+    /// Whether it is recorded from there rather than from the tuner.
+    pub is_first: bool,
 }
 
 /// The programme guide. Channels are given by the id their guide is under, see `Channels::guide`.
@@ -312,9 +314,6 @@ pub trait Recordings: Send + Sync {
     /// Brings a film of a media library to the recordings; what the guide says goes with it if it is `is_sure` that it
     /// is this programme. False if it is on its way already.
     fn load(&self, channel: ChannelId, entry: &Entry, offer: &Offer, is_sure: bool) -> bool;
-
-    /// Plays a film of the network.
-    fn play_address(&self, address: &str, title: &str) -> bool;
 
     /// Fetches a cover for a recording. A running one gets its poster only, no picture of its own.
     fn fetch_cover(&self, file: &Path, is_running: bool) -> bool;

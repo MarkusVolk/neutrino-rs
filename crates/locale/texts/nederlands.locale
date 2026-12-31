@@ -254,6 +254,8 @@ online.loading Wordt uit de mediatheek naar de opnamen geladen.
 online.loaded Uit de mediatheek geladen:
 online.short Geladen, maar het einde ontbreekt:
 online.stopped Laden afgebroken.
+recording.library Uit de mediatheek opnemen
+recording.library_hint Wat de mediatheek van de zender heeft, komt daarvandaan: volledig en zonder wat ervoor en erna komt, maar zonder Dolby Digital, teletekst en andere talen. Tot het er is, neemt de tuner tegelijk op.
 timeline.before Vorig boeket
 timeline.after Volgend boeket
 timeline.hours Meer of minder uren

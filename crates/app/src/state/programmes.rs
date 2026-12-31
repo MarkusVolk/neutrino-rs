@@ -217,7 +217,11 @@ impl State {
     pub(super) fn timer_for_shown(&mut self, record: bool) -> Vec<Effect> {
         let Some((channel, entry)) = self.shown_programme() else { return Vec::new() };
         let is_over = entry.end() <= self.moment.now && self.may_be_online(&entry);
-        if record && (is_over || self.is_loading(channel, &entry)) {
+        let has_timer = self.is_to_be_recorded(channel, &entry);
+        // what is still to come may be there already
+        let is_early =
+            entry.start > self.moment.now && self.may_be_online(&entry) && self.settings.get(table::RECORDING_LIBRARY);
+        if record && !has_timer && (is_over || is_early || self.is_loading(channel, &entry)) {
             return self.toggle_load(channel, entry);
         }
         self.toggle_timer(channel, &entry, record)

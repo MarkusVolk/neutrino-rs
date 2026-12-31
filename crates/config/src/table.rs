@@ -233,6 +233,7 @@ settings! {
     RECORDING_SLOW_WARNING: Bool = "recording_slow_warning", Some("recordingmenu.slow_warn"), Kind::Bool { default: true };
     RECORDING_STARTSTOP_MSG: Bool = "recording_startstop_msg", Some("recording.startstop_msg"), Kind::Bool { default: true };
     RECORDING_MARK_ADS: Bool = "recording_mark_ads", Some("recording.mark_ads"), Kind::Bool { default: true };
+    RECORDING_LIBRARY: Bool = "recording_library", Some("recording.library"), Kind::Bool { default: true };
     AUTO_COVER: Bool = "auto_cover", Some("recordingmenu.auto_cover"), Kind::Bool { default: true };
 
     // miscsettings.channellogos

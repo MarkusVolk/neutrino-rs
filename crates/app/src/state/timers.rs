@@ -442,6 +442,37 @@ impl State {
         effects
     }
 
+    /// Whether a tuner records this programme, or is to do so now.
+    pub(super) fn records(&self, channel: ChannelId, start: i64) -> bool {
+        let is_it = |target: &Target| (target.channel, target.epg_start) == (channel, start);
+        self.schedule.iter().any(|s| {
+            s.recordings.iter().any(|taken| is_it(&taken.target))
+                || s.timers
+                    .list()
+                    .iter()
+                    .any(|timer| timer.state <= nn_timer::State::Running && timer.recording().is_some_and(is_it))
+        })
+    }
+
+    /// The whole programme is there from elsewhere. One that the viewer watches stays.
+    pub(super) fn drop_recordings(&mut self, channel: ChannelId, start: i64) -> Vec<Effect> {
+        let watched = self.film.as_ref().and_then(|film| film.path()).cloned();
+        let is_it = |taken: &&Taken| {
+            (taken.target.channel, taken.target.epg_start) == (channel, start)
+                && (watched.is_none() || taken.tape.as_ref().map(|tape| &tape.path) != watched.as_ref())
+        };
+        let taken = self.schedule.iter().flat_map(|s| s.recordings.iter().filter(is_it));
+        let taken: Vec<_> = taken.map(|taken| (taken.id, taken.stage)).collect();
+        let mut effects = Vec::new();
+        for (id, stage) in taken {
+            match stage {
+                Stage::Waiting => effects.extend(self.recording_over(id)),
+                _ => effects.push(Effect::DropRecording(id)),
+            }
+        }
+        effects
+    }
+
     fn recording_over(&mut self, id: u32) -> Vec<Effect> {
         // if it ended by itself, its timer is not to go on
         self.with_timers(|timers, _| timers.stop(id));
@@ -490,8 +521,12 @@ impl State {
         if !self.moment.right {
             return self.tell_of("infoviewer.waittime");
         }
-        let new = self.add_running_timer(channel);
-        new.map(|(id, target)| self.start_recording(id, target)).unwrap_or_default()
+        let Some((id, target)) = self.add_running_timer(channel) else { return Vec::new() };
+        let start = target.epg_start;
+        let mut effects = self.start_recording(id, target);
+        let entry = self.programmes.list(channel).into_iter().find(|entry| entry.start == start);
+        effects.extend(entry.map(|entry| self.look_meanwhile(channel, entry)).unwrap_or_default());
+        effects
     }
 
     /// The channel with its programme of now, and when that ends.
@@ -559,7 +594,9 @@ impl State {
     pub(super) fn end_recording(&mut self, id: u32) -> Vec<Effect> {
         self.with_timers(|timers, _| timers.stop(id));
         // the timer says so, too, but it may have been over before
-        self.stop_recording(id)
+        let mut effects = self.stop_recording(id);
+        effects.extend(self.stop_load_of(id));
+        effects
     }
 
     pub(super) fn end_all_recordings(&mut self, sure: bool) -> Vec<Effect> {
@@ -611,7 +648,11 @@ impl State {
     }
 
     pub(super) fn plan_recording(&mut self, channel: ChannelId, entry: &Entry) -> Vec<Effect> {
-        self.add_unless_conflict(NewTimer::recording(channel, &programme(entry), self.moment.now))
+        let mut effects = self.add_unless_conflict(NewTimer::recording(channel, &programme(entry), self.moment.now));
+        if entry.start <= self.moment.now && self.is_to_be_recorded(channel, entry) {
+            effects.extend(self.look_meanwhile(channel, entry.clone()));
+        }
+        effects
     }
 
     pub(super) fn recording_for(&self, channel: ChannelId, entry: &Entry) -> Option<u32> {
@@ -657,12 +698,20 @@ impl State {
     }
 
     /// One that records now is not deleted without a question.
+    /// The film that is loaded beside the recording of this timer.
+    fn stop_load_of(&mut self, id: u32) -> Vec<Effect> {
+        let timer = self.schedule.as_ref().and_then(|s| s.timer(id));
+        let what = timer.and_then(|timer| timer.recording()).map(|target| (target.channel, target.epg_start));
+        what.map(|(channel, start)| self.stop_load(channel, start)).unwrap_or_default()
+    }
+
     pub(super) fn delete_timer(&mut self, id: u32, sure: bool) -> Vec<Effect> {
         if !sure && self.schedule.as_mut().is_some_and(|s| s.taken(id).is_some()) {
             let text = self.text("timerlist.ask_to_delete").replace("%s", "");
             return self.ask(&text, false, Order::DeleteTimer(id));
         }
         let mut effects = self.stop_recording(id);
+        effects.extend(self.stop_load_of(id));
         self.with_timers(|timers, _| timers.remove(id));
         self.timers_changed();
         effects.push(Effect::Draw);

@@ -254,6 +254,8 @@ online.loading Načítava sa z mediatéky do nahrávok.
 online.loaded Načítané z mediatéky:
 online.short Načítané, ale koniec chýba:
 online.stopped Načítavanie bolo zastavené.
+recording.library Nahrávať z mediatéky
+recording.library_hint Čo má mediatéka stanice, berie sa odtiaľ: celé a bez toho, čo je pred a po, ale bez Dolby Digital, teletextu a ďalších jazykov. Kým to nie je hotové, nahráva súčasne tuner.
 timeline.before Predchádzajúci buket
 timeline.after Ďalší buket
 timeline.hours Viac alebo menej hodín

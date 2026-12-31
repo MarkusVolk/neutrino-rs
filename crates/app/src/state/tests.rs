@@ -959,6 +959,7 @@ fn no_recording_before_the_clock_is_right() {
 #[test]
 fn timers_for_a_programme() {
     let Some(mut s) = with_bar("programme-timer") else { return };
+    s.settings.set(table::RECORDING_LIBRARY, false);
     let dir = std::env::temp_dir().join(format!("nn-timers-{}-programme", std::process::id()));
     s.set_schedule(Schedule::new(&Settings::load(dir.join("none")).unwrap(), &dir, reach(&s)).unwrap());
     s.show_events(1);

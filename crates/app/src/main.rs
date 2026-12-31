@@ -550,6 +550,19 @@ impl Program {
                     self.loads.start(id, *job, nn_record::Options::from_settings(&self.state.settings));
                 }
                 Effect::StopLoad(id) => self.loads.stop(id),
+                Effect::LookBeside(channel, entry, wanted) => {
+                    let sender = self.sender.clone();
+                    loads::Loads::look(channel, entry, wanted, move |news| {
+                        let _ = sender.send(Event::Loaded(news));
+                    })?;
+                }
+                Effect::DropRecording(id) => {
+                    // so that nobody looks for a picture or for breaks
+                    if let Some(path) = self.covered.remove(&id) {
+                        let _ = std::fs::remove_file(nn_covers::cover_of(&path));
+                    }
+                    self.recorder.discard(id);
+                }
                 Effect::Others(mut job) => {
                     self.fill_in_passwords(&mut job);
                     let sender = self.sender.clone();
@@ -2614,9 +2627,10 @@ fn start() -> Result<ExitCode, Box<dyn Error>> {
                 program.run(effects)?;
             }
             Ok(Event::Loaded(news)) => {
-                let path = news.1.as_ref().ok().map(|done| done.path.clone());
-                if let Some(path) = path.filter(|_| program.state.settings.get(table::AUTO_COVER)) {
-                    program.fetch_cover(path, false);
+                if let loads::News::Done(_, Ok(done)) = &news
+                    && program.state.settings.get(table::AUTO_COVER)
+                {
+                    program.fetch_cover(done.path.clone(), false);
                 }
                 let effects = program.state.loaded(news);
                 program.run(effects)?;

@@ -90,6 +90,7 @@ pub fn library(call: &Call) -> Answer {
     let id = call.query("channel").ok_or_else(|| problem(400, "missing-parameter", "parameter channel is needed"))?;
     let (_, _, found) = look(call, id, call.query("start").and_then(parse_uint))?;
     let mut answer = items(found.all.iter().map(offer));
+    answer["first"] = found.is_first.into();
     answer["sure"] = found.sure.as_ref().map(offer).into();
     Ok(json(200, &answer))
 }
@@ -118,23 +119,6 @@ pub fn record(call: &Call) -> Answer {
     match call.site.tv.load(id, &entry, offer, is_sure) {
         true => Ok(Response::new(202)),
         false => Err(problem(409, "busy", "it is on its way already")),
-    }
-}
-
-/// Shows a film of a media library on the TV.
-pub fn play(call: &Call) -> Answer {
-    let body = call.body(&["url", "title"], &["url", "title"])?;
-    let (address, title) = (body.text("url", 2048)?, body.text("title", 512)?);
-    let is_plain = !address.contains(|c: char| c.is_control() || c.is_whitespace());
-    if !(is_plain && (address.starts_with("https://") || address.starts_with("http://"))) {
-        return Err(problem(400, "bad-string", "url is no web address"));
-    }
-    if call.site.tv.is_playing() {
-        return Err(problem(409, "busy", "the box plays something already"));
-    }
-    match call.site.tv.play_address(&address, &title) {
-        true => Ok(Response::new(202)),
-        false => Err(problem(503, "busy", "the box did not take the playback")),
     }
 }
 

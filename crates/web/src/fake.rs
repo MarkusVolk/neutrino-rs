@@ -203,7 +203,7 @@ impl Guide for FakeTv {
         let offer = Offer { title: entry.title.clone(), address: "https://a/b".into(), ..Offer::default() };
         match entry.title.as_str() {
             "none" => Err("no answer".into()),
-            _ => Ok(Library { sure: Some(offer.clone()), all: vec![offer] }),
+            _ => Ok(Library { sure: Some(offer.clone()), all: vec![offer], is_first: true }),
         }
     }
 
@@ -434,10 +434,6 @@ impl Recordings for FakeTv {
 
     fn load(&self, _: ChannelId, entry: &Entry, offer: &Offer, is_sure: bool) -> bool {
         self.does(format!("load {} {} {is_sure}", entry.title, offer.address))
-    }
-
-    fn play_address(&self, address: &str, title: &str) -> bool {
-        self.does(format!("play {address} {title}"))
     }
 
     fn fetch_cover(&self, file: &Path, is_running: bool) -> bool {

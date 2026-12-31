@@ -10,7 +10,7 @@ use nn_config::table;
 use nn_dvb::ChannelId;
 use nn_epg::Entry;
 use nn_record::Programme;
-use nn_record::fetch::Fetch;
+use nn_record::fetch::{Fetch, Fetched};
 use nn_ui::MenuItem;
 use nn_web::tv::Message;
 
@@ -20,14 +20,18 @@ impl State {
         !entry.title.is_empty() && !self.is_radio()
     }
 
+    fn wanted_online(&self, channel: ChannelId, entry: &Entry) -> Wanted {
+        let event = self.programmes.event(entry);
+        let episode = event.map(|event| self.programmes.texts(&event).0).unwrap_or_default();
+        let channel = self.lists.channel(channel).map_or(String::new(), |c| c.display_name().to_owned());
+        Wanted::new(channel, entry, episode)
+    }
+
     pub(super) fn look_online(&mut self, aim: Aim) -> Vec<Effect> {
         let Some((channel, entry)) = self.shown_programme().filter(|(_, entry)| self.may_be_online(entry)) else {
             return Vec::new();
         };
-        let event = self.programmes.event(&entry);
-        let episode = event.map(|event| self.programmes.texts(&event).0).unwrap_or_default();
-        let channel = self.lists.channel(channel).map_or(String::new(), |c| c.display_name().to_owned());
-        let wanted = Wanted::new(channel, &entry, episode);
+        let wanted = self.wanted_online(channel, &entry);
         self.media.aim = aim;
         let mut effects = self.wait_for_media("online.title", "online.looking");
         effects.push(self.ask_media(|id| Job::Online(id, wanted)));
@@ -43,6 +47,11 @@ impl State {
                 Aim::Watch | Aim::OrZap => self.play_online(&hit),
             },
             _ if matches!(aim, Aim::OrZap) => self.zap_in_timeline(),
+            _ if let Aim::Keep(channel, entry) = &aim
+                && entry.end() > self.moment.now =>
+            {
+                self.toggle_timer(*channel, entry, true)
+            }
             Ok(Found { all, .. }) if all.is_empty() => {
                 let text = self.text("online.nothing").to_owned();
                 self.tell(&text)
@@ -92,17 +101,32 @@ impl State {
         self.media.loading.iter().any(|one| (one.channel, one.start) == (channel, entry.start))
     }
 
-    /// Looks for a programme that is over, to have it among the recordings, or no longer wants it.
+    /// Looks for a programme, to have it among the recordings, or no longer wants it.
     pub(super) fn toggle_load(&mut self, channel: ChannelId, entry: Entry) -> Vec<Effect> {
-        let is_it = |one: &Loading| (one.channel, one.start) == (channel, entry.start);
-        let Some(at) = self.media.loading.iter().position(is_it) else {
+        let mut effects = self.stop_load(channel, entry.start);
+        if effects.is_empty() {
             return self.look_online(Aim::Keep(channel, entry));
-        };
-        let id = self.media.loading.remove(at).id;
+        }
         self.timers_changed();
-        let mut effects = vec![Effect::StopLoad(id)];
         effects.extend(self.say_shortly("online.stopped", ""));
         effects
+    }
+
+    /// The library may have what the tuner records from now on.
+    pub(super) fn look_meanwhile(&self, channel: ChannelId, entry: Entry) -> Vec<Effect> {
+        let is_wanted = self.settings.get(table::RECORDING_LIBRARY) && self.may_be_online(&entry);
+        if !is_wanted || self.is_loading(channel, &entry) {
+            return Vec::new();
+        }
+        let wanted = self.wanted_online(channel, &entry);
+        vec![Effect::LookBeside(channel, Box::new(entry), wanted)]
+    }
+
+    pub(super) fn stop_load(&mut self, channel: ChannelId, start: i64) -> Vec<Effect> {
+        let Some(at) = self.media.loading.iter().position(|one| (one.channel, one.start) == (channel, start)) else {
+            return Vec::new();
+        };
+        vec![Effect::StopLoad(self.media.loading.remove(at).id)]
     }
 
     pub(super) fn keep_online(&mut self, channel: ChannelId, entry: &Entry, hit: &Hit, is_sure: bool) -> Vec<Effect> {
@@ -129,15 +153,36 @@ impl State {
         vec![Effect::Load(id, Box::new(Fetch { address, channel, channel_name, programme, length })), Effect::Draw]
     }
 
-    pub fn loaded(&mut self, News(id, done): News) -> Vec<Effect> {
+    pub fn loaded(&mut self, news: News) -> Vec<Effect> {
+        let (id, done) = match news {
+            News::Done(id, done) => (id, done),
+            News::Found(channel, entry, Found { sure: Some(hit), .. }) if self.records(channel, entry.start) => {
+                return self.load_online(channel, &entry, &hit, true);
+            }
+            News::Found(..) => return Vec::new(),
+        };
         let Some(at) = self.media.loading.iter().position(|one| one.id == id) else { return Vec::new() };
-        let title = self.media.loading.remove(at).title;
+        let Loading { channel, start, title, .. } = self.media.loading.remove(at);
+        let is_whole = done.as_ref().is_ok_and(|done| done.is_whole);
+        let mut effects = Vec::new();
+        if is_whole && self.settings.get(table::RECORDING_LIBRARY) {
+            effects = self.drop_recordings(channel, start);
+        }
         self.timers_changed();
+        match done {
+            // the tuner has it
+            Err(e) if self.records(channel, start) => eprintln!("[load] {title}: {e}"),
+            done => effects.extend(self.tell_of_load(&title, done)),
+        }
+        effects
+    }
+
+    fn tell_of_load(&mut self, title: &str, done: Result<Fetched, String>) -> Vec<Effect> {
         let text = match done {
             Ok(done) if done.is_whole => {
                 let is_free = self.layers.is_empty() && self.film.is_none() && !self.is_away();
                 if is_free && self.settings.get(table::RECORDING_STARTSTOP_MSG) {
-                    return self.say_shortly("online.loaded", &title);
+                    return self.say_shortly("online.loaded", title);
                 }
                 return if self.is_bare() { Vec::new() } else { vec![Effect::Draw] };
             }

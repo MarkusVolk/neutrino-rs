@@ -238,6 +238,31 @@
 		return s;
 	}
 
+	/* Neutrino takes its time for a jump, above all in a protected film, and
+	 * tells of the old position meanwhile; the page sees the new one at once */
+	var JUMP_LIMIT = 30000;
+
+	function jump(el, seconds) {
+		var s = state(el);
+		if (el === current && s.started)
+			s.jump = { from: jumping(s) ? s.jump.from : s.time, to: seconds, until: Date.now() + JUMP_LIMIT };
+		s.time = seconds;
+		s.ended = false;
+	}
+
+	function jumping(s) {
+		if (s.jump && Date.now() > s.jump.until)
+			s.jump = null;
+		return !!s.jump;
+	}
+
+	function arrived(s, seconds) {
+		if (jumping(s) && Math.abs(seconds - s.jump.to) > Math.abs(seconds - s.jump.from))
+			return false;
+		s.jump = null;
+		return true;
+	}
+
 	function windowOf(el) {
 		/* an object shown through its fallback content has no box of its own */
 		var hole = el instanceof HTMLObjectElement ? el.__neutrinoHole : null;
@@ -289,6 +314,7 @@
 		if (s.ended)
 			s.time = 0;
 		s.ended = false;
+		s.jump = null;
 		s.readyState = 0;
 		shared().window = windowOf(el);
 		send('window ' + shared().window);
@@ -373,8 +399,7 @@
 		},
 		seek: function (ms) {
 			var s = state(this);
-			s.time = Number(ms) / 1000;
-			s.ended = false;
+			jump(this, Number(ms) / 1000);
 			if (this === current && s.started)
 				send('seek ' + Math.round(Number(ms)));
 			return true;
@@ -537,8 +562,7 @@
 		get: function () { return state(this).time; },
 		set: function (v) {
 			var s = state(this);
-			s.time = Number(v) || 0;
-			s.ended = false;
+			jump(this, Number(v) || 0);
 			if (this === current && s.started) {
 				fire(this, 'seeking');
 				send('seek ' + Math.round(s.time * 1000));
@@ -552,6 +576,7 @@
 		duration: function () { return state(this).duration; },
 		paused: function () { return state(this).paused; },
 		ended: function () { return state(this).ended; },
+		seeking: function () { return jumping(state(this)); },
 		readyState: function () { return state(this).readyState; },
 		networkState: function () { return state(this).started ? 2 : 1; },
 		error: function () { return null; }
@@ -825,7 +850,8 @@
 		if (p[0] === 'position') {
 			var duration = Number(p[2]) / 1000;
 			var first = s.readyState < 4;
-			s.time = Number(p[1]) / 1000;
+			if (arrived(s, Number(p[1]) / 1000))
+				s.time = Number(p[1]) / 1000;
 			if (first || (duration && duration !== s.duration))
 				s.duration = duration || NaN;
 			s.readyState = 4;

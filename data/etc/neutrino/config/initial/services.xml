@@ -17,18 +17,12 @@
 		<TS id="041c" on="0001" frq="10758000" inv="2" sr="22000000" fec="5" pol="1" mod="0" sys="0">
 			<S i="749a" n="Movistar Plus HD" v="a0" a="50" p="a0" pmt="400" tx="20" t="19" vt="1" s="1" num="719" f="4"/>
 			<S i="749b" n="LALIGA TV HYPERMOTION" v="a1" a="54" p="a1" pmt="401" tx="21" t="19" vt="1" s="1" num="658" f="4"/>
-			<S i="749c" n="10758V SID 0x749c" t="1" s="0" num="562" f="2"/>
 			<S i="749d" n="DAZN LALIGA 2 HD" v="a3" a="5c" p="a3" pmt="403" tx="0" t="19" vt="1" s="1" num="734" f="4"/>
 			<S i="749e" n="M+LCAMPEON2" v="a4" a="60" p="a4" pmt="404" tx="0" t="19" vt="1" s="1" num="643" f="4"/>
 			<S i="749f" n="M+LCAMPEON3 (HD)" v="a5" a="64" p="a5" pmt="405" tx="0" t="19" vt="1" s="1" num="646" f="4"/>
 			<S i="74a0" n="TEST DZ5." v="a7" a="6c" p="142f" pmt="406" tx="0" t="1" vt="0" s="0" num="752" f="4"/>
-			<S i="74a1" n="10758V SID 0x74a1" t="1" s="0" num="563" f="2"/>
 			<S i="74a2" n="MEZZO LIVE" v="aa" a="7a" p="aa" pmt="408" tx="0" t="19" vt="1" s="1" num="632" f="4"/>
 			<S i="74a3" n="M+ LALIGA 3 HD" v="a9" a="76" p="a9" pmt="409" tx="0" t="19" vt="1" s="1" num="723" f="4"/>
-			<S i="74a4" n="10758V SID 0x74a4" t="1" s="0" num="564" f="2"/>
-			<S i="74a5" n="10758V SID 0x74a5" t="64" s="0" num="1005" f="2"/>
-			<S i="74a6" n="10758V SID 0x74a6" t="1" s="0" num="565" f="2"/>
-			<S i="74a7" n="10758V SID 0x74a7" t="1" s="0" num="566" f="2"/>
 			<S i="74a8" n="M+ VAMOS 2 HD" v="ad" a="84" p="ad" pmt="40e" tx="0" t="19" vt="1" s="1" num="720" f="4"/>
 			<S i="74a9" n="Descarga Cisco" v="0" a="0" p="1fff" pmt="40f" tx="0" t="1" vt="0" s="0" num="640" f="4"/>
 		</TS>
@@ -43,31 +37,23 @@
 			<S i="5279" n="unknown (0x041D_0x5279)" t="16" s="0" num="365" f="4"/>
 			<S i="527d" n="unknown (0x041D_0x527D)" t="19" s="0" num="484" f="4"/>
 			<S i="527e" n="WELT HD Austria" v="2ff" a="303" p="2ff" pmt="72" tx="0" t="19" vt="1" s="1" num="250" f="4"/>
-			<S i="52cf" n="10773H SID 0x52cf" t="64" s="0" num="1011" f="2"/>
 		</TS>
 		<TS id="041e" on="0001" frq="10788000" inv="2" sr="22000000" fec="5" pol="1" mod="0" sys="0">
 			<S i="768e" n="M+Baloncesto" v="a8" a="70" p="1430" pmt="400" tx="0" t="1" vt="0" s="1" num="587" f="4"/>
-			<S i="768f" n="10788V SID 0x768f" t="1" s="0" num="540" f="2"/>
-			<S i="7690" n="10788V SID 0x7690" t="1" s="0" num="555" f="2"/>
 			<S i="7691" n="DAZN LALIGA 2" v="fe1" a="fe2" p="13c9" pmt="406" tx="0" t="1" vt="0" s="1" num="700" f="4"/>
 			<S i="7692" n="MULTIDEPORTE" v="ac" a="52" p="1434" pmt="405" tx="0" t="1" vt="0" s="1" num="588" f="4"/>
-			<S i="7693" n="10788V SID 0x7693" t="1" s="0" num="541" f="2"/>
 			<S i="7695" n="DAZNBaloncesto3" v="a0" a="50" p="1428" pmt="407" tx="0" t="1" vt="0" s="1" num="442" f="4"/>
 			<S i="7696" n="M+ ROMANCE" v="a1" a="54" p="1429" pmt="408" tx="23" t="1" vt="0" s="1" num="611" f="4"/>
 			<S i="7697" n="NICK JR" v="b0" a="62" p="1438" pmt="40a" tx="0" t="1" vt="0" s="1" num="703" f="4"/>
-			<S i="7698" n="10788V SID 0x7698" t="64" s="0" num="978" f="2"/>
 			<S i="7699" n="MEZZO" v="a3" a="5c" p="142b" pmt="409" tx="0" t="1" vt="0" s="1" num="501" f="4"/>
 			<S i="769a" n="LALIGA TV BAR 3" v="fd7" a="fd8" p="154f" pmt="412" tx="0" t="1" vt="0" s="1" num="594" f="4"/>
 			<S i="769b" n="M+DEPORTES6" v="a4" a="60" p="142c" pmt="404" tx="0" t="1" vt="0" s="1" num="604" f="4"/>
-			<S i="769c" n="10788V SID 0x769c" t="1" s="0" num="558" f="2"/>
 			<S i="769d" n="M+ LALIGA 2" v="a6" a="68" p="142e" pmt="40f" tx="0" t="1" vt="0" s="1" num="666" f="4"/>
 			<S i="769e" n="LA SEXTA" v="fa0" a="fa1" p="1518" pmt="410" tx="0" t="1" vt="0" s="1" num="635" f="4"/>
 			<S i="769f" n="M+LCAMPEON3" v="a7" a="6c" p="142f" pmt="403" tx="0" t="1" vt="0" s="1" num="645" f="4"/>
-			<S i="76a1" n="10788V SID 0x76a1" t="64" s="0" num="989" f="2"/>
 			<S i="76a3" n="MULTIDEPORTE" v="ac" a="52" p="1434" pmt="415" tx="0" t="1" vt="0" s="1" num="589" f="4"/>
 			<S i="76a4" n="DAZN 1" v="a2" a="58" p="142a" pmt="416" tx="0" t="1" vt="0" s="1" num="695" f="4"/>
 			<S i="76a5" n="EUROSPORT 2" v="ae" a="88" p="1436" pmt="417" tx="0" t="1" vt="0" s="1" num="628" f="4"/>
-			<S i="76a6" n="10788V SID 0x76a6" t="1" s="0" num="537" f="2"/>
 			<S i="76a7" n="TEST F1" v="faa" a="fab" p="faa" pmt="419" tx="0" t="1" vt="0" s="0" num="751" f="4"/>
 		</TS>
 		<TS id="041f" on="0001" frq="10802000" inv="2" sr="22000000" fec="3" pol="0" mod="9" sys="1">
@@ -79,12 +65,10 @@
 			<S i="1581" n="SPORT1 HD" v="5ff" a="603" p="5ff" pmt="65" tx="0" t="19" vt="1" s="1" num="291" f="4"/>
 			<S i="1586" n="Disney Channel HD Austria" v="ff" a="103" p="ff" pmt="70" tx="20" t="19" vt="1" s="1" num="249" f="4"/>
 			<S i="1589" n="Deluxe Music HD Austria" v="3ff" a="403" p="3ff" pmt="73" tx="0" t="19" vt="1" s="1" num="255" f="4"/>
-			<S i="15d6" n="10802H SID 0x15d6" t="64" s="0" num="1021" f="2"/>
 		</TS>
 		<TS id="0420" on="0001" frq="10817000" inv="2" sr="22000000" fec="2" pol="1" mod="9" sys="1">
 			<S i="74ff" n="LALIGA TV BAR (HD-H2)" v="a1" a="56" p="a1" pmt="40c" tx="0" t="19" vt="1" s="1" num="657" f="4"/>
 			<S i="7504" n="1ª FEDERACION HD" v="a0" a="50" p="a0" pmt="406" tx="0" t="19" vt="1" s="1" num="729" f="4"/>
-			<S i="7507" n="10817V SID 0x7507" t="64" s="0" num="979" f="2"/>
 			<S i="7508" n="M+ VAMOSHD" v="a3" a="60" p="a3" pmt="407" tx="0" t="19" vt="1" s="1" num="742" f="4"/>
 			<S i="7509" n="M+ ACCIÓN HD" v="a2" a="5c" p="a2" pmt="408" tx="2b" t="19" vt="1" s="1" num="725" f="4"/>
 			<S i="750a" n="M+ VAMOSHD" v="a3" a="60" p="a3" pmt="404" tx="0" t="19" vt="1" s="1" num="743" f="4"/>
@@ -92,8 +76,6 @@
 			<S i="750c" n="M+ Originales HD" v="a5" a="6e" p="a5" pmt="40b" tx="30" t="19" vt="1" s="1" num="735" f="4"/>
 			<S i="750d" n="M+ LALIGA 2 HD" v="a8" a="7e" p="a8" pmt="402" tx="0" t="19" vt="1" s="1" num="722" f="4"/>
 			<S i="750f" n="M+ LALIGA HD" v="a7" a="78" p="a7" pmt="40e" tx="36" t="19" vt="1" s="1" num="721" f="4"/>
-			<S i="7510" n="10817V SID 0x7510" t="64" s="0" num="1054" f="2"/>
-			<S i="7511" n="10817V SID 0x7511" t="64" s="0" num="1061" f="2"/>
 		</TS>
 		<TS id="0421" on="0001" frq="10832000" inv="2" sr="22000000" fec="2" pol="0" mod="9" sys="1">
 			<S i="ef10" n="RTL HD" v="ff" a="103" p="ff" pmt="60" tx="20" t="19" vt="1" s="1" num="407" f="4"/>
@@ -107,18 +89,13 @@
 			<S i="7596" n="TEST RA" v="a3" a="190" p="a3" pmt="434" tx="0" t="1" vt="0" s="0" num="1090" f="4"/>
 			<S i="7598" n="TEST RA ESP" v="0" a="190" p="1fff" pmt="436" tx="0" t="2" vt="0" s="0" num="97" f="4"/>
 			<S i="7599" n="TEST M Baloncesto 3" v="a2" a="58" p="142a" pmt="40c" tx="0" t="1" vt="0" s="0" num="1095" f="4"/>
-			<S i="759a" n="10847V SID 0x759a" t="2" s="0" num="108" f="2"/>
 			<S i="759b" n="10847V SID 0x759b" t="1" s="0" num="539" f="2"/>
 			<S i="759c" n="PORTADA" v="ab" a="7c" p="155e" pmt="43b" tx="0" t="1" vt="0" s="0" num="582" f="4"/>
 			<S i="759e" n="BAJO DEMANDA" v="a3" a="190" p="a3" pmt="40b" tx="0" t="1" vt="0" s="0" num="678" f="4"/>
-			<S i="75a4" n="10847V SID 0x75a4" t="64" s="0" num="1083" f="2"/>
 			<S i="75a6" n="unknown (0x0422_0x75A6)" v="a3" a="190" p="a3" pmt="445" tx="0" t="1" vt="0" s="0" num="767" f="4"/>
-			<S i="75a7" n="10847V SID 0x75a7" t="64" s="0" num="963" f="2"/>
-			<S i="75a8" n="10847V SID 0x75a8" t="64" s="0" num="964" f="2"/>
 			<S i="75a9" n="GUÍA" v="a3" a="190" p="a3" pmt="448" tx="0" t="1" vt="0" s="0" num="583" f="4"/>
 			<S i="75aa" n="unknown (0x0422_0x75AA)" v="a3" a="190" p="a3" pmt="449" tx="0" t="1" vt="0" s="0" num="759" f="4"/>
 			<S i="75ab" n="unknown (0x0422_0x75AB)" v="a3" a="190" p="a3" pmt="44a" tx="0" t="1" vt="0" s="0" num="766" f="4"/>
-			<S i="75ad" n="10847V SID 0x75ad" t="64" s="0" num="977" f="2"/>
 			<S i="75af" n="unknown (0x0422_0x75AF)" v="a3" a="190" p="a3" pmt="402" tx="0" t="1" vt="0" s="0" num="760" f="4"/>
 			<S i="75b0" n="Antig. ALQUILER G1" v="a3" a="190" p="1fff" pmt="44b" tx="0" t="1" vt="0" s="0" num="585" f="4"/>
 			<S i="75b2" n="TEST TP58" v="a3" a="190" p="a3" pmt="40e" tx="0" t="1" vt="0" s="0" num="584" f="4"/>
@@ -126,7 +103,6 @@
 			<S i="75c7" n="unknown (0x0422_0x75C7)" v="a3" a="190" p="a3" pmt="401" tx="0" t="1" vt="0" s="0" num="756" f="4"/>
 			<S i="75ca" n="unknown (0x0422_0x75CA)" v="a3" a="190" p="a3" pmt="404" tx="0" t="1" vt="0" s="0" num="757" f="4"/>
 			<S i="75cf" n="unknown (0x0422_0x75CF)" v="a3" a="190" p="a3" pmt="409" tx="0" t="1" vt="0" s="0" num="761" f="4"/>
-			<S i="75d6" n="10847V SID 0x75d6" t="64" s="0" num="965" f="2"/>
 			<S i="75d9" n="CONTRATO" v="a3" a="190" p="a3" pmt="413" tx="0" t="1" vt="0" s="0" num="685" f="4"/>
 			<S i="75dd" n="TEST TÉCNICO" v="0" a="0" p="1fff" pmt="417" tx="0" t="1" vt="0" s="0" num="749" f="4"/>
 			<S i="75de" n="TEST_CSD1" v="a3" a="0" p="a3" pmt="418" tx="0" t="1" vt="0" s="0" num="744" f="4"/>
@@ -140,7 +116,6 @@
 			<S i="75f1" n="unknown (0x0422_0x75F1)" v="a3" a="190" p="a3" pmt="42b" tx="0" t="1" vt="0" s="0" num="763" f="4"/>
 			<S i="75f2" n="unknown (0x0422_0x75F2)" v="a3" a="190" p="a3" pmt="42c" tx="0" t="1" vt="0" s="0" num="764" f="4"/>
 			<S i="75f3" n="unknown (0x0422_0x75F3)" v="a3" a="190" p="a3" pmt="42d" tx="0" t="1" vt="0" s="0" num="520" f="4"/>
-			<S i="75f4" n="10847V SID 0x75f4" t="1" s="0" num="525" f="2"/>
 			<S i="75f5" n="unknown (0x0422_0x75F5)" v="a3" a="190" p="a3" pmt="42f" tx="0" t="1" vt="0" s="0" num="765" f="4"/>
 			<S i="75f6" n="GUÍA FÁCIL" v="a3" a="190" p="a3" pmt="430" tx="0" t="1" vt="0" s="0" num="633" f="4"/>
 		</TS>
@@ -153,10 +128,8 @@
 			<S i="778e" n="M+ VAMOS BAR" v="a1" a="54" p="1429" pmt="406" tx="0" t="1" vt="0" s="1" num="716" f="4"/>
 			<S i="778f" n="M+ DEPORTES" v="ac" a="80" p="1434" pmt="407" tx="0" t="1" vt="0" s="1" num="599" f="4"/>
 			<S i="7790" n="CALLE 13" v="a3" a="5c" p="142b" pmt="40a" tx="29" t="1" vt="0" s="1" num="627" f="4"/>
-			<S i="7791" n="10876V SID 0x7791" t="64" s="0" num="986" f="2"/>
 			<S i="7792" n="CUATRO" v="ab" a="7c" p="1433" pmt="408" tx="41" t="1" vt="0" s="1" num="711" f="4"/>
 			<S i="7793" n="LALIGA TV BAR (H2)" v="a0" a="50" p="1428" pmt="40b" tx="0" t="1" vt="0" s="1" num="592" f="4"/>
-			<S i="7794" n="10876V SID 0x7794" t="64" s="0" num="980" f="2"/>
 			<S i="7795" n="BBC TOP GEAR" v="a4" a="60" p="142c" pmt="410" tx="0" t="1" vt="0" s="1" num="597" f="4"/>
 			<S i="7796" n="SCIFI" v="a2" a="58" p="142a" pmt="40f" tx="26" t="1" vt="0" s="1" num="631" f="4"/>
 			<S i="7797" n="M+ LALIGA" v="a9" a="74" p="1431" pmt="411" tx="0" t="1" vt="0" s="1" num="665" f="4"/>
@@ -182,7 +155,6 @@
 			<S i="28ee" n="MDR JUMP" v="0" a="349" p="349" pmt="348" tx="0" t="2" vt="0" s="0" num="25" f="4"/>
 			<S i="28ef" n="MDR SPUTNIK" v="0" a="353" p="353" pmt="352" tx="0" t="2" vt="0" s="0" num="26" f="4"/>
 			<S i="28f0" n="MDR AKTUELL" v="0" a="35d" p="35d" pmt="35c" tx="0" t="2" vt="0" s="0" num="27" f="4"/>
-			<S i="28f1" n="MDR KLASSIK" t="a" s="0" num="1087" f="2"/>
 			<S i="28f4" n="rbb24 Inforadio" v="0" a="385" p="385" pmt="384" tx="0" t="2" vt="0" s="0" num="4" f="4"/>
 			<S i="28f5" n="radio3" v="0" a="38f" p="38f" pmt="38e" tx="0" t="2" vt="0" s="0" num="5" f="4"/>
 			<S i="28f6" n="Antenne Brbg." v="0" a="399" p="399" pmt="398" tx="0" t="2" vt="0" s="0" num="2" f="4"/>
@@ -198,36 +170,24 @@
 			<S i="7535" n="EUROSPORT1HD" v="a4" a="68" p="a4" pmt="404" tx="0" t="19" vt="1" s="1" num="736" f="4"/>
 			<S i="7536" n="M+BaloncestoHD" v="a5" a="6e" p="a5" pmt="405" tx="0" t="19" vt="1" s="1" num="738" f="4"/>
 			<S i="7537" n="M+COMEDIA HD" v="a6" a="74" p="a6" pmt="406" tx="3a" t="19" vt="1" s="1" num="737" f="4"/>
-			<S i="7538" n="10906V SID 0x7538" t="64" s="0" num="1055" f="2"/>
 			<S i="7539" n="M+ ESTRENOS HD" v="a7" a="76" p="a7" pmt="408" tx="31" t="19" vt="1" s="1" num="727" f="4"/>
 		</TS>
 		<TS id="000f" on="0085" frq="10920000" inv="2" sr="22000000" fec="7" pol="0" mod="0" sys="0">
 			<S i="0023" n="Schlager Deluxe" v="1ff" a="200" p="1ff" pmt="61" tx="0" t="1" vt="0" s="0" num="106" f="4"/>
-			<S i="0025" n="." t="16" s="0" num="483" f="2"/>
 			<S i="0026" n="HGTV" v="3ff" a="400" p="3ff" pmt="63" tx="0" t="1" vt="0" s="0" num="371" f="4"/>
-			<S i="0027" n="." t="1" s="0" num="486" f="2"/>
-			<S i="0037" n="." t="19" s="0" num="477" f="2"/>
-			<S i="0038" n="." t="1" s="0" num="472" f="2"/>
-			<S i="0039" n="." t="16" s="0" num="478" f="2"/>
-			<S i="003a" n="." t="16" s="0" num="474" f="2"/>
-			<S i="003b" n="." t="1" s="0" num="480" f="2"/>
 		</TS>
 		<TS id="0428" on="0001" frq="10935000" inv="2" sr="22000000" fec="5" pol="1" mod="0" sys="0">
 			<S i="7820" n="M+LCAMPEON11" v="a2" a="58" p="142a" pmt="402" tx="0" t="1" vt="0" s="1" num="654" f="4"/>
 			<S i="7821" n="M+LCAMPEON12" v="a4" a="60" p="142c" pmt="404" tx="0" t="1" vt="0" s="1" num="655" f="4"/>
 			<S i="7822" n="M+LCAMPEON7" v="a9" a="74" p="1431" pmt="405" tx="0" t="1" vt="0" s="1" num="650" f="4"/>
-			<S i="7823" n="10935V SID 0x7823" t="1" s="0" num="567" f="2"/>
 			<S i="7824" n="M+LCAMPEON8" v="a6" a="68" p="142e" pmt="406" tx="0" t="1" vt="0" s="1" num="651" f="4"/>
 			<S i="7825" n="LALIGA TV HYPERMOTION" v="a8" a="70" p="1430" pmt="407" tx="20" t="1" vt="0" s="1" num="659" f="4"/>
-			<S i="7826" n="10935V SID 0x7826" t="1" s="0" num="568" f="2"/>
 			<S i="7827" n="DAZNBaloncesto" v="aa" a="78" p="1432" pmt="409" tx="0" t="1" vt="0" s="1" num="607" f="4"/>
-			<S i="7828" n="10935V SID 0x7828" t="1" s="0" num="569" f="2"/>
 			<S i="7829" n="M+LCAMPEON6" v="a3" a="5c" p="142b" pmt="40b" tx="0" t="1" vt="0" s="1" num="649" f="4"/>
 			<S i="782a" n="LALIGA TV HYPERMOTION 3" v="ab" a="7c" p="1433" pmt="40d" tx="0" t="1" vt="0" s="1" num="661" f="4"/>
 			<S i="782b" n="M+LCAMPEON13" v="ac" a="80" p="1434" pmt="40e" tx="0" t="1" vt="0" s="1" num="656" f="4"/>
 			<S i="782c" n="M+LCAMPEON9" v="ad" a="84" p="1435" pmt="40f" tx="0" t="1" vt="0" s="1" num="652" f="4"/>
 			<S i="782d" n="M+Baloncesto4" v="a5" a="6e" p="142d" pmt="410" tx="0" t="1" vt="0" s="1" num="605" f="4"/>
-			<S i="782e" n="10935V SID 0x782e" t="64" s="0" num="1056" f="2"/>
 			<S i="782f" n="M+LCAMPEON10" v="ae" a="88" p="1436" pmt="412" tx="0" t="1" vt="0" s="1" num="653" f="4"/>
 			<S i="7830" n="LALIGA TV BAR 4" v="af" a="8c" p="1437" pmt="413" tx="0" t="1" vt="0" s="1" num="670" f="4"/>
 			<S i="7831" n="LALIGA TV HYPERMOTION 2" v="b0" a="90" p="1438" pmt="414" tx="0" t="1" vt="0" s="1" num="660" f="4"/>
@@ -257,18 +217,10 @@
 			<S i="77c7" n="DreamWorks" v="ad" a="84" p="1435" pmt="405" tx="0" t="1" vt="0" s="1" num="674" f="4"/>
 			<S i="77c8" n="M+DEPORTES5" v="ae" a="88" p="1436" pmt="407" tx="0" t="1" vt="0" s="1" num="603" f="4"/>
 			<S i="77c9" n="M+Baloncesto5" v="a3" a="5c" p="142b" pmt="410" tx="0" t="1" vt="0" s="1" num="606" f="4"/>
-			<S i="77ca" n="10979V SID 0x77ca" t="64" s="0" num="981" f="2"/>
-			<S i="77cb" n="10979V SID 0x77cb" t="64" s="0" num="988" f="2"/>
 			<S i="77d8" n="M+LCAMPEON4" v="a8" a="70" p="1430" pmt="40b" tx="0" t="1" vt="0" s="1" num="647" f="4"/>
 		</TS>
 		<TS id="040b" on="0001" frq="10993000" inv="0" sr="21996000" fec="5" pol="0" mod="9" sys="1">
-			<S i="0001" n="SES UHD Demo Channel" t="1f" s="0" num="489" f="2"/>
 			<S i="0002" n="UHD1 by ASTRA / HD+" v="65" a="66" p="65" pmt="60" tx="0" t="1f" vt="6" s="1" num="438" f="4"/>
-			<S i="0003" n="SES UHD Demo Channel 02" t="1f" s="0" num="490" f="2"/>
-			<S i="0004" n="SES UHD Demo Channel 03" t="1f" s="0" num="491" f="2"/>
-			<S i="0005" n="SES UHD Demo Channel 04" t="1f" s="0" num="492" f="2"/>
-			<S i="0006" n="SES UHD Demo Channel 05" t="1f" s="0" num="493" f="2"/>
-			<S i="0007" n="SES UHD Demo Channel 06" t="1f" s="0" num="494" f="2"/>
 			<S i="000a" n="RTL UHD" v="3ff" a="403" p="3ff" pmt="63" tx="20" t="1f" vt="6" s="1" num="1212" f="1"/>
 			<S i="183d" n="Pro7Sat.1 UHD" v="2ff" a="303" p="2ff" pmt="62" tx="0" t="1f" vt="6" s="1" num="437" f="4"/>
 		</TS>
@@ -295,14 +247,12 @@
 			<S i="76c3" n="BBC LIFESTYLE" v="a3" a="5c" p="142b" pmt="403" tx="0" t="1" vt="0" s="1" num="701" f="4"/>
 			<S i="76c4" n="BBC EARTH" v="a4" a="60" p="142c" pmt="404" tx="0" t="1" vt="0" s="1" num="687" f="4"/>
 			<S i="76c5" n="LALIGA TV BAR 2 (H2)" v="a5" a="64" p="142d" pmt="405" tx="0" t="1" vt="0" s="1" num="593" f="4"/>
-			<S i="76c6" n="11038V SID 0x76c6" t="64" s="0" num="990" f="2"/>
 			<S i="76c7" n="TCM" v="a7" a="6c" p="142f" pmt="407" tx="35" t="1" vt="0" s="1" num="676" f="4"/>
 			<S i="76c8" n="COMEDY CENTRAL" v="ab" a="7c" p="1433" pmt="408" tx="41" t="1" vt="0" s="1" num="677" f="4"/>
 			<S i="76c9" n="DAZN LALIGA" v="a2" a="58" p="142a" pmt="40a" tx="0" t="1" vt="0" s="1" num="699" f="4"/>
 			<S i="76ca" n="M+ HITS" v="a8" a="70" p="1430" pmt="409" tx="38" t="1" vt="0" s="1" num="617" f="4"/>
 			<S i="76cb" n="WARNERTV" v="a6" a="68" p="142e" pmt="40f" tx="44" t="1" vt="0" s="1" num="709" f="4"/>
 			<S i="76cc" n="TELEDEPORTE" v="aa" a="78" p="1432" pmt="40b" tx="3e" t="1" vt="0" s="1" num="679" f="4"/>
-			<S i="76cd" n="11038V SID 0x76cd" t="64" s="0" num="1060" f="2"/>
 			<S i="76ce" n="BBC FOOD" v="a9" a="74" p="1431" pmt="402" tx="0" t="1" vt="0" s="1" num="634" f="4"/>
 			<S i="76cf" n="M+ Indie" v="a1" a="54" p="1429" pmt="40c" tx="23" t="1" vt="0" s="1" num="691" f="4"/>
 		</TS>
@@ -319,9 +269,6 @@
 			<S i="28a2" n="BAYERN 3" v="0" a="79" p="79" pmt="78" tx="0" t="2" vt="0" s="0" num="10" f="4"/>
 			<S i="28a3" n="BR-KLASSIK" v="0" a="83" p="83" pmt="82" tx="0" t="2" vt="0" s="0" num="11" f="4"/>
 			<S i="28a4" n="BR24" v="0" a="8d" p="8d" pmt="8c" tx="0" t="2" vt="0" s="0" num="12" f="4"/>
-			<S i="28a5" n="BR24live" t="a" s="0" num="1085" f="2"/>
-			<S i="28a6" n="BR Schlager" v="0" a="a1" p="a1" pmt="a0" tx="0" t="2" vt="0" s="0" num="13" f="4"/>
-			<S i="28a7" n="PULS" t="a" s="0" num="1086" f="2"/>
 			<S i="28a8" n="BR-Heimat" v="0" a="b5" p="b5" pmt="b4" tx="0" t="2" vt="0" s="0" num="14" f="4"/>
 			<S i="28ac" n="NDR 2 NDS" v="0" a="c9" p="c9" pmt="c8" tx="0" t="2" vt="0" s="0" num="28" f="4"/>
 			<S i="28ad" n="NDR Kultur" v="0" a="d5" p="d5" pmt="d2" tx="0" t="2" vt="0" s="0" num="29" f="4"/>
@@ -331,9 +278,6 @@
 			<S i="28b1" n="NDR1 Welle Nord KI" v="0" a="fb" p="fb" pmt="fa" tx="0" t="2" vt="0" s="0" num="33" f="4"/>
 			<S i="28b2" n="NDR 1 Radio MV SN" v="0" a="105" p="105" pmt="104" tx="0" t="2" vt="0" s="0" num="34" f="4"/>
 			<S i="28b3" n="NDR 1 Nieders. HAN" v="0" a="10f" p="10f" pmt="10e" tx="0" t="2" vt="0" s="0" num="35" f="4"/>
-			<S i="28b4" n="NDR Info Spezial" v="0" a="119" p="119" pmt="118" tx="0" t="2" vt="0" s="0" num="36" f="4"/>
-			<S i="28b5" n="NDR Blue" v="0" a="123" p="123" pmt="122" tx="0" t="2" vt="0" s="0" num="37" f="4"/>
-			<S i="28b6" n="NDR Schlager" v="0" a="128" p="128" pmt="127" tx="0" t="2" vt="0" s="0" num="38" f="4"/>
 			<S i="28ba" n="Bremen Eins" v="0" a="12d" p="12d" pmt="12c" tx="0" t="2" vt="0" s="0" num="39" f="4"/>
 			<S i="28bb" n="Bremen Zwei" v="0" a="137" p="137" pmt="136" tx="0" t="2" vt="0" s="0" num="40" f="4"/>
 			<S i="28bc" n="Bremen Vier" v="0" a="141" p="141" pmt="140" tx="0" t="2" vt="0" s="0" num="41" f="4"/>
@@ -357,8 +301,6 @@
 			<S i="28d7" n="WDR 5" v="0" a="281" p="281" pmt="280" tx="0" t="2" vt="0" s="0" num="58" f="4"/>
 			<S i="28d8" n="COSMO" v="0" a="28b" p="28b" pmt="28a" tx="0" t="2" vt="0" s="0" num="59" f="4"/>
 			<S i="28d9" n="1LIVE diGGi" v="0" a="295" p="295" pmt="294" tx="0" t="2" vt="0" s="0" num="61" f="4"/>
-			<S i="28da" n="Die Maus" v="0" a="29f" p="29f" pmt="29e" tx="0" t="2" vt="0" s="0" num="1" f="4"/>
-			<S i="28db" n="WDR Event" v="0" a="2a9" p="2a9" pmt="2a8" tx="0" t="2" vt="0" s="0" num="62" f="4"/>
 		</TS>
 		<TS id="0410" on="0001" frq="11067000" inv="2" sr="22000000" fec="5" pol="1" mod="0" sys="0">
 			<S i="7a48" n="Die Neue Zeit TV" v="835" a="836" p="835" pmt="3e8" tx="0" t="1" vt="1" s="0" num="346" f="4"/>
@@ -366,6 +308,11 @@
 			<S i="7a4a" n="SENDER NEU JERUSALEM" v="3e9" a="3ea" p="3e9" pmt="64" tx="0" t="1" vt="1" s="0" num="347" f="4"/>
 			<S i="7a4c" n="SACHSEN EINS" v="7d1" a="7da" p="7d1" pmt="25" tx="7d3" t="1" vt="1" s="0" num="84" f="4"/>
 			<S i="7a4d" n="Anewz" v="4ba" a="4bb" p="4ba" pmt="1e0" tx="0" t="19" vt="1" s="0" num="1231" f="1"/>
+			<S i="7a76" n="CNBC Europe" t="19" s="0" num="1249" f="1"/>
+			<S i="7a77" n="Daystar" t="19" s="0" num="1250" f="1"/>
+			<S i="7a78" n="Telesur English" t="19" s="0" num="1251" f="1"/>
+			<S i="7a79" n="Radio Naiz" t="2" s="0" num="1252" f="1"/>
+			<S i="7a7a" n="Euronews German SD" t="1" s="0" num="1253" f="1"/>
 		</TS>
 		<TS id="0411" on="0001" frq="11082000" inv="2" sr="22000000" fec="3" pol="0" mod="9" sys="1">
 			<S i="2e87" n="RTL HD Austria" v="64" a="6e" p="64" pmt="33" tx="78" t="19" vt="1" s="1" num="244" f="4"/>
@@ -376,43 +323,19 @@
 			<S i="2eb9" n="ntv Austria" v="2bc" a="2c7" p="2bc" pmt="38" tx="2d0" t="16" vt="1" s="0" num="220" f="4"/>
 		</TS>
 		<TS id="0412" on="0001" frq="11097000" inv="2" sr="22000000" fec="5" pol="1" mod="0" sys="0">
-			<S i="7562" n="11097V SID 0x7562" t="1" s="0" num="542" f="2"/>
-			<S i="7563" n="11097V SID 0x7563" t="1" s="0" num="543" f="2"/>
-			<S i="7564" n="11097V SID 0x7564" t="64" s="0" num="982" f="2"/>
-			<S i="7565" n="11097V SID 0x7565" t="1" s="0" num="544" f="2"/>
-			<S i="7566" n="11097V SID 0x7566" t="1" s="0" num="545" f="2"/>
-			<S i="7567" n="11097V SID 0x7567" t="1" s="0" num="546" f="2"/>
 			<S i="7568" n="DAZNBaloncesto2" v="a3" a="5c" p="142b" pmt="406" tx="0" t="1" vt="0" s="1" num="440" f="4"/>
 			<S i="7569" n="DAZN MOTO GP" v="a4" a="60" p="142c" pmt="407" tx="0" t="1" vt="0" s="1" num="441" f="4"/>
-			<S i="756a" n="11097V SID 0x756a" t="1" s="0" num="547" f="2"/>
 			<S i="756b" n="M+Baloncesto2" v="a2" a="5a" p="142a" pmt="40c" tx="0" t="1" vt="0" s="1" num="688" f="4"/>
 			<S i="756c" n="M+VAMOSBAR2" v="fdc" a="fdd" p="1554" pmt="40a" tx="0" t="1" vt="0" s="1" num="717" f="4"/>
 			<S i="756d" n="M+ GOLF 2" v="a6" a="68" p="1573" pmt="40e" tx="0" t="1" vt="0" s="1" num="621" f="4"/>
-			<S i="756e" n="11097V SID 0x756e" t="1" s="0" num="554" f="2"/>
-			<S i="756f" n="11097V SID 0x756f" t="1" s="0" num="548" f="2"/>
 			<S i="7570" n="TEST TOROS" t="1" s="0" num="750" f="4"/>
-			<S i="7571" n="11097V SID 0x7571" t="1" s="0" num="549" f="2"/>
-			<S i="7572" n="11097V SID 0x7572" t="1" s="0" num="550" f="2"/>
-			<S i="7573" n="11097V SID 0x7573" t="1" s="0" num="538" f="2"/>
 			<S i="7574" n="DAZN 1 BAR" v="fc3" a="fc4" p="155e" pmt="412" tx="0" t="1" vt="0" s="1" num="595" f="4"/>
-			<S i="7575" n="11097V SID 0x7575" t="1" s="0" num="552" f="2"/>
-			<S i="7576" n="11097V SID 0x7576" t="1" s="0" num="559" f="2"/>
 			<S i="7577" n="CLASSICA" v="a9" a="74" p="1431" pmt="415" tx="0" t="1" vt="0" s="1" num="625" f="4"/>
-			<S i="7578" n="11097V SID 0x7578" t="1" s="0" num="561" f="2"/>
 			<S i="7579" n="M+ VAMOS 2" v="fd2" a="fd3" p="154a" pmt="417" tx="0" t="1" vt="0" s="1" num="624" f="4"/>
-			<S i="757a" n="11097V SID 0x757a" t="1" s="0" num="535" f="2"/>
 			<S i="757b" n="M+LCAMPEONES" v="ffa" a="ffb" p="1572" pmt="419" tx="0" t="1" vt="0" s="1" num="642" f="4"/>
-			<S i="757c" n="11097V SID 0x757c" t="1" s="0" num="557" f="2"/>
-			<S i="757d" n="11097V SID 0x757d" t="1" s="0" num="556" f="2"/>
-			<S i="757e" n="11097V SID 0x757e" t="1" s="0" num="553" f="2"/>
 			<S i="757f" n="AXN MOVIES" v="faf" a="fb0" p="1527" pmt="41d" tx="fb2" t="1" vt="0" s="1" num="622" f="4"/>
-			<S i="7580" n="11097V SID 0x7580" t="1" s="0" num="536" f="2"/>
-			<S i="7581" n="11097V SID 0x7581" t="1" s="0" num="560" f="2"/>
 			<S i="7582" n="DAZN 2 BAR" v="feb" a="fec" p="142e" pmt="420" tx="0" t="1" vt="0" s="1" num="596" f="4"/>
-			<S i="7583" n="11097V SID 0x7583" t="1" s="0" num="551" f="2"/>
 			<S i="7584" n="1ª FEDERACION" v="1004" a="1005" p="1522" pmt="422" tx="0" t="1" vt="0" s="1" num="718" f="4"/>
-			<S i="7585" n="11097V SID 0x7585" t="1" s="0" num="534" f="2"/>
-			<S i="7586" n="11097V SID 0x7586" t="1" s="0" num="533" f="2"/>
 			<S i="7587" n="NEOX" v="1009" a="100a" p="151d" pmt="425" tx="0" t="1" vt="0" s="1" num="684" f="4"/>
 			<S i="7588" n="Movistar Plus" v="ad" a="82" p="1435" pmt="426" tx="23" t="1" vt="0" s="1" num="623" f="4"/>
 			<S i="7589" n="Vamos Bar HD" t="1" s="0" num="1181" f="1"/>
@@ -437,7 +360,6 @@
 			<S i="788b" n="DIVINITY" v="a4" a="68" p="142c" pmt="409" tx="2d" t="1" vt="0" s="1" num="638" f="4"/>
 			<S i="788c" n="TEST 2 TXP 44" v="a5" a="6e" p="142d" pmt="40a" tx="0" t="1" vt="0" s="1" num="663" f="4"/>
 			<S i="788d" n="TEST 1 TXP 44" v="a6" a="72" p="142e" pmt="40b" tx="0" t="1" vt="0" s="1" num="664" f="4"/>
-			<S i="788e" n="11126V SID 0x788e" t="64" s="0" num="1057" f="2"/>
 			<S i="788f" n="MTV ESPAÑA" v="a8" a="74" p="1430" pmt="40d" tx="0" t="1" vt="0" s="1" num="639" f="4"/>
 			<S i="7890" n="REPLAY" v="a9" a="7f" p="1431" pmt="40e" tx="0" t="1" vt="0" s="1" num="672" f="4"/>
 			<S i="7891" n="BE MAD" v="aa" a="82" p="1432" pmt="40f" tx="3e" t="1" vt="0" s="1" num="673" f="4"/>
@@ -446,10 +368,6 @@
 			<S i="7894" n="TEST 5 TXP 44" v="ad" a="86" p="1435" pmt="412" tx="0" t="1" vt="0" s="1" num="755" f="4"/>
 		</TS>
 		<TS id="0416" on="0001" frq="11156000" inv="2" sr="22000000" fec="5" pol="1" mod="0" sys="0">
-			<S i="7725" n="11156V SID 0x7725" t="64" s="0" num="1010" f="2"/>
-			<S i="7726" n="11156V SID 0x7726" t="64" s="0" num="966" f="2"/>
-			<S i="7727" n="11156V SID 0x7727" t="64" s="0" num="967" f="2"/>
-			<S i="7728" n="11156V SID 0x7728" t="64" s="0" num="983" f="2"/>
 			<S i="7729" n="CANAL SUR A." v="a6" a="68" p="142e" pmt="405" tx="0" t="1" vt="0" s="0" num="681" f="4"/>
 			<S i="772a" n="DAZN 2" v="a3" a="5c" p="142b" pmt="406" tx="0" t="1" vt="0" s="1" num="696" f="4"/>
 			<S i="772b" n="LALIGA TV BAR 5" v="a9" a="74" p="1431" pmt="407" tx="0" t="1" vt="0" s="1" num="682" f="4"/>
@@ -463,7 +381,6 @@
 			<S i="7733" n="M+ VAMOS" v="a8" a="70" p="1430" pmt="40c" tx="0" t="1" vt="0" s="1" num="715" f="4"/>
 			<S i="7734" n="M+ VAMOS" v="a8" a="70" p="1430" pmt="40d" tx="0" t="1" vt="0" s="1" num="714" f="4"/>
 			<S i="7736" n="M+Cine Español" v="a0" a="50" p="1428" pmt="412" tx="20" t="1" vt="0" s="1" num="614" f="4"/>
-			<S i="7737" n="11156V SID 0x7737" t="64" s="0" num="991" f="2"/>
 			<S i="7738" n="24 HORAS" v="ad" a="84" p="1435" pmt="414" tx="47" t="1" vt="0" s="1" num="690" f="4"/>
 			<S i="7739" n="M+DEPORTES2" v="ac" a="80" p="1434" pmt="415" tx="0" t="1" vt="0" s="1" num="600" f="4"/>
 		</TS>
@@ -505,19 +422,15 @@
 			<S i="13be" n="TVG1" v="21d" a="21e" p="21d" pmt="21c" tx="223" t="1f" vt="6" s="1" num="1217" f="1"/>
 		</TS>
 		<TS id="03eb" on="0001" frq="11243000" inv="2" sr="22000000" fec="5" pol="0" mod="0" sys="0">
-			<S i="33a5" n="ORF SPORT+" t="1" s="0" num="231" f="2"/>
 			<S i="33a6" n="LILO.TV" v="8ac" a="8ad" p="8ac" pmt="de" tx="8b1" t="1" vt="1" s="0" num="141" f="4"/>
 			<S i="33a7" n="ATV2 HD" v="8b6" a="8b7" p="8b6" pmt="df" tx="8bb" t="19" vt="1" s="1" num="187" f="4"/>
 			<S i="33a8" n="Bibel TV HD" v="8c0" a="8c1" p="8c0" pmt="e0" tx="8c5" t="19" vt="1" s="0" num="349" f="4"/>
-			<S i="33a9" n="KURIER TV" t="19" s="0" num="223" f="2"/>
 			<S i="33aa" n="Service 13226" v="0" a="0" p="1fff" pmt="e2" tx="0" t="1" vt="0" s="0" num="193" f="4"/>
 			<S i="33ab" n="Hope TV" v="8de" a="8df" p="8de" pmt="e3" tx="0" t="19" vt="1" s="0" num="348" f="4"/>
 			<S i="33ac" n="ATV HD" v="8e8" a="8e9" p="8e8" pmt="e4" tx="8ed" t="19" vt="1" s="1" num="186" f="4"/>
 			<S i="33ad" n="RTLup Austria" v="8f2" a="8f3" p="8f2" pmt="e5" tx="8f7" t="16" vt="1" s="0" num="217" f="4"/>
-			<S i="33af" n="Test42" v="906" a="0" p="906" pmt="e7" tx="0" t="16" vt="1" s="0" num="239" f="4"/>
 			<S i="33b0" n="Test43" v="906" a="0" p="906" pmt="e8" tx="0" t="16" vt="1" s="0" num="237" f="4"/>
 			<S i="33b1" n="Service 13233" v="0" a="0" p="1fff" pmt="e9" tx="0" t="1" vt="0" s="0" num="238" f="4"/>
-			<S i="33b4" n="Neotion CI 1.4 OTA" t="c" s="0" num="1081" f="2"/>
 		</TS>
 		<TS id="03ec" on="0001" frq="11258000" inv="2" sr="22000000" fec="2" pol="1" mod="9" sys="1">
 			<S i="78b4" n="M+LCAMPEONES" v="a0" a="50" p="a0" pmt="400" tx="0" t="19" vt="1" s="1" num="641" f="4"/>
@@ -528,7 +441,6 @@
 			<S i="78be" n="M+Documentales HD" v="a6" a="68" p="a6" pmt="40a" tx="33" t="19" vt="1" s="1" num="740" f="4"/>
 			<S i="78bf" n="M+ CLÁSICOS HD" v="a7" a="6c" p="a7" pmt="405" tx="36" t="19" vt="1" s="1" num="615" f="4"/>
 			<S i="78c0" n="M+DEPORTESHD" v="a5" a="66" p="a5" pmt="40c" tx="0" t="19" vt="1" s="1" num="730" f="4"/>
-			<S i="78c2" n="11258V SID 0x78c2" t="64" s="0" num="1058" f="2"/>
 		</TS>
 		<TS id="03ed" on="0001" frq="11273000" inv="2" sr="22000000" fec="2" pol="0" mod="9" sys="1">
 			<S i="33f5" n="ORF2St HD" v="bb8" a="bb9" p="bb8" pmt="12d" tx="bbd" t="19" vt="1" s="1" num="179" f="4"/>
@@ -545,12 +457,10 @@
 			<S i="3400" n="R9 Oesterreich HD" v="c30" a="c31" p="c30" pmt="138" tx="c35" t="19" vt="1" s="0" num="195" f="4"/>
 			<S i="3401" n="krone.tv" v="c3a" a="c3b" p="c3a" pmt="139" tx="c3f" t="16" vt="1" s="0" num="224" f="4"/>
 			<S i="3402" n="oe24.TV HD" v="c44" a="c45" p="c44" pmt="13a" tx="0" t="19" vt="1" s="0" num="196" f="4"/>
-			<S i="3403" n="TV1 OOE NEU" v="c4e" a="c4f" p="c4e" pmt="13b" tx="0" t="16" vt="1" s="0" num="227" f="4"/>
 			<S i="3404" n="Stimmungsgarten TV" v="c58" a="c59" p="c58" pmt="13c" tx="0" t="16" vt="1" s="0" num="136" f="4"/>
 			<S i="3405" n="Melodie TV NEU" v="c62" a="c63" p="c62" pmt="13d" tx="0" t="16" vt="1" s="0" num="138" f="4"/>
 		</TS>
 		<TS id="03ee" on="0001" frq="11288000" inv="2" sr="22000000" fec="2" pol="1" mod="9" sys="1">
-			<S i="1086" n="QVC UHD" t="1f" s="0" num="487" f="2"/>
 			<S i="1090" n="TV Trwam" v="21" a="24" p="21" pmt="1f54" tx="28" t="19" vt="1" s="0" num="506" f="4"/>
 			<S i="1091" n="Radio Maryja" v="0" a="25" p="1fff" pmt="30" tx="0" t="2" vt="0" s="0" num="96" f="4"/>
 			<S i="109a" n="La 7 HD" v="9c5" a="9c6" p="9c5" pmt="9c4" tx="0" t="1f" vt="6" s="1" num="1206" f="1"/>
@@ -558,6 +468,7 @@
 			<S i="109c" n="Telemadrid" v="9d9" a="9da" p="9d9" pmt="9d8" tx="0" t="1f" vt="6" s="1" num="1214" f="1"/>
 			<S i="109d" n="Television Canaria" v="9e3" a="9e4" p="9e3" pmt="9e2" tx="9e9" t="1f" vt="6" s="1" num="1215" f="1"/>
 			<S i="109e" n="CMM" v="9ed" a="9ee" p="9ed" pmt="9ec" tx="0" t="1f" vt="6" s="1" num="1198" f="1"/>
+			<S i="109f" n="La Septima" t="1f" s="1" num="1254" f="1"/>
 		</TS>
 		<TS id="03ef" on="0001" frq="11302000" inv="2" sr="22000000" fec="2" pol="0" mod="9" sys="1">
 			<S i="132f" n="ORF1 HD" v="780" a="781" p="780" pmt="6b" tx="785" t="19" vt="1" s="1" num="174" f="4"/>
@@ -594,7 +505,6 @@
 			<S i="7472" n="NAT GEO WILD" v="a6" a="68" p="142e" pmt="404" tx="32" t="1" vt="0" s="1" num="706" f="4"/>
 			<S i="7473" n="ARAGON TV INT" v="ac" a="80" p="1434" pmt="408" tx="0" t="1" vt="0" s="0" num="707" f="4"/>
 			<S i="7474" n="LA 2" v="ad" a="72" p="1435" pmt="40a" tx="2a" t="1" vt="0" s="1" num="591" f="4"/>
-			<S i="7476" n="11317V SID 0x7476" t="64" s="0" num="992" f="2"/>
 			<S i="7477" n="AXN" v="ab" a="7c" p="1433" pmt="40f" tx="41" t="1" vt="0" s="1" num="630" f="4"/>
 			<S i="7478" n="M+ Originales" v="a8" a="70" p="1430" pmt="412" tx="38" t="1" vt="0" s="1" num="586" f="4"/>
 		</TS>
@@ -632,6 +542,7 @@
 			<S i="18f5" n="Rai News 24" t="1" s="0" num="173" f="4"/>
 			<S i="18f6" n="NAIZ irratia" t="2" s="0" num="109" f="4"/>
 			<S i="18f9" n="Telesur English" t="19" s="0" num="515" f="4"/>
+			<S i="18f7" n="Daystar Espanol" t="1" s="0" num="1255" f="1"/>
 		</TS>
 		<TS id="03f5" on="0001" frq="11391000" inv="2" sr="22000000" fec="5" pol="0" mod="0" sys="0">
 			<S i="3070" n="unknown (0x03F5_0x3070)" t="1" s="0" num="482" f="4"/>
@@ -659,14 +570,7 @@
 			<S i="126e" n=".1." t="1" s="1" num="452" f="4"/>
 			<S i="126f" n=".2." t="1" s="1" num="453" f="4"/>
 			<S i="1270" n=".3." t="1" s="1" num="454" f="4"/>
-			<S i="12b5" n="11420H SID 0x12b5" t="64" s="0" num="1043" f="4"/>
-			<S i="12b6" n="11420H SID 0x12b6" t="64" s="0" num="1044" f="4"/>
-			<S i="12b7" n="11420H SID 0x12b7" t="64" s="0" num="1053" f="4"/>
-			<S i="12b8" n="11420H SID 0x12b8" t="64" s="0" num="1020" f="4"/>
-			<S i="12b9" n="11420H SID 0x12b9" t="64" s="0" num="972" f="4"/>
-			<S i="12ba" n="11420H SID 0x12ba" t="64" s="0" num="1027" f="4"/>
-			<S i="12bb" n="11420H SID 0x12bb" t="64" s="0" num="1042" f="4"/>
-			<S i="12bc" n="11420H SID 0x12bc" t="64" s="0" num="1034" f="4"/>
+			<S i="1271" n=".4." t="1" s="0" num="1256" f="1"/>
 		</TS>
 		<TS id="03f9" on="0001" frq="11464000" inv="2" sr="22000000" fec="2" pol="0" mod="9" sys="1">
 			<S i="ef74" n="SAT.1 HD" v="ff" a="103" p="ff" pmt="60" tx="20" t="19" vt="1" s="1" num="403" f="4"/>
@@ -681,6 +585,8 @@
 			<S i="ef8c" n="Pro7 MAXX HD Austria" v="4ff" a="503" p="4ff" pmt="84" tx="24" t="19" vt="1" s="1" num="211" f="4"/>
 			<S i="ef8d" n="Kabel 1 Doku HD Austria" v="5ff" a="603" p="5ff" pmt="85" tx="25" t="19" vt="1" s="1" num="257" f="4"/>
 			<S i="ef8e" n="SAT.1 GOLD HD Austria" v="6ff" a="703" p="6ff" pmt="86" tx="26" t="19" vt="1" s="1" num="1192" f="1"/>
+			<S i="ef88" n="SAT.1 HD Austria" t="19" s="1" num="1257" f="1"/>
+			<S i="ef89" n="ProSieben HD Austria" t="19" s="1" num="1258" f="1"/>
 		</TS>
 		<TS id="03fb" on="0001" frq="11493000" inv="2" sr="22000000" fec="2" pol="0" mod="9" sys="1">
 			<S i="283d" n="Das Erste HD" v="13ed" a="13ee" p="13ed" pmt="13ec" tx="13f0" t="19" vt="1" s="0" num="1" f="4"/>
@@ -709,7 +615,6 @@
 			<S i="6ed3" n="arte Mediathek (Internet)" v="14b" a="14c" p="14b" pmt="154" tx="0" t="1f" vt="6" s="0" num="1102" f="1"/>
 		</TS>
 		<TS id="03fe" on="0001" frq="11538000" inv="2" sr="22000000" fec="5" pol="1" mod="0" sys="0">
-			<S i="1af4" n="DATASYSTEM" t="c" s="0" num="1026" f="2"/>
 			<S i="1af5" n="ARIRANG HD" v="259" a="26d" p="259" pmt="1af5" tx="0" t="1" vt="1" s="0" num="1185" f="1"/>
 			<S i="1af9" n="France 24 (en Francais)" v="25d" a="271" p="25d" pmt="c9" tx="1a2d" t="1" vt="1" s="0" num="945" f="4"/>
 			<S i="1afa" n="France 24 (en Anglais)" v="25e" a="272" p="25e" pmt="ca" tx="1a2e" t="1" vt="1" s="0" num="169" f="4"/>
@@ -740,7 +645,6 @@
 		<TS id="0407" on="0001" frq="11670000" inv="2" sr="22000000" fec="2" pol="0" mod="9" sys="1">
 			<S i="14b4" n="SAT.1 HD Austria" v="ff" a="103" p="ff" pmt="60" tx="20" t="19" vt="1" s="1" num="242" f="4"/>
 			<S i="14b5" n="ProSieben HD Austria" v="1ff" a="203" p="1ff" pmt="61" tx="21" t="19" vt="1" s="1" num="243" f="4"/>
-			<S i="14b6" n="." t="19" s="0" num="342" f="2"/>
 			<S i="14b7" n="PULS 4 HD Austria" v="3ff" a="403" p="3ff" pmt="63" tx="23" t="19" vt="1" s="1" num="248" f="4"/>
 			<S i="14b8" n="PULS 24 HD" v="4ff" a="503" p="4ff" pmt="64" tx="24" t="19" vt="1" s="1" num="258" f="4"/>
 			<S i="14b9" n="4mediathek" v="5ff" a="0" p="1fff" pmt="65" tx="0" t="19" vt="1" s="0" num="235" f="4"/>
@@ -749,7 +653,6 @@
 			<S i="14bf" n="Pro7 MAXX Austria" v="bff" a="c00" p="bff" pmt="6b" tx="2b" t="16" vt="1" s="0" num="210" f="4"/>
 			<S i="14c0" n="kabel1 Doku austria" v="cff" a="d00" p="cff" pmt="6c" tx="2c" t="16" vt="1" s="0" num="192" f="4"/>
 			<S i="14c1" n="SAT.1 emotions" t="16" s="0" num="90" f="2"/>
-			<S i="14c2" n="kabel eins classics" t="16" s="0" num="241" f="2"/>
 		</TS>
 		<TS id="042a" on="0001" frq="11739000" inv="2" sr="27500000" fec="3" pol="1" mod="0" sys="0">
 			<S i="17d5" n="CNN Int." v="5f" a="60" p="5f" pmt="190" tx="bb8" t="1" vt="0" s="0" num="164" f="4"/>
@@ -765,8 +668,6 @@
 			<S i="0153" n="Sky Sport Austria 3" t="19" s="1" num="325" f="4"/>
 			<S i="0192" n="Crime + Investigation" v="7ff" a="800" p="7ff" pmt="67" tx="0" t="16" vt="1" s="1" num="276" f="4"/>
 			<S i="0206" n="Romance TV" v="bff" a="c00" p="bff" pmt="6b" tx="0" t="19" vt="1" s="1" num="274" f="4"/>
-			<S i="0f8c" n="Humax PR-HD3000C" t="c" s="0" num="1030" f="2"/>
-			<S i="0f9a" n="Pace TDC 866 NSDX" t="c" s="0" num="1031" f="2"/>
 		</TS>
 		<TS id="042c" on="0001" frq="11778000" inv="2" sr="29500000" fec="11" pol="1" mod="9" sys="1">
 			<S i="1644" n="DW English HD" v="456" a="460" p="456" pmt="44c" tx="12d" t="1" vt="1" s="0" num="167" f="4"/>
@@ -786,23 +687,15 @@
 			<S i="0228" n="Sky Sport Bundesliga UHD" v="6ff" a="702" p="6ff" pmt="66" tx="0" t="1f" vt="6" s="1" num="321" f="4"/>
 			<S i="0229" n="Sky Sport UHD" t="1f" s="1" num="309" f="4"/>
 			<S i="0320" n="STEST1" v="1dff" a="1e01" p="1dff" pmt="7d" tx="0" t="16" vt="1" s="1" num="340" f="4"/>
-			<S i="0dab" n="Sky service config" t="c" s="0" num="1045" f="2"/>
 		</TS>
 		<TS id="044d" on="0001" frq="11836000" inv="2" sr="27500000" fec="3" pol="0" mod="0" sys="0">
 			<S i="6dca" n="DOKUSAT" v="65" a="66" p="65" pmt="3e8" tx="68" t="16" vt="1" s="0" num="12" f="4"/>
 			<S i="6dcb" n="volksmusik.tv" v="c9" a="ca" p="c9" pmt="30" tx="cc" t="16" vt="1" s="0" num="64" f="4"/>
-			<S i="6dcc" n="hr-fernsehen" t="1" s="0" num="47" f="2"/>
 			<S i="6dce" n="Astra Demo" v="1000" a="1001" p="1000" pmt="1e0" tx="0" t="1" vt="0" s="0" num="65" f="4"/>
-			<S i="6dcf" n="WDR Köln" t="1" s="0" num="51" f="2"/>
-			<S i="6dd1" n="SWR Fernsehen BW" t="1" s="0" num="63" f="2"/>
 		</TS>
 		<TS id="0430" on="0001" frq="11856000" inv="2" sr="29700000" fec="2" pol="1" mod="9" sys="1">
-			<S i="2009" n="BEIN SPORTS MAX 4" t="19" s="0" num="912" f="2"/>
-			<S i="200a" n="BEIN SPORTS MAX 5" t="19" s="0" num="913" f="2"/>
-			<S i="200b" n="BEIN SPORTS MAX 6" t="19" s="0" num="914" f="2"/>
 			<S i="200c" n="NRJ HITS" v="19a" a="1a5" p="19a" pmt="190" tx="0" t="19" vt="1" s="1" num="901" f="4"/>
 			<S i="200d" n="GOLF+" v="1fe" a="209" p="1fe" pmt="1f4" tx="0" t="19" vt="1" s="1" num="847" f="4"/>
-			<S i="200e" n="CINE+ FESTIVAL" t="19" s="0" num="845" f="2"/>
 			<S i="200f" n="F3 BRETAGNE" v="2c6" a="2d1" p="2c6" pmt="2bc" tx="0" t="1" vt="1" s="1" num="780" f="4"/>
 			<S i="2011" n="RMC DECOUVERTE" v="38e" a="399" p="38e" pmt="384" tx="0" t="19" vt="1" s="1" num="908" f="4"/>
 			<S i="2012" n="BEIN SPORTS 2" v="3f2" a="3fd" p="3f2" pmt="3e8" tx="0" t="19" vt="1" s="1" num="927" f="4"/>
@@ -810,24 +703,18 @@
 			<S i="2014" n="TFX" v="4ba" a="4c5" p="4ba" pmt="4b0" tx="0" t="19" vt="1" s="1" num="812" f="4"/>
 			<S i="2015" n="TMC" v="51e" a="529" p="51e" pmt="514" tx="0" t="19" vt="1" s="1" num="813" f="4"/>
 			<S i="2016" n="FRANCE 2 UHD HDR" v="582" a="58d" p="582" pmt="578" tx="0" t="1f" vt="6" s="1" num="929" f="4"/>
-			<S i="2017" n="MELODY" t="19" s="0" num="902" f="2"/>
-			<S i="2018" n="CANAL J" t="19" s="0" num="833" f="2"/>
-			<S i="238a" n="11856V SID 0x238a" t="64" s="0" num="1072" f="2"/>
+			<S i="1c21" n="F3 ALPES" t="1" s="1" num="1259" f="1"/>
+			<S i="1c3e" n="RFM" t="2" s="0" num="1260" f="1"/>
+			<S i="1c3f" n="CHERIE FM" t="2" s="0" num="1261" f="1"/>
+			<S i="1c40" n="RADIO NOTRE DAME" t="2" s="0" num="1262" f="1"/>
 		</TS>
 		<TS id="0432" on="0001" frq="11895000" inv="2" sr="29700000" fec="2" pol="1" mod="9" sys="1">
 			<S i="206d" n="BFM TV" v="6e" a="79" p="6e" pmt="64" tx="0" t="19" vt="1" s="1" num="768" f="4"/>
-			<S i="206e" n="POLAR+" t="19" s="0" num="821" f="2"/>
-			<S i="206f" n="BFM BUSINESS" t="19" s="0" num="824" f="2"/>
-			<S i="2070" n="A LA UNE" t="19" s="0" num="874" f="2"/>
 			<S i="2071" n="CANAL+LIVE 7" v="1fe" a="209" p="1fe" pmt="1f4" tx="0" t="19" vt="1" s="1" num="915" f="4"/>
 			<S i="2072" n="CANAL+LIVE 8" v="262" a="26d" p="262" pmt="258" tx="0" t="19" vt="1" s="1" num="916" f="4"/>
 			<S i="2073" n="CANAL+LIVE 9" v="2c6" a="2d1" p="2c6" pmt="2bc" tx="0" t="19" vt="1" s="1" num="917" f="4"/>
-			<S i="2074" n="BEIN SPORTS MAX 10" t="19" s="0" num="918" f="2"/>
 			<S i="2075" n="RMC STORY" v="38e" a="399" p="38e" pmt="384" tx="0" t="19" vt="1" s="1" num="868" f="4"/>
 			<S i="2076" n="L&apos;EQUIPE" v="3f2" a="3fd" p="3f2" pmt="3e8" tx="0" t="19" vt="1" s="1" num="889" f="4"/>
-			<S i="2077" n="LA CHAINE METEO" t="19" s="0" num="823" f="2"/>
-			<S i="2078" n="." t="19" s="0" num="938" f="2"/>
-			<S i="2079" n="NICKELODEON TEEN" t="19" s="0" num="867" f="2"/>
 			<S i="207a" n="CANAL+GRAND ECRAN" v="582" a="58d" p="582" pmt="578" tx="0" t="19" vt="1" s="1" num="815" f="4"/>
 			<S i="207b" n="F3 AQUITAINE" v="5e6" a="5f1" p="5e6" pmt="5dc" tx="0" t="1" vt="1" s="1" num="781" f="4"/>
 			<S i="207c" n="CANAL+LIVE 10" v="64a" a="655" p="64a" pmt="640" tx="0" t="19" vt="1" s="1" num="1119" f="1"/>
@@ -835,7 +722,6 @@
 			<S i="207e" n="CANAL+LIVE 6" v="712" a="71d" p="712" pmt="708" tx="0" t="19" vt="1" s="1" num="1124" f="1"/>
 			<S i="2081" n="ARTE" v="83e" a="849" p="83e" pmt="834" tx="85d" t="19" vt="1" s="1" num="820" f="4"/>
 			<S i="2083" n="GULLI" v="906" a="911" p="906" pmt="8fc" tx="0" t="19" vt="1" s="1" num="803" f="4"/>
-			<S i="238a" n="11895V SID 0x238a" t="64" s="0" num="1073" f="2"/>
 		</TS>
 		<TS id="0006" on="0085" frq="11914000" inv="2" sr="27500000" fec="11" pol="0" mod="9" sys="1">
 			<S i="000d" n="Sky Crime" v="5ff" a="603" p="5ff" pmt="65" tx="23" t="19" vt="1" s="1" num="266" f="4"/>
@@ -851,64 +737,44 @@
 			<S i="013e" n="Sky Sport 6" t="19" s="1" num="1224" f="1"/>
 		</TS>
 		<TS id="0434" on="0001" frq="11934000" inv="2" sr="29700000" fec="2" pol="1" mod="9" sys="1">
-			<S i="2007" n="DATASYSTEM" t="c" s="0" num="1015" f="2"/>
 			<S i="22c5" n="MTV" v="6e" a="79" p="6e" pmt="64" tx="0" t="19" vt="1" s="1" num="856" f="4"/>
 			<S i="22c6" n="TV5 MONDE" v="d2" a="dd" p="d2" pmt="c8" tx="0" t="19" vt="1" s="0" num="852" f="4"/>
-			<S i="22c7" n="MULTISPORTS 5" t="19" s="0" num="924" f="2"/>
-			<S i="22c8" n="HISTOIRE TV" t="19" s="0" num="888" f="2"/>
 			<S i="22c9" n="F3 PICARDIE" v="1fe" a="209" p="1fe" pmt="1f4" tx="0" t="1" vt="1" s="1" num="855" f="4"/>
-			<S i="22ca" n="F3 PARIS IDF" v="262" a="26d" p="262" pmt="258" tx="0" t="1" vt="1" s="1" num="828" f="4"/>
-			<S i="22cc" n="F3 POITOU CHARENT" v="32a" a="335" p="32a" pmt="320" tx="0" t="1" vt="1" s="1" num="919" f="4"/>
 			<S i="22cd" n="CANAL+" v="38e" a="399" p="38e" pmt="384" tx="0" t="19" vt="1" s="0" num="801" f="4"/>
 			<S i="22ce" n="CANAL+DOCS" v="3f2" a="3fd" p="3f2" pmt="3e8" tx="0" t="19" vt="1" s="1" num="822" f="4"/>
-			<S i="22cf" n="F3 CHAMP ARDENNE" v="456" a="461" p="456" pmt="44c" tx="0" t="1" vt="1" s="1" num="858" f="4"/>
-			<S i="22d0" n="F3 NORMANDIE H" v="4ba" a="4c5" p="4ba" pmt="4b0" tx="0" t="1" vt="1" s="1" num="826" f="4"/>
-			<S i="22d1" n="F3 ALSACE" v="51e" a="529" p="51e" pmt="514" tx="0" t="1" vt="1" s="1" num="921" f="4"/>
 			<S i="22d2" n="F3 MIDI PYRENEES" v="582" a="58d" p="582" pmt="578" tx="0" t="1" vt="1" s="1" num="782" f="4"/>
-			<S i="22d3" n="EQUIDIA" t="19" s="0" num="857" f="2"/>
 			<S i="22d4" n="COMEDIE+" v="64a" a="655" p="64a" pmt="640" tx="0" t="19" vt="1" s="1" num="849" f="4"/>
-			<S i="22d5" n="SERIE CLUB" t="19" s="0" num="875" f="2"/>
 			<S i="22d6" n="MEZZO" v="712" a="71d" p="712" pmt="708" tx="734" t="19" vt="1" s="1" num="853" f="4"/>
 			<S i="22d9" n="F3 FRANCHE COMTE" v="83e" a="849" p="83e" pmt="834" tx="0" t="1" vt="1" s="1" num="1138" f="1"/>
 			<S i="22da" n="F3 BOURGOGNE" v="8a2" a="8ad" p="8a2" pmt="898" tx="0" t="1" vt="1" s="1" num="1135" f="1"/>
-			<S i="22db" n="F3 ALPES" v="906" a="911" p="906" pmt="8fc" tx="0" t="1" vt="1" s="1" num="1134" f="1"/>
-			<S i="22dc" n="F3 LIMOUSIN" v="96a" a="975" p="96a" pmt="960" tx="0" t="1" vt="1" s="1" num="1139" f="1"/>
-			<S i="22dd" n="F3 LORRAINE" v="9ce" a="9d9" p="9ce" pmt="9c4" tx="0" t="1" vt="1" s="1" num="1140" f="1"/>
 			<S i="22de" n="NOVO19" v="a32" a="a3d" p="a32" pmt="a28" tx="0" t="19" vt="1" s="1" num="1154" f="1"/>
-			<S i="22df" n="F3 NOA" v="a96" a="aa1" p="a96" pmt="a8c" tx="0" t="1" vt="1" s="1" num="1141" f="1"/>
-			<S i="22e0" n="F3 CENTRE" v="afa" a="b05" p="afa" pmt="af0" tx="0" t="1" vt="1" s="1" num="1136" f="1"/>
-			<S i="22e1" n="F3 COTE D&apos;AZUR" v="b5e" a="b69" p="b5e" pmt="b54" tx="0" t="1" vt="1" s="1" num="1137" f="1"/>
-			<S i="238a" n="11934V SID 0x238a" t="64" s="0" num="1074" f="2"/>
+			<S i="1db3" n="L&apos;EQUIPE" t="19" s="1" num="1263" f="1"/>
+			<S i="1db4" n="BFM TV" t="19" s="0" num="1264" f="1"/>
+			<S i="1db6" n="RMC STORY" t="19" s="1" num="1265" f="1"/>
+			<S i="1db7" n="CANAL+LIVE 5" t="19" s="1" num="1266" f="1"/>
+			<S i="1db8" n="CANAL+LIVE 6" t="19" s="1" num="1267" f="1"/>
+			<S i="1dbb" n="CANAL+LIVE 7" t="19" s="1" num="1268" f="1"/>
+			<S i="1dce" n="NOVA" t="2" s="0" num="1269" f="1"/>
+			<S i="1dcf" n="RADIO FG" t="2" s="0" num="1270" f="1"/>
+			<S i="1dd0" n="CONTACT FM" t="2" s="0" num="1271" f="1"/>
 		</TS>
 		<TS id="0437" on="0001" frq="11953000" inv="2" sr="27500000" fec="3" pol="0" mod="0" sys="0">
 			<S i="6d66" n="DFB.TV FREE" v="425" a="426" p="425" pmt="6a" tx="0" t="16" vt="1" s="0" num="13" f="4"/>
 			<S i="6d67" n="Astra Demo" v="1000" a="1001" p="1000" pmt="6b" tx="0" t="1" vt="0" s="0" num="16" f="4"/>
 			<S i="6d68" n="Astra Demo" v="1000" a="1001" p="1000" pmt="6c" tx="0" t="1" vt="0" s="0" num="17" f="4"/>
 			<S i="6d6b" n="Astra Demo" v="1000" a="1001" p="1000" pmt="6f" tx="0" t="1" vt="0" s="0" num="14" f="4"/>
-			<S i="6d6c" n="Dlf Kultur" t="2" s="0" num="67" f="2"/>
-			<S i="6d6d" n="Dlf" t="2" s="0" num="66" f="2"/>
 			<S i="6d6e" n="Astra Demo" v="1000" a="1001" p="1000" pmt="72" tx="0" t="1" vt="0" s="0" num="15" f="4"/>
-			<S i="6d6f" n="DRadio DokDeb" t="2" s="0" num="69" f="2"/>
-			<S i="6d71" n="Dlf Nova" t="2" s="0" num="68" f="2"/>
 		</TS>
 		<TS id="0436" on="0001" frq="11973000" inv="2" sr="27500000" fec="3" pol="1" mod="0" sys="0">
 			<S i="6fec" n="Comedy Central HD" v="bcd" a="bcf" p="bcd" pmt="138" tx="bdf" t="19" vt="1" s="1" num="571" f="4"/>
 			<S i="6fed" n="Comedy Central HD AT" v="bcd" a="bcf" p="bcd" pmt="139" tx="0" t="19" vt="1" s="1" num="572" f="4"/>
 			<S i="6fee" n="MTV HD" v="be1" a="be2" p="be1" pmt="13a" tx="be6" t="19" vt="1" s="1" num="1187" f="1"/>
 			<S i="6fef" n="MTV HD AT" v="be1" a="be2" p="be1" pmt="13b" tx="0" t="19" vt="1" s="1" num="1188" f="1"/>
-			<S i="6ff0" n="MTV 00s" t="1" s="0" num="152" f="2"/>
-			<S i="6ff1" n="MTV 80s" t="1" s="0" num="153" f="2"/>
-			<S i="6ff5" n="Nick Jr" t="1" s="0" num="579" f="2"/>
-			<S i="6ff6" n="Nick Jr." t="1" s="0" num="578" f="2"/>
 			<S i="6ff7" n="Nick Jr.." v="c27" a="c28" p="c27" pmt="143" tx="0" t="1" vt="1" s="1" num="577" f="4"/>
 			<S i="6ff9" n="Nick Junior Global" v="c27" a="c28" p="c27" pmt="14f" tx="c3b" t="1" vt="1" s="1" num="576" f="4"/>
 			<S i="6ffb" n="Nick.Jr." v="c27" a="c28" p="c27" pmt="147" tx="0" t="1" vt="1" s="1" num="289" f="4"/>
-			<S i="6ffc" n="Nick_Jr." t="1" s="0" num="575" f="2"/>
-			<S i="6ffd" n="Nick_Jr_" t="1" s="0" num="580" f="2"/>
 			<S i="6fff" n="MTV" v="ff1" a="ff2" p="ff1" pmt="19b" tx="ff9" t="1" vt="1" s="0" num="154" f="4"/>
-			<S i="7000" n="Comedy Central HD." t="1" s="0" num="573" f="2"/>
 			<S i="7004" n="Comedy Central" v="fdd" a="fde" p="fdd" pmt="1a0" tx="fe4" t="1" vt="1" s="0" num="111" f="4"/>
-			<S i="7005" n="Nick_Jr.." t="1" s="0" num="574" f="2"/>
 			<S i="7006" n="MTV" v="ff1" a="ff2" p="ff1" pmt="1a2" tx="ff9" t="1" vt="1" s="0" num="570" f="4"/>
 			<S i="7008" n="Nick/Comedy Central+1" v="1005" a="1006" p="1005" pmt="1a4" tx="100c" t="1" vt="1" s="0" num="109" f="4"/>
 		</TS>
@@ -924,23 +790,17 @@
 		</TS>
 		<TS id="0438" on="0001" frq="12012000" inv="2" sr="29700000" fec="2" pol="1" mod="9" sys="1">
 			<S i="2261" n="CANAL+" v="6e" a="79" p="6e" pmt="64" tx="0" t="19" vt="1" s="1" num="834" f="4"/>
-			<S i="2262" n="MEZZO LIVE" t="19" s="0" num="854" f="2"/>
 			<S i="2263" n="CANAL+CINEMA.S" v="136" a="141" p="136" pmt="12c" tx="0" t="19" vt="1" s="1" num="836" f="4"/>
 			<S i="2264" n="CANAL+SPORT" v="19a" a="1a5" p="19a" pmt="190" tx="0" t="19" vt="1" s="1" num="837" f="4"/>
 			<S i="2265" n="CANAL+kids" v="1fe" a="209" p="1fe" pmt="1f4" tx="0" t="19" vt="1" s="1" num="839" f="4"/>
-			<S i="2266" n="CANAL+SERIES" t="19" s="0" num="843" f="2"/>
 			<S i="2267" n="CINE+ FRISSON" v="2c6" a="2d1" p="2c6" pmt="2bc" tx="0" t="19" vt="1" s="1" num="841" f="4"/>
-			<S i="2268" n="CINE+ FAMILY" t="19" s="0" num="846" f="2"/>
 			<S i="2269" n="CINE+ CLASSIC" v="38e" a="399" p="38e" pmt="384" tx="0" t="19" vt="1" s="1" num="844" f="4"/>
 			<S i="226a" n="CANAL+BOX OFFICE" v="3f2" a="3fd" p="3f2" pmt="3e8" tx="0" t="19" vt="1" s="1" num="859" f="4"/>
-			<S i="226b" n="PIWI+" t="19" s="0" num="860" f="2"/>
-			<S i="226c" n="MAN X" t="19" s="0" num="861" f="2"/>
 			<S i="226e" n="CANAL+ UHD HDR" v="582" a="58f" p="582" pmt="578" tx="5a1" t="1f" vt="6" s="1" num="800" f="4"/>
-			<S i="226f" n="VIXEN" t="19" s="0" num="934" f="2"/>
 			<S i="2270" n="F3 CORSEVIASTELLA" v="64a" a="655" p="64a" pmt="640" tx="0" t="1" vt="1" s="1" num="783" f="4"/>
 			<S i="2271" n="CANAL+FOOT" v="6ae" a="6b9" p="6ae" pmt="6a4" tx="0" t="19" vt="1" s="1" num="840" f="4"/>
-			<S i="22c3" n="DATASYSTEM" t="c" s="0" num="1016" f="2"/>
-			<S i="238a" n="12012V SID 0x238a" t="64" s="0" num="1075" f="2"/>
+			<S i="1f5e" n="EUROPE 2" t="2" s="0" num="1272" f="1"/>
+			<S i="1f5f" n="SKYROCK" t="2" s="0" num="1273" f="1"/>
 		</TS>
 		<TS id="0004" on="0085" frq="12031000" inv="2" sr="27500000" fec="11" pol="0" mod="9" sys="1">
 			<S i="0017" n="Sky Krimi" v="5ff" a="603" p="5ff" pmt="65" tx="23" t="19" vt="1" s="1" num="262" f="4"/>
@@ -954,12 +814,6 @@
 			<S i="0133" n="Sky Sport Bundesliga 5" t="19" s="1" num="315" f="4"/>
 			<S i="0134" n="Sky Sport 5" t="19" s="1" num="300" f="4"/>
 			<S i="0155" n="Prime Sportsbar" t="19" s="1" num="290" f="4"/>
-			<S i="0a83" n="NDS Applikation" t="c1" s="0" num="976" f="2"/>
-			<S i="0dac" n="BEM Service" t="95" s="0" num="1048" f="2"/>
-			<S i="0dad" n="GFD Service" t="96" s="0" num="1046" f="2"/>
-			<S i="0dae" n="SDMS Service 1" t="90" s="0" num="1049" f="2"/>
-			<S i="0daf" n="SDMS Service 2" t="91" s="0" num="1050" f="2"/>
-			<S i="0f86" n="BData3" t="c" s="0" num="1032" f="2"/>
 		</TS>
 		<TS id="043a" on="0001" frq="12051000" inv="2" sr="27500000" fec="3" pol="1" mod="0" sys="0">
 			<S i="4e22" n="ProSieben Austria" v="a1" a="54" p="a1" pmt="401" tx="24" t="1" vt="0" s="0" num="209" f="4"/>
@@ -971,37 +825,31 @@
 			<S i="4e2a" n="SAT.1 RhlPf/Hessen" v="7ff" a="800" p="7ff" pmt="69" tx="28" t="1" vt="0" s="0" num="127" f="4"/>
 		</TS>
 		<TS id="043c" on="0001" frq="12090000" inv="2" sr="29700000" fec="2" pol="1" mod="9" sys="1">
-			<S i="238a" n="12090V SID 0x238a" t="64" s="0" num="1076" f="2"/>
-			<S i="24b9" n="UNIONTV" t="19" s="0" num="865" f="2"/>
-			<S i="24ba" n="DAZN 1" t="19" s="0" num="911" f="2"/>
-			<S i="24bb" n="MULTISPORTS 1" t="19" s="0" num="920" f="2"/>
-			<S i="24bc" n="OCS PULP" t="19" s="0" num="862" f="2"/>
 			<S i="24bd" n="F3 PROVENCE ALPES" v="1fe" a="209" p="1fe" pmt="1f4" tx="0" t="1" vt="1" s="1" num="784" f="4"/>
 			<S i="24be" n="EUROSPORT 2" v="262" a="26d" p="262" pmt="258" tx="0" t="19" vt="1" s="1" num="906" f="4"/>
-			<S i="24bf" n="NOVELAS TV" t="19" s="0" num="876" f="2"/>
-			<S i="24c0" n="DISNEY CHANNEL+1" t="19" s="0" num="895" f="2"/>
-			<S i="24c1" n="PLANETE+CRIME" v="38e" a="399" p="38e" pmt="384" tx="0" t="19" vt="1" s="1" num="899" f="4"/>
-			<S i="24c3" n="TELETOON+" t="19" s="0" num="827" f="2"/>
 			<S i="24c6" n="TRACE URBAN" v="582" a="58d" p="582" pmt="578" tx="0" t="19" vt="1" s="1" num="872" f="4"/>
-			<S i="24c7" n="GAME ONE" t="19" s="0" num="873" f="2"/>
 			<S i="24c8" n="CANAL+SPORT360" v="64a" a="655" p="64a" pmt="640" tx="0" t="19" vt="1" s="1" num="909" f="4"/>
 			<S i="24c9" n="F3 AUVERGNE" v="6ae" a="6b9" p="6ae" pmt="6a4" tx="0" t="1" vt="1" s="1" num="797" f="4"/>
-			<S i="24ca" n="MULTISPORTS 6" t="19" s="0" num="925" f="2"/>
-			<S i="24cc" n="MELODY" v="7da" a="7e5" p="7da" pmt="7d0" tx="0" t="19" vt="1" s="1" num="1148" f="1"/>
-			<S i="24cd" n="NICKELODEON" v="83e" a="849" p="83e" pmt="834" tx="0" t="19" vt="1" s="1" num="1150" f="1"/>
-			<S i="24ce" n="DORCEL XXX" v="8a2" a="8ad" p="8a2" pmt="898" tx="0" t="19" vt="1" s="1" num="1130" f="1"/>
-			<S i="24cf" n="DORCEL TV" v="906" a="911" p="906" pmt="8fc" tx="0" t="19" vt="1" s="1" num="1129" f="1"/>
-			<S i="24d0" n="CANAL+LIVE 5" v="96a" a="975" p="96a" pmt="960" tx="0" t="19" vt="1" s="1" num="1123" f="1"/>
-			<S i="24d1" n="CANAL+LIVE 4" v="9ce" a="9d9" p="9ce" pmt="9c4" tx="0" t="19" vt="1" s="1" num="1122" f="1"/>
-			<S i="24d2" n="PIWI+" v="a32" a="a3d" p="a32" pmt="a28" tx="0" t="19" vt="1" s="1" num="1157" f="1"/>
-			<S i="24d3" n="RFM TV" v="a96" a="aa1" p="a96" pmt="a8c" tx="0" t="19" vt="1" s="1" num="1160" f="1"/>
-			<S i="24d4" n="TV BREIZH" v="afa" a="b05" p="afa" pmt="af0" tx="0" t="19" vt="1" s="1" num="1165" f="1"/>
-			<S i="24d5" n="PLANETE+AVENTURE" v="b5e" a="b69" p="b5e" pmt="b54" tx="0" t="19" vt="1" s="1" num="1158" f="1"/>
-			<S i="251b" n="DATASYSTEM" t="c" s="0" num="1017" f="2"/>
+			<S i="20d1" n="F3 NORD" t="1" s="1" num="1274" f="1"/>
+			<S i="20d2" n="F3 CENTRE" t="1" s="1" num="1275" f="1"/>
+			<S i="20d3" n="F3 AQUITAINE" t="1" s="1" num="1276" f="1"/>
+			<S i="20d4" n="F3 LIMOUSIN" t="1" s="1" num="1277" f="1"/>
+			<S i="20d7" n="NOVELAS+" t="19" s="1" num="1278" f="1"/>
+			<S i="20d8" n="DORCEL XXX" t="19" s="1" num="1279" f="1"/>
+			<S i="20d9" n="RFM TV" t="19" s="1" num="1280" f="1"/>
+			<S i="20da" n="TV BREIZH" t="19" s="1" num="1281" f="1"/>
+			<S i="20db" n="PLANETE+AVENTURE" t="19" s="1" num="1282" f="1"/>
+			<S i="20dc" n="PIWI+" t="19" s="1" num="1283" f="1"/>
+			<S i="20dd" n="PLANETE+CRIME" t="19" s="1" num="1284" f="1"/>
+			<S i="20df" n="MELODY" t="19" s="1" num="1285" f="1"/>
+			<S i="20e2" n="NICKELODEON" t="19" s="1" num="1286" f="1"/>
+			<S i="20e3" n="CANAL+LIVE 4" t="19" s="1" num="1287" f="1"/>
+			<S i="20ee" n="NOSTALGIE" t="2" s="0" num="1288" f="1"/>
+			<S i="20ef" n="JAZZ RADIO" t="2" s="0" num="1289" f="1"/>
+			<S i="20f0" n="NRJ" t="2" s="0" num="1290" f="1"/>
 		</TS>
 		<TS id="0431" on="0001" frq="12109000" inv="2" sr="27500000" fec="3" pol="0" mod="0" sys="0">
 			<S i="6e2d" n="Xplore" v="ff" a="100" p="ff" pmt="60" tx="0" t="1" vt="1" s="0" num="46" f="4"/>
-			<S i="6e2e" n="rbb Berlin" t="1" s="0" num="45" f="2"/>
 			<S i="6e3d" n="DYN Sport Mix" v="3ff" a="400" p="3ff" pmt="63" tx="0" t="19" vt="1" s="0" num="499" f="4"/>
 			<S i="6e40" n="One Terra" v="2ff" a="300" p="2ff" pmt="62" tx="0" t="1" vt="1" s="0" num="67" f="4"/>
 			<S i="6e41" n="Deluxe Rap" v="4ff" a="500" p="4ff" pmt="64" tx="0" t="1" vt="1" s="0" num="66" f="4"/>
@@ -1011,59 +859,36 @@
 			<S i="6e45" n="Höhenrausch" v="aff" a="b00" p="aff" pmt="6a" tx="0" t="1" vt="1" s="0" num="48" f="4"/>
 			<S i="6e46" n="Crime Time" v="bff" a="c00" p="bff" pmt="6b" tx="0" t="1" vt="1" s="0" num="50" f="4"/>
 			<S i="6e47" n="SERIEN+" v="cff" a="d00" p="cff" pmt="6c" tx="0" t="1" vt="1" s="0" num="62" f="4"/>
-			<S i="6e5a" n="ARD-Data-1" t="c" s="0" num="958" f="2"/>
 		</TS>
 		<TS id="0007" on="0085" frq="12148000" inv="2" sr="27500000" fec="3" pol="0" mod="0" sys="0">
-			<S i="0035" n="N24 DOKU Austria" t="1" s="0" num="161" f="2"/>
-			<S i="0036" n="Zwei Music Television" t="16" s="0" num="137" f="2"/>
-			<S i="003c" n="." t="1" s="0" num="523" f="2"/>
 			<S i="003d" n="unknown (0x0007_0x003D)" v="6ff" a="700" p="6ff" pmt="6b" tx="0" t="1" vt="0" s="0" num="158" f="4"/>
 			<S i="0041" n="DELUXE MUSIC" v="cff" a="d00" p="cff" pmt="63" tx="0" t="1" vt="0" s="0" num="135" f="4"/>
-			<S i="0046" n="." t="1" s="0" num="481" f="2"/>
 			<S i="0047" n="TLC Austria" v="1ff" a="200" p="1ff" pmt="69" tx="21" t="1" vt="0" s="0" num="234" f="4"/>
-			<S i="0048" n="." t="1" s="0" num="471" f="2"/>
 			<S i="0049" n="DMAX Austria" v="dff" a="e00" p="dff" pmt="73" tx="2d" t="1" vt="0" s="0" num="190" f="4"/>
 			<S i="00a0" n="ROCK ANTENNE" v="0" a="130" p="130" pmt="65" tx="0" t="2" vt="0" s="0" num="63" f="4"/>
 			<S i="00a9" n="sunshine live" v="0" a="150" p="150" pmt="66" tx="0" t="2" vt="0" s="0" num="71" f="4"/>
 			<S i="00aa" n="ANTENNE BAYERN" v="0" a="160" p="160" pmt="70" tx="0" t="2" vt="0" s="0" num="64" f="4"/>
 			<S i="00b4" n="OLDIE ANTENNE" v="0" a="170" p="170" pmt="20" tx="0" t="2" vt="0" s="0" num="65" f="4"/>
-			<S i="0202" n="Immer etwas Neues TV" t="1" s="0" num="368" f="2"/>
-			<S i="02fd" n="pearl.tv Shop" t="1" s="0" num="358" f="2"/>
-			<S i="0300" n="." t="1" s="0" num="473" f="2"/>
 			<S i="0301" n="Shop LC" v="3ff" a="400" p="3ff" pmt="71" tx="0" t="1" vt="1" s="0" num="363" f="4"/>
-			<S i="0306" n="FOLX MUSIC TELEVISION" t="1" s="0" num="144" f="2"/>
 			<S i="0307" n="MediaShop- Meine Einkaufswelt" v="4ff" a="500" p="4ff" pmt="72" tx="0" t="1" vt="0" s="0" num="356" f="4"/>
-			<S i="0f03" n="12148H SID 0xf03" t="64" s="0" num="1033" f="2"/>
-			<S i="0f95" n="12148H SID 0xf95" t="64" s="0" num="987" f="2"/>
-			<S i="0f96" n="12148H SID 0xf96" t="64" s="0" num="968" f="2"/>
-			<S i="0f97" n="12148H SID 0xf97" t="64" s="0" num="969" f="2"/>
-			<S i="0f9f" n="12148H SID 0xf9f" t="64" s="0" num="1070" f="2"/>
-			<S i="0fa1" n="12148H SID 0xfa1" t="64" s="0" num="970" f="2"/>
-			<S i="0fa3" n="12148H SID 0xfa3" t="64" s="0" num="994" f="2"/>
-			<S i="0fb7" n="12148H SID 0xfb7" t="64" s="0" num="971" f="2"/>
-			<S i="0fc6" n="12148H SID 0xfc6" t="64" s="0" num="1028" f="2"/>
 		</TS>
 		<TS id="0440" on="0001" frq="12168000" inv="2" sr="29700000" fec="2" pol="1" mod="9" sys="1">
-			<S i="238a" n="12168V SID 0x238a" t="64" s="0" num="1077" f="2"/>
-			<S i="2455" n="PINK X" t="19" s="0" num="935" f="2"/>
 			<S i="2456" n="OCS" v="d2" a="dd" p="d2" pmt="c8" tx="0" t="19" vt="1" s="1" num="863" f="4"/>
 			<S i="2457" n="M6" v="136" a="141" p="136" pmt="12c" tx="0" t="19" vt="1" s="1" num="864" f="4"/>
 			<S i="2458" n="W9" v="19a" a="1a5" p="19a" pmt="190" tx="0" t="19" vt="1" s="1" num="885" f="4"/>
 			<S i="2459" n="USHUAIA TV" v="1fe" a="209" p="1fe" pmt="1f4" tx="0" t="19" vt="1" s="1" num="866" f="4"/>
 			<S i="245a" n="FRANCE 2" v="262" a="26d" p="262" pmt="258" tx="0" t="19" vt="1" s="1" num="771" f="4"/>
-			<S i="245b" n="CINE+ EMOTION" t="19" s="0" num="842" f="2"/>
 			<S i="245c" n="LCP" v="32a" a="335" p="32a" pmt="320" tx="0" t="19" vt="1" s="0" num="814" f="4"/>
 			<S i="245d" n="FRANCE 3" v="38e" a="399" p="38e" pmt="384" tx="0" t="19" vt="1" s="1" num="772" f="4"/>
-			<S i="245f" n="BARKER COLLECTIVITES SD4" t="1" s="0" num="811" f="2"/>
 			<S i="2460" n="TF1" v="4ba" a="4c5" p="4ba" pmt="4b0" tx="0" t="19" vt="1" s="1" num="881" f="4"/>
 			<S i="2461" n="EUROSPORT 1" v="51e" a="529" p="51e" pmt="514" tx="0" t="19" vt="1" s="1" num="905" f="4"/>
 			<S i="2462" n="BEIN SPORTS 1" v="582" a="58d" p="582" pmt="578" tx="0" t="19" vt="1" s="1" num="926" f="4"/>
-			<S i="2463" n="CHAINE EVENEMENT" t="19" s="0" num="907" f="2"/>
 			<S i="2464" n="F3 LANGUEDOCROUS" v="64a" a="655" p="64a" pmt="640" tx="0" t="1" vt="1" s="1" num="785" f="4"/>
 			<S i="2468" n="FRANCE 4" v="7da" a="7e5" p="7da" pmt="7d0" tx="0" t="19" vt="1" s="1" num="1145" f="1"/>
 			<S i="2469" n="F3 RHONE ALPES" v="83e" a="849" p="83e" pmt="834" tx="0" t="1" vt="1" s="1" num="1144" f="1"/>
-			<S i="246a" n="F3 NORD" v="8a2" a="8ad" p="8a2" pmt="898" tx="0" t="1" vt="1" s="1" num="1142" f="1"/>
-			<S i="24b7" n="DATASYSTEM" t="c" s="0" num="1023" f="2"/>
+			<S i="227e" n="RIRE &amp; CHANSONS" t="2" s="0" num="1291" f="1"/>
+			<S i="227f" n="SUD RADIO" t="2" s="0" num="1292" f="1"/>
+			<S i="2280" n="TSF JAZZ" t="2" s="0" num="1293" f="1"/>
 		</TS>
 		<TS id="0441" on="0001" frq="12187000" inv="2" sr="27500000" fec="3" pol="0" mod="0" sys="0">
 			<S i="2ee3" n="RTL Television" v="a3" a="68" p="a3" pmt="2c" tx="69" t="1" vt="0" s="0" num="91" f="4"/>
@@ -1086,18 +911,16 @@
 			<S i="232c" n="PARIS PREMIERE" v="19a" a="1a5" p="19a" pmt="190" tx="0" t="19" vt="1" s="1" num="904" f="4"/>
 			<S i="232d" n="TELETOON+" v="1fe" a="209" p="1fe" pmt="1f4" tx="0" t="19" vt="1" s="1" num="1163" f="1"/>
 			<S i="232e" n="PLANETE+" v="262" a="26d" p="262" pmt="258" tx="0" t="19" vt="1" s="1" num="898" f="4"/>
-			<S i="232f" n="F3 NORMANDIE B" v="2c6" a="2d1" p="2c6" pmt="2bc" tx="0" t="1" vt="1" s="1" num="894" f="4"/>
 			<S i="2330" n="FRANCE 5" v="32a" a="335" p="32a" pmt="320" tx="0" t="19" vt="1" s="1" num="773" f="4"/>
 			<S i="2331" n="LCI" v="38e" a="399" p="38e" pmt="384" tx="0" t="19" vt="1" s="1" num="871" f="4"/>
 			<S i="2332" n="INFOSPORT+" v="3f2" a="3fd" p="3f2" pmt="3e8" tx="0" t="19" vt="1" s="1" num="910" f="4"/>
-			<S i="2333" n="F3 PAYS DE LA LOIRE" v="456" a="461" p="456" pmt="44c" tx="0" t="1" vt="1" s="1" num="1143" f="1"/>
-			<S i="2334" n="C8" t="19" s="0" num="818" f="2"/>
 			<S i="2335" n="CSTAR" v="51e" a="529" p="51e" pmt="514" tx="0" t="19" vt="1" s="1" num="869" f="4"/>
 			<S i="2336" n="CNEWS" v="582" a="58d" p="582" pmt="578" tx="0" t="19" vt="1" s="0" num="870" f="4"/>
 			<S i="2338" n="XXL" v="64a" a="655" p="64a" pmt="640" tx="0" t="19" vt="1" s="1" num="1168" f="1"/>
 			<S i="2339" n="CANAL+FOOT UHD HDR" v="6ae" a="6b9" p="6ae" pmt="6a4" tx="6cd" t="1f" vt="6" s="1" num="1117" f="1"/>
-			<S i="238a" n="12207V SID 0x238a" t="64" s="0" num="1078" f="2"/>
-			<S i="238b" n="DATASYSTEM" t="c" s="0" num="1018" f="2"/>
+			<S i="2346" n="ICI" t="2" s="0" num="1294" f="1"/>
+			<S i="2347" n="RFI INTERNAT" t="2" s="0" num="1295" f="1"/>
+			<S i="2348" n="EUROPE 1" t="2" s="0" num="1296" f="1"/>
 		</TS>
 		<TS id="0443" on="0001" frq="12226000" inv="2" sr="27500000" fec="3" pol="0" mod="0" sys="0">
 			<S i="7080" n="RTL Austria" v="c9" a="ca" p="c9" pmt="c8" tx="cb" t="1" vt="1" s="0" num="219" f="4"/>
@@ -1109,66 +932,36 @@
 			<S i="79ea" n="HSE Extra" v="200" a="294" p="200" pmt="103" tx="240" t="1" vt="0" s="0" num="353" f="4"/>
 		</TS>
 		<TS id="0446" on="0001" frq="12285000" inv="2" sr="29700000" fec="2" pol="1" mod="9" sys="1">
-			<S i="2395" n="SUD RADIO" v="0" a="77a" p="77a" pmt="842" tx="0" t="2" vt="0" s="0" num="138" f="4"/>
-			<S i="23b4" n="FUN RADIO" t="2" s="0" num="121" f="4"/>
 			<S i="23b6" n="BBCW SERVICE" v="0" a="79f" p="79f" pmt="867" tx="0" t="2" vt="0" s="0" num="110" f="4"/>
-			<S i="23b7" n="BBC ARABIC" v="0" a="0" p="79a" pmt="862" tx="0" t="2" vt="0" s="0" num="141" f="4"/>
-			<S i="23b8" n="RADIO MELODY" v="0" a="7ad" p="7ad" pmt="875" tx="0" t="2" vt="0" s="0" num="130" f="4"/>
-			<S i="23c1" n="MOUV" v="0" a="0" p="76e" pmt="836" tx="0" t="2" vt="0" s="0" num="123" f="4"/>
 			<S i="23c2" n="FRANCE MUSIQUE" v="0" a="76d" p="76d" pmt="835" tx="0" t="2" vt="0" s="0" num="120" f="4"/>
-			<S i="23c3" n="FIP" v="0" a="76f" p="76f" pmt="837" tx="0" t="2" vt="0" s="0" num="115" f="4"/>
-			<S i="23c4" n="FRANCE INFO" v="0" a="770" p="770" pmt="838" tx="0" t="2" vt="0" s="0" num="118" f="4"/>
-			<S i="23c5" n="FRANCE INTER" v="0" a="771" p="771" pmt="839" tx="0" t="2" vt="0" s="0" num="119" f="4"/>
-			<S i="23c6" n="FRANCE CULTURE" v="0" a="772" p="772" pmt="83a" tx="0" t="2" vt="0" s="0" num="117" f="4"/>
-			<S i="23c7" n="FRANCE BLEU" v="0" a="773" p="773" pmt="83b" tx="0" t="2" vt="0" s="0" num="116" f="4"/>
-			<S i="23cb" n="RFI INTERNATIONAL" v="0" a="774" p="774" pmt="83c" tx="0" t="2" vt="0" s="0" num="132" f="4"/>
 			<S i="23cc" n="RADIO CLASSIQUE" v="0" a="775" p="775" pmt="83d" tx="0" t="2" vt="0" s="0" num="128" f="4"/>
-			<S i="23cd" n="RTL" t="2" s="0" num="135" f="4"/>
-			<S i="23ce" n="EUROPE 1" v="0" a="777" p="777" pmt="83f" tx="0" t="2" vt="0" s="0" num="114" f="4"/>
-			<S i="23d0" n="RIRE ET CHANSONS" v="0" a="779" p="779" pmt="841" tx="0" t="2" vt="0" s="0" num="134" f="4"/>
-			<S i="23d7" n="TSF JAZZ" v="0" a="77c" p="77c" pmt="844" tx="0" t="2" vt="0" s="0" num="139" f="4"/>
-			<S i="23d8" n="OUI FM" t="2" s="0" num="127" f="2"/>
-			<S i="23d9" n="JAZZ RADIO" v="0" a="7ba" p="7ba" pmt="882" tx="0" t="2" vt="0" s="0" num="122" f="4"/>
-			<S i="23da" n="NOVA" v="0" a="7ae" p="7ae" pmt="876" tx="0" t="2" vt="0" s="0" num="125" f="4"/>
-			<S i="23db" n="RADIO FG" v="0" a="7af" p="7af" pmt="877" tx="0" t="2" vt="0" s="0" num="129" f="4"/>
-			<S i="23dc" n="CONTACT FM" v="0" a="7b1" p="7b1" pmt="879" tx="0" t="2" vt="0" s="0" num="113" f="4"/>
-			<S i="23dd" n="NOSTALGIE" v="0" a="7b2" p="7b2" pmt="87a" tx="0" t="2" vt="0" s="0" num="124" f="4"/>
-			<S i="23de" n="NRJ" v="0" a="7a8" p="7a8" pmt="870" tx="0" t="2" vt="0" s="0" num="126" f="4"/>
-			<S i="23df" n="RFM" v="0" a="7b4" p="7b4" pmt="87c" tx="0" t="2" vt="0" s="0" num="133" f="4"/>
-			<S i="23e0" n="EUROPE 2" v="0" a="7a9" p="7a9" pmt="871" tx="0" t="2" vt="0" s="0" num="140" f="4"/>
-			<S i="23e1" n="CHERIE FM" v="0" a="7b5" p="7b5" pmt="87d" tx="0" t="2" vt="0" s="0" num="112" f="4"/>
-			<S i="23e2" n="RTL2" t="2" s="0" num="136" f="4"/>
-			<S i="23e3" n="SKYROCK" v="0" a="7ab" p="7ab" pmt="873" tx="0" t="2" vt="0" s="0" num="137" f="4"/>
-			<S i="23ea" n="RADIO NOTRE DAME" v="0" a="796" p="796" pmt="85e" tx="0" t="2" vt="0" s="0" num="131" f="4"/>
-			<S i="23ee" n="BEUR FM" v="0" a="799" p="799" pmt="861" tx="0" t="2" vt="0" s="0" num="111" f="4"/>
-			<S i="427c" n="AUTOMOTO la chaine" v="78" a="140" p="78" pmt="334" tx="26c" t="19" vt="1" s="1" num="890" f="4"/>
-			<S i="427d" n="AB1" v="79" a="141" p="79" pmt="335" tx="26d" t="19" vt="1" s="1" num="891" f="4"/>
-			<S i="427e" n="ANIMAUX" v="7a" a="142" p="7a" pmt="336" tx="26e" t="19" vt="1" s="1" num="830" f="4"/>
-			<S i="4280" n="XXL" t="19" s="0" num="832" f="2"/>
-			<S i="4282" n="Toute L Histoire" v="7e" a="146" p="7e" pmt="33a" tx="272" t="19" vt="1" s="1" num="896" f="4"/>
-			<S i="4283" n="OCS Geants" t="19" s="0" num="879" f="2"/>
-			<S i="4284" n="Paramount Channel" t="19" s="0" num="877" f="2"/>
-			<S i="4285" n="Seasons" v="81" a="149" p="81" pmt="33d" tx="0" t="19" vt="1" s="1" num="878" f="4"/>
-			<S i="4286" n="ACTION" v="82" a="14a" p="82" pmt="33e" tx="276" t="19" vt="1" s="1" num="892" f="4"/>
-			<S i="4287" n="MANGAS" t="19" s="1" num="831" f="2"/>
-			<S i="4288" n="Olympia TV" t="19" s="0" num="930" f="2"/>
-			<S i="4289" n="Canal Evenement Metropole" t="19" s="0" num="932" f="2"/>
-			<S i="428b" n="RTL9" v="87" a="1b3" p="87" pmt="343" tx="27b" t="19" vt="1" s="1" num="893" f="4"/>
-			<S i="428c" n="CHASSE ET PECHE" v="88" a="150" p="88" pmt="344" tx="27c" t="19" vt="1" s="1" num="897" f="4"/>
-			<S i="428d" n="Histoire" v="89" a="ed" p="89" pmt="345" tx="0" t="19" vt="1" s="1" num="1099" f="1"/>
-			<S i="428e" n="Canal J" v="8a" a="ee" p="8a" pmt="346" tx="0" t="19" vt="1" s="1" num="1097" f="1"/>
-			<S i="428f" n="6 Ter" v="8b" a="ef" p="8b" pmt="347" tx="0" t="19" vt="1" s="1" num="1096" f="1"/>
-			<S i="4290" n="France Info:" v="8c" a="f0" p="8c" pmt="348" tx="0" t="19" vt="1" s="1" num="1098" f="1"/>
-			<S i="4291" n="TF1 Serie Films" v="8d" a="f1" p="8d" pmt="349" tx="0" t="19" vt="1" s="1" num="1100" f="1"/>
-			<S i="429e" n="XXL" t="19" s="0" num="941" f="2"/>
-			<S i="42cb" n="DATASYSTEM" t="1" s="0" num="940" f="2"/>
+			<S i="24b9" n="ANIMAUX" t="19" s="1" num="1297" f="1"/>
+			<S i="24ba" n="ACTION" t="19" s="1" num="1298" f="1"/>
+			<S i="24bb" n="RTL9" t="19" s="1" num="1299" f="1"/>
+			<S i="24bc" n="AB1" t="19" s="1" num="1300" f="1"/>
+			<S i="24bf" n="CHASSE ET PECHE" t="19" s="1" num="1301" f="1"/>
+			<S i="24c0" n="SEASONS" t="19" s="1" num="1302" f="1"/>
+			<S i="24c1" n="HISTOIRE TV" t="19" s="1" num="1303" f="1"/>
+			<S i="24c2" n="CANAL J" t="19" s="1" num="1304" f="1"/>
+			<S i="24c3" n="BEIN SPORTS MAX 7" t="19" s="1" num="1305" f="1"/>
+			<S i="24c4" n="BEIN SPORTS MAX 8" t="19" s="1" num="1306" f="1"/>
+			<S i="24c5" n="BEIN SPORTS MAX 9" t="19" s="1" num="1307" f="1"/>
+			<S i="24c7" n="TEVA" t="19" s="1" num="1308" f="1"/>
+			<S i="24ca" n="UNIONTV" t="19" s="1" num="1309" f="1"/>
+			<S i="24cc" n="F3 NORMANDIE H" t="1" s="1" num="1310" f="1"/>
+			<S i="24ce" n="F3 CHAMP ARDENNE" t="1" s="1" num="1311" f="1"/>
+			<S i="24cf" n="F3 LORRAINE" t="1" s="1" num="1312" f="1"/>
+			<S i="24d0" n="AUTOMOTO LA CHAINE" t="19" s="1" num="1313" f="1"/>
+			<S i="24d1" n="TOUTE L&apos;HISTOIRE" t="19" s="1" num="1314" f="1"/>
+			<S i="24d2" n="BEIN SPORTS MAX 10" t="19" s="1" num="1315" f="1"/>
+			<S i="24d3" n="CHAINE EVENEMENT" t="19" s="1" num="1316" f="1"/>
+			<S i="24d4" n="DORCEL TV" t="19" s="1" num="1317" f="1"/>
 		</TS>
 		<TS id="000c" on="0085" frq="12304000" inv="2" sr="27500000" fec="11" pol="0" mod="9" sys="1">
 			<S i="001c" n="Cartoonito" v="4ff" a="500" p="4ff" pmt="64" tx="0" t="16" vt="1" s="1" num="278" f="4"/>
 			<S i="0069" n="Sky Sport Bundesliga" v="ff" a="102" p="ff" pmt="60" tx="0" t="19" vt="1" s="1" num="310" f="4"/>
 			<S i="006b" n="Sky Cinema Classics" v="2ff" a="303" p="2ff" pmt="62" tx="22" t="19" vt="1" s="1" num="284" f="4"/>
 			<S i="006c" n="Sky Sport News" v="3ff" a="403" p="3ff" pmt="63" tx="0" t="19" vt="1" s="1" num="292" f="4"/>
-			<S i="007c" n="Sky Replay" t="19" s="0" num="280" f="2"/>
 			<S i="007e" n="Sky Sci-Fi" v="1ff" a="203" p="1ff" pmt="61" tx="24" t="19" vt="1" s="1" num="271" f="4"/>
 			<S i="0105" n="Sky Sport Austria 7" t="19" s="1" num="1226" f="1"/>
 			<S i="011f" n="Sky Sport Bundesliga 3" v="7ff" a="802" p="7ff" pmt="67" tx="0" t="19" vt="1" s="1" num="313" f="4"/>
@@ -1177,30 +970,8 @@
 			<S i="0148" n="Sky Sport 7" t="19" s="1" num="1225" f="1"/>
 			<S i="0321" n="STEST2" v="11ff" a="1200" p="11ff" pmt="71" tx="0" t="16" vt="1" s="1" num="341" f="4"/>
 			<S i="07eb" n="AXN Black" v="5ff" a="603" p="5ff" pmt="74" tx="0" t="19" vt="1" s="1" num="1220" f="1"/>
-			<S i="0f9d" n="Pace TDS 866 NSD" t="c" s="0" num="995" f="2"/>
-			<S i="0f9e" n="Pace TDS 866 NSDX" t="c" s="0" num="996" f="2"/>
-			<S i="0fb1" n="Pace TDS 865 NSDX" t="c" s="0" num="999" f="2"/>
-			<S i="0fbc" n="Pace TDS 865 NSD" t="c" s="0" num="998" f="2"/>
-			<S i="0fc3" n="Humax PR-HD3000S" t="c" s="0" num="997" f="2"/>
 		</TS>
 		<TS id="0448" on="0001" frq="12324000" inv="2" sr="29700000" fec="2" pol="1" mod="9" sys="1">
-			<S i="2199" n="NICKELODEON" t="19" s="0" num="900" f="2"/>
-			<S i="219a" n="EVENEMENT SPORT UHD HDR" t="1f" s="0" num="495" f="2"/>
-			<S i="219b" n=".CH2" t="1f" s="0" num="939" f="2"/>
-			<S i="219e" n="F3 PICARDIE" t="1" s="0" num="786" f="2"/>
-			<S i="21a0" n="F3 FRANCHE COMTE" t="1" s="0" num="787" f="2"/>
-			<S i="21a1" n="F3 BOURGOGNE" t="1" s="0" num="788" f="2"/>
-			<S i="21a2" n="F3 ALPES" t="1" s="0" num="789" f="2"/>
-			<S i="21a3" n="F3 LIMOUSIN" t="1" s="0" num="790" f="2"/>
-			<S i="21a4" n="F3 LORRAINE" t="1" s="0" num="791" f="2"/>
-			<S i="21a5" n="F3 PARIS IDF" t="1" s="0" num="792" f="2"/>
-			<S i="21a6" n="F3 POITOUCHAR" t="1" s="0" num="793" f="2"/>
-			<S i="21a7" n="F3 CHAMP ARDENNE" t="1" s="0" num="794" f="2"/>
-			<S i="21a8" n="F3 HNORMANDIE" t="1" s="0" num="795" f="2"/>
-			<S i="21a9" n="F3 ALSACE" t="1" s="0" num="796" f="2"/>
-			<S i="21aa" n="NOA" t="1" s="0" num="798" f="2"/>
-			<S i="21ae" n="MOSAIQUE" t="c9" s="0" num="770" f="2"/>
-			<S i="21af" n="MOSAIQUE BEIN SPORTS" t="c9" s="0" num="931" f="2"/>
 			<S i="2581" n="OLYMPIA TV" t="19" s="1" num="1155" f="1"/>
 			<S i="2582" n="BEIN SPORTS MAX 4" v="d2" a="dd" p="d2" pmt="c8" tx="0" t="19" vt="6" s="1" num="1110" f="1"/>
 			<S i="2583" n="BEIN SPORTS MAX 5" v="136" a="141" p="136" pmt="12c" tx="0" t="19" vt="6" s="1" num="1111" f="1"/>
@@ -1218,9 +989,13 @@
 			<S i="2590" n="NOVELAS+" v="64a" a="655" p="64a" pmt="640" tx="0" t="19" vt="6" s="1" num="1153" f="1"/>
 			<S i="2591" n="LA CHAINE METEO" v="6ae" a="6b9" p="6ae" pmt="6a4" tx="0" t="19" vt="6" s="1" num="1146" f="1"/>
 			<S i="2593" n="CANAL+LIVE 3" v="776" a="781" p="776" pmt="76c" tx="0" t="19" vt="6" s="1" num="1121" f="1"/>
+			<S i="258f" n="ARTE" t="19" s="1" num="1318" f="1"/>
+			<S i="2592" n="FRANCEINFO:" t="19" s="1" num="1319" f="1"/>
+			<S i="259e" n="FIP" t="2" s="0" num="1320" f="1"/>
+			<S i="259f" n="FRANCE INFO" t="2" s="0" num="1321" f="1"/>
+			<S i="25a0" n="FRANCE INTER" t="2" s="0" num="1322" f="1"/>
 		</TS>
 		<TS id="0449" on="0001" frq="12344000" inv="2" sr="27500000" fec="11" pol="0" mod="0" sys="1">
-			<S i="07da" n="SES Astra 1" t="1f" s="0" num="488" f="4"/>
 		</TS>
 		<TS id="0449" on="0001" frq="12344000" inv="2" sr="27500000" fec="11" pol="0" mod="0" sys="1">
 			<S i="07d0" n="Eurosport 1 HD" v="ff" a="103" p="ff" pmt="60" tx="0" t="19" vt="1" s="1" num="1242" f="1"/>
@@ -1235,69 +1010,19 @@
 			<S i="080c" n="CNN Int." v="6ff" a="703" p="6ff" pmt="69" tx="34" t="1" vt="1" s="0" num="1239" f="1"/>
 		</TS>
 		<TS id="044a" on="0001" frq="12363000" inv="2" sr="27500000" fec="3" pol="1" mod="0" sys="0">
-			<S i="21fb" n="DATASYSTEM R9" t="c" s="0" num="1062" f="2"/>
 			<S i="238e" n="AUDIO PRIMO" v="0" a="7b3" p="7b2" pmt="501" tx="0" t="2" vt="0" s="1" num="99" f="4"/>
-			<S i="238f" n="DOWNLOAD R7 G5+ SAGEM" t="c0" s="0" num="1035" f="2"/>
-			<S i="2390" n="MES VIDEOS" t="c9" s="0" num="810" f="2"/>
-			<S i="2391" n="12363V SID 0x2391" t="1" s="0" num="530" f="2"/>
-			<S i="2392" n="12363V SID 0x2392" t="1" s="0" num="526" f="2"/>
-			<S i="2393" n="12363V SID 0x2393" t="1" s="0" num="529" f="2"/>
-			<S i="2394" n="12363V SID 0x2394" t="1" s="0" num="531" f="2"/>
-			<S i="2398" n="DOWNLOAD R7 G5 PACE" t="c0" s="0" num="1036" f="2"/>
 			<S i="2399" n="RADIOS 2" t="c6" s="1" num="1092" f="4"/>
 			<S i="239a" n="RADIOS 1" t="c6" s="0" num="1091" f="4"/>
 			<S i="239b" n="RF" t="c6" s="1" num="1094" f="4"/>
 			<S i="239c" n="RADIOS 3" t="c6" s="1" num="1093" f="4"/>
-			<S i="239d" n="." t="c9" s="0" num="937" f="2"/>
-			<S i="239e" n="12363V SID 0x239e" t="64" s="0" num="1063" f="2"/>
-			<S i="239f" n="DOWNLOAD R7 G5 SAMSUNG" t="c0" s="0" num="1037" f="2"/>
-			<S i="23a2" n="DEUTSCHE GRAMMOPHON+" t="c9" s="0" num="143" f="2"/>
-			<S i="23a3" n="TOUS VOS PROGRAMMES" t="c9" s="0" num="851" f="2"/>
 			<S i="23a4" n="ASSOCIATION MATERIEL" v="96a" a="975" p="96a" pmt="960" tx="0" t="19" vt="1" s="1" num="850" f="4"/>
-			<S i="23a5" n="NETFLIX" t="c9" s="0" num="933" f="2"/>
-			<S i="23a6" n="DOWNLOAD SAGEM" t="c0" s="0" num="1068" f="2"/>
-			<S i="23a7" n="DOWNLOAD HUMAX" t="c0" s="0" num="1069" f="2"/>
-			<S i="23a8" n="LICENCE DVL" t="d0" s="0" num="1071" f="2"/>
-			<S i="23aa" n="6PLAY" t="c9" s="0" num="807" f="2"/>
-			<S i="23ab" n="CANAL VOD" t="c9" s="0" num="808" f="2"/>
-			<S i="23ac" n="ESPACE CLIENT" t="c9" s="0" num="809" f="2"/>
-			<S i="23ad" n="CANAL+SERIES" t="c9" s="0" num="838" f="2"/>
-			<S i="23ae" n="DOWNLOAD CPRO V2 9134" t="c0" s="0" num="1038" f="2"/>
-			<S i="23af" n="12363V SID 0x23af" t="64" s="0" num="1041" f="2"/>
-			<S i="23b0" n="PUSH VOD COLLECTIVITES" t="c" s="0" num="1047" f="2"/>
-			<S i="23b1" n="DOWNLOAD G9 9200" t="c0" s="0" num="1064" f="2"/>
-			<S i="23b2" n="DOWNLOAD G10 SAGEM" t="c0" s="0" num="1065" f="2"/>
-			<S i="23b3" n="DOWNLOAD G10 HUMAX" t="c0" s="0" num="1066" f="2"/>
-			<S i="23b9" n="DOWNLOAD CPRO V3 9145" t="c0" s="0" num="1084" f="2"/>
-			<S i="23ba" n="DOWNLOAD G5 SAMSUNG" t="c0" s="0" num="1006" f="2"/>
-			<S i="23bb" n="DOWNLOAD G5 PACE" t="c0" s="0" num="1007" f="2"/>
-			<S i="23bc" n="12363V SID 0x23bc" t="1" s="0" num="527" f="2"/>
-			<S i="23be" n="DOWNLOAD G5+ PACE" t="c0" s="0" num="1008" f="2"/>
-			<S i="23bf" n="DOWNLOAD G5+ SAGEM" t="c0" s="0" num="1009" f="2"/>
-			<S i="23c0" n="DOWNLOAD R7 G5+ PACE" t="c0" s="0" num="1024" f="2"/>
-			<S i="23c8" n="12363V SID 0x23c8" t="64" s="0" num="1022" f="2"/>
-			<S i="23d1" n="LE X CANALVOD" t="c9" s="0" num="445" f="2"/>
-			<S i="23d2" n="12363V SID 0x23d2" t="1" s="0" num="532" f="2"/>
-			<S i="23d3" n="PASS XXL DORCEL" t="c9" s="0" num="446" f="2"/>
-			<S i="23d4" n="DIAGNOSTIC TECHNIQUE" t="c9" s="0" num="936" f="2"/>
-			<S i="23d5" n="MYTF1" t="c9" s="0" num="880" f="2"/>
-			<S i="23d6" n="PASS PINK X" t="c9" s="0" num="449" f="2"/>
-			<S i="23e4" n="DONWLOAD SUISSE" t="c0" s="0" num="1039" f="2"/>
-			<S i="23e5" n="12363V SID 0x23e5" t="64" s="0" num="1000" f="2"/>
-			<S i="23e6" n="OTA REDSAT" t="c0" s="0" num="1040" f="2"/>
-			<S i="23e7" n="DOWNLOAD TNTSAT 9191" t="c0" s="0" num="1002" f="2"/>
-			<S i="23e8" n="DOWNLOAD TNTSAT 9192" t="c0" s="0" num="1003" f="2"/>
-			<S i="23e9" n="DOWNLOAD TNTSAT 9193" t="c0" s="0" num="1004" f="2"/>
-			<S i="23ec" n="12363V SID 0x23ec" t="1" s="0" num="528" f="2"/>
-			<S i="23ed" n="DATA SERVICE R7" t="c" s="0" num="1051" f="2"/>
-			<S i="23ef" n="DATA SYSTEM[98]" t="c1" s="0" num="961" f="2"/>
-			<S i="23f1" n="NUMEROTATIONS CANAL+" t="c9" s="0" num="903" f="2"/>
-			<S i="23f3" n="DATA SERVICE R9" t="c" s="0" num="1052" f="2"/>
-			<S i="23f4" n="INFO TECHNIQUE" t="c9" s="0" num="769" f="2"/>
+			<S i="2649" n="PINK X" t="19" s="1" num="1323" f="1"/>
+			<S i="2666" n="BEUR FM" t="2" s="0" num="1324" f="1"/>
+			<S i="2667" n="FRANCE CULTURE" t="2" s="0" num="1325" f="1"/>
+			<S i="2668" n="MELODY" t="2" s="1" num="1326" f="1"/>
 		</TS>
 		<TS id="000b" on="0085" frq="12382000" inv="2" sr="27500000" fec="3" pol="0" mod="9" sys="1">
 			<S i="0071" n="HISTORY Channel" t="19" s="0" num="273" f="4"/>
-			<S i="007d" n="CNBC" t="19" s="0" num="281" f="4"/>
 			<S i="0088" n="Warner TV Comedy" t="19" s="0" num="268" f="4"/>
 			<S i="008e" n="Sky Showcase" t="19" s="0" num="263" f="4"/>
 			<S i="00a8" n="Motorvision+" t="16" s="0" num="277" f="4"/>
@@ -1309,28 +1034,11 @@
 			<S i="0146" n="Sky Sport Austria 5" t="19" s="0" num="327" f="4"/>
 			<S i="0191" n="Jukebox" t="16" s="0" num="151" f="4"/>
 			<S i="0194" n="Cartoon Network" t="16" s="0" num="279" f="4"/>
+			<S i="007a" n="DAZN 2" t="19" s="1" num="1327" f="1"/>
+			<S i="0084" n="DAZN 1" t="19" s="1" num="1328" f="1"/>
+			<S i="07ec" n="AXN White" t="19" s="1" num="1329" f="1"/>
 		</TS>
 		<TS id="044c" on="0001" frq="12402000" inv="2" sr="29700000" fec="2" pol="1" mod="9" sys="1">
-			<S i="21fd" n="FRANCE 4" t="19" s="0" num="802" f="2"/>
-			<S i="21fe" n="NATIONAL GEOGRAPHIC  WILD" t="19" s="0" num="887" f="2"/>
-			<S i="21ff" n="TF1 SERIES FILMS" t="19" s="0" num="825" f="2"/>
-			<S i="2200" n="DISNEY+" t="19" s="0" num="829" f="2"/>
-			<S i="2201" n="TV BREIZH" t="19" s="0" num="804" f="2"/>
-			<S i="2202" n="RFM TV" t="19" s="0" num="805" f="2"/>
-			<S i="2203" n="TIJI" t="19" s="0" num="806" f="2"/>
-			<S i="2204" n="DORCEL XXX" t="19" s="0" num="450" f="2"/>
-			<S i="2205" n="DORCEL TV" t="19" s="0" num="451" f="2"/>
-			<S i="2206" n="TEVA" t="19" s="0" num="882" f="2"/>
-			<S i="2207" n="GOLF+" t="19" s="0" num="883" f="2"/>
-			<S i="2208" n="PLANETE+AVENTURE" t="19" s="0" num="884" f="2"/>
-			<S i="2209" n="MULTISPORTS 3" t="19" s="0" num="922" f="2"/>
-			<S i="220a" n="6TER" t="19" s="0" num="819" f="2"/>
-			<S i="220b" n="MULTISPORTS 4" t="19" s="0" num="923" f="2"/>
-			<S i="220c" n="F3 NORD PDC" t="1" s="0" num="799" f="2"/>
-			<S i="220d" n="FRANCEINFO:" t="19" s="0" num="774" f="2"/>
-			<S i="220e" n="F3 RHONE ALPES" t="1" s="0" num="779" f="2"/>
-			<S i="225f" n="DATASYSTEM" t="c" s="0" num="1019" f="2"/>
-			<S i="238a" n="12402V SID 0x238a" t="64" s="0" num="1079" f="2"/>
 			<S i="2711" n="CANAL+LIVE 1" v="6e" a="79" p="6e" pmt="64" tx="0" t="19" vt="6" s="1" num="1118" f="1"/>
 			<S i="2712" n="A LA UNE" v="d2" a="dd" p="d2" pmt="c8" tx="0" t="19" vt="6" s="0" num="1108" f="1"/>
 			<S i="2714" n="POLAR+" v="19a" a="1a5" p="19a" pmt="190" tx="0" t="19" vt="6" s="1" num="1159" f="1"/>
@@ -1339,13 +1047,16 @@
 			<S i="2717" n="EQUIDIA" v="2c6" a="2d1" p="2c6" pmt="2bc" tx="0" t="19" vt="6" s="1" num="1131" f="1"/>
 			<S i="2718" n="MEZZO LIVE" v="32a" a="335" p="32a" pmt="320" tx="34c" t="19" vt="6" s="1" num="1149" f="1"/>
 			<S i="2719" n="MAN X" v="38e" a="399" p="38e" pmt="384" tx="0" t="19" vt="6" s="1" num="1147" f="1"/>
-			<S i="271a" n="TEVA" v="3f2" a="3fd" p="3f2" pmt="3e8" tx="0" t="19" vt="6" s="1" num="1164" f="1"/>
 			<S i="271b" n="PINK X" v="456" a="461" p="456" pmt="44c" tx="0" t="19" vt="6" s="1" num="1156" f="1"/>
 			<S i="271c" n="CHAINE EVENEMENT" v="4ba" a="4c5" p="4ba" pmt="4b0" tx="0" t="19" vt="6" s="1" num="1125" f="1"/>
 			<S i="271d" n="CANAL+LIVE 2" v="51e" a="529" p="51e" pmt="514" tx="0" t="19" vt="6" s="1" num="1120" f="1"/>
 			<S i="271e" n="EUROPE 2 POP TV" v="582" a="58d" p="582" pmt="578" tx="0" t="19" vt="6" s="1" num="1133" f="1"/>
 			<S i="2720" n="EUROPE 1 TV" v="64a" a="655" p="64a" pmt="640" tx="0" t="19" vt="6" s="0" num="1132" f="1"/>
 			<S i="2723" n="RMC SPORT 1" v="776" a="781" p="776" pmt="76c" tx="0" t="19" vt="6" s="1" num="1161" f="1"/>
+			<S i="2713" n="6TER" t="19" s="1" num="1330" f="1"/>
+			<S i="271f" n="F3 POITOU CHARENT" t="1" s="1" num="1331" f="1"/>
+			<S i="2721" n="F3 PARIS IDF" t="1" s="1" num="1332" f="1"/>
+			<S i="2722" n="F3 PAYS DE LA LOIRE" t="1" s="1" num="1333" f="1"/>
 		</TS>
 		<TS id="04b1" on="0001" frq="12421000" inv="2" sr="27500000" fec="3" pol="0" mod="0" sys="0">
 			<S i="6e92" n="Astra Demo" v="1000" a="1001" p="1000" pmt="1e0" tx="0" t="1" vt="0" s="0" num="52" f="4"/>
@@ -1356,17 +1067,11 @@
 			<S i="6e97" n="Astra Demo" v="1000" a="1001" p="1000" pmt="34" tx="0" t="1" vt="0" s="0" num="57" f="4"/>
 			<S i="6ee1" n="Astra Demo" v="1000" a="1001" p="1000" pmt="35" tx="0" t="1" vt="0" s="0" num="71" f="4"/>
 			<S i="6ee2" n="Astra Demo" v="1000" a="1001" p="1000" pmt="36" tx="0" t="1" vt="0" s="0" num="70" f="4"/>
-			<S i="6eeb" n="WDR Test A" t="1" s="0" num="496" f="2"/>
 		</TS>
 		<TS id="0005" on="0085" frq="12460000" inv="2" sr="27500000" fec="3" pol="0" mod="0" sys="0">
 			<S i="0030" n="N24 DOKU" v="1ff" a="200" p="1ff" pmt="61" tx="0" t="1" vt="0" s="0" num="160" f="4"/>
 			<S i="003e" n="EWTN katholisches TV" t="1" s="0" num="344" f="4"/>
-			<S i="00ab" n="." t="2" s="0" num="107" f="2"/>
-			<S i="00ac" n="egoFM" t="2" s="0" num="70" f="2"/>
 			<S i="00ad" n="Klassik Radio" v="0" a="150" p="150" pmt="85" tx="0" t="2" vt="0" s="0" num="74" f="4"/>
-			<S i="00ae" n="." t="2" s="0" num="106" f="2"/>
-			<S i="00af" n="." t="2" s="0" num="105" f="2"/>
-			<S i="00b1" n="JAM FM" t="2" s="0" num="72" f="2"/>
 			<S i="0293" n="Handystar TV" v="bff" a="c00" p="bff" pmt="6c" tx="0" t="1" vt="0" s="0" num="370" f="4"/>
 			<S i="0296" n="TELEGOLD 2" v="aff" a="b00" p="aff" pmt="69" tx="20" t="1" vt="1" s="0" num="361" f="4"/>
 			<S i="02fc" n="Anixe+" v="cef" a="cf0" p="cef" pmt="6b" tx="0" t="19" vt="1" s="0" num="105" f="4"/>
@@ -1374,9 +1079,6 @@
 			<S i="0308" n="DMF" v="2ff" a="300" p="2ff" pmt="63" tx="23" t="1" vt="1" s="0" num="101" f="4"/>
 			<S i="0701" n="Disney Channel" v="7ff" a="800" p="7ff" pmt="73" tx="24" t="1" vt="0" s="0" num="108" f="4"/>
 			<S i="0702" n="QVC" v="ff" a="100" p="ff" pmt="60" tx="0" t="1" vt="0" s="0" num="352" f="4"/>
-			<S i="0fa4" n="12460H SID 0xfa4" t="64" s="0" num="985" f="2"/>
-			<S i="0fb4" n="12460H SID 0xfb4" t="64" s="0" num="993" f="2"/>
-			<S i="0fb9" n="12460H SID 0xfb9" t="64" s="0" num="1013" f="2"/>
 			<S i="1019" n="1.BuMux" v="0" a="0" p="1019" pmt="65" tx="0" t="2" vt="0" s="0" num="144" f="1"/>
 			<S i="101a" n="2.BuMux" v="0" a="0" p="101a" pmt="66" tx="0" t="2" vt="0" s="0" num="145" f="1"/>
 		</TS>
@@ -1390,18 +1092,9 @@
 			<S i="004c" n="Baden TV" v="aff" a="b00" p="aff" pmt="6d" tx="0" t="16" vt="1" s="0" num="80" f="4"/>
 			<S i="004d" n="HSE Trend SD" v="bff" a="c00" p="bff" pmt="6e" tx="25" t="1" vt="0" s="0" num="354" f="4"/>
 			<S i="0295" n="Spirit TV" v="9ff" a="a00" p="9ff" pmt="62" tx="0" t="1" vt="0" s="0" num="362" f="4"/>
-			<S i="0381" n="Genius Trend" t="1" s="0" num="367" f="2"/>
-			<S i="0382" n="MediaShop- Neuheiten" t="1" s="0" num="357" f="2"/>
-			<S i="0383" n="meinTVshop" t="1" s="0" num="360" f="2"/>
 			<S i="0384" n="SPORT1" v="3ff" a="400" p="3ff" pmt="67" tx="0" t="1" vt="0" s="0" num="133" f="4"/>
 		</TS>
 		<TS id="0451" on="0035" frq="12515000" inv="2" sr="22000000" fec="5" pol="0" mod="0" sys="0">
-			<S i="0fe0" n="Vivid" t="16" s="0" num="447" f="2"/>
-			<S i="0fe1" n="Vivid CZ" t="16" s="0" num="448" f="2"/>
-			<S i="0ff3" n="Downl CAM 2" t="81" s="0" num="1012" f="2"/>
-			<S i="0ff4" n="M7 Zenterio" t="c" s="0" num="1025" f="2"/>
-			<S i="0ff5" n="Kaon OTA" t="c" s="0" num="1059" f="2"/>
-			<S i="0ff9" n="OTA SMIT CAM 702" t="c" s="0" num="1067" f="2"/>
 			<S i="1005" n="BVN" v="1f5" a="65" p="1f5" pmt="899" tx="5b" t="16" vt="1" s="0" num="510" f="4"/>
 			<S i="1006" n="AB3" v="25a" a="8e" p="25a" pmt="89a" tx="0" t="16" vt="1" s="1" num="504" f="4"/>
 			<S i="1009" n="INPLUS." v="1f9" a="91" p="1f9" pmt="89d" tx="0" t="16" vt="1" s="1" num="517" f="4"/>
@@ -1413,13 +1106,9 @@
 			<S i="101a" n="VRT Radio1" v="0" a="a2" p="a2" pmt="8ae" tx="0" t="2" vt="0" s="1" num="100" f="4"/>
 			<S i="101b" n="VRT Radio2" v="0" a="a3" p="a3" pmt="8af" tx="0" t="2" vt="0" s="1" num="101" f="4"/>
 			<S i="101c" n="CANAL+ Action" v="270" a="7c" p="270" pmt="8b0" tx="0" t="19" vt="1" s="1" num="507" f="4"/>
-			<S i="101e" n="TVRI World" t="19" s="0" num="516" f="2"/>
 			<S i="101f" n="Canal+ Action B2B" v="273" a="a7" p="273" pmt="8b3" tx="0" t="1f" vt="6" s="1" num="944" f="4"/>
 			<S i="1020" n="CANAL+ Golf" v="274" a="96" p="274" pmt="8b4" tx="0" t="19" vt="1" s="1" num="1186" f="1"/>
-			<S i="1034" n="DAZN Pro League 1 FR" t="16" s="0" num="942" f="2"/>
 			<S i="103f" n="NRJ" v="0" a="9f" p="9f" pmt="8d3" tx="0" t="2" vt="0" s="1" num="102" f="4"/>
-			<S i="1040" n="Current Time TV" t="19" s="0" num="943" f="2"/>
-			<S i="1c1e" n="EPG Nagraguide" t="d4" s="0" num="974" f="2"/>
 		</TS>
 		<TS id="0452" on="0001" frq="12522000" inv="2" sr="22000000" fec="2" pol="1" mod="9" sys="1">
 			<S i="1a91" n="CGTN News HD" t="1" s="0" num="951" f="4"/>
@@ -1437,18 +1126,15 @@
 			<S i="4463" n="SAT.1 Bayern" v="ff" a="100" p="ff" pmt="67" tx="20" t="1" vt="0" s="0" num="124" f="4"/>
 			<S i="4464" n="SAT.1 NRW" v="ff" a="100" p="ff" pmt="68" tx="20" t="1" vt="0" s="0" num="128" f="4"/>
 			<S i="4465" n="kabel eins Doku" v="9ff" a="a00" p="9ff" pmt="69" tx="29" t="1" vt="0" s="0" num="97" f="4"/>
+			<S i="4466" n="SAT.2" t="1" s="0" num="1334" f="1"/>
 		</TS>
 		<TS id="0454" on="0001" frq="12551000" inv="2" sr="22000000" fec="5" pol="1" mod="0" sys="0">
-			<S i="000c" n="ASTRA SDT" t="81" s="0" num="959" f="2"/>
-			<S i="0d42" n="QVC2" t="1" s="0" num="351" f="2"/>
 			<S i="2f44" n="QVC Deutschland" v="a5" a="a6" p="a5" pmt="406" tx="0" t="1" vt="0" s="0" num="350" f="4"/>
 			<S i="2f5a" n="Bibel TV" v="21" a="22" p="21" pmt="20" tx="24" t="1" vt="0" s="0" num="343" f="4"/>
 			<S i="2f69" n="Canal Algerie" v="203" a="2a8" p="203" pmt="c8" tx="0" t="1" vt="0" s="0" num="508" f="4"/>
 			<S i="2f6a" n="Algerie 3" v="202" a="29e" p="202" pmt="12c" tx="0" t="1" vt="0" s="0" num="509" f="4"/>
 			<S i="2f6c" n="RMC Life" v="14b5" a="14b6" p="14b5" pmt="14b4" tx="0" t="1" vt="1" s="0" num="502" f="4"/>
 			<S i="2f6d" n="RMC Life" v="14b5" a="14b6" p="14b5" pmt="1518" tx="0" t="1" vt="1" s="0" num="503" f="4"/>
-			<S i="2f71" n="NRJ 12" t="1" s="0" num="816" f="2"/>
-			<S i="2f72" n="NRJ 12" t="1" s="0" num="817" f="2"/>
 			<S i="2f9a" n="SBN International" v="7d1" a="bb9" p="7d1" pmt="3e9" tx="1389" t="1" vt="0" s="0" num="957" f="4"/>
 		</TS>
 		<TS id="0455" on="0001" frq="12574000" inv="2" sr="22000000" fec="2" pol="0" mod="9" sys="1">
@@ -1463,26 +1149,25 @@
 			<S i="152e" n="DMAX HD Austria" v="2ff" a="303" p="2ff" pmt="82" tx="22" t="19" vt="1" s="1" num="254" f="4"/>
 		</TS>
 		<TS id="0457" on="0001" frq="12603000" inv="2" sr="22000000" fec="5" pol="0" mod="0" sys="0">
-			<S i="000d" n="ASTRA SDT" t="81" s="0" num="960" f="2"/>
-			<S i="0378" n="DVB-I" t="1" s="0" num="519" f="2"/>
 			<S i="1c20" n="Bloomberg Europe TV" v="30" a="e26" p="30" pmt="109" tx="96" t="1" vt="0" s="0" num="171" f="4"/>
-			<S i="1c54" n="FP URMET" t="c" s="0" num="975" f="2"/>
-			<S i="1c66" n="Datendienst T1M" t="c" s="0" num="962" f="2"/>
-			<S i="1c71" n="Panasonic Viera" t="c" s="0" num="1082" f="2"/>
 			<S i="1c79" n="Radio Horeb" v="0" a="509" p="509" pmt="1c79" tx="0" t="2" vt="0" s="0" num="95" f="4"/>
 			<S i="1c7a" n="Sky News Intl" v="50a" a="8f2" p="50a" pmt="1c7a" tx="6d6" t="1" vt="0" s="0" num="163" f="4"/>
-			<S i="1c7e" n="IDS DOWNLOAD SVC" t="c" s="0" num="984" f="2"/>
-			<S i="1ee6" n="SGI_1111" t="c" s="0" num="973" f="2"/>
-			<S i="1ee7" n="SES-LCN2" t="80" s="0" num="1001" f="2"/>
 			<S i="1efb" n="RTL RADIO" v="0" a="1efc" p="1efc" pmt="1efb" tx="0" t="2" vt="0" s="0" num="77" f="4"/>
 			<S i="6f76" n="Astra Demo" v="1000" a="1001" p="1000" pmt="1e0" tx="0" t="1" vt="0" s="0" num="58" f="4"/>
 			<S i="6f77" n="Astra Demo" v="1000" a="1001" p="1000" pmt="33" tx="0" t="1" vt="0" s="0" num="61" f="4"/>
 			<S i="6f78" n="Astra Demo" v="1000" a="1001" p="1000" pmt="34" tx="0" t="1" vt="0" s="0" num="59" f="4"/>
 			<S i="6f79" n="Astra Demo" v="1000" a="1001" p="1000" pmt="35" tx="0" t="1" vt="0" s="0" num="60" f="4"/>
+			<S i="1c84" n="Heisse Dates TV" t="1" s="0" num="1335" f="1"/>
+			<S i="1c85" n="Hot Babes TV" t="1" s="0" num="1336" f="1"/>
+			<S i="1c86" n="Mobile Sex" t="1" s="0" num="1337" f="1"/>
+			<S i="1c87" n="Sex-Kontakte" t="1" s="0" num="1338" f="1"/>
+			<S i="1c88" n="Babestation24" t="1" s="0" num="1339" f="1"/>
+			<S i="1c89" n="EROTIKA TV - Neu!" t="1" s="0" num="1340" f="1"/>
+			<S i="1c8a" n="Sexy Treff TV" t="1" s="0" num="1341" f="1"/>
+			<S i="1c8b" n="TeleSex TV" t="1" s="0" num="1342" f="1"/>
 		</TS>
 		<TS id="0458" on="0001" frq="12610000" inv="2" sr="22000000" fec="3" pol="1" mod="9" sys="1">
 			<S i="2936" n="ALT_Xplore" v="ff" a="100" p="ff" pmt="60" tx="0" t="1" vt="1" s="0" num="113" f="4"/>
-			<S i="2937" n="Hip Trips" t="1" s="0" num="114" f="2"/>
 			<S i="2938" n="ALT_One Terra" v="2ff" a="300" p="2ff" pmt="62" tx="0" t="1" vt="1" s="0" num="115" f="4"/>
 			<S i="2939" n="ALT_Deluxe Rock" v="3ff" a="400" p="3ff" pmt="63" tx="0" t="1" vt="1" s="0" num="146" f="4"/>
 			<S i="293a" n="ALT_Deluxe Rap" v="4ff" a="500" p="4ff" pmt="64" tx="0" t="1" vt="1" s="0" num="147" f="4"/>
@@ -1496,43 +1181,26 @@
 			<S i="2942" n="ALT_SERIEN+" v="cff" a="d00" p="cff" pmt="6c" tx="0" t="1" vt="1" s="0" num="120" f="4"/>
 		</TS>
 		<TS id="0459" on="0001" frq="12633000" inv="2" sr="22000000" fec="5" pol="0" mod="0" sys="0">
-			<S i="3138" n="MBS - Test2" t="1" s="0" num="950" f="2"/>
-			<S i="3139" n="K-TV" t="1" s="0" num="345" f="2"/>
 			<S i="313c" n="TELEGOLD SD" v="35" a="36" p="35" pmt="69" tx="1f8" t="16" vt="1" s="0" num="139" f="4"/>
 			<S i="313e" n="More Than Sports TV" v="0" a="0" p="1fff" pmt="6a" tx="0" t="1" vt="0" s="0" num="388" f="4"/>
-			<S i="313f" n="wedo movies" t="1" s="0" num="949" f="2"/>
-			<S i="3144" n="GayBoys LIVE" t="1" s="0" num="389" f="2"/>
-			<S i="3145" n="RAPS" t="c" s="0" num="1029" f="2"/>
-			<S i="3146" n="RheinMain TV" t="1" s="0" num="85" f="2"/>
 			<S i="3148" n="Shop LC" v="411" a="425" p="411" pmt="74" tx="0" t="16" vt="1" s="0" num="392" f="4"/>
-			<S i="314a" n="Dreamgirls24 TV temp" t="1" s="0" num="390" f="2"/>
-			<S i="314b" n="Eroticsat24 TV temp" t="1" s="0" num="391" f="2"/>
 			<S i="314e" n="Sexy Girls TV" v="eb" a="153" p="eb" pmt="7a" tx="0" t="1" vt="0" s="0" num="393" f="4"/>
 			<S i="314f" n="Heisse Dates TV" v="eb" a="153" p="eb" pmt="7b" tx="0" t="1" vt="0" s="0" num="399" f="4"/>
 			<S i="3150" n="Hot Babes TV" v="e2" a="146" p="e2" pmt="7c" tx="0" t="1" vt="0" s="0" num="387" f="4"/>
 			<S i="3151" n="Mobile Sex" v="e2" a="146" p="e2" pmt="7d" tx="0" t="1" vt="0" s="0" num="394" f="4"/>
 			<S i="3152" n="Sex-Kontakte" v="e2" a="146" p="e2" pmt="7e" tx="0" t="1" vt="0" s="0" num="395" f="4"/>
-			<S i="3155" n="Traumfrauen TV" t="1" s="0" num="397" f="2"/>
-			<S i="3156" n="Heiss und Sexy TV" t="1" s="0" num="396" f="2"/>
-			<S i="3159" n="Lilo.TV NEU" t="1" s="0" num="145" f="2"/>
-			<S i="315a" n="Trigger.FM" t="1" s="0" num="1088" f="2"/>
 			<S i="315b" n="Babestation24" v="eb" a="153" p="eb" pmt="87" tx="0" t="1" vt="0" s="0" num="398" f="4"/>
 			<S i="315f" n="EROTIKA TV - NEU!" v="eb" a="153" p="eb" pmt="8b" tx="0" t="1" vt="0" s="0" num="402" f="4"/>
 			<S i="3160" n="Sexy Treff TV" v="e2" a="146" p="e2" pmt="8c" tx="0" t="1" vt="0" s="0" num="400" f="4"/>
 			<S i="3161" n="TeleSex TV" v="eb" a="153" p="eb" pmt="8d" tx="0" t="1" vt="0" s="0" num="401" f="4"/>
-			<S i="3162" n="MEGARADIOmix" t="1" s="0" num="948" f="2"/>
-			<S i="3164" n="Schlager Radio" t="1" s="0" num="140" f="2"/>
 			<S i="316e" n="ffn" v="0" a="162" p="162" pmt="9a" tx="0" t="2" vt="0" s="0" num="76" f="4"/>
 			<S i="316f" n="Radio Paloma" v="0" a="163" p="163" pmt="9b" tx="0" t="2" vt="0" s="0" num="75" f="4"/>
 			<S i="3170" n="Radio HBR" v="0" a="164" p="164" pmt="9c" tx="0" t="2" vt="0" s="0" num="142" f="4"/>
 			<S i="3171" n="Radio HCJB" v="0" a="165" p="165" pmt="9d" tx="0" t="2" vt="0" s="0" num="143" f="4"/>
-			<S i="3173" n="Radio Gloria" t="2" s="0" num="94" f="2"/>
-			<S i="3178" n="Schlager Radio" t="2" s="0" num="73" f="2"/>
 		</TS>
 		<TS id="045a" on="0001" frq="12640000" inv="2" sr="23500000" fec="3" pol="1" mod="9" sys="1">
 			<S i="2968" n="One Terra HD" v="ff" a="100" p="ff" pmt="60" tx="0" t="19" vt="1" s="1" num="418" f="4"/>
 			<S i="2969" n="Xplore HD" v="1ff" a="200" p="1ff" pmt="61" tx="0" t="19" vt="1" s="1" num="419" f="4"/>
-			<S i="296a" n="Hip Trips HD" t="19" s="1" num="420" f="2"/>
 			<S i="296b" n="Deluxe Dance by Kontor HD" v="3ff" a="400" p="3ff" pmt="63" tx="0" t="19" vt="1" s="1" num="431" f="4"/>
 			<S i="296c" n="Deluxe Flashback HD" v="4ff" a="500" p="4ff" pmt="64" tx="0" t="19" vt="1" s="1" num="432" f="4"/>
 			<S i="296d" n="Just Cooking HD" v="5ff" a="600" p="5ff" pmt="65" tx="0" t="19" vt="1" s="1" num="421" f="4"/>
@@ -1550,22 +1218,8 @@
 			<S i="3337" n="Service 13111" v="3f2" a="0" p="3f2" pmt="4bb" tx="0" t="1" vt="1" s="0" num="232" f="4"/>
 			<S i="3338" n="JOYN Mediathek" v="848" a="0" p="848" pmt="4bc" tx="0" t="16" vt="1" s="0" num="236" f="4"/>
 			<S i="3339" n="L-TV" v="852" a="853" p="852" pmt="4bd" tx="0" t="16" vt="1" s="0" num="78" f="4"/>
-			<S i="3341" n="OE1" t="2" s="0" num="79" f="2"/>
-			<S i="3342" n="OE1 DD" t="2" s="0" num="80" f="2"/>
-			<S i="3343" n="OE2 W" t="2" s="0" num="89" f="2"/>
-			<S i="3344" n="OE2 N" t="2" s="0" num="83" f="2"/>
-			<S i="3345" n="OE2 B" t="2" s="0" num="81" f="2"/>
-			<S i="3346" n="OE2 O" t="2" s="0" num="84" f="2"/>
-			<S i="3347" n="OE2 S" t="2" s="0" num="85" f="2"/>
-			<S i="3348" n="OE2 T" t="2" s="0" num="87" f="2"/>
-			<S i="3349" n="OE2 V" t="2" s="0" num="88" f="2"/>
-			<S i="334a" n="OE2 St" t="2" s="0" num="86" f="2"/>
-			<S i="334b" n="OE2 K" t="2" s="0" num="82" f="2"/>
-			<S i="334d" n="OE3" t="2" s="0" num="90" f="2"/>
-			<S i="334e" n="FM4" t="2" s="0" num="92" f="2"/>
 			<S i="3354" n="RADIO MARIA" v="0" a="1b8" p="1b8" pmt="474" tx="0" t="2" vt="0" s="0" num="93" f="4"/>
 			<S i="3355" n="EWTN katholisches TV HD" v="96a" a="96b" p="96a" pmt="4d9" tx="0" t="19" vt="1" s="0" num="385" f="4"/>
-			<S i="3356" n="Aristo.TV" t="16" s="0" num="197" f="2"/>
 		</TS>
 		<TS id="045c" on="0001" frq="12669000" inv="2" sr="23500000" fec="3" pol="1" mod="9" sys="1">
 			<S i="29cc" n="Just Fishing HD" v="ff" a="100" p="ff" pmt="60" tx="0" t="19" vt="1" s="1" num="429" f="4"/>
@@ -1588,18 +1242,15 @@
 			<S i="32d3" n="ORF2 K" t="1" s="0" num="207" f="4"/>
 			<S i="32d5" n="HITRADIO OE3" t="19" s="0" num="1089" f="4"/>
 			<S i="32d6" n="ORF2E" t="1" s="0" num="198" f="4"/>
-			<S i="32da" n="Volksmusik.TV ALT" t="1" s="0" num="142" f="4"/>
-			<S i="32db" n="RiC ALT" t="1" s="0" num="194" f="4"/>
-			<S i="32dd" n="ntv Austria_ALT" t="16" s="0" num="221" f="4"/>
-			<S i="32df" n="TV1 OOE Alt" t="16" s="0" num="226" f="4"/>
 		</TS>
 		<TS id="0460" on="0001" frq="12728000" inv="2" sr="23500000" fec="2" pol="1" mod="9" sys="1">
-			<S i="238a" n="12728V SID 0x238a" t="64" s="0" num="1080" f="4"/>
 			<S i="2649" n="F3 BNORMANDIE" t="1" s="0" num="775" f="4"/>
 			<S i="264a" n="F3 PAYS DE LA LOIRE" t="1" s="0" num="776" f="4"/>
 			<S i="264b" n="F3 COTE D&apos;AZUR" t="1" s="0" num="777" f="4"/>
 			<S i="264c" n="F3 CENTRE" t="1" s="0" num="778" f="4"/>
 			<S i="2661" n="CANAL+" t="1f" s="0" num="835" f="4"/>
+			<S i="264d" n="CANAL+LIVE 2" t="19" s="1" num="1343" f="1"/>
+			<S i="264e" n="CANAL+LIVE 6" t="19" s="1" num="1344" f="1"/>
 		</TS>
 	</sat>
 </zapit>

@@ -2,51 +2,50 @@
 <zapit api="4">
 	<Bouquet name="öffentl-rechtl">
 		<S i="283d" t="3fb" on="1" s="192" frq="11493" n="Das Erste HD"/>
+		<S i="283e" t="3fb" on="1" s="192" frq="11493" n="arte HD"/>
+		<S i="283f" t="3fb" on="1" s="192" frq="11493" n="SWR BW HD"/>
 		<S i="2b66" t="3f3" on="1" s="192" frq="11361" n="ZDF HD"/>
 		<S i="2b7a" t="3f3" on="1" s="192" frq="11361" n="neo HD"/>
 		<S i="2ba2" t="3f2" on="1" s="192" frq="11347" n="INFO HD"/>
 		<S i="2b8e" t="3f2" on="1" s="192" frq="11347" n="3sat HD"/>
-		<S i="283e" t="3fb" on="1" s="192" frq="11493" n="arte HD"/>
-		<S i="285b" t="401" on="1" s="192" frq="11582" n="phoenix HD"/>
 		<S i="2b98" t="3f2" on="1" s="192" frq="11347" n="KiKA HD"/>
-		<S i="283f" t="3fb" on="1" s="192" frq="11493" n="SWR BW HD"/>
-		<S i="6eac" t="3fd" on="1" s="192" frq="11523" n="WDR HD Köln"/>
+		<S i="285b" t="401" on="1" s="192" frq="11582" n="phoenix HD"/>
 		<S i="2855" t="401" on="1" s="192" frq="11582" n="BR Fernsehen Süd HD"/>
 		<S i="2859" t="401" on="1" s="192" frq="11582" n="NDR FS HH HD"/>
+		<S i="6eac" t="3fd" on="1" s="192" frq="11523" n="WDR HD Köln"/>
 		<S i="288a" t="40f" on="1" s="192" frq="11052" n="SR Fernsehen HD"/>
+		<S i="288b" t="40f" on="1" s="192" frq="11052" n="Radio Bremen HD"/>
 		<S i="286f" t="425" on="1" s="192" frq="10891" n="rbb Berlin HD"/>
 		<S i="2870" t="425" on="1" s="192" frq="10891" n="MDR Sachsen HD"/>
 		<S i="2873" t="425" on="1" s="192" frq="10891" n="hr-fernsehen HD"/>
-		<S i="288b" t="40f" on="1" s="192" frq="11052" n="Radio Bremen HD"/>
 	</Bouquet>
 	<Bouquet name="privat">
 		<S i="445d" t="453" on="1" s="192" frq="12544" n="ProSieben"/>
 		<S i="4461" t="453" on="1" s="192" frq="12544" n="Pro7 MAXX"/>
 		<S i="445c" t="453" on="1" s="192" frq="12544" n="SAT.1"/>
 		<S i="4460" t="453" on="1" s="192" frq="12544" n="SAT.1 Gold"/>
+		<S i="445e" t="453" on="1" s="192" frq="12544" n="kabel eins"/>
+		<S i="4465" t="453" on="1" s="192" frq="12544" n="kabel eins Doku"/>
+		<S i="4462" t="453" on="1" s="192" frq="12544" n="sixx"/>
 		<S i="2ee3" t="441" on="1" s="192" frq="12187" n="RTL Television"/>
 		<S i="2ef4" t="441" on="1" s="192" frq="12187" n="RTLZWEI"/>
 		<S i="2f1d" t="441" on="1" s="192" frq="12187" n="NITRO"/>
 		<S i="2f30" t="441" on="1" s="192" frq="12187" n="RTLup"/>
 		<S i="2f08" t="441" on="1" s="192" frq="12187" n="SUPER RTL"/>
-		<S i="445e" t="453" on="1" s="192" frq="12544" n="kabel eins"/>
-		<S i="4465" t="453" on="1" s="192" frq="12544" n="kabel eins Doku"/>
 		<S i="2f1c" t="441" on="1" s="192" frq="12187" n="VOX"/>
+		<S i="2efe" t="441" on="1" s="192" frq="12187" n="TOGGO plus"/>
 		<S i="7094" t="443" on="1" s="192" frq="12226" n="VOXup"/>
 		<S i="33" t="21" on="85" s="192" frq="12480" n="TELE 5"/>
-		<S i="308" t="5" on="85" s="192" frq="12460" n="DMF"/>
-		<S i="4462" t="453" on="1" s="192" frq="12544" n="sixx"/>
-		<S i="304" t="5" on="85" s="192" frq="12460" n="TLC"/>
-		<S i="1342" t="3ef" on="1" s="192" frq="11302" n="RiC NEU"/>
-		<S i="2fc" t="5" on="85" s="192" frq="12460" n="Anixe+"/>
-		<S i="23" t="f" on="85" s="192" frq="10920" n="Schlager Deluxe"/>
 		<S i="3f" t="21" on="85" s="192" frq="12480" n="DMAX"/>
+		<S i="308" t="5" on="85" s="192" frq="12460" n="DMF"/>
+		<S i="304" t="5" on="85" s="192" frq="12460" n="TLC"/>
+		<S i="2fc" t="5" on="85" s="192" frq="12460" n="Anixe+"/>
 		<S i="701" t="5" on="85" s="192" frq="12460" n="Disney Channel"/>
-		<S i="7008" t="436" on="1" s="192" frq="11973" n="Nick/Comedy Central+1"/>
-		<S i="2efe" t="441" on="1" s="192" frq="12187" n="TOGGO plus"/>
-		<S i="7004" t="436" on="1" s="192" frq="11973" n="Comedy Central"/>
-		<S i="2937" t="458" on="1" s="192" frq="12610" n="Hip Trips"/>
+		<S i="1342" t="3ef" on="1" s="192" frq="11302" n="RiC NEU"/>
 		<S i="1332" t="3ef" on="1" s="192" frq="11302" n="DF1 HD"/>
+		<S i="23" t="f" on="85" s="192" frq="10920" n="Schlager Deluxe"/>
+		<S i="7008" t="436" on="1" s="192" frq="11973" n="Nick/Comedy Central+1"/>
+		<S i="7004" t="436" on="1" s="192" frq="11973" n="Comedy Central"/>
 		<S i="2888" t="40f" on="1" s="192" frq="11052" n="DMF 1 HD"/>
 		<S i="2887" t="40f" on="1" s="192" frq="11052" n="DMF 3 HD"/>
 		<S i="2889" t="40f" on="1" s="192" frq="11052" n="TELEGOLD HD"/>
@@ -58,14 +57,13 @@
 		<S i="16a9" t="3ff" on="1" s="192" frq="11552" n="münchen.tv HD"/>
 		<S i="16ab" t="3ff" on="1" s="192" frq="11552" n="a.tv HD ."/>
 		<S i="16ac" t="3ff" on="1" s="192" frq="11552" n="tv.ingolstadt HD"/>
-		<S i="3339" t="45b" on="1" s="192" frq="12662" n="L-TV"/>
-		<S i="2f" t="21" on="85" s="192" frq="12480" n="REGIO TV"/>
-		<S i="4c" t="21" on="85" s="192" frq="12480" n="Baden TV"/>
 		<S i="16af" t="3ff" on="1" s="192" frq="11552" n="NIEDERBAYERN TV HD"/>
 		<S i="16b0" t="3ff" on="1" s="192" frq="11552" n="OTVA HD"/>
 		<S i="16b1" t="3ff" on="1" s="192" frq="11552" n="Franken Plus HD"/>
+		<S i="3339" t="45b" on="1" s="192" frq="12662" n="L-TV"/>
+		<S i="2f" t="21" on="85" s="192" frq="12480" n="REGIO TV"/>
+		<S i="4c" t="21" on="85" s="192" frq="12480" n="Baden TV"/>
 		<S i="7a4c" t="410" on="1" s="192" frq="11067" n="SACHSEN EINS"/>
-		<S i="3146" t="459" on="1" s="192" frq="12633" n="RheinMain TV"/>
 	</Bouquet>
 	<Bouquet name="sport">
 		<S i="384" t="21" on="85" s="192" frq="12480" n="SPORT1"/>
@@ -73,16 +71,9 @@
 	</Bouquet>
 	<Bouquet name="musik">
 		<S i="3404" t="3ed" on="1" s="192" frq="11273" n="Stimmungsgarten TV"/>
-		<S i="36" t="7" on="85" s="192" frq="12148" n="Zwei Music Television"/>
 		<S i="3405" t="3ed" on="1" s="192" frq="11273" n="Melodie TV NEU"/>
 		<S i="313c" t="459" on="1" s="192" frq="12633" n="TELEGOLD SD"/>
-		<S i="3164" t="459" on="1" s="192" frq="12633" n="Schlager Radio"/>
-		<S i="23a2" t="44a" on="1" s="192" frq="12363" n="DEUTSCHE GRAMMOPHON+"/>
-		<S i="306" t="7" on="85" s="192" frq="12148" n="FOLX MUSIC TELEVISION"/>
-		<S i="3159" t="459" on="1" s="192" frq="12633" n="Lilo.TV NEU"/>
 		<S i="191" t="b" on="85" s="192" frq="12382" n="Jukebox"/>
-		<S i="6ff0" t="436" on="1" s="192" frq="11973" n="MTV 00s"/>
-		<S i="6ff1" t="436" on="1" s="192" frq="11973" n="MTV 80s"/>
 		<S i="6fff" t="436" on="1" s="192" frq="11973" n="MTV"/>
 		<S i="157f" t="41f" on="1" s="192" frq="10802" n="Deluxe Music HD"/>
 	</Bouquet>
@@ -99,96 +90,92 @@
 		<S i="30" t="5" on="85" s="192" frq="12460" n="N24 DOKU"/>
 		<S i="2f3a" t="441" on="1" s="192" frq="12187" n="ntv"/>
 		<S i="1c7a" t="457" on="1" s="192" frq="12603" n="Sky News Intl"/>
+		<S i="1c20" t="457" on="1" s="192" frq="12603" n="Bloomberg Europe TV"/>
 		<S i="17d5" t="42a" on="1" s="192" frq="11739" n="CNN Int."/>
 		<S i="1389" t="3ea" on="1" s="192" frq="11229" n="BBC News"/>
-		<S i="1644" t="42c" on="1" s="192" frq="11778" n="DW English HD"/>
 		<S i="13a7" t="3ea" on="1" s="192" frq="11229" n="Al Jazeera English HD"/>
+		<S i="1644" t="42c" on="1" s="192" frq="11778" n="DW English HD"/>
 		<S i="1afa" t="3fe" on="1" s="192" frq="11538" n="France 24 (en Anglais)"/>
 		<S i="1b03" t="3fe" on="1" s="192" frq="11538" n="TV5 MONDE EUROPE HD"/>
-		<S i="1c20" t="457" on="1" s="192" frq="12603" n="Bloomberg Europe TV"/>
 		<S i="18f4" t="3f4" on="3" s="192" frq="11376" n="EURONEWS GERMAN SD"/>
 		<S i="18f5" t="3f4" on="3" s="192" frq="11376" n="Rai News 24"/>
 	</Bouquet>
 	<Bouquet name="österreich">
 		<S i="132f" t="3ef" on="1" s="192" frq="11302" n="ORF1 HD"/>
 		<S i="1330" t="3ef" on="1" s="192" frq="11302" n="ORF2W HD"/>
+		<S i="1331" t="3ef" on="1" s="192" frq="11302" n="ServusTV HD Oesterreich"/>
 		<S i="33fc" t="3ed" on="1" s="192" frq="11273" n="ORF III HD"/>
 		<S i="33fd" t="3ed" on="1" s="192" frq="11273" n="ORF SPORT+ HD"/>
-		<S i="33ac" t="3eb" on="1" s="192" frq="11243" n="ATV HD"/>
-		<S i="33a7" t="3eb" on="1" s="192" frq="11243" n="ATV2 HD"/>
-		<S i="4e27" t="43a" on="1" s="192" frq="12051" n="PULS 4 Austria"/>
-		<S i="1331" t="3ef" on="1" s="192" frq="11302" n="ServusTV HD Oesterreich"/>
-		<S i="49" t="7" on="85" s="192" frq="12148" n="DMAX Austria"/>
-		<S i="14c0" t="407" on="1" s="192" frq="11670" n="kabel1 Doku austria"/>
 		<S i="3400" t="3ed" on="1" s="192" frq="11273" n="R9 Oesterreich HD"/>
 		<S i="3402" t="3ed" on="1" s="192" frq="11273" n="oe24.TV HD"/>
-		<S i="3356" t="45b" on="1" s="192" frq="12662" n="Aristo.TV"/>
-		<S i="32d6" t="45d" on="1" s="192" frq="12692" n="ORF2E"/>
-		<S i="ef8b" t="3f9" on="1" s="192" frq="11464" n="sixx HD Austria"/>
+		<S i="33ff" t="3ed" on="1" s="192" frq="11273" n="Aristo.TV"/>
+		<S i="3401" t="3ed" on="1" s="192" frq="11273" n="krone.tv"/>
+		<S i="33ac" t="3eb" on="1" s="192" frq="11243" n="ATV HD"/>
+		<S i="33a7" t="3eb" on="1" s="192" frq="11243" n="ATV2 HD"/>
+		<S i="33ad" t="3eb" on="1" s="192" frq="11243" n="RTLup Austria"/>
+		<S i="4e27" t="43a" on="1" s="192" frq="12051" n="PULS 4 Austria"/>
 		<S i="4e22" t="43a" on="1" s="192" frq="12051" n="ProSieben Austria"/>
-		<S i="ef8c" t="3f9" on="1" s="192" frq="11464" n="Pro7 MAXX HD Austria"/>
 		<S i="4e24" t="43a" on="1" s="192" frq="12051" n="Kabel 1 Austria"/>
 		<S i="4e25" t="43a" on="1" s="192" frq="12051" n="SAT.1 A"/>
+		<S i="49" t="7" on="85" s="192" frq="12148" n="DMAX Austria"/>
+		<S i="47" t="7" on="85" s="192" frq="12148" n="TLC Austria"/>
+		<S i="14c0" t="407" on="1" s="192" frq="11670" n="kabel1 Doku austria"/>
+		<S i="14be" t="407" on="1" s="192" frq="11670" n="SAT.1 Gold Österreich"/>
+		<S i="32d6" t="45d" on="1" s="192" frq="12692" n="ORF2E"/>
+		<S i="ef8b" t="3f9" on="1" s="192" frq="11464" n="sixx HD Austria"/>
+		<S i="ef8c" t="3f9" on="1" s="192" frq="11464" n="Pro7 MAXX HD Austria"/>
 		<S i="708f" t="443" on="1" s="192" frq="12226" n="SUPER RTL A"/>
 		<S i="708a" t="443" on="1" s="192" frq="12226" n="RTLZWEI Austria"/>
-		<S i="33ad" t="3eb" on="1" s="192" frq="11243" n="RTLup Austria"/>
 		<S i="7085" t="443" on="1" s="192" frq="12226" n="VOX Austria"/>
 		<S i="7080" t="443" on="1" s="192" frq="12226" n="RTL Austria"/>
 		<S i="2eb9" t="411" on="1" s="192" frq="11082" n="ntv Austria"/>
 		<S i="332e" t="45b" on="1" s="192" frq="12662" n="NITRO Austria"/>
-		<S i="33a9" t="3eb" on="1" s="192" frq="11243" n="KURIER TV"/>
-		<S i="3401" t="3ed" on="1" s="192" frq="11273" n="krone.tv"/>
 		<S i="3330" t="45b" on="1" s="192" frq="12662" n="LT1-OOE"/>
-		<S i="3403" t="3ed" on="1" s="192" frq="11273" n="TV1 OOE NEU"/>
-		<S i="14be" t="407" on="1" s="192" frq="11670" n="SAT.1 Gold Österreich"/>
-		<S i="47" t="7" on="85" s="192" frq="12148" n="TLC Austria"/>
 	</Bouquet>
 	<Bouquet name="austriasat">
 		<S i="1013" t="451" on="35" s="192" frq="12515" n="Bergblick"/>
 		<S i="6fff" t="436" on="1" s="192" frq="11973" n="MTV"/>
 		<S i="14b4" t="407" on="1" s="192" frq="11670" n="SAT.1 HD Austria"/>
 		<S i="14b5" t="407" on="1" s="192" frq="11670" n="ProSieben HD Austria"/>
+		<S i="14b7" t="407" on="1" s="192" frq="11670" n="PULS 4 HD Austria"/>
+		<S i="14b8" t="407" on="1" s="192" frq="11670" n="PULS 24 HD"/>
 		<S i="2e87" t="411" on="1" s="192" frq="11082" n="RTL HD Austria"/>
 		<S i="2e91" t="411" on="1" s="192" frq="11082" n="VOX HD Austria"/>
 		<S i="2ea5" t="411" on="1" s="192" frq="11082" n="RTLZWEI HD Austria"/>
 		<S i="ef8a" t="3f9" on="1" s="192" frq="11464" n="kabel eins HD Austria"/>
-		<S i="14b7" t="407" on="1" s="192" frq="11670" n="PULS 4 HD Austria"/>
+		<S i="ef8d" t="3f9" on="1" s="192" frq="11464" n="Kabel 1 Doku HD Austria"/>
 		<S i="1586" t="41f" on="1" s="192" frq="10802" n="Disney Channel HD Austria"/>
+		<S i="1589" t="41f" on="1" s="192" frq="10802" n="Deluxe Music HD Austria"/>
 		<S i="527e" t="41d" on="1" s="192" frq="10773" n="WELT HD Austria"/>
 		<S i="277e" t="409" on="1" s="192" frq="10964" n="TLC HD Austria"/>
 		<S i="ef14" t="421" on="1" s="192" frq="10832" n="ntv HD"/>
 		<S i="152d" t="455" on="1" s="192" frq="12574" n="TELE 5 HD Austria"/>
 		<S i="152e" t="455" on="1" s="192" frq="12574" n="DMAX HD Austria"/>
-		<S i="1589" t="41f" on="1" s="192" frq="10802" n="Deluxe Music HD Austria"/>
 		<S i="30ea" t="413" on="1" s="192" frq="11111" n="Eurosport 1 HD Austria"/>
-		<S i="ef8d" t="3f9" on="1" s="192" frq="11464" n="Kabel 1 Doku HD Austria"/>
-		<S i="14b8" t="407" on="1" s="192" frq="11670" n="PULS 24 HD"/>
 	</Bouquet>
 	<Bouquet name="schweiz">
 		<S i="1260" t="3f7" on="1" s="192" frq="11420" n="3+"/>
 	</Bouquet>
 	<Bouquet name="Sky Entertainment">
 		<S i="93" t="2" on="85" s="192" frq="11758" n="Sky One"/>
-		<S i="6e" t="d" on="85" s="192" frq="11992" n="Sky Atlantic"/>
-		<S i="17" t="4" on="85" s="192" frq="12031" n="Sky Krimi"/>
-		<S i="8e" t="b" on="85" s="192" frq="12382" n="Sky Showcase"/>
-		<S i="70" t="d" on="85" s="192" frq="11992" n="Sky Documentaries"/>
-		<S i="76" t="6" on="85" s="192" frq="11914" n="Sky Nature"/>
-		<S i="d" t="6" on="85" s="192" frq="11914" n="Sky Crime"/>
-		<S i="7f" t="d" on="85" s="192" frq="11992" n="13th Street"/>
-		<S i="88" t="b" on="85" s="192" frq="12382" n="Warner TV Comedy"/>
-		<S i="7b" t="10" on="85" s="192" frq="11797" n="Warner TV Serie"/>
-		<S i="65" t="10" on="85" s="192" frq="11797" n="Universal TV"/>
-		<S i="71" t="b" on="85" s="192" frq="12382" n="HISTORY Channel"/>
 		<S i="206" t="2" on="85" s="192" frq="11758" n="Romance TV"/>
 		<S i="16" t="2" on="85" s="192" frq="11758" n="Heimatkanal"/>
 		<S i="192" t="2" on="85" s="192" frq="11758" n="Crime + Investigation"/>
+		<S i="6e" t="d" on="85" s="192" frq="11992" n="Sky Atlantic"/>
+		<S i="70" t="d" on="85" s="192" frq="11992" n="Sky Documentaries"/>
+		<S i="7f" t="d" on="85" s="192" frq="11992" n="13th Street"/>
+		<S i="17" t="4" on="85" s="192" frq="12031" n="Sky Krimi"/>
+		<S i="8e" t="b" on="85" s="192" frq="12382" n="Sky Showcase"/>
+		<S i="88" t="b" on="85" s="192" frq="12382" n="Warner TV Comedy"/>
+		<S i="71" t="b" on="85" s="192" frq="12382" n="HISTORY Channel"/>
 		<S i="191" t="b" on="85" s="192" frq="12382" n="Jukebox"/>
 		<S i="a8" t="b" on="85" s="192" frq="12382" n="Motorvision+"/>
-		<S i="1c" t="c" on="85" s="192" frq="12304" n="Cartoonito"/>
 		<S i="194" t="b" on="85" s="192" frq="12382" n="Cartoon Network"/>
-		<S i="7c" t="c" on="85" s="192" frq="12304" n="Sky Replay"/>
-		<S i="7d" t="b" on="85" s="192" frq="12382" n="CNBC"/>
+		<S i="76" t="6" on="85" s="192" frq="11914" n="Sky Nature"/>
+		<S i="d" t="6" on="85" s="192" frq="11914" n="Sky Crime"/>
+		<S i="7b" t="10" on="85" s="192" frq="11797" n="Warner TV Serie"/>
+		<S i="65" t="10" on="85" s="192" frq="11797" n="Universal TV"/>
+		<S i="1c" t="c" on="85" s="192" frq="12304" n="Cartoonito"/>
 	</Bouquet>
 	<Bouquet name="Sky Cinema">
 		<S i="83" t="6" on="85" s="192" frq="11914" n="Sky Cinema Premiere"/>
@@ -209,23 +196,23 @@
 	<Bouquet name="Sky Sport HD">
 		<S i="1581" t="41f" on="1" s="192" frq="10802" n="SPORT1 HD"/>
 		<S i="6c" t="c" on="85" s="192" frq="12304" n="Sky Sport News"/>
+		<S i="120" t="c" on="85" s="192" frq="12304" n="Sky Sport 3"/>
 		<S i="90" t="d" on="85" s="192" frq="11992" n="Sky Sport Golf"/>
-		<S i="81" t="6" on="85" s="192" frq="11914" n="Sky Sport Top Event"/>
 		<S i="72" t="d" on="85" s="192" frq="11992" n="Sky Sport Tennis"/>
+		<S i="81" t="6" on="85" s="192" frq="11914" n="Sky Sport Top Event"/>
 		<S i="10c" t="6" on="85" s="192" frq="11914" n="Sky Sport 1"/>
 		<S i="116" t="2" on="85" s="192" frq="11758" n="Sky Sport 2"/>
-		<S i="120" t="c" on="85" s="192" frq="12304" n="Sky Sport 3"/>
+		<S i="8d" t="2" on="85" s="192" frq="11758" n="Sky Sport Mix"/>
 		<S i="12a" t="4" on="85" s="192" frq="12031" n="Sky Sport 4"/>
 		<S i="134" t="4" on="85" s="192" frq="12031" n="Sky Sport 5"/>
+		<S i="91" t="4" on="85" s="192" frq="12031" n="Sky Sport Premier League"/>
 		<S i="13e" t="9" on="85" s="192" frq="11170" n="Sky Sport 6"/>
 		<S i="148" t="9" on="85" s="192" frq="11170" n="Sky Sport 7"/>
+		<S i="11" t="9" on="85" s="192" frq="11170" n="Sky Sport F1"/>
 		<S i="152" t="10" on="85" s="192" frq="11797" n="Sky Sport 8"/>
+		<S i="229" t="10" on="85" s="192" frq="11797" n="Sky Sport UHD"/>
 		<S i="102" t="b" on="85" s="192" frq="12382" n="Sky Sport 9"/>
 		<S i="10d" t="b" on="85" s="192" frq="12382" n="Sky Sport 10"/>
-		<S i="8d" t="2" on="85" s="192" frq="11758" n="Sky Sport Mix"/>
-		<S i="91" t="4" on="85" s="192" frq="12031" n="Sky Sport Premier League"/>
-		<S i="11" t="9" on="85" s="192" frq="11170" n="Sky Sport F1"/>
-		<S i="229" t="10" on="85" s="192" frq="11797" n="Sky Sport UHD"/>
 	</Bouquet>
 	<Bouquet name="Sky BuLi HD">
 		<S i="10b" t="6" on="85" s="192" frq="11914" n="Sky Sport Bundesliga 1"/>
@@ -236,9 +223,9 @@
 		<S i="13d" t="9" on="85" s="192" frq="11170" n="Sky Sport Bundesliga 6"/>
 		<S i="147" t="9" on="85" s="192" frq="11170" n="Sky Sport Bundesliga 7"/>
 		<S i="151" t="10" on="85" s="192" frq="11797" n="Sky Sport Bundesliga 8"/>
+		<S i="228" t="10" on="85" s="192" frq="11797" n="Sky Sport Bundesliga UHD"/>
 		<S i="101" t="b" on="85" s="192" frq="12382" n="Sky Sport Bundesliga 9"/>
 		<S i="10f" t="b" on="85" s="192" frq="12382" n="Sky Sport Bundesliga 10"/>
-		<S i="228" t="10" on="85" s="192" frq="11797" n="Sky Sport Bundesliga UHD"/>
 	</Bouquet>
 	<Bouquet name="Sky Eurosport">
 		<S i="30d6" t="413" on="1" s="192" frq="11111" n="Eurosport 1 HD"/>
@@ -279,48 +266,36 @@
 	</Bouquet>
 	<Bouquet name="religion">
 		<S i="3e" t="5" on="85" s="192" frq="12460" n="EWTN katholisches TV"/>
-		<S i="3139" t="459" on="1" s="192" frq="12633" n="K-TV"/>
 		<S i="7a48" t="410" on="1" s="192" frq="11067" n="Die Neue Zeit TV"/>
 		<S i="7a4a" t="410" on="1" s="192" frq="11067" n="SENDER NEU JERUSALEM"/>
 		<S i="33ab" t="3eb" on="1" s="192" frq="11243" n="Hope TV"/>
 		<S i="33a8" t="3eb" on="1" s="192" frq="11243" n="Bibel TV HD"/>
 	</Bouquet>
 	<Bouquet name="shopping/games">
-		<S i="d42" t="454" on="1" s="192" frq="12551" n="QVC2"/>
 		<S i="4d" t="21" on="85" s="192" frq="12480" n="HSE Trend SD"/>
-		<S i="307" t="7" on="85" s="192" frq="12148" n="MediaShop- Meine Einkaufswelt"/>
-		<S i="382" t="21" on="85" s="192" frq="12480" n="MediaShop- Neuheiten"/>
-		<S i="2fd" t="7" on="85" s="192" frq="12148" n="pearl.tv Shop"/>
 		<S i="2e" t="21" on="85" s="192" frq="12480" n="Handystar TV 2"/>
-		<S i="383" t="21" on="85" s="192" frq="12480" n="meinTVshop"/>
-		<S i="381" t="21" on="85" s="192" frq="12480" n="Genius Trend"/>
-		<S i="202" t="7" on="85" s="192" frq="12148" n="Immer etwas Neues TV"/>
 		<S i="20" t="21" on="85" s="192" frq="12480" n="Sonnenklar TV"/>
+		<S i="307" t="7" on="85" s="192" frq="12148" n="MediaShop- Meine Einkaufswelt"/>
 		<S i="26" t="f" on="85" s="192" frq="10920" n="HGTV"/>
 		<S i="3332" t="45b" on="1" s="192" frq="12662" n="Shop LC"/>
 		<S i="3336" t="45b" on="1" s="192" frq="12662" n="Genius TV"/>
 		<S i="526f" t="41d" on="1" s="192" frq="10773" n="QVC HD"/>
-		<S i="1580" t="41f" on="1" s="192" frq="10802" n="QVC ZWEI HD"/>
-		<S i="2779" t="409" on="1" s="192" frq="10964" n="QVC STYLE HD"/>
 		<S i="5270" t="41d" on="1" s="192" frq="10773" n="HSE HD"/>
+		<S i="1580" t="41f" on="1" s="192" frq="10802" n="QVC ZWEI HD"/>
 		<S i="157d" t="41f" on="1" s="192" frq="10802" n="HSE Extra HD"/>
+		<S i="157e" t="41f" on="1" s="192" frq="10802" n="123.live"/>
+		<S i="2779" t="409" on="1" s="192" frq="10964" n="QVC STYLE HD"/>
 		<S i="2776" t="409" on="1" s="192" frq="10964" n="Handystar TV HD"/>
 		<S i="151b" t="455" on="1" s="192" frq="12574" n="Juwelo HD"/>
 		<S i="151c" t="455" on="1" s="192" frq="12574" n="pearl.tv HD Shop"/>
-		<S i="157e" t="41f" on="1" s="192" frq="10802" n="123.live"/>
 		<S i="1518" t="455" on="1" s="192" frq="12574" n="sonnenklar.TV HD"/>
 	</Bouquet>
 	<Bouquet name="chat/screenpeaks">
 		<S i="3150" t="459" on="1" s="192" frq="12633" n="Hot Babes TV"/>
 		<S i="313e" t="459" on="1" s="192" frq="12633" n="More Than Sports TV"/>
-		<S i="3144" t="459" on="1" s="192" frq="12633" n="GayBoys LIVE"/>
-		<S i="314a" t="459" on="1" s="192" frq="12633" n="Dreamgirls24 TV temp"/>
-		<S i="314b" t="459" on="1" s="192" frq="12633" n="Eroticsat24 TV temp"/>
 		<S i="314e" t="459" on="1" s="192" frq="12633" n="Sexy Girls TV"/>
 		<S i="3151" t="459" on="1" s="192" frq="12633" n="Mobile Sex"/>
 		<S i="3152" t="459" on="1" s="192" frq="12633" n="Sex-Kontakte"/>
-		<S i="3156" t="459" on="1" s="192" frq="12633" n="Heiss und Sexy TV"/>
-		<S i="3155" t="459" on="1" s="192" frq="12633" n="Traumfrauen TV"/>
 		<S i="315b" t="459" on="1" s="192" frq="12633" n="Babestation24"/>
 		<S i="314f" t="459" on="1" s="192" frq="12633" n="Heisse Dates TV"/>
 		<S i="3160" t="459" on="1" s="192" frq="12633" n="Sexy Treff TV"/>
@@ -331,45 +306,44 @@
 		<S i="ef74" t="3f9" on="1" s="192" frq="11464" n="SAT.1 HD"/>
 		<S i="ef75" t="3f9" on="1" s="192" frq="11464" n="ProSieben HD"/>
 		<S i="ef78" t="3f9" on="1" s="192" frq="11464" n="Pro7 MAXX HD"/>
-		<S i="ef10" t="421" on="1" s="192" frq="10832" n="RTL HD"/>
-		<S i="ef15" t="421" on="1" s="192" frq="10832" n="RTLZWEI HD"/>
-		<S i="2e9b" t="411" on="1" s="192" frq="11082" n="SUPER RTL HD"/>
-		<S i="ef16" t="421" on="1" s="192" frq="10832" n="RTLup HD"/>
-		<S i="2eaf" t="411" on="1" s="192" frq="11082" n="NITRO HD"/>
-		<S i="ef11" t="421" on="1" s="192" frq="10832" n="VOX HD"/>
-		<S i="ef17" t="421" on="1" s="192" frq="10832" n="VOXup HD"/>
 		<S i="ef76" t="3f9" on="1" s="192" frq="11464" n="kabel eins HD"/>
 		<S i="ef79" t="3f9" on="1" s="192" frq="11464" n="Kabel Eins Doku HD"/>
 		<S i="ef77" t="3f9" on="1" s="192" frq="11464" n="SIXX HD"/>
+		<S i="ef10" t="421" on="1" s="192" frq="10832" n="RTL HD"/>
+		<S i="ef15" t="421" on="1" s="192" frq="10832" n="RTLZWEI HD"/>
+		<S i="ef16" t="421" on="1" s="192" frq="10832" n="RTLup HD"/>
+		<S i="ef11" t="421" on="1" s="192" frq="10832" n="VOX HD"/>
+		<S i="ef17" t="421" on="1" s="192" frq="10832" n="VOXup HD"/>
+		<S i="ef14" t="421" on="1" s="192" frq="10832" n="ntv HD"/>
+		<S i="2e9b" t="411" on="1" s="192" frq="11082" n="SUPER RTL HD"/>
+		<S i="2eaf" t="411" on="1" s="192" frq="11082" n="NITRO HD"/>
 		<S i="2774" t="409" on="1" s="192" frq="10964" n="TLC HD"/>
 		<S i="2968" t="45a" on="1" s="192" frq="12640" n="One Terra HD"/>
 		<S i="2969" t="45a" on="1" s="192" frq="12640" n="Xplore HD"/>
-		<S i="296a" t="45a" on="1" s="192" frq="12640" n="Hip Trips HD"/>
 		<S i="296d" t="45a" on="1" s="192" frq="12640" n="Just Cooking HD"/>
+		<S i="296b" t="45a" on="1" s="192" frq="12640" n="Deluxe Dance by Kontor HD"/>
+		<S i="296c" t="45a" on="1" s="192" frq="12640" n="Deluxe Flashback HD"/>
+		<S i="296e" t="45a" on="1" s="192" frq="12640" n="Deluxe Rock HD"/>
+		<S i="296f" t="45a" on="1" s="192" frq="12640" n="Deluxe Rap HD"/>
 		<S i="29d0" t="45c" on="1" s="192" frq="12669" n="Crime Time HD"/>
 		<S i="29d1" t="45c" on="1" s="192" frq="12669" n="SERIEN + HD"/>
+		<S i="29cc" t="45c" on="1" s="192" frq="12669" n="Just Fishing HD"/>
+		<S i="29d2" t="45c" on="1" s="192" frq="12669" n="Deluxe Lounge HD"/>
 		<S i="5273" t="41d" on="1" s="192" frq="10773" n="ShopLC HD"/>
-		<S i="157c" t="41f" on="1" s="192" frq="10802" n="Disney Channel HD"/>
-		<S i="ef14" t="421" on="1" s="192" frq="10832" n="ntv HD"/>
-		<S i="1581" t="41f" on="1" s="192" frq="10802" n="SPORT1 HD"/>
-		<S i="30d6" t="413" on="1" s="192" frq="11111" n="Eurosport 1 HD"/>
 		<S i="5274" t="41d" on="1" s="192" frq="10773" n="WELT HD"/>
+		<S i="157c" t="41f" on="1" s="192" frq="10802" n="Disney Channel HD"/>
+		<S i="1581" t="41f" on="1" s="192" frq="10802" n="SPORT1 HD"/>
+		<S i="157f" t="41f" on="1" s="192" frq="10802" n="Deluxe Music HD"/>
+		<S i="30d6" t="413" on="1" s="192" frq="11111" n="Eurosport 1 HD"/>
 		<S i="1519" t="455" on="1" s="192" frq="12574" n="TELE 5 HD"/>
 		<S i="151a" t="455" on="1" s="192" frq="12574" n="DMAX HD"/>
 		<S i="1518" t="455" on="1" s="192" frq="12574" n="sonnenklar.TV HD"/>
-		<S i="157f" t="41f" on="1" s="192" frq="10802" n="Deluxe Music HD"/>
 		<S i="10cf" t="418" on="1" s="192" frq="11185" n="sportdigital EDGE"/>
 		<S i="10ce" t="418" on="1" s="192" frq="11185" n="eSportsOne"/>
 		<S i="10cd" t="418" on="1" s="192" frq="11185" n="Sportdigital1+"/>
 		<S i="10cc" t="418" on="1" s="192" frq="11185" n="SPORTDIGITAL FUSSBALL HD"/>
 		<S i="10d0" t="418" on="1" s="192" frq="11185" n="WAIDWERK"/>
 		<S i="10d1" t="418" on="1" s="192" frq="11185" n="ClipMyHorse.TV"/>
-		<S i="29cc" t="45c" on="1" s="192" frq="12669" n="Just Fishing HD"/>
-		<S i="296b" t="45a" on="1" s="192" frq="12640" n="Deluxe Dance by Kontor HD"/>
-		<S i="296c" t="45a" on="1" s="192" frq="12640" n="Deluxe Flashback HD"/>
-		<S i="296e" t="45a" on="1" s="192" frq="12640" n="Deluxe Rock HD"/>
-		<S i="296f" t="45a" on="1" s="192" frq="12640" n="Deluxe Rap HD"/>
-		<S i="29d2" t="45c" on="1" s="192" frq="12669" n="Deluxe Lounge HD"/>
 		<S i="183d" t="40b" on="1" s="192" frq="10993" n="Pro7Sat.1 UHD"/>
 		<S i="2" t="40b" on="1" s="192" frq="10993" n="UHD1 by ASTRA / HD+"/>
 	</Bouquet>
@@ -377,13 +351,8 @@
 		<S i="778b" t="424" on="1" s="192" frq="10876" n="PLAYBOY TV"/>
 		<S i="100b" t="451" on="35" s="192" frq="12515" n="Hustler TV"/>
 		<S i="100d" t="451" on="35" s="192" frq="12515" n="Hustler TV CZ"/>
-		<S i="23d1" t="44a" on="1" s="192" frq="12363" n="LE X CANALVOD"/>
-		<S i="23d3" t="44a" on="1" s="192" frq="12363" n="PASS XXL DORCEL"/>
-		<S i="fe0" t="451" on="35" s="192" frq="12515" n="Vivid"/>
-		<S i="fe1" t="451" on="35" s="192" frq="12515" n="Vivid CZ"/>
-		<S i="23d6" t="44a" on="1" s="192" frq="12363" n="PASS PINK X"/>
-		<S i="2204" t="44c" on="1" s="192" frq="12402" n="DORCEL XXX"/>
-		<S i="2205" t="44c" on="1" s="192" frq="12402" n="DORCEL TV"/>
+		<S i="20d8" t="43c" on="1" s="192" frq="12090" n="DORCEL XXX"/>
+		<S i="24d4" t="446" on="1" s="192" frq="12285" n="DORCEL TV"/>
 	</Bouquet>
 	<Bouquet name="Beta Digital">
 		<S i="126e" t="3f7" on="1" s="192" frq="11420" n=".1."/>
@@ -401,368 +370,261 @@
 	</Bouquet>
 	<Bouquet name="UHD">
 		<S i="183d" t="40b" on="1" s="192" frq="10993" n="Pro7Sat.1 UHD"/>
-		<S i="1086" t="3ee" on="1" s="192" frq="11288" n="QVC UHD"/>
-		<S i="7da" t="449" on="1" s="192" frq="12343" n="SES Astra 1"/>
-		<S i="1" t="40b" on="1" s="192" frq="10993" n="SES UHD Demo Channel"/>
-		<S i="3" t="40b" on="1" s="192" frq="10993" n="SES UHD Demo Channel 02"/>
-		<S i="4" t="40b" on="1" s="192" frq="10993" n="SES UHD Demo Channel 03"/>
-		<S i="5" t="40b" on="1" s="192" frq="10993" n="SES UHD Demo Channel 04"/>
-		<S i="6" t="40b" on="1" s="192" frq="10993" n="SES UHD Demo Channel 05"/>
-		<S i="7" t="40b" on="1" s="192" frq="10993" n="SES UHD Demo Channel 06"/>
 		<S i="2" t="40b" on="1" s="192" frq="10993" n="UHD1 by ASTRA / HD+"/>
 		<S i="229" t="10" on="85" s="192" frq="11797" n="Sky Sport UHD"/>
 		<S i="228" t="10" on="85" s="192" frq="11797" n="Sky Sport Bundesliga UHD"/>
-		<S i="219a" t="448" on="1" s="192" frq="12324" n="EVENEMENT SPORT UHD HDR"/>
 	</Bouquet>
 	<Bouquet name="Astra_TV">
 		<S i="2896" t="40f" on="1" s="192" frq="11052" n="ARD-Test-R"/>
 		<S i="7699" t="41e" on="1" s="192" frq="10788" n="MEZZO"/>
 		<S i="1006" t="451" on="35" s="192" frq="12515" n="AB3"/>
+		<S i="101c" t="451" on="35" s="192" frq="12515" n="CANAL+ Action"/>
+		<S i="1005" t="451" on="35" s="192" frq="12515" n="BVN"/>
+		<S i="1009" t="451" on="35" s="192" frq="12515" n="INPLUS."/>
+		<S i="100a" t="451" on="35" s="192" frq="12515" n="INPLUS"/>
 		<S i="7a49" t="410" on="1" s="192" frq="11067" n="Telesur HD"/>
 		<S i="1090" t="3ee" on="1" s="192" frq="11288" n="TV Trwam"/>
-		<S i="101c" t="451" on="35" s="192" frq="12515" n="CANAL+ Action"/>
 		<S i="2f69" t="454" on="1" s="192" frq="12551" n="Canal Algerie"/>
 		<S i="2f6a" t="454" on="1" s="192" frq="12551" n="Algerie 3"/>
-		<S i="1005" t="451" on="35" s="192" frq="12515" n="BVN"/>
 		<S i="139d" t="3ea" on="1" s="192" frq="11229" n="NHK WORLD-JPN"/>
 		<S i="1647" t="42c" on="1" s="192" frq="11778" n="Cubavision Internacional"/>
 		<S i="1645" t="42c" on="1" s="192" frq="11778" n="TVMonaco"/>
 		<S i="18f1" t="3f4" on="3" s="192" frq="11376" n="TVGA EUROPA HD"/>
 		<S i="18f9" t="3f4" on="3" s="192" frq="11376" n="Telesur English"/>
-		<S i="101e" t="451" on="35" s="192" frq="12515" n="TVRI World"/>
-		<S i="1009" t="451" on="35" s="192" frq="12515" n="INPLUS."/>
-		<S i="100a" t="451" on="35" s="192" frq="12515" n="INPLUS"/>
-		<S i="378" t="457" on="1" s="192" frq="12603" n="DVB-I"/>
-		<S i="75f4" t="422" on="1" s="192" frq="10847" n="10847V SID 0x75f4"/>
-		<S i="2392" t="44a" on="1" s="192" frq="12363" n="12363V SID 0x2392"/>
-		<S i="23bc" t="44a" on="1" s="192" frq="12363" n="12363V SID 0x23bc"/>
-		<S i="23ec" t="44a" on="1" s="192" frq="12363" n="12363V SID 0x23ec"/>
-		<S i="2393" t="44a" on="1" s="192" frq="12363" n="12363V SID 0x2393"/>
-		<S i="2391" t="44a" on="1" s="192" frq="12363" n="12363V SID 0x2391"/>
-		<S i="2394" t="44a" on="1" s="192" frq="12363" n="12363V SID 0x2394"/>
-		<S i="23d2" t="44a" on="1" s="192" frq="12363" n="12363V SID 0x23d2"/>
-		<S i="7586" t="412" on="1" s="192" frq="11097" n="11097V SID 0x7586"/>
-		<S i="7585" t="412" on="1" s="192" frq="11097" n="11097V SID 0x7585"/>
-		<S i="757a" t="412" on="1" s="192" frq="11097" n="11097V SID 0x757a"/>
-		<S i="7580" t="412" on="1" s="192" frq="11097" n="11097V SID 0x7580"/>
-		<S i="76a6" t="41e" on="1" s="192" frq="10788" n="10788V SID 0x76a6"/>
-		<S i="7573" t="412" on="1" s="192" frq="11097" n="11097V SID 0x7573"/>
 		<S i="759b" t="422" on="1" s="192" frq="10847" n="10847V SID 0x759b"/>
-		<S i="768f" t="41e" on="1" s="192" frq="10788" n="10788V SID 0x768f"/>
-		<S i="7693" t="41e" on="1" s="192" frq="10788" n="10788V SID 0x7693"/>
-		<S i="7562" t="412" on="1" s="192" frq="11097" n="11097V SID 0x7562"/>
-		<S i="7563" t="412" on="1" s="192" frq="11097" n="11097V SID 0x7563"/>
-		<S i="7565" t="412" on="1" s="192" frq="11097" n="11097V SID 0x7565"/>
-		<S i="7566" t="412" on="1" s="192" frq="11097" n="11097V SID 0x7566"/>
-		<S i="7567" t="412" on="1" s="192" frq="11097" n="11097V SID 0x7567"/>
-		<S i="756a" t="412" on="1" s="192" frq="11097" n="11097V SID 0x756a"/>
-		<S i="756f" t="412" on="1" s="192" frq="11097" n="11097V SID 0x756f"/>
-		<S i="7571" t="412" on="1" s="192" frq="11097" n="11097V SID 0x7571"/>
-		<S i="7572" t="412" on="1" s="192" frq="11097" n="11097V SID 0x7572"/>
-		<S i="7583" t="412" on="1" s="192" frq="11097" n="11097V SID 0x7583"/>
-		<S i="7575" t="412" on="1" s="192" frq="11097" n="11097V SID 0x7575"/>
-		<S i="757e" t="412" on="1" s="192" frq="11097" n="11097V SID 0x757e"/>
-		<S i="756e" t="412" on="1" s="192" frq="11097" n="11097V SID 0x756e"/>
-		<S i="7690" t="41e" on="1" s="192" frq="10788" n="10788V SID 0x7690"/>
-		<S i="757d" t="412" on="1" s="192" frq="11097" n="11097V SID 0x757d"/>
-		<S i="757c" t="412" on="1" s="192" frq="11097" n="11097V SID 0x757c"/>
-		<S i="769c" t="41e" on="1" s="192" frq="10788" n="10788V SID 0x769c"/>
-		<S i="7576" t="412" on="1" s="192" frq="11097" n="11097V SID 0x7576"/>
-		<S i="7581" t="412" on="1" s="192" frq="11097" n="11097V SID 0x7581"/>
-		<S i="7578" t="412" on="1" s="192" frq="11097" n="11097V SID 0x7578"/>
-		<S i="749c" t="41c" on="1" s="192" frq="10758" n="10758V SID 0x749c"/>
-		<S i="74a1" t="41c" on="1" s="192" frq="10758" n="10758V SID 0x74a1"/>
-		<S i="74a4" t="41c" on="1" s="192" frq="10758" n="10758V SID 0x74a4"/>
-		<S i="74a6" t="41c" on="1" s="192" frq="10758" n="10758V SID 0x74a6"/>
-		<S i="74a7" t="41c" on="1" s="192" frq="10758" n="10758V SID 0x74a7"/>
-		<S i="7823" t="428" on="1" s="192" frq="10935" n="10935V SID 0x7823"/>
-		<S i="7826" t="428" on="1" s="192" frq="10935" n="10935V SID 0x7826"/>
-		<S i="7828" t="428" on="1" s="192" frq="10935" n="10935V SID 0x7828"/>
 	</Bouquet>
 	<Bouquet name="MTV Networks">
 		<S i="7008" t="436" on="1" s="192" frq="11973" n="Nick/Comedy Central+1"/>
-		<S i="6ff0" t="436" on="1" s="192" frq="11973" n="MTV 00s"/>
-		<S i="6ff1" t="436" on="1" s="192" frq="11973" n="MTV 80s"/>
 		<S i="6fff" t="436" on="1" s="192" frq="11973" n="MTV"/>
 		<S i="6fec" t="436" on="1" s="192" frq="11973" n="Comedy Central HD"/>
 		<S i="6fed" t="436" on="1" s="192" frq="11973" n="Comedy Central HD AT"/>
-		<S i="7000" t="436" on="1" s="192" frq="11973" n="Comedy Central HD."/>
-		<S i="7005" t="436" on="1" s="192" frq="11973" n="Nick_Jr.."/>
-		<S i="6ffc" t="436" on="1" s="192" frq="11973" n="Nick_Jr."/>
 		<S i="6ffb" t="436" on="1" s="192" frq="11973" n="Nick.Jr."/>
 		<S i="6ff9" t="436" on="1" s="192" frq="11973" n="Nick Junior Global"/>
 		<S i="6ff7" t="436" on="1" s="192" frq="11973" n="Nick Jr.."/>
-		<S i="6ff6" t="436" on="1" s="192" frq="11973" n="Nick Jr."/>
-		<S i="6ff5" t="436" on="1" s="192" frq="11973" n="Nick Jr"/>
-		<S i="6ffd" t="436" on="1" s="192" frq="11973" n="Nick_Jr_"/>
+		<S i="7697" t="41e" on="1" s="192" frq="10788" n="Nick_Jr.."/>
 	</Bouquet>
 	<Bouquet name="Telesat">
 		<S i="6fff" t="436" on="1" s="192" frq="11973" n="MTV"/>
-		<S i="fe0" t="451" on="35" s="192" frq="12515" n="Vivid"/>
 	</Bouquet>
 	<Bouquet name="Digital+">
 		<S i="75c6" t="422" on="1" s="192" frq="10847" n="PORTADA"/>
 		<S i="75a9" t="422" on="1" s="192" frq="10847" n="GUÍA"/>
 		<S i="75b0" t="422" on="1" s="192" frq="10847" n="Antig. ALQUILER G1"/>
-		<S i="778b" t="424" on="1" s="192" frq="10876" n="PLAYBOY TV"/>
-		<S i="7692" t="41e" on="1" s="192" frq="10788" n="MULTIDEPORTE"/>
-		<S i="76c2" t="40e" on="1" s="192" frq="11038" n="LA 1"/>
-		<S i="7474" t="3f0" on="1" s="192" frq="11317" n="LA 2"/>
-		<S i="7793" t="424" on="1" s="192" frq="10876" n="LALIGA TV BAR (H2)"/>
-		<S i="76c5" t="40e" on="1" s="192" frq="11038" n="LALIGA TV BAR 2 (H2)"/>
-		<S i="769a" t="41e" on="1" s="192" frq="10788" n="LALIGA TV BAR 3"/>
-		<S i="7574" t="412" on="1" s="192" frq="11097" n="DAZN 1 BAR"/>
-		<S i="7582" t="412" on="1" s="192" frq="11097" n="DAZN 2 BAR"/>
-		<S i="7469" t="3f0" on="1" s="192" frq="11317" n="NOVA"/>
-		<S i="778f" t="424" on="1" s="192" frq="10876" n="M+ DEPORTES"/>
-		<S i="7739" t="416" on="1" s="192" frq="11156" n="M+DEPORTES2"/>
-		<S i="77c2" t="40a" on="1" s="192" frq="10979" n="M+DEPORTES3"/>
-		<S i="77bf" t="40a" on="1" s="192" frq="10979" n="M+DEPORTES4"/>
-		<S i="77c8" t="40a" on="1" s="192" frq="10979" n="M+DEPORTES5"/>
-		<S i="769b" t="41e" on="1" s="192" frq="10788" n="M+DEPORTES6"/>
-		<S i="7736" t="416" on="1" s="192" frq="11156" n="M+Cine Español"/>
-		<S i="78bf" t="3ec" on="1" s="192" frq="11258" n="M+ CLÁSICOS HD"/>
-		<S i="78b7" t="3ec" on="1" s="192" frq="11258" n="M+ GOLF HD"/>
-		<S i="756d" t="412" on="1" s="192" frq="11097" n="M+ GOLF 2"/>
-		<S i="7577" t="412" on="1" s="192" frq="11097" n="CLASSICA"/>
-		<S i="772e" t="416" on="1" s="192" frq="11156" n="NICKELODEON"/>
-		<S i="7790" t="424" on="1" s="192" frq="10876" n="CALLE 13"/>
-		<S i="76a5" t="41e" on="1" s="192" frq="10788" n="EUROSPORT 2"/>
-		<S i="7477" t="3f0" on="1" s="192" frq="11317" n="AXN"/>
-		<S i="74a2" t="41c" on="1" s="192" frq="10758" n="MEZZO LIVE"/>
 		<S i="75f6" t="422" on="1" s="192" frq="10847" n="GUÍA FÁCIL"/>
+		<S i="759e" t="422" on="1" s="192" frq="10847" n="BAJO DEMANDA"/>
+		<S i="75d9" t="422" on="1" s="192" frq="10847" n="CONTRATO"/>
+		<S i="75e3" t="422" on="1" s="192" frq="10847" n="TJ"/>
+		<S i="778b" t="424" on="1" s="192" frq="10876" n="PLAYBOY TV"/>
+		<S i="7793" t="424" on="1" s="192" frq="10876" n="LALIGA TV BAR (H2)"/>
+		<S i="778f" t="424" on="1" s="192" frq="10876" n="M+ DEPORTES"/>
+		<S i="7790" t="424" on="1" s="192" frq="10876" n="CALLE 13"/>
+		<S i="778a" t="424" on="1" s="192" frq="10876" n="BabyTV"/>
+		<S i="778d" t="424" on="1" s="192" frq="10876" n="NAT GEOGRAPH"/>
+		<S i="7792" t="424" on="1" s="192" frq="10876" n="CUATRO"/>
+		<S i="778c" t="424" on="1" s="192" frq="10876" n="TELECINCO"/>
+		<S i="778e" t="424" on="1" s="192" frq="10876" n="M+ VAMOS BAR"/>
+		<S i="7692" t="41e" on="1" s="192" frq="10788" n="MULTIDEPORTE"/>
+		<S i="769a" t="41e" on="1" s="192" frq="10788" n="LALIGA TV BAR 3"/>
+		<S i="769b" t="41e" on="1" s="192" frq="10788" n="M+DEPORTES6"/>
+		<S i="76a5" t="41e" on="1" s="192" frq="10788" n="EUROSPORT 2"/>
 		<S i="769e" t="41e" on="1" s="192" frq="10788" n="LA SEXTA"/>
-		<S i="7888" t="414" on="1" s="192" frq="11126" n="BOING"/>
-		<S i="7889" t="414" on="1" s="192" frq="11126" n="ENERGY"/>
-		<S i="788b" t="414" on="1" s="192" frq="11126" n="DIVINITY"/>
-		<S i="788f" t="414" on="1" s="192" frq="11126" n="MTV ESPAÑA"/>
-		<S i="74a9" t="41c" on="1" s="192" frq="10758" n="Descarga Cisco"/>
-		<S i="78b4" t="3ec" on="1" s="192" frq="11258" n="M+LCAMPEONES"/>
-		<S i="749e" t="41c" on="1" s="192" frq="10758" n="M+LCAMPEON2"/>
 		<S i="769f" t="41e" on="1" s="192" frq="10788" n="M+LCAMPEON3"/>
-		<S i="749f" t="41c" on="1" s="192" frq="10758" n="M+LCAMPEON3 (HD)"/>
-		<S i="77d8" t="40a" on="1" s="192" frq="10979" n="M+LCAMPEON4"/>
-		<S i="77c4" t="40a" on="1" s="192" frq="10979" n="M+LCAMPEON5"/>
-		<S i="74ff" t="420" on="1" s="192" frq="10817" n="LALIGA TV BAR (HD-H2)"/>
-		<S i="749b" t="41c" on="1" s="192" frq="10758" n="LALIGA TV HYPERMOTION"/>
-		<S i="7831" t="428" on="1" s="192" frq="10935" n="LALIGA TV HYPERMOTION 2"/>
-		<S i="782a" t="428" on="1" s="192" frq="10935" n="LALIGA TV HYPERMOTION 3"/>
-		<S i="7830" t="428" on="1" s="192" frq="10935" n="LALIGA TV BAR 4"/>
-		<S i="77bc" t="40a" on="1" s="192" frq="10979" n="FDF"/>
-		<S i="7890" t="414" on="1" s="192" frq="11126" n="REPLAY"/>
-		<S i="7891" t="414" on="1" s="192" frq="11126" n="BE MAD"/>
-		<S i="77c7" t="40a" on="1" s="192" frq="10979" n="DreamWorks"/>
-		<S i="746a" t="3f0" on="1" s="192" frq="11317" n="IBERALIA TV"/>
+		<S i="76a4" t="41e" on="1" s="192" frq="10788" n="DAZN 1"/>
+		<S i="7697" t="41e" on="1" s="192" frq="10788" n="NICK JR"/>
+		<S i="76c2" t="40e" on="1" s="192" frq="11038" n="LA 1"/>
+		<S i="76c5" t="40e" on="1" s="192" frq="11038" n="LALIGA TV BAR 2 (H2)"/>
 		<S i="76c7" t="40e" on="1" s="192" frq="11038" n="TCM"/>
 		<S i="76c8" t="40e" on="1" s="192" frq="11038" n="COMEDY CENTRAL"/>
-		<S i="759e" t="422" on="1" s="192" frq="10847" n="BAJO DEMANDA"/>
 		<S i="76cc" t="40e" on="1" s="192" frq="11038" n="TELEDEPORTE"/>
-		<S i="778a" t="424" on="1" s="192" frq="10876" n="BabyTV"/>
+		<S i="76c1" t="40e" on="1" s="192" frq="11038" n="CLAN TVE"/>
+		<S i="76cb" t="40e" on="1" s="192" frq="11038" n="WARNERTV"/>
+		<S i="7474" t="3f0" on="1" s="192" frq="11317" n="LA 2"/>
+		<S i="7469" t="3f0" on="1" s="192" frq="11317" n="NOVA"/>
+		<S i="7477" t="3f0" on="1" s="192" frq="11317" n="AXN"/>
+		<S i="746a" t="3f0" on="1" s="192" frq="11317" n="IBERALIA TV"/>
+		<S i="746f" t="3f0" on="1" s="192" frq="11317" n="STAR Channel"/>
+		<S i="7472" t="3f0" on="1" s="192" frq="11317" n="NAT GEO WILD"/>
+		<S i="7473" t="3f0" on="1" s="192" frq="11317" n="ARAGON TV INT"/>
+		<S i="7574" t="412" on="1" s="192" frq="11097" n="DAZN 1 BAR"/>
+		<S i="7582" t="412" on="1" s="192" frq="11097" n="DAZN 2 BAR"/>
+		<S i="756d" t="412" on="1" s="192" frq="11097" n="M+ GOLF 2"/>
+		<S i="7577" t="412" on="1" s="192" frq="11097" n="CLASSICA"/>
+		<S i="7587" t="412" on="1" s="192" frq="11097" n="NEOX"/>
+		<S i="756c" t="412" on="1" s="192" frq="11097" n="M+VAMOSBAR2"/>
+		<S i="7739" t="416" on="1" s="192" frq="11156" n="M+DEPORTES2"/>
+		<S i="7736" t="416" on="1" s="192" frq="11156" n="M+Cine Español"/>
+		<S i="772e" t="416" on="1" s="192" frq="11156" n="NICKELODEON"/>
 		<S i="7729" t="416" on="1" s="192" frq="11156" n="CANAL SUR A."/>
 		<S i="772d" t="416" on="1" s="192" frq="11156" n="EUROSPORT 1"/>
-		<S i="7587" t="412" on="1" s="192" frq="11097" n="NEOX"/>
-		<S i="75d9" t="422" on="1" s="192" frq="10847" n="CONTRATO"/>
 		<S i="7730" t="416" on="1" s="192" frq="11156" n="COSMO"/>
 		<S i="7731" t="416" on="1" s="192" frq="11156" n="BBC HISTORY"/>
 		<S i="7738" t="416" on="1" s="192" frq="11156" n="24 HORAS"/>
 		<S i="772f" t="416" on="1" s="192" frq="11156" n="DISCOVERY"/>
-		<S i="746f" t="3f0" on="1" s="192" frq="11317" n="STAR Channel"/>
-		<S i="75e3" t="422" on="1" s="192" frq="10847" n="TJ"/>
-		<S i="76a4" t="41e" on="1" s="192" frq="10788" n="DAZN 1"/>
 		<S i="772a" t="416" on="1" s="192" frq="11156" n="DAZN 2"/>
+		<S i="772c" t="416" on="1" s="192" frq="11156" n="ANTENA 3"/>
+		<S i="7734" t="416" on="1" s="192" frq="11156" n="M+ VAMOS"/>
+		<S i="77c2" t="40a" on="1" s="192" frq="10979" n="M+DEPORTES3"/>
+		<S i="77bf" t="40a" on="1" s="192" frq="10979" n="M+DEPORTES4"/>
+		<S i="77c8" t="40a" on="1" s="192" frq="10979" n="M+DEPORTES5"/>
+		<S i="77d8" t="40a" on="1" s="192" frq="10979" n="M+LCAMPEON4"/>
+		<S i="77c4" t="40a" on="1" s="192" frq="10979" n="M+LCAMPEON5"/>
+		<S i="77bc" t="40a" on="1" s="192" frq="10979" n="FDF"/>
+		<S i="77c7" t="40a" on="1" s="192" frq="10979" n="DreamWorks"/>
 		<S i="77be" t="40a" on="1" s="192" frq="10979" n="DAZN 3"/>
 		<S i="77c0" t="40a" on="1" s="192" frq="10979" n="DAZN 4"/>
-		<S i="7697" t="41e" on="1" s="192" frq="10788" n="NICK JR"/>
-		<S i="778d" t="424" on="1" s="192" frq="10876" n="NAT GEOGRAPH"/>
-		<S i="7472" t="3f0" on="1" s="192" frq="11317" n="NAT GEO WILD"/>
-		<S i="7473" t="3f0" on="1" s="192" frq="11317" n="ARAGON TV INT"/>
-		<S i="76c1" t="40e" on="1" s="192" frq="11038" n="CLAN TVE"/>
-		<S i="76cb" t="40e" on="1" s="192" frq="11038" n="WARNERTV"/>
-		<S i="772c" t="416" on="1" s="192" frq="11156" n="ANTENA 3"/>
-		<S i="7792" t="424" on="1" s="192" frq="10876" n="CUATRO"/>
-		<S i="778c" t="424" on="1" s="192" frq="10876" n="TELECINCO"/>
-		<S i="7734" t="416" on="1" s="192" frq="11156" n="M+ VAMOS"/>
-		<S i="778e" t="424" on="1" s="192" frq="10876" n="M+ VAMOS BAR"/>
-		<S i="756c" t="412" on="1" s="192" frq="11097" n="M+VAMOSBAR2"/>
-		<S i="749a" t="41c" on="1" s="192" frq="10758" n="Movistar Plus HD"/>
-		<S i="750f" t="420" on="1" s="192" frq="10817" n="M+ LALIGA HD"/>
-		<S i="750d" t="420" on="1" s="192" frq="10817" n="M+ LALIGA 2 HD"/>
-		<S i="74a3" t="41c" on="1" s="192" frq="10758" n="M+ LALIGA 3 HD"/>
-		<S i="750b" t="420" on="1" s="192" frq="10817" n="M+ DRAMA HD"/>
-		<S i="7509" t="420" on="1" s="192" frq="10817" n="M+ ACCIÓN HD"/>
+		<S i="78bf" t="3ec" on="1" s="192" frq="11258" n="M+ CLÁSICOS HD"/>
+		<S i="78b7" t="3ec" on="1" s="192" frq="11258" n="M+ GOLF HD"/>
+		<S i="78b4" t="3ec" on="1" s="192" frq="11258" n="M+LCAMPEONES"/>
 		<S i="78b6" t="3ec" on="1" s="192" frq="11258" n="M+ HITS HD"/>
 		<S i="78b8" t="3ec" on="1" s="192" frq="11258" n="CAZAyPESCA HD"/>
 		<S i="78c0" t="3ec" on="1" s="192" frq="11258" n="M+DEPORTESHD"/>
+		<S i="78be" t="3ec" on="1" s="192" frq="11258" n="M+Documentales HD"/>
+		<S i="78b5" t="3ec" on="1" s="192" frq="11258" n="M+ VAMOS 3 HD"/>
+		<S i="74a2" t="41c" on="1" s="192" frq="10758" n="MEZZO LIVE"/>
+		<S i="74a9" t="41c" on="1" s="192" frq="10758" n="Descarga Cisco"/>
+		<S i="749e" t="41c" on="1" s="192" frq="10758" n="M+LCAMPEON2"/>
+		<S i="749f" t="41c" on="1" s="192" frq="10758" n="M+LCAMPEON3 (HD)"/>
+		<S i="749b" t="41c" on="1" s="192" frq="10758" n="LALIGA TV HYPERMOTION"/>
+		<S i="749a" t="41c" on="1" s="192" frq="10758" n="Movistar Plus HD"/>
+		<S i="74a3" t="41c" on="1" s="192" frq="10758" n="M+ LALIGA 3 HD"/>
+		<S i="749d" t="41c" on="1" s="192" frq="10758" n="DAZN LALIGA 2 HD"/>
+		<S i="7888" t="414" on="1" s="192" frq="11126" n="BOING"/>
+		<S i="7889" t="414" on="1" s="192" frq="11126" n="ENERGY"/>
+		<S i="788b" t="414" on="1" s="192" frq="11126" n="DIVINITY"/>
+		<S i="788f" t="414" on="1" s="192" frq="11126" n="MTV ESPAÑA"/>
+		<S i="7890" t="414" on="1" s="192" frq="11126" n="REPLAY"/>
+		<S i="7891" t="414" on="1" s="192" frq="11126" n="BE MAD"/>
+		<S i="74ff" t="420" on="1" s="192" frq="10817" n="LALIGA TV BAR (HD-H2)"/>
+		<S i="750f" t="420" on="1" s="192" frq="10817" n="M+ LALIGA HD"/>
+		<S i="750d" t="420" on="1" s="192" frq="10817" n="M+ LALIGA 2 HD"/>
+		<S i="750b" t="420" on="1" s="192" frq="10817" n="M+ DRAMA HD"/>
+		<S i="7509" t="420" on="1" s="192" frq="10817" n="M+ ACCIÓN HD"/>
+		<S i="750c" t="420" on="1" s="192" frq="10817" n="M+ Originales HD"/>
+		<S i="7508" t="420" on="1" s="192" frq="10817" n="M+ VAMOSHD"/>
+		<S i="7831" t="428" on="1" s="192" frq="10935" n="LALIGA TV HYPERMOTION 2"/>
+		<S i="782a" t="428" on="1" s="192" frq="10935" n="LALIGA TV HYPERMOTION 3"/>
+		<S i="7830" t="428" on="1" s="192" frq="10935" n="LALIGA TV BAR 4"/>
 		<S i="7532" t="426" on="1" s="192" frq="10906" n="M+DEPORTES2HD"/>
 		<S i="7531" t="426" on="1" s="192" frq="10906" n="DAZN F1 HD"/>
 		<S i="7534" t="426" on="1" s="192" frq="10906" n="DAZN LALIGA HD"/>
-		<S i="749d" t="41c" on="1" s="192" frq="10758" n="DAZN LALIGA 2 HD"/>
-		<S i="750c" t="420" on="1" s="192" frq="10817" n="M+ Originales HD"/>
 		<S i="7535" t="426" on="1" s="192" frq="10906" n="EUROSPORT1HD"/>
 		<S i="7537" t="426" on="1" s="192" frq="10906" n="M+COMEDIA HD"/>
 		<S i="7533" t="426" on="1" s="192" frq="10906" n="M+ Indie HD"/>
-		<S i="78be" t="3ec" on="1" s="192" frq="11258" n="M+Documentales HD"/>
-		<S i="78b5" t="3ec" on="1" s="192" frq="11258" n="M+ VAMOS 3 HD"/>
-		<S i="7508" t="420" on="1" s="192" frq="10817" n="M+ VAMOSHD"/>
 	</Bouquet>
 	<Bouquet name="CSAT">
 		<S i="206d" t="432" on="1" s="192" frq="11895" n="BFM TV"/>
-		<S i="23f4" t="44a" on="1" s="192" frq="12363" n="INFO TECHNIQUE"/>
-		<S i="21ae" t="448" on="1" s="192" frq="12324" n="MOSAIQUE"/>
+		<S i="207b" t="432" on="1" s="192" frq="11895" n="F3 AQUITAINE"/>
+		<S i="2083" t="432" on="1" s="192" frq="11895" n="GULLI"/>
+		<S i="207a" t="432" on="1" s="192" frq="11895" n="CANAL+GRAND ECRAN"/>
+		<S i="2081" t="432" on="1" s="192" frq="11895" n="ARTE"/>
+		<S i="2075" t="432" on="1" s="192" frq="11895" n="RMC STORY"/>
+		<S i="2076" t="432" on="1" s="192" frq="11895" n="L&apos;EQUIPE"/>
 		<S i="245a" t="440" on="1" s="192" frq="12168" n="FRANCE 2"/>
 		<S i="245d" t="440" on="1" s="192" frq="12168" n="FRANCE 3"/>
+		<S i="2469" t="440" on="1" s="192" frq="12168" n="F3 RHONE ALPES"/>
+		<S i="2464" t="440" on="1" s="192" frq="12168" n="F3 LANGUEDOCROUS"/>
+		<S i="2468" t="440" on="1" s="192" frq="12168" n="FRANCE 4"/>
+		<S i="245c" t="440" on="1" s="192" frq="12168" n="LCP"/>
+		<S i="2456" t="440" on="1" s="192" frq="12168" n="OCS"/>
+		<S i="2457" t="440" on="1" s="192" frq="12168" n="M6"/>
+		<S i="2459" t="440" on="1" s="192" frq="12168" n="USHUAIA TV"/>
+		<S i="2460" t="440" on="1" s="192" frq="12168" n="TF1"/>
+		<S i="2458" t="440" on="1" s="192" frq="12168" n="W9"/>
+		<S i="2461" t="440" on="1" s="192" frq="12168" n="EUROSPORT 1"/>
+		<S i="2462" t="440" on="1" s="192" frq="12168" n="BEIN SPORTS 1"/>
 		<S i="2330" t="442" on="1" s="192" frq="12207" n="FRANCE 5"/>
-		<S i="220d" t="44c" on="1" s="192" frq="12402" n="FRANCEINFO:"/>
+		<S i="232d" t="442" on="1" s="192" frq="12207" n="TELETOON+"/>
+		<S i="2338" t="442" on="1" s="192" frq="12207" n="XXL"/>
+		<S i="2329" t="442" on="1" s="192" frq="12207" n="CANAL+BOX OFFICE"/>
+		<S i="2335" t="442" on="1" s="192" frq="12207" n="CSTAR"/>
+		<S i="2336" t="442" on="1" s="192" frq="12207" n="CNEWS"/>
+		<S i="2331" t="442" on="1" s="192" frq="12207" n="LCI"/>
+		<S i="232e" t="442" on="1" s="192" frq="12207" n="PLANETE+"/>
+		<S i="232c" t="442" on="1" s="192" frq="12207" n="PARIS PREMIERE"/>
+		<S i="2332" t="442" on="1" s="192" frq="12207" n="INFOSPORT+"/>
+		<S i="2592" t="448" on="1" s="192" frq="12324" n="FRANCEINFO:"/>
+		<S i="2581" t="448" on="1" s="192" frq="12324" n="F3 ALSACE"/>
+		<S i="2591" t="448" on="1" s="192" frq="12324" n="LA CHAINE METEO"/>
+		<S i="2588" t="448" on="1" s="192" frq="12324" n="TF1 SERIES FILMS"/>
+		<S i="258b" t="448" on="1" s="192" frq="12324" n="CINE+ EMOTION"/>
+		<S i="2589" t="448" on="1" s="192" frq="12324" n="CINE+ FESTIVAL"/>
+		<S i="258a" t="448" on="1" s="192" frq="12324" n="CINE+ FAMILY"/>
+		<S i="258c" t="448" on="1" s="192" frq="12324" n="SERIE CLUB"/>
+		<S i="2582" t="448" on="1" s="192" frq="12324" n="BEIN SPORTS MAX 4"/>
+		<S i="2583" t="448" on="1" s="192" frq="12324" n="BEIN SPORTS MAX 5"/>
+		<S i="2584" t="448" on="1" s="192" frq="12324" n="BEIN SPORTS MAX 6"/>
+		<S i="258d" t="448" on="1" s="192" frq="12324" n="VIXEN"/>
 		<S i="2649" t="460" on="1" s="192" frq="12728" n="F3 BNORMANDIE"/>
 		<S i="264a" t="460" on="1" s="192" frq="12728" n="F3 PAYS DE LA LOIRE"/>
 		<S i="264b" t="460" on="1" s="192" frq="12728" n="F3 COTE D&apos;AZUR"/>
 		<S i="264c" t="460" on="1" s="192" frq="12728" n="F3 CENTRE"/>
-		<S i="220e" t="44c" on="1" s="192" frq="12402" n="F3 RHONE ALPES"/>
 		<S i="200f" t="430" on="1" s="192" frq="11856" n="F3 BRETAGNE"/>
-		<S i="207b" t="432" on="1" s="192" frq="11895" n="F3 AQUITAINE"/>
-		<S i="22d2" t="434" on="1" s="192" frq="11934" n="F3 MIDI PYRENEES"/>
-		<S i="2270" t="438" on="1" s="192" frq="12012" n="F3 CORSEVIASTELLA"/>
-		<S i="24bd" t="43c" on="1" s="192" frq="12090" n="F3 PROVENCE ALPES"/>
-		<S i="2464" t="440" on="1" s="192" frq="12168" n="F3 LANGUEDOCROUS"/>
-		<S i="219e" t="448" on="1" s="192" frq="12324" n="F3 PICARDIE"/>
-		<S i="21a0" t="448" on="1" s="192" frq="12324" n="F3 FRANCHE COMTE"/>
-		<S i="21a1" t="448" on="1" s="192" frq="12324" n="F3 BOURGOGNE"/>
-		<S i="21a2" t="448" on="1" s="192" frq="12324" n="F3 ALPES"/>
-		<S i="21a3" t="448" on="1" s="192" frq="12324" n="F3 LIMOUSIN"/>
-		<S i="21a4" t="448" on="1" s="192" frq="12324" n="F3 LORRAINE"/>
-		<S i="21a5" t="448" on="1" s="192" frq="12324" n="F3 PARIS IDF"/>
-		<S i="21a6" t="448" on="1" s="192" frq="12324" n="F3 POITOUCHAR"/>
-		<S i="21a7" t="448" on="1" s="192" frq="12324" n="F3 CHAMP ARDENNE"/>
-		<S i="21a8" t="448" on="1" s="192" frq="12324" n="F3 HNORMANDIE"/>
-		<S i="21a9" t="448" on="1" s="192" frq="12324" n="F3 ALSACE"/>
-		<S i="24c9" t="43c" on="1" s="192" frq="12090" n="F3 AUVERGNE"/>
-		<S i="21aa" t="448" on="1" s="192" frq="12324" n="NOA"/>
-		<S i="220c" t="44c" on="1" s="192" frq="12402" n="F3 NORD PDC"/>
-		<S i="22cd" t="434" on="1" s="192" frq="11934" n="CANAL+"/>
-		<S i="21fd" t="44c" on="1" s="192" frq="12402" n="FRANCE 4"/>
-		<S i="2083" t="432" on="1" s="192" frq="11895" n="GULLI"/>
-		<S i="2201" t="44c" on="1" s="192" frq="12402" n="TV BREIZH"/>
-		<S i="2202" t="44c" on="1" s="192" frq="12402" n="RFM TV"/>
-		<S i="2203" t="44c" on="1" s="192" frq="12402" n="TIJI"/>
-		<S i="23aa" t="44a" on="1" s="192" frq="12363" n="6PLAY"/>
-		<S i="23ab" t="44a" on="1" s="192" frq="12363" n="CANAL VOD"/>
-		<S i="23ac" t="44a" on="1" s="192" frq="12363" n="ESPACE CLIENT"/>
-		<S i="2390" t="44a" on="1" s="192" frq="12363" n="MES VIDEOS"/>
-		<S i="245f" t="440" on="1" s="192" frq="12168" n="BARKER COLLECTIVITES SD4"/>
+		<S i="1c21" t="430" on="1" s="192" frq="11856" n="F3 ALPES"/>
 		<S i="2014" t="430" on="1" s="192" frq="11856" n="TFX"/>
 		<S i="2015" t="430" on="1" s="192" frq="11856" n="TMC"/>
-		<S i="245c" t="440" on="1" s="192" frq="12168" n="LCP"/>
-		<S i="207a" t="432" on="1" s="192" frq="11895" n="CANAL+GRAND ECRAN"/>
-		<S i="2f71" t="454" on="1" s="192" frq="12551" n="NRJ 12"/>
-		<S i="2334" t="442" on="1" s="192" frq="12207" n="C8"/>
-		<S i="220a" t="44c" on="1" s="192" frq="12402" n="6TER"/>
-		<S i="2081" t="432" on="1" s="192" frq="11895" n="ARTE"/>
-		<S i="206e" t="432" on="1" s="192" frq="11895" n="POLAR+"/>
+		<S i="200d" t="430" on="1" s="192" frq="11856" n="GOLF+"/>
+		<S i="200c" t="430" on="1" s="192" frq="11856" n="NRJ HITS"/>
+		<S i="2011" t="430" on="1" s="192" frq="11856" n="RMC DECOUVERTE"/>
+		<S i="2012" t="430" on="1" s="192" frq="11856" n="BEIN SPORTS 2"/>
+		<S i="2013" t="430" on="1" s="192" frq="11856" n="BEIN SPORTS 3"/>
+		<S i="22d2" t="434" on="1" s="192" frq="11934" n="F3 MIDI PYRENEES"/>
+		<S i="22c9" t="434" on="1" s="192" frq="11934" n="F3 PICARDIE"/>
+		<S i="22d9" t="434" on="1" s="192" frq="11934" n="F3 FRANCHE COMTE"/>
+		<S i="22da" t="434" on="1" s="192" frq="11934" n="F3 BOURGOGNE"/>
+		<S i="22cd" t="434" on="1" s="192" frq="11934" n="CANAL+"/>
 		<S i="22ce" t="434" on="1" s="192" frq="11934" n="CANAL+DOCS"/>
-		<S i="2077" t="432" on="1" s="192" frq="11895" n="LA CHAINE METEO"/>
-		<S i="206f" t="432" on="1" s="192" frq="11895" n="BFM BUSINESS"/>
-		<S i="21ff" t="44c" on="1" s="192" frq="12402" n="TF1 SERIES FILMS"/>
-		<S i="24c3" t="43c" on="1" s="192" frq="12090" n="TELETOON+"/>
-		<S i="427e" t="446" on="1" s="192" frq="12285" n="ANIMAUX"/>
-		<S i="4287" t="446" on="1" s="192" frq="12285" n="MANGAS"/>
-		<S i="4280" t="446" on="1" s="192" frq="12285" n="XXL"/>
-		<S i="2018" t="430" on="1" s="192" frq="11856" n="CANAL J"/>
+		<S i="22d4" t="434" on="1" s="192" frq="11934" n="COMEDIE+"/>
+		<S i="22c6" t="434" on="1" s="192" frq="11934" n="TV5 MONDE"/>
+		<S i="22d6" t="434" on="1" s="192" frq="11934" n="MEZZO"/>
+		<S i="22c5" t="434" on="1" s="192" frq="11934" n="MTV"/>
+		<S i="2270" t="438" on="1" s="192" frq="12012" n="F3 CORSEVIASTELLA"/>
 		<S i="2263" t="438" on="1" s="192" frq="12012" n="CANAL+CINEMA.S"/>
 		<S i="2264" t="438" on="1" s="192" frq="12012" n="CANAL+SPORT"/>
-		<S i="23ad" t="44a" on="1" s="192" frq="12363" n="CANAL+SERIES"/>
 		<S i="2265" t="438" on="1" s="192" frq="12012" n="CANAL+kids"/>
 		<S i="2271" t="438" on="1" s="192" frq="12012" n="CANAL+FOOT"/>
 		<S i="2267" t="438" on="1" s="192" frq="12012" n="CINE+ FRISSON"/>
-		<S i="245b" t="440" on="1" s="192" frq="12168" n="CINE+ EMOTION"/>
 		<S i="2269" t="438" on="1" s="192" frq="12012" n="CINE+ CLASSIC"/>
-		<S i="200e" t="430" on="1" s="192" frq="11856" n="CINE+ FESTIVAL"/>
-		<S i="2268" t="438" on="1" s="192" frq="12012" n="CINE+ FAMILY"/>
-		<S i="2329" t="442" on="1" s="192" frq="12207" n="CANAL+BOX OFFICE"/>
-		<S i="22d4" t="434" on="1" s="192" frq="11934" n="COMEDIE+"/>
-		<S i="23a4" t="44a" on="1" s="192" frq="12363" n="ASSOCIATION MATERIEL"/>
-		<S i="23a3" t="44a" on="1" s="192" frq="12363" n="TOUS VOS PROGRAMMES"/>
-		<S i="22c6" t="434" on="1" s="192" frq="11934" n="TV5 MONDE"/>
-		<S i="22d6" t="434" on="1" s="192" frq="11934" n="MEZZO"/>
-		<S i="2262" t="438" on="1" s="192" frq="12012" n="MEZZO LIVE"/>
-		<S i="22c5" t="434" on="1" s="192" frq="11934" n="MTV"/>
-		<S i="22d3" t="434" on="1" s="192" frq="11934" n="EQUIDIA"/>
-		<S i="226b" t="438" on="1" s="192" frq="12012" n="PIWI+"/>
-		<S i="226c" t="438" on="1" s="192" frq="12012" n="MAN X"/>
-		<S i="24bc" t="43c" on="1" s="192" frq="12090" n="OCS PULP"/>
-		<S i="2456" t="440" on="1" s="192" frq="12168" n="OCS"/>
-		<S i="2457" t="440" on="1" s="192" frq="12168" n="M6"/>
-		<S i="24b9" t="43c" on="1" s="192" frq="12090" n="UNIONTV"/>
-		<S i="2459" t="440" on="1" s="192" frq="12168" n="USHUAIA TV"/>
-		<S i="2079" t="432" on="1" s="192" frq="11895" n="NICKELODEON TEEN"/>
-		<S i="2075" t="432" on="1" s="192" frq="11895" n="RMC STORY"/>
-		<S i="2335" t="442" on="1" s="192" frq="12207" n="CSTAR"/>
-		<S i="2336" t="442" on="1" s="192" frq="12207" n="CNEWS"/>
-		<S i="2331" t="442" on="1" s="192" frq="12207" n="LCI"/>
+		<S i="24bd" t="43c" on="1" s="192" frq="12090" n="F3 PROVENCE ALPES"/>
+		<S i="20d4" t="43c" on="1" s="192" frq="12090" n="F3 LIMOUSIN"/>
+		<S i="24c9" t="43c" on="1" s="192" frq="12090" n="F3 AUVERGNE"/>
+		<S i="20da" t="43c" on="1" s="192" frq="12090" n="TV BREIZH"/>
+		<S i="20d9" t="43c" on="1" s="192" frq="12090" n="RFM TV"/>
+		<S i="20dc" t="43c" on="1" s="192" frq="12090" n="PIWI+"/>
 		<S i="24c6" t="43c" on="1" s="192" frq="12090" n="TRACE URBAN"/>
-		<S i="24c7" t="43c" on="1" s="192" frq="12090" n="GAME ONE"/>
-		<S i="2070" t="432" on="1" s="192" frq="11895" n="A LA UNE"/>
-		<S i="22d5" t="434" on="1" s="192" frq="11934" n="SERIE CLUB"/>
-		<S i="24bf" t="43c" on="1" s="192" frq="12090" n="NOVELAS TV"/>
-		<S i="4284" t="446" on="1" s="192" frq="12285" n="Paramount Channel"/>
-		<S i="4285" t="446" on="1" s="192" frq="12285" n="Seasons"/>
-		<S i="4283" t="446" on="1" s="192" frq="12285" n="OCS Geants"/>
-		<S i="23d5" t="44a" on="1" s="192" frq="12363" n="MYTF1"/>
-		<S i="2460" t="440" on="1" s="192" frq="12168" n="TF1"/>
-		<S i="2206" t="44c" on="1" s="192" frq="12402" n="TEVA"/>
-		<S i="2207" t="44c" on="1" s="192" frq="12402" n="GOLF+"/>
-		<S i="2208" t="44c" on="1" s="192" frq="12402" n="PLANETE+AVENTURE"/>
-		<S i="2458" t="440" on="1" s="192" frq="12168" n="W9"/>
-		<S i="21fe" t="44c" on="1" s="192" frq="12402" n="NATIONAL GEOGRAPHIC  WILD"/>
-		<S i="22c8" t="434" on="1" s="192" frq="11934" n="HISTOIRE TV"/>
-		<S i="2076" t="432" on="1" s="192" frq="11895" n="L&apos;EQUIPE"/>
-		<S i="427c" t="446" on="1" s="192" frq="12285" n="AUTOMOTO la chaine"/>
-		<S i="427d" t="446" on="1" s="192" frq="12285" n="AB1"/>
-		<S i="4286" t="446" on="1" s="192" frq="12285" n="ACTION"/>
-		<S i="428b" t="446" on="1" s="192" frq="12285" n="RTL9"/>
-		<S i="24c0" t="43c" on="1" s="192" frq="12090" n="DISNEY CHANNEL+1"/>
-		<S i="4282" t="446" on="1" s="192" frq="12285" n="Toute L Histoire"/>
-		<S i="428c" t="446" on="1" s="192" frq="12285" n="CHASSE ET PECHE"/>
-		<S i="232e" t="442" on="1" s="192" frq="12207" n="PLANETE+"/>
-		<S i="24c1" t="43c" on="1" s="192" frq="12090" n="PLANETE+CRIME"/>
-		<S i="2199" t="448" on="1" s="192" frq="12324" n="NICKELODEON"/>
-		<S i="200c" t="430" on="1" s="192" frq="11856" n="NRJ HITS"/>
-		<S i="2017" t="430" on="1" s="192" frq="11856" n="MELODY"/>
-		<S i="23f1" t="44a" on="1" s="192" frq="12363" n="NUMEROTATIONS CANAL+"/>
-		<S i="232c" t="442" on="1" s="192" frq="12207" n="PARIS PREMIERE"/>
-		<S i="2461" t="440" on="1" s="192" frq="12168" n="EUROSPORT 1"/>
+		<S i="20db" t="43c" on="1" s="192" frq="12090" n="PLANETE+AVENTURE"/>
+		<S i="20dd" t="43c" on="1" s="192" frq="12090" n="PLANETE+CRIME"/>
+		<S i="20e2" t="43c" on="1" s="192" frq="12090" n="NICKELODEON"/>
+		<S i="20df" t="43c" on="1" s="192" frq="12090" n="MELODY"/>
 		<S i="24be" t="43c" on="1" s="192" frq="12090" n="EUROSPORT 2"/>
-		<S i="2463" t="440" on="1" s="192" frq="12168" n="CHAINE EVENEMENT"/>
-		<S i="2011" t="430" on="1" s="192" frq="11856" n="RMC DECOUVERTE"/>
 		<S i="24c8" t="43c" on="1" s="192" frq="12090" n="CANAL+SPORT360"/>
-		<S i="2332" t="442" on="1" s="192" frq="12207" n="INFOSPORT+"/>
-		<S i="24ba" t="43c" on="1" s="192" frq="12090" n="DAZN 1"/>
-		<S i="2009" t="430" on="1" s="192" frq="11856" n="BEIN SPORTS MAX 4"/>
-		<S i="200a" t="430" on="1" s="192" frq="11856" n="BEIN SPORTS MAX 5"/>
-		<S i="200b" t="430" on="1" s="192" frq="11856" n="BEIN SPORTS MAX 6"/>
-		<S i="2074" t="432" on="1" s="192" frq="11895" n="BEIN SPORTS MAX 10"/>
-		<S i="24bb" t="43c" on="1" s="192" frq="12090" n="MULTISPORTS 1"/>
-		<S i="2209" t="44c" on="1" s="192" frq="12402" n="MULTISPORTS 3"/>
-		<S i="220b" t="44c" on="1" s="192" frq="12402" n="MULTISPORTS 4"/>
-		<S i="22c7" t="434" on="1" s="192" frq="11934" n="MULTISPORTS 5"/>
-		<S i="24ca" t="43c" on="1" s="192" frq="12090" n="MULTISPORTS 6"/>
-		<S i="2462" t="440" on="1" s="192" frq="12168" n="BEIN SPORTS 1"/>
-		<S i="2012" t="430" on="1" s="192" frq="11856" n="BEIN SPORTS 2"/>
-		<S i="2013" t="430" on="1" s="192" frq="11856" n="BEIN SPORTS 3"/>
-		<S i="4288" t="446" on="1" s="192" frq="12285" n="Olympia TV"/>
-		<S i="21af" t="448" on="1" s="192" frq="12324" n="MOSAIQUE BEIN SPORTS"/>
-		<S i="4289" t="446" on="1" s="192" frq="12285" n="Canal Evenement Metropole"/>
-		<S i="219a" t="448" on="1" s="192" frq="12324" n="EVENEMENT SPORT UHD HDR"/>
-		<S i="23a5" t="44a" on="1" s="192" frq="12363" n="NETFLIX"/>
-		<S i="226f" t="438" on="1" s="192" frq="12012" n="VIXEN"/>
-		<S i="2455" t="440" on="1" s="192" frq="12168" n="PINK X"/>
-		<S i="23d1" t="44a" on="1" s="192" frq="12363" n="LE X CANALVOD"/>
-		<S i="23d3" t="44a" on="1" s="192" frq="12363" n="PASS XXL DORCEL"/>
-		<S i="23d6" t="44a" on="1" s="192" frq="12363" n="PASS PINK X"/>
-		<S i="2204" t="44c" on="1" s="192" frq="12402" n="DORCEL XXX"/>
-		<S i="2205" t="44c" on="1" s="192" frq="12402" n="DORCEL TV"/>
-		<S i="23d4" t="44a" on="1" s="192" frq="12363" n="DIAGNOSTIC TECHNIQUE"/>
-		<S i="219b" t="448" on="1" s="192" frq="12324" n=".CH2"/>
-		<S i="42cb" t="446" on="1" s="192" frq="12285" n="DATASYSTEM"/>
+		<S i="20d8" t="43c" on="1" s="192" frq="12090" n="DORCEL XXX"/>
+		<S i="24cf" t="446" on="1" s="192" frq="12285" n="F3 LORRAINE"/>
+		<S i="24ce" t="446" on="1" s="192" frq="12285" n="F3 CHAMP ARDENNE"/>
+		<S i="24b9" t="446" on="1" s="192" frq="12285" n="ANIMAUX"/>
+		<S i="24c2" t="446" on="1" s="192" frq="12285" n="CANAL J"/>
+		<S i="24ca" t="446" on="1" s="192" frq="12285" n="UNIONTV"/>
+		<S i="24c0" t="446" on="1" s="192" frq="12285" n="Seasons"/>
+		<S i="24c7" t="446" on="1" s="192" frq="12285" n="TEVA"/>
+		<S i="24c1" t="446" on="1" s="192" frq="12285" n="HISTOIRE TV"/>
+		<S i="24d0" t="446" on="1" s="192" frq="12285" n="AUTOMOTO la chaine"/>
+		<S i="24bc" t="446" on="1" s="192" frq="12285" n="AB1"/>
+		<S i="24ba" t="446" on="1" s="192" frq="12285" n="ACTION"/>
+		<S i="24bb" t="446" on="1" s="192" frq="12285" n="RTL9"/>
+		<S i="24bf" t="446" on="1" s="192" frq="12285" n="CHASSE ET PECHE"/>
+		<S i="24d3" t="446" on="1" s="192" frq="12285" n="CHAINE EVENEMENT"/>
+		<S i="24d2" t="446" on="1" s="192" frq="12285" n="BEIN SPORTS MAX 10"/>
+		<S i="24d4" t="446" on="1" s="192" frq="12285" n="DORCEL TV"/>
+		<S i="2721" t="44c" on="1" s="192" frq="12402" n="F3 PARIS IDF"/>
+		<S i="2713" t="44c" on="1" s="192" frq="12402" n="6TER"/>
+		<S i="2714" t="44c" on="1" s="192" frq="12402" n="POLAR+"/>
+		<S i="2718" t="44c" on="1" s="192" frq="12402" n="MEZZO LIVE"/>
+		<S i="2717" t="44c" on="1" s="192" frq="12402" n="EQUIDIA"/>
+		<S i="2719" t="44c" on="1" s="192" frq="12402" n="MAN X"/>
+		<S i="2712" t="44c" on="1" s="192" frq="12402" n="A LA UNE"/>
+		<S i="23a4" t="44a" on="1" s="192" frq="12363" n="ASSOCIATION MATERIEL"/>
+		<S i="2649" t="44a" on="1" s="192" frq="12363" n="PINK X"/>
+		<S i="76a4" t="41e" on="1" s="192" frq="10788" n="DAZN 1"/>
+		<S i="1b58" t="3fc" on="1" s="192" frq="11509" n="DATASYSTEM"/>
 	</Bouquet>
 	<Bouquet name="Orange">
 		<S i="2649" t="460" on="1" s="192" frq="12728" n="F3 BNORMANDIE"/>
@@ -770,23 +632,20 @@
 		<S i="264b" t="460" on="1" s="192" frq="12728" n="F3 COTE D&apos;AZUR"/>
 		<S i="264c" t="460" on="1" s="192" frq="12728" n="F3 CENTRE"/>
 		<S i="2458" t="440" on="1" s="192" frq="12168" n="W9"/>
-		<S i="24bc" t="43c" on="1" s="192" frq="12090" n="OCS PULP"/>
-		<S i="24be" t="43c" on="1" s="192" frq="12090" n="EUROSPORT 2"/>
-		<S i="24c0" t="43c" on="1" s="192" frq="12090" n="DISNEY CHANNEL+1"/>
 		<S i="2456" t="440" on="1" s="192" frq="12168" n="OCS"/>
 		<S i="2457" t="440" on="1" s="192" frq="12168" n="M6"/>
 		<S i="245a" t="440" on="1" s="192" frq="12168" n="FRANCE 2"/>
 		<S i="245d" t="440" on="1" s="192" frq="12168" n="FRANCE 3"/>
+		<S i="24be" t="43c" on="1" s="192" frq="12090" n="EUROSPORT 2"/>
 		<S i="2330" t="442" on="1" s="192" frq="12207" n="FRANCE 5"/>
 		<S i="2331" t="442" on="1" s="192" frq="12207" n="LCI"/>
 		<S i="232c" t="442" on="1" s="192" frq="12207" n="PARIS PREMIERE"/>
-		<S i="427c" t="446" on="1" s="192" frq="12285" n="AUTOMOTO la chaine"/>
-		<S i="427d" t="446" on="1" s="192" frq="12285" n="AB1"/>
-		<S i="4286" t="446" on="1" s="192" frq="12285" n="ACTION"/>
-		<S i="427e" t="446" on="1" s="192" frq="12285" n="ANIMAUX"/>
-		<S i="4287" t="446" on="1" s="192" frq="12285" n="MANGAS"/>
-		<S i="428b" t="446" on="1" s="192" frq="12285" n="RTL9"/>
-		<S i="4280" t="446" on="1" s="192" frq="12285" n="XXL"/>
+		<S i="2338" t="442" on="1" s="192" frq="12207" n="XXL"/>
+		<S i="24d0" t="446" on="1" s="192" frq="12285" n="AUTOMOTO la chaine"/>
+		<S i="24bc" t="446" on="1" s="192" frq="12285" n="AB1"/>
+		<S i="24ba" t="446" on="1" s="192" frq="12285" n="ACTION"/>
+		<S i="24b9" t="446" on="1" s="192" frq="12285" n="ANIMAUX"/>
+		<S i="24bb" t="446" on="1" s="192" frq="12285" n="RTL9"/>
 	</Bouquet>
 	<Bouquet name="Mobistar">
 		<S i="6fff" t="436" on="1" s="192" frq="11973" n="MTV"/>
@@ -803,28 +662,20 @@
 		<S i="245d" t="440" on="1" s="192" frq="12168" n="FRANCE 3"/>
 	</Bouquet>
 	<Bouquet name="BIS">
-		<S i="427c" t="446" on="1" s="192" frq="12285" n="AUTOMOTO la chaine"/>
-		<S i="427d" t="446" on="1" s="192" frq="12285" n="AB1"/>
-		<S i="4286" t="446" on="1" s="192" frq="12285" n="ACTION"/>
-		<S i="427e" t="446" on="1" s="192" frq="12285" n="ANIMAUX"/>
-		<S i="4287" t="446" on="1" s="192" frq="12285" n="MANGAS"/>
-		<S i="428b" t="446" on="1" s="192" frq="12285" n="RTL9"/>
-		<S i="4280" t="446" on="1" s="192" frq="12285" n="XXL"/>
-		<S i="2f71" t="454" on="1" s="192" frq="12551" n="NRJ 12"/>
+		<S i="24d0" t="446" on="1" s="192" frq="12285" n="AUTOMOTO la chaine"/>
+		<S i="24bc" t="446" on="1" s="192" frq="12285" n="AB1"/>
+		<S i="24ba" t="446" on="1" s="192" frq="12285" n="ACTION"/>
+		<S i="24b9" t="446" on="1" s="192" frq="12285" n="ANIMAUX"/>
+		<S i="24bb" t="446" on="1" s="192" frq="12285" n="RTL9"/>
+		<S i="2338" t="442" on="1" s="192" frq="12207" n="XXL"/>
 	</Bouquet>
 	<Bouquet name="CANALDIGITAAL">
 		<S i="6fff" t="436" on="1" s="192" frq="11973" n="MTV"/>
-		<S i="6ff1" t="436" on="1" s="192" frq="11973" n="MTV 80s"/>
-		<S i="fe0" t="451" on="35" s="192" frq="12515" n="Vivid"/>
 		<S i="100b" t="451" on="35" s="192" frq="12515" n="Hustler TV"/>
-		<S i="fe1" t="451" on="35" s="192" frq="12515" n="Vivid CZ"/>
 		<S i="1013" t="451" on="35" s="192" frq="12515" n="Bergblick"/>
 	</Bouquet>
 	<Bouquet name="TV Vlaanderen">
 		<S i="6fff" t="436" on="1" s="192" frq="11973" n="MTV"/>
-		<S i="fe0" t="451" on="35" s="192" frq="12515" n="Vivid"/>
-		<S i="1034" t="451" on="35" s="192" frq="12515" n="DAZN Pro League 1 FR"/>
-		<S i="1040" t="451" on="35" s="192" frq="12515" n="Current Time TV"/>
 	</Bouquet>
 	<Bouquet name="Cyfrowy Polsat">
 		<S i="101f" t="451" on="35" s="192" frq="12515" n="Canal+ Action B2B"/>
@@ -835,12 +686,7 @@
 		<S i="1b06" t="3fe" on="1" s="192" frq="11538" n="TRT WORLD HD"/>
 		<S i="1b64" t="3fc" on="1" s="192" frq="11508" n="Arirang  HD"/>
 	</Bouquet>
-	<Bouquet name="MEDIA BROADCAST">
-		<S i="3162" t="459" on="1" s="192" frq="12633" n="MEGARADIOmix"/>
-		<S i="313f" t="459" on="1" s="192" frq="12633" n="wedo movies"/>
-		<S i="3138" t="459" on="1" s="192" frq="12633" n="MBS - Test2"/>
-	</Bouquet>
-	<Bouquet name="CCTV">
+		<Bouquet name="CCTV">
 		<S i="1a91" t="452" on="1" s="192" frq="12522" n="CGTN News HD"/>
 		<S i="1a92" t="452" on="1" s="192" frq="12522" n="CGTN Documentary HD"/>
 		<S i="1a93" t="452" on="1" s="192" frq="12522" n="CGTN Francais HD"/>
@@ -850,145 +696,17 @@
 		<S i="2f9a" t="454" on="1" s="192" frq="12551" n="SBN International"/>
 	</Bouquet>
 	<Bouquet name="DATA">
-		<S i="6e5a" t="431" on="1" s="192" frq="12109" n="ARD-Data-1"/>
-		<S i="c" t="454" on="1" s="192" frq="12551" n="ASTRA SDT"/>
-		<S i="23ef" t="44a" on="1" s="192" frq="12363" n="DATA SYSTEM[98]"/>
-		<S i="1c66" t="457" on="1" s="192" frq="12603" n="Datendienst T1M"/>
-		<S i="75a7" t="422" on="1" s="192" frq="10847" n="10847V SID 0x75a7"/>
-		<S i="75a8" t="422" on="1" s="192" frq="10847" n="10847V SID 0x75a8"/>
-		<S i="75d6" t="422" on="1" s="192" frq="10847" n="10847V SID 0x75d6"/>
-		<S i="7726" t="416" on="1" s="192" frq="11156" n="11156V SID 0x7726"/>
-		<S i="7727" t="416" on="1" s="192" frq="11156" n="11156V SID 0x7727"/>
-		<S i="f96" t="7" on="85" s="192" frq="12148" n="12148H SID 0xf96"/>
-		<S i="f97" t="7" on="85" s="192" frq="12148" n="12148H SID 0xf97"/>
-		<S i="fa1" t="7" on="85" s="192" frq="12148" n="12148H SID 0xfa1"/>
-		<S i="fb7" t="7" on="85" s="192" frq="12148" n="12148H SID 0xfb7"/>
-		<S i="12b9" t="3f7" on="1" s="192" frq="11420" n="11420H SID 0x12b9"/>
-		<S i="1ee6" t="457" on="1" s="192" frq="12603" n="SGI_1111"/>
-		<S i="1c1e" t="451" on="35" s="192" frq="12515" n="EPG Nagraguide"/>
-		<S i="1c54" t="457" on="1" s="192" frq="12603" n="FP URMET"/>
-		<S i="a83" t="4" on="85" s="192" frq="12031" n="NDS Applikation"/>
-		<S i="75ad" t="422" on="1" s="192" frq="10847" n="10847V SID 0x75ad"/>
-		<S i="7698" t="41e" on="1" s="192" frq="10788" n="10788V SID 0x7698"/>
-		<S i="7507" t="420" on="1" s="192" frq="10817" n="10817V SID 0x7507"/>
-		<S i="7794" t="424" on="1" s="192" frq="10876" n="10876V SID 0x7794"/>
-		<S i="77ca" t="40a" on="1" s="192" frq="10979" n="10979V SID 0x77ca"/>
-		<S i="7564" t="412" on="1" s="192" frq="11097" n="11097V SID 0x7564"/>
-		<S i="7728" t="416" on="1" s="192" frq="11156" n="11156V SID 0x7728"/>
-		<S i="1c7e" t="457" on="1" s="192" frq="12603" n="IDS DOWNLOAD SVC"/>
-		<S i="fa4" t="5" on="85" s="192" frq="12460" n="12460H SID 0xfa4"/>
-		<S i="7791" t="424" on="1" s="192" frq="10876" n="10876V SID 0x7791"/>
-		<S i="f95" t="7" on="85" s="192" frq="12148" n="12148H SID 0xf95"/>
-		<S i="77cb" t="40a" on="1" s="192" frq="10979" n="10979V SID 0x77cb"/>
-		<S i="76a1" t="41e" on="1" s="192" frq="10788" n="10788V SID 0x76a1"/>
-		<S i="76c6" t="40e" on="1" s="192" frq="11038" n="11038V SID 0x76c6"/>
-		<S i="7737" t="416" on="1" s="192" frq="11156" n="11156V SID 0x7737"/>
-		<S i="7476" t="3f0" on="1" s="192" frq="11317" n="11317V SID 0x7476"/>
-		<S i="fb4" t="5" on="85" s="192" frq="12460" n="12460H SID 0xfb4"/>
-		<S i="fa3" t="7" on="85" s="192" frq="12148" n="12148H SID 0xfa3"/>
-		<S i="f9d" t="c" on="85" s="192" frq="12304" n="Pace TDS 866 NSD"/>
-		<S i="f9e" t="c" on="85" s="192" frq="12304" n="Pace TDS 866 NSDX"/>
-		<S i="fc3" t="c" on="85" s="192" frq="12304" n="Humax PR-HD3000S"/>
-		<S i="fbc" t="c" on="85" s="192" frq="12304" n="Pace TDS 865 NSD"/>
-		<S i="fb1" t="c" on="85" s="192" frq="12304" n="Pace TDS 865 NSDX"/>
-		<S i="23e5" t="44a" on="1" s="192" frq="12363" n="12363V SID 0x23e5"/>
-		<S i="1ee7" t="457" on="1" s="192" frq="12603" n="SES-LCN2"/>
-		<S i="23e7" t="44a" on="1" s="192" frq="12363" n="DOWNLOAD TNTSAT 9191"/>
-		<S i="23e8" t="44a" on="1" s="192" frq="12363" n="DOWNLOAD TNTSAT 9192"/>
-		<S i="23e9" t="44a" on="1" s="192" frq="12363" n="DOWNLOAD TNTSAT 9193"/>
-		<S i="74a5" t="41c" on="1" s="192" frq="10758" n="10758V SID 0x74a5"/>
-		<S i="23ba" t="44a" on="1" s="192" frq="12363" n="DOWNLOAD G5 SAMSUNG"/>
-		<S i="23bb" t="44a" on="1" s="192" frq="12363" n="DOWNLOAD G5 PACE"/>
-		<S i="23be" t="44a" on="1" s="192" frq="12363" n="DOWNLOAD G5+ PACE"/>
-		<S i="23bf" t="44a" on="1" s="192" frq="12363" n="DOWNLOAD G5+ SAGEM"/>
-		<S i="7725" t="416" on="1" s="192" frq="11156" n="11156V SID 0x7725"/>
-		<S i="52cf" t="41d" on="1" s="192" frq="10773" n="10773H SID 0x52cf"/>
-		<S i="ff3" t="451" on="35" s="192" frq="12515" n="Downl CAM 2"/>
-		<S i="fb9" t="5" on="85" s="192" frq="12460" n="12460H SID 0xfb9"/>
 		<S i="1b58" t="3fc" on="1" s="192" frq="11508" n="DATASYSTEM"/>
-		<S i="12b8" t="3f7" on="1" s="192" frq="11420" n="11420H SID 0x12b8"/>
-		<S i="15d6" t="41f" on="1" s="192" frq="10802" n="10802H SID 0x15d6"/>
-		<S i="23c8" t="44a" on="1" s="192" frq="12363" n="12363V SID 0x23c8"/>
-		<S i="23c0" t="44a" on="1" s="192" frq="12363" n="DOWNLOAD R7 G5+ PACE"/>
-		<S i="ff4" t="451" on="35" s="192" frq="12515" n="M7 Zenterio"/>
-		<S i="12ba" t="3f7" on="1" s="192" frq="11420" n="11420H SID 0x12ba"/>
-		<S i="fc6" t="7" on="85" s="192" frq="12148" n="12148H SID 0xfc6"/>
-		<S i="3145" t="459" on="1" s="192" frq="12633" n="RAPS"/>
-		<S i="f8c" t="2" on="85" s="192" frq="11758" n="Humax PR-HD3000C"/>
-		<S i="f9a" t="2" on="85" s="192" frq="11758" n="Pace TDC 866 NSDX"/>
-		<S i="f86" t="4" on="85" s="192" frq="12031" n="BData3"/>
-		<S i="f03" t="7" on="85" s="192" frq="12148" n="12148H SID 0xf03"/>
-		<S i="12bc" t="3f7" on="1" s="192" frq="11420" n="11420H SID 0x12bc"/>
-		<S i="238f" t="44a" on="1" s="192" frq="12363" n="DOWNLOAD R7 G5+ SAGEM"/>
-		<S i="2398" t="44a" on="1" s="192" frq="12363" n="DOWNLOAD R7 G5 PACE"/>
-		<S i="239f" t="44a" on="1" s="192" frq="12363" n="DOWNLOAD R7 G5 SAMSUNG"/>
-		<S i="23ae" t="44a" on="1" s="192" frq="12363" n="DOWNLOAD CPRO V2 9134"/>
-		<S i="23e4" t="44a" on="1" s="192" frq="12363" n="DONWLOAD SUISSE"/>
-		<S i="23e6" t="44a" on="1" s="192" frq="12363" n="OTA REDSAT"/>
-		<S i="23af" t="44a" on="1" s="192" frq="12363" n="12363V SID 0x23af"/>
-		<S i="12bb" t="3f7" on="1" s="192" frq="11420" n="11420H SID 0x12bb"/>
-		<S i="12b5" t="3f7" on="1" s="192" frq="11420" n="11420H SID 0x12b5"/>
-		<S i="12b6" t="3f7" on="1" s="192" frq="11420" n="11420H SID 0x12b6"/>
-		<S i="dab" t="10" on="85" s="192" frq="11797" n="Sky service config"/>
-		<S i="dad" t="4" on="85" s="192" frq="12031" n="GFD Service"/>
-		<S i="23b0" t="44a" on="1" s="192" frq="12363" n="PUSH VOD COLLECTIVITES"/>
-		<S i="dac" t="4" on="85" s="192" frq="12031" n="BEM Service"/>
-		<S i="dae" t="4" on="85" s="192" frq="12031" n="SDMS Service 1"/>
-		<S i="daf" t="4" on="85" s="192" frq="12031" n="SDMS Service 2"/>
-		<S i="23ed" t="44a" on="1" s="192" frq="12363" n="DATA SERVICE R7"/>
-		<S i="23f3" t="44a" on="1" s="192" frq="12363" n="DATA SERVICE R9"/>
-		<S i="12b7" t="3f7" on="1" s="192" frq="11420" n="11420H SID 0x12b7"/>
-		<S i="7510" t="420" on="1" s="192" frq="10817" n="10817V SID 0x7510"/>
-		<S i="7538" t="426" on="1" s="192" frq="10906" n="10906V SID 0x7538"/>
-		<S i="782e" t="428" on="1" s="192" frq="10935" n="10935V SID 0x782e"/>
-		<S i="788e" t="414" on="1" s="192" frq="11126" n="11126V SID 0x788e"/>
-		<S i="78c2" t="3ec" on="1" s="192" frq="11258" n="11258V SID 0x78c2"/>
-		<S i="ff5" t="451" on="35" s="192" frq="12515" n="Kaon OTA"/>
-		<S i="76cd" t="40e" on="1" s="192" frq="11038" n="11038V SID 0x76cd"/>
-		<S i="7511" t="420" on="1" s="192" frq="10817" n="10817V SID 0x7511"/>
-		<S i="21fb" t="44a" on="1" s="192" frq="12363" n="DATASYSTEM R9"/>
-		<S i="239e" t="44a" on="1" s="192" frq="12363" n="12363V SID 0x239e"/>
-		<S i="23b1" t="44a" on="1" s="192" frq="12363" n="DOWNLOAD G9 9200"/>
-		<S i="23b2" t="44a" on="1" s="192" frq="12363" n="DOWNLOAD G10 SAGEM"/>
-		<S i="23b3" t="44a" on="1" s="192" frq="12363" n="DOWNLOAD G10 HUMAX"/>
-		<S i="ff9" t="451" on="35" s="192" frq="12515" n="OTA SMIT CAM 702"/>
-		<S i="23a6" t="44a" on="1" s="192" frq="12363" n="DOWNLOAD SAGEM"/>
-		<S i="23a7" t="44a" on="1" s="192" frq="12363" n="DOWNLOAD HUMAX"/>
-		<S i="f9f" t="7" on="85" s="192" frq="12148" n="12148H SID 0xf9f"/>
-		<S i="23a8" t="44a" on="1" s="192" frq="12363" n="LICENCE DVL"/>
-		<S i="238a" t="430" on="1" s="192" frq="11856" n="11856V SID 0x238a"/>
-		<S i="238a" t="432" on="1" s="192" frq="11895" n="11895V SID 0x238a"/>
-		<S i="238a" t="434" on="1" s="192" frq="11934" n="11934V SID 0x238a"/>
-		<S i="238a" t="438" on="1" s="192" frq="12012" n="12012V SID 0x238a"/>
-		<S i="238a" t="43c" on="1" s="192" frq="12090" n="12090V SID 0x238a"/>
-		<S i="238a" t="440" on="1" s="192" frq="12168" n="12168V SID 0x238a"/>
-		<S i="238a" t="442" on="1" s="192" frq="12207" n="12207V SID 0x238a"/>
-		<S i="238a" t="44c" on="1" s="192" frq="12402" n="12402V SID 0x238a"/>
-		<S i="238a" t="460" on="1" s="192" frq="12728" n="12728V SID 0x238a"/>
-		<S i="33b4" t="3eb" on="1" s="192" frq="11243" n="Neotion CI 1.4 OTA"/>
-		<S i="1c71" t="457" on="1" s="192" frq="12603" n="Panasonic Viera"/>
-		<S i="75a4" t="422" on="1" s="192" frq="10847" n="10847V SID 0x75a4"/>
-		<S i="23b9" t="44a" on="1" s="192" frq="12363" n="DOWNLOAD CPRO V3 9145"/>
 	</Bouquet>
 	<Bouquet name="Favourites (TV)">
 	</Bouquet>
 	<Bouquet name="Radio_deutsch">
-		<S i="28da" t="40f" on="1" s="192" frq="11052" n="Die Maus"/>
 		<S i="28f6" t="425" on="1" s="192" frq="10891" n="Antenne Brbg."/>
 		<S i="28f9" t="425" on="1" s="192" frq="10891" n="Fritz"/>
 		<S i="28f4" t="425" on="1" s="192" frq="10891" n="rbb24 Inforadio"/>
 		<S i="28f5" t="425" on="1" s="192" frq="10891" n="radio3"/>
 		<S i="28f7" t="425" on="1" s="192" frq="10891" n="rbb 88.8"/>
 		<S i="28f8" t="425" on="1" s="192" frq="10891" n="radioeins"/>
-		<S i="28a0" t="40f" on="1" s="192" frq="11052" n="Bayern 1"/>
-		<S i="28a1" t="40f" on="1" s="192" frq="11052" n="Bayern 2"/>
-		<S i="28a2" t="40f" on="1" s="192" frq="11052" n="BAYERN 3"/>
-		<S i="28a3" t="40f" on="1" s="192" frq="11052" n="BR-KLASSIK"/>
-		<S i="28a4" t="40f" on="1" s="192" frq="11052" n="BR24"/>
-		<S i="28a5" t="40f" on="1" s="192" frq="11052" n="BR24live"/>
-		<S i="28a6" t="40f" on="1" s="192" frq="11052" n="BR Schlager"/>
-		<S i="28a7" t="40f" on="1" s="192" frq="11052" n="PULS"/>
-		<S i="28a8" t="40f" on="1" s="192" frq="11052" n="BR-Heimat"/>
 		<S i="28e6" t="425" on="1" s="192" frq="10891" n="hr INFO"/>
 		<S i="28e1" t="425" on="1" s="192" frq="10891" n="hr1"/>
 		<S i="28e2" t="425" on="1" s="192" frq="10891" n="hr2"/>
@@ -1001,7 +719,12 @@
 		<S i="28ee" t="425" on="1" s="192" frq="10891" n="MDR JUMP"/>
 		<S i="28ef" t="425" on="1" s="192" frq="10891" n="MDR SPUTNIK"/>
 		<S i="28f0" t="425" on="1" s="192" frq="10891" n="MDR AKTUELL"/>
-		<S i="28f1" t="425" on="1" s="192" frq="10891" n="MDR KLASSIK"/>
+		<S i="28a0" t="40f" on="1" s="192" frq="11052" n="Bayern 1"/>
+		<S i="28a1" t="40f" on="1" s="192" frq="11052" n="Bayern 2"/>
+		<S i="28a2" t="40f" on="1" s="192" frq="11052" n="BAYERN 3"/>
+		<S i="28a3" t="40f" on="1" s="192" frq="11052" n="BR-KLASSIK"/>
+		<S i="28a4" t="40f" on="1" s="192" frq="11052" n="BR24"/>
+		<S i="28a8" t="40f" on="1" s="192" frq="11052" n="BR-Heimat"/>
 		<S i="28ac" t="40f" on="1" s="192" frq="11052" n="NDR 2 NDS"/>
 		<S i="28ad" t="40f" on="1" s="192" frq="11052" n="NDR Kultur"/>
 		<S i="28ae" t="40f" on="1" s="192" frq="11052" n="NDR Info"/>
@@ -1010,9 +733,6 @@
 		<S i="28b1" t="40f" on="1" s="192" frq="11052" n="NDR1 Welle Nord KI"/>
 		<S i="28b2" t="40f" on="1" s="192" frq="11052" n="NDR 1 Radio MV SN"/>
 		<S i="28b3" t="40f" on="1" s="192" frq="11052" n="NDR 1 Nieders. HAN"/>
-		<S i="28b4" t="40f" on="1" s="192" frq="11052" n="NDR Info Spezial"/>
-		<S i="28b5" t="40f" on="1" s="192" frq="11052" n="NDR Blue"/>
-		<S i="28b6" t="40f" on="1" s="192" frq="11052" n="NDR Schlager"/>
 		<S i="28ba" t="40f" on="1" s="192" frq="11052" n="Bremen Eins"/>
 		<S i="28bb" t="40f" on="1" s="192" frq="11052" n="Bremen Zwei"/>
 		<S i="28bc" t="40f" on="1" s="192" frq="11052" n="Bremen Vier"/>
@@ -1032,18 +752,14 @@
 		<S i="28d8" t="40f" on="1" s="192" frq="11052" n="COSMO"/>
 		<S i="28d3" t="40f" on="1" s="192" frq="11052" n="1LIVE"/>
 		<S i="28d9" t="40f" on="1" s="192" frq="11052" n="1LIVE diGGi"/>
-		<S i="315a" t="459" on="1" s="192" frq="12633" n="Trigger.FM"/>
 		<S i="a0" t="7" on="85" s="192" frq="12148" n="ROCK ANTENNE"/>
 		<S i="aa" t="7" on="85" s="192" frq="12148" n="ANTENNE BAYERN"/>
 		<S i="b4" t="7" on="85" s="192" frq="12148" n="OLDIE ANTENNE"/>
-		<S i="6d6d" t="437" on="1" s="192" frq="11953" n="Dlf"/>
-		<S i="6d6c" t="437" on="1" s="192" frq="11953" n="Dlf Kultur"/>
-		<S i="6d71" t="437" on="1" s="192" frq="11953" n="Dlf Nova"/>
-		<S i="6d6f" t="437" on="1" s="192" frq="11953" n="DRadio DokDeb"/>
-		<S i="ac" t="5" on="85" s="192" frq="12460" n="egoFM"/>
 		<S i="a9" t="7" on="85" s="192" frq="12148" n="sunshine live"/>
-		<S i="b1" t="5" on="85" s="192" frq="12460" n="JAM FM"/>
-		<S i="3178" t="459" on="1" s="192" frq="12633" n="Schlager Radio"/>
+		<S i="2bb7" t="3f3" on="1" s="192" frq="11362" n="Dlf"/>
+		<S i="2bb6" t="3f3" on="1" s="192" frq="11362" n="Dlf Kultur"/>
+		<S i="2bb8" t="3f3" on="1" s="192" frq="11362" n="Dlf Nova"/>
+		<S i="2bb9" t="3f3" on="1" s="192" frq="11362" n="DRadio DokDeb"/>
 		<S i="ad" t="5" on="85" s="192" frq="12460" n="Klassik Radio"/>
 		<S i="316f" t="459" on="1" s="192" frq="12633" n="Radio Paloma"/>
 		<S i="316e" t="459" on="1" s="192" frq="12633" n="ffn"/>
@@ -1051,24 +767,21 @@
 		<S i="2f3b" t="441" on="1" s="192" frq="12187" n="TOGGO Radio"/>
 	</Bouquet>
 	<Bouquet name="Radio_Österreich">
-		<S i="32d5" t="45d" on="1" s="192" frq="12692" n="HITRADIO OE3"/>
-		<S i="3341" t="45b" on="1" s="192" frq="12662" n="OE1"/>
-		<S i="3342" t="45b" on="1" s="192" frq="12662" n="OE1 DD"/>
-		<S i="3345" t="45b" on="1" s="192" frq="12662" n="OE2 B"/>
-		<S i="334b" t="45b" on="1" s="192" frq="12662" n="OE2 K"/>
-		<S i="3344" t="45b" on="1" s="192" frq="12662" n="OE2 N"/>
-		<S i="3346" t="45b" on="1" s="192" frq="12662" n="OE2 O"/>
-		<S i="3347" t="45b" on="1" s="192" frq="12662" n="OE2 S"/>
-		<S i="334a" t="45b" on="1" s="192" frq="12662" n="OE2 St"/>
-		<S i="3348" t="45b" on="1" s="192" frq="12662" n="OE2 T"/>
-		<S i="3349" t="45b" on="1" s="192" frq="12662" n="OE2 V"/>
-		<S i="3343" t="45b" on="1" s="192" frq="12662" n="OE2 W"/>
-		<S i="334d" t="45b" on="1" s="192" frq="12662" n="OE3"/>
-		<S i="334e" t="45b" on="1" s="192" frq="12662" n="FM4"/>
+		<S i="134c" t="3ef" on="1" s="192" frq="11303" n="OE1"/>
+		<S i="1350" t="3ef" on="1" s="192" frq="11303" n="OE2 B"/>
+		<S i="1356" t="3ef" on="1" s="192" frq="11303" n="OE2 K"/>
+		<S i="134f" t="3ef" on="1" s="192" frq="11303" n="OE2 N"/>
+		<S i="1351" t="3ef" on="1" s="192" frq="11303" n="OE2 O"/>
+		<S i="1352" t="3ef" on="1" s="192" frq="11303" n="OE2 S"/>
+		<S i="1355" t="3ef" on="1" s="192" frq="11303" n="OE2 St"/>
+		<S i="1353" t="3ef" on="1" s="192" frq="11303" n="OE2 T"/>
+		<S i="1354" t="3ef" on="1" s="192" frq="11303" n="OE2 V"/>
+		<S i="134e" t="3ef" on="1" s="192" frq="11303" n="OE2 W"/>
+		<S i="1338" t="3ef" on="1" s="192" frq="11303" n="OE3"/>
+		<S i="134d" t="3ef" on="1" s="192" frq="11303" n="FM4"/>
 	</Bouquet>
 	<Bouquet name="religion">
 		<S i="3354" t="45b" on="1" s="192" frq="12662" n="RADIO MARIA"/>
-		<S i="3173" t="459" on="1" s="192" frq="12633" n="Radio Gloria"/>
 		<S i="1c79" t="457" on="1" s="192" frq="12603" n="Radio Horeb"/>
 		<S i="1091" t="3ee" on="1" s="192" frq="11288" n="Radio Maryja"/>
 	</Bouquet>
@@ -1090,46 +803,33 @@
 		<S i="103f" t="451" on="35" s="192" frq="12515" n="NRJ"/>
 		<S i="18f2" t="3f4" on="3" s="192" frq="11376" n="RADIO GALEGA"/>
 		<S i="18f3" t="3f4" on="3" s="192" frq="11376" n="RADIO GALEGA MUSICA"/>
-		<S i="759a" t="422" on="1" s="192" frq="10847" n="10847V SID 0x759a"/>
 		<S i="18f6" t="3f4" on="3" s="192" frq="11376" n="NAIZ irratia"/>
 	</Bouquet>
 	<Bouquet name="Harmonic/Telespazio">
 		<S i="23b6" t="446" on="1" s="192" frq="12285" n="BBCW SERVICE"/>
-		<S i="23ee" t="446" on="1" s="192" frq="12285" n="BEUR FM"/>
-		<S i="23e1" t="446" on="1" s="192" frq="12285" n="CHERIE FM"/>
-		<S i="23dc" t="446" on="1" s="192" frq="12285" n="CONTACT FM"/>
-		<S i="23ce" t="446" on="1" s="192" frq="12285" n="EUROPE 1"/>
-		<S i="23c3" t="446" on="1" s="192" frq="12285" n="FIP"/>
-		<S i="23c7" t="446" on="1" s="192" frq="12285" n="FRANCE BLEU"/>
-		<S i="23c6" t="446" on="1" s="192" frq="12285" n="FRANCE CULTURE"/>
-		<S i="23c4" t="446" on="1" s="192" frq="12285" n="FRANCE INFO"/>
-		<S i="23c5" t="446" on="1" s="192" frq="12285" n="FRANCE INTER"/>
 		<S i="23c2" t="446" on="1" s="192" frq="12285" n="FRANCE MUSIQUE"/>
-		<S i="23b4" t="446" on="1" s="192" frq="12285" n="FUN RADIO"/>
-		<S i="23d9" t="446" on="1" s="192" frq="12285" n="JAZZ RADIO"/>
-		<S i="23c1" t="446" on="1" s="192" frq="12285" n="MOUV"/>
-		<S i="23dd" t="446" on="1" s="192" frq="12285" n="NOSTALGIE"/>
-		<S i="23da" t="446" on="1" s="192" frq="12285" n="NOVA"/>
-		<S i="23de" t="446" on="1" s="192" frq="12285" n="NRJ"/>
-		<S i="23d8" t="446" on="1" s="192" frq="12285" n="OUI FM"/>
 		<S i="23cc" t="446" on="1" s="192" frq="12285" n="RADIO CLASSIQUE"/>
-		<S i="23db" t="446" on="1" s="192" frq="12285" n="RADIO FG"/>
-		<S i="23b8" t="446" on="1" s="192" frq="12285" n="RADIO MELODY"/>
-		<S i="23ea" t="446" on="1" s="192" frq="12285" n="RADIO NOTRE DAME"/>
-		<S i="23cb" t="446" on="1" s="192" frq="12285" n="RFI INTERNATIONAL"/>
-		<S i="23df" t="446" on="1" s="192" frq="12285" n="RFM"/>
-		<S i="23d0" t="446" on="1" s="192" frq="12285" n="RIRE ET CHANSONS"/>
-		<S i="23cd" t="446" on="1" s="192" frq="12285" n="RTL"/>
-		<S i="23e2" t="446" on="1" s="192" frq="12285" n="RTL2"/>
-		<S i="23e3" t="446" on="1" s="192" frq="12285" n="SKYROCK"/>
-		<S i="2395" t="446" on="1" s="192" frq="12285" n="SUD RADIO"/>
-		<S i="23d7" t="446" on="1" s="192" frq="12285" n="TSF JAZZ"/>
-		<S i="23e0" t="446" on="1" s="192" frq="12285" n="EUROPE 2"/>
+		<S i="2666" t="44a" on="1" s="192" frq="12363" n="BEUR FM"/>
+		<S i="2667" t="44a" on="1" s="192" frq="12363" n="FRANCE CULTURE"/>
+		<S i="1c3f" t="430" on="1" s="192" frq="11856" n="CHERIE FM"/>
+		<S i="1c40" t="430" on="1" s="192" frq="11856" n="RADIO NOTRE DAME"/>
+		<S i="1c3e" t="430" on="1" s="192" frq="11856" n="RFM"/>
+		<S i="1dd0" t="434" on="1" s="192" frq="11934" n="CONTACT FM"/>
+		<S i="1dce" t="434" on="1" s="192" frq="11934" n="NOVA"/>
+		<S i="1dcf" t="434" on="1" s="192" frq="11934" n="RADIO FG"/>
+		<S i="2348" t="442" on="1" s="192" frq="12207" n="EUROPE 1"/>
+		<S i="259e" t="448" on="1" s="192" frq="12324" n="FIP"/>
+		<S i="259f" t="448" on="1" s="192" frq="12324" n="FRANCE INFO"/>
+		<S i="25a0" t="448" on="1" s="192" frq="12324" n="FRANCE INTER"/>
+		<S i="20ef" t="43c" on="1" s="192" frq="12090" n="JAZZ RADIO"/>
+		<S i="20ee" t="43c" on="1" s="192" frq="12090" n="NOSTALGIE"/>
+		<S i="20f0" t="43c" on="1" s="192" frq="12090" n="NRJ"/>
+		<S i="1f5f" t="438" on="1" s="192" frq="12012" n="SKYROCK"/>
+		<S i="1f5e" t="438" on="1" s="192" frq="12012" n="EUROPE 2"/>
+		<S i="227f" t="440" on="1" s="192" frq="12168" n="SUD RADIO"/>
+		<S i="2280" t="440" on="1" s="192" frq="12168" n="TSF JAZZ"/>
 	</Bouquet>
-	<Bouquet name="BBC">
-		<S i="23b7" t="446" on="1" s="192" frq="12285" n="BBC ARABIC"/>
-	</Bouquet>
-	<Bouquet name="MEDIA BROADCAST">
+		<Bouquet name="MEDIA BROADCAST">
 		<S i="3170" t="459" on="1" s="192" frq="12633" n="Radio HBR"/>
 		<S i="3171" t="459" on="1" s="192" frq="12633" n="Radio HCJB"/>
 	</Bouquet>

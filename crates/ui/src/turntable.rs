@@ -21,7 +21,7 @@ const FIRST: i32 = 94;
 const ALL: i32 = 179;
 const WINDOW: Rect = Rect::new(1252, 743, 598, 236);
 /// Where the sound is drawn.
-const WAVE: Rect = Rect::new(1130, 440, 790, 240);
+const WAVE: Rect = Rect::new(1150, 440, 770, 240);
 /// So many points make its line.
 pub const POINTS: usize = 160;
 /// How far its light goes, in tenths of a pixel.

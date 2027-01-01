@@ -5,7 +5,7 @@ use nn_epg::Entry;
 use serde_json::{Value, json};
 use std::collections::HashSet;
 use std::io::{self, Write};
-use std::process::Stdio;
+use std::process::{Command, Stdio};
 use std::time::Duration;
 
 const INDEX: &str = "https://mediathekviewweb.de/api/query";
@@ -89,6 +89,10 @@ pub fn look(wanted: &Wanted) -> Result<Found, String> {
     let mut hits = Vec::new();
     for query in queries(&wanted.title) {
         hits = read(&ask(&query).map_err(|e| e.to_string())?).ok_or("no answer that can be read")?;
+        let gone = gone(&hits);
+        let mut places = 0..;
+        hits.retain(|_| places.next().is_some_and(|at| !gone.contains(&at)));
+        hits = without_copies(hits);
         if !hits.is_empty() {
             break;
         }
@@ -157,6 +161,35 @@ fn ask(query: &str) -> io::Result<Vec<u8>> {
     Err(io::Error::other(String::from_utf8_lossy(&output.stderr).trim_end().to_owned()))
 }
 
+/// The index keeps what the broadcasters have taken away. Who does not answer in time may still have it.
+fn gone(hits: &[Hit]) -> HashSet<usize> {
+    let mut command = Command::new("curl");
+    command.args(["-sgLI", "--parallel", "--proto", "=http,https", "--max-redirs", "10", "--max-time", "5"]);
+    command.args(["-A", "neutrino-rs", "-w", "%{urlnum} %{http_code}\n"]);
+    for hit in hits {
+        command.args(["-o", "/dev/null", "--url", &hit.address]);
+    }
+    let answer = if hits.is_empty() { Ok(Vec::new()) } else { command.output().map(|output| output.stdout) };
+    answer.map(|answer| missing(&String::from_utf8_lossy(&answer))).unwrap_or_default()
+}
+
+/// The numbers of the addresses that do not exist.
+fn missing(answer: &str) -> HashSet<usize> {
+    let lines = answer.lines().filter_map(|line| line.split_once(' '));
+    lines.filter(|(_, code)| ["404", "410"].contains(code)).filter_map(|(at, _)| at.parse().ok()).collect()
+}
+
+/// Several broadcasters offer the same one.
+fn without_copies(all: Vec<Hit>) -> Vec<Hit> {
+    let mut hits: Vec<Hit> = Vec::new();
+    for hit in all {
+        if !hits.iter().any(|known| known.title == hit.title && seconds(known).abs_diff(seconds(&hit)) < 5) {
+            hits.push(hit);
+        }
+    }
+    hits
+}
+
 fn read(answer: &[u8]) -> Option<Vec<Hit>> {
     let answer: Value = serde_json::from_slice(answer).ok()?;
     let mut hits: Vec<Hit> = Vec::new();
@@ -164,7 +197,7 @@ fn read(answer: &[u8]) -> Option<Vec<Hit>> {
         let text = |name: &str| entry[name].as_str().unwrap_or_default().trim().to_owned();
         let is_address = |address: &String| address.starts_with("https://") || address.starts_with("http://");
         let Some(address) = [text("url_video_hd"), text("url_video")].into_iter().find(is_address) else { continue };
-        let hit = Hit {
+        hits.push(Hit {
             title: text("title"),
             topic: text("topic"),
             channel: text("channel"),
@@ -172,11 +205,7 @@ fn read(answer: &[u8]) -> Option<Vec<Hit>> {
             start: entry["timestamp"].as_i64().unwrap_or(0),
             length: Duration::from_secs(entry["duration"].as_u64().unwrap_or(0)),
             address,
-        };
-        // several broadcasters offer the same one
-        if !hits.iter().any(|known| known.title == hit.title && seconds(known).abs_diff(seconds(&hit)) < 5) {
-            hits.push(hit);
-        }
+        });
     }
     Some(hits)
 }
@@ -383,10 +412,18 @@ mod tests {
             entry("B", "https://c/s", ""),
             entry("C", "file:///etc/passwd", "")
         ]);
-        let hits = read(json!({"result": {"results": results}}).to_string().as_bytes()).unwrap();
+        let all = read(json!({"result": {"results": results}}).to_string().as_bytes()).unwrap();
+        assert_eq!(all.len(), 3);
+        let hits = without_copies(all);
         let addresses: Vec<_> = hits.iter().map(|hit| hit.address.as_str()).collect();
         assert_eq!(addresses, ["https://a/l", "https://c/s"]);
         assert_eq!((hits[0].start, hits[0].length.as_secs(), hits[0].topic.as_str()), (5, 60, "T"));
         assert!(read(b"<html>").is_none());
+    }
+
+    #[test]
+    fn what_is_gone() {
+        assert_eq!(missing("0 404\n2 200\n1 410\n3 000\n4 403\n5 503\n"), HashSet::from([0, 1]));
+        assert!(missing("curl: no").is_empty());
     }
 }

@@ -23,6 +23,7 @@ fn one_other(n: usize) -> usize {
 pub const LANGUAGES: &[Language] = &[
     Language { name: "deutsch", code: "de", english: "german", forms: ONE_OTHER, form: one_other },
     Language { name: "english", code: "en", english: "english", forms: ONE_OTHER, form: one_other },
+    Language { name: "français", code: "fr", english: "french", forms: ONE_OTHER, form: |n| usize::from(n > 1) },
     Language { name: "nederlands", code: "nl", english: "dutch", forms: ONE_OTHER, form: one_other },
     Language {
         name: "slovak",

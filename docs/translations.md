@@ -24,7 +24,8 @@ Over ssh that directory of a box is `/mnt/storage/neutrino/var/tuxbox/locale`. C
 
 1. Change `po/neutrino-rs.pot`. The key is the `msgctxt`; `#.` is a hint for translators.
 2. `tools/texts` brings every language up to date and marks what has to be looked at again. `tools/check` fails without it.
-3. Translate. German, Dutch and Slovak are always complete, a test sees to that.
+3. Translate. German, Dutch and Slovak are always complete, a test sees to that; the others follow before
+   each version.
 
 In the code `Texts::get` takes a text, `Texts::with` one with values and `Texts::count` the one that goes with a number.
 

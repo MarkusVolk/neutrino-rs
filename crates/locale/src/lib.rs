@@ -209,13 +209,12 @@ mod tests {
 
     #[test]
     fn own_files_first() {
-        let own = Dir::new("own", &[("deutsch", "action.watch Gucken"), ("bairisch", "")]);
+        let own = Dir::new("own", &[("deutsch", "action.watch Gucken"), ("test", "")]);
         let t = Texts::load(&own.0, "deutsch").unwrap();
         assert_eq!((t.get("action.watch"), t.get("messagebox.yes")), ("Gucken", "Ja"));
         assert_eq!(
             languages(&own.0),
             [
-                "bairisch",
                 "dansk",
                 "deutsch",
                 "english",
@@ -224,6 +223,7 @@ mod tests {
                 "nederlands",
                 "polski",
                 "slovak",
+                "test",
                 "čeština"
             ]
         );

@@ -282,6 +282,26 @@ mod tests {
     use super::*;
 
     #[test]
+    fn the_line_is_seen_again_after_a_film() {
+        let Some(mut s) = state("timeline-film") else { return };
+        let now = 1_798_836_450;
+        s.tick(Moment { now, right: true });
+        s.start();
+        with_programmes(&mut s, 0, &[(now - 600, 1200, "First")]);
+        s.show_timeline();
+        s.play_online(&crate::online::Hit::default());
+        assert!(!matches!(s.top(), Some(Content::Timeline(_))) && s.film.is_some());
+        let effects = s.leave_film();
+        assert!(matches!(s.top(), Some(Content::Timeline(_))) && s.film.is_none());
+        assert!(effects.contains(&Effect::Draw));
+        // and then live TV as ever
+        s.act(Action::Back);
+        assert!(s.top().is_none());
+        s.act(Action::Confirm);
+        assert!(!matches!(s.top(), None | Some(Content::Timeline(_))));
+    }
+
+    #[test]
     fn moving_along_the_time() {
         let Some(mut s) = state("timeline") else { return };
         // 20:47:30 in the world

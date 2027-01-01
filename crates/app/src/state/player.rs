@@ -396,6 +396,8 @@ impl State {
         let is_listed = self.leave_reel();
         effects.extend(self.current().map(|channel| self.tune_in(channel)).unwrap_or_default());
         if is_listed || is_asked_for || was_live {
+            self.stay();
+            effects.extend(self.refresh());
             return effects;
         }
         effects.extend(self.show_films());

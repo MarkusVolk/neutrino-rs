@@ -444,7 +444,12 @@ impl State {
                 effects.extend(self.write(words));
                 return effects;
             }
-            Order::Online(hit) => return self.play_online(&hit),
+            Order::Online(hit) => {
+                // after the film the viewer is where he looked for it
+                let mut effects = self.pop();
+                effects.extend(self.play_online(&hit));
+                return effects;
+            }
             Order::KeepOnline(what) => {
                 let (channel, entry, hit) = *what;
                 let mut effects = self.pop();

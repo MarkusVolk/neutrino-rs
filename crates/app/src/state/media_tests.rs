@@ -559,14 +559,13 @@ fn a_programme_from_the_media_libraries() {
     assert_eq!(opened(&effects).unwrap().1, "https://a/x");
     s.leave_film();
     assert!(matches!(s.top(), Some(Content::About(_))));
-    // the viewer picks one, and is back at the list after it
+    // the same when the viewer picks one
     let id = asks_online(&mut s).unwrap();
     s.media_news(MediaNews::Online(id, Ok(OnlineFound { all: vec![hit("y"), hit("z")], ..OnlineFound::default() })));
     s.act(Action::Down);
     assert_eq!(opened(&s.act(Action::Confirm)).unwrap().1, "https://a/z");
-    s.leave_film();
-    assert!(matches!(s.top(), Some(Content::Choice { .. })));
-    s.act(Action::Back);
+    assert!(s.leave_film().contains(&Effect::Draw));
+    assert!(matches!(s.top(), Some(Content::About(_))));
     let id = asks_online(&mut s).unwrap();
     s.media_news(MediaNews::Online(id, Ok(OnlineFound::default())));
     assert!(matches!(s.top(), Some(Content::Told(_))));

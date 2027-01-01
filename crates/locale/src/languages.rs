@@ -19,6 +19,16 @@ fn one_other(n: usize) -> usize {
     usize::from(n != 1)
 }
 
+const ONE_FEW_OTHER: &[&str] = &["one", "few", "other"];
+
+fn one_few_other(n: usize) -> usize {
+    match n {
+        1 => 0,
+        2..=4 => 1,
+        _ => 2,
+    }
+}
+
 /// Sorted by name.
 pub const LANGUAGES: &[Language] = &[
     Language { name: "deutsch", code: "de", english: "german", forms: ONE_OTHER, form: one_other },
@@ -37,15 +47,6 @@ pub const LANGUAGES: &[Language] = &[
             _ => 2,
         },
     },
-    Language {
-        name: "slovak",
-        code: "sk",
-        english: "slovak",
-        forms: &["one", "few", "other"],
-        form: |n| match n {
-            1 => 0,
-            2..=4 => 1,
-            _ => 2,
-        },
-    },
+    Language { name: "slovak", code: "sk", english: "slovak", forms: ONE_FEW_OTHER, form: one_few_other },
+    Language { name: "čeština", code: "cs", english: "czech", forms: ONE_FEW_OTHER, form: one_few_other },
 ];

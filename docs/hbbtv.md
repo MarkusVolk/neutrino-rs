@@ -14,7 +14,8 @@ On a box the browser takes the remote for itself, in a window the keys go throug
 Scripts of `sites` for clients (`__neutrinoSite`, described in `hbbtv.js`): the menu of an application is the group `Menu`. While a page
 names nothing but that, the answer waits a few seconds, so a script says `busy` only for what it alone knows. A script that finds
 nothing leaves the page to its text and the keys. Tried on the SF8008 on 2027-01-01: ARD, ZDF, 3sat, arte, ORF ON, Play SRF, Joyn,
-TELE 5 and SPORT1; what OK opens there, what plays, and the search where there is one (not in Play SRF and SPORT1).
+TELE 5 and SPORT1; what OK opens there, what plays, and the search where there is one (not in Play SRF and SPORT1). Play RTS and Play RSI are
+the same application as Play SRF.
 
 La7 has no names for clients yet. Its script gets the license of a film, starts the live stream, and opens La7 Play when an entry
 leads there (`#la7play`). Tried on the SF8008 from Germany on 2027-01-01. Rai and Mediaset have no entry: Rai did not get past its

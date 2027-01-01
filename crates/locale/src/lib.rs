@@ -212,7 +212,7 @@ mod tests {
         let own = Dir::new("own", &[("deutsch", "action.watch Gucken"), ("bairisch", "")]);
         let t = Texts::load(&own.0, "deutsch").unwrap();
         assert_eq!((t.get("action.watch"), t.get("messagebox.yes")), ("Gucken", "Ja"));
-        assert_eq!(languages(&own.0), ["bairisch", "deutsch", "english", "français", "nederlands", "slovak"]);
+        assert_eq!(languages(&own.0), ["bairisch", "deutsch", "english", "français", "nederlands", "polski", "slovak"]);
     }
 
     #[test]

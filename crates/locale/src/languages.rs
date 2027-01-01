@@ -26,6 +26,18 @@ pub const LANGUAGES: &[Language] = &[
     Language { name: "français", code: "fr", english: "french", forms: ONE_OTHER, form: |n| usize::from(n > 1) },
     Language { name: "nederlands", code: "nl", english: "dutch", forms: ONE_OTHER, form: one_other },
     Language {
+        name: "polski",
+        code: "pl",
+        english: "polish",
+        forms: &["one", "few", "many"],
+        form: |n| match (n, n % 10, n % 100) {
+            (1, ..) => 0,
+            (_, _, 12..=14) => 2,
+            (_, 2..=4, _) => 1,
+            _ => 2,
+        },
+    },
+    Language {
         name: "slovak",
         code: "sk",
         english: "slovak",

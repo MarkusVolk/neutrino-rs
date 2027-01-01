@@ -4,30 +4,28 @@
 	between, so that a recording becomes one file for each song.
 -->
 <list>
-	<station url="http://streams.80s80s.de/web/mp3-192/streams.80s80s.de/" name="80s80s - Main Stream" logo="http://media.streamabc.com/80s80s.de/web/1920x1080_80s80s_colored.png"/>
+	<station url="https://12punks-high.rautemusik.fm/" name="12punks.fm"/>
+	<station url="https://stream.rcast.net/1003807" name="24-7 Punk"/>
 	<station url="http://streams.80s80s.de/dm/mp3-192/streams.80s80s.de/" name="80s80s - Depeche Mode" logo="http://media.streamabc.com/80s80s.de/dm/1920x1080_80s80s-DM_colored.png"/>
+	<station url="http://streams.80s80s.de/web/mp3-192/streams.80s80s.de/" name="80s80s - Main Stream" logo="http://media.streamabc.com/80s80s.de/web/1920x1080_80s80s_colored.png"/>
+	<station url="http://stream.89.0rtl.de/live/mp3-256/" name="89.0 RTL"/>
+	<station url="http://icepool.silvacast.com/DEFJAY.mp3" name="DEFJAY"/>
+	<station url="https://deutschpunk.stream.laut.fm/deutschpunk" name="Deutschpunk"/>
+	<station url="http://edge08.streamonkey.net/energy-digital/stream/mp3" name="ENERGY"/>
+	<station url="http://streams.fluxfm.de/live/mp3-320/audio/" name="FluxFM"/>
+	<station url="http://mp3.ffh.de/ffhchannels/hq80er.mp3" name="Hit Radio FFH 80er"/>
+	<station url="http://stream.jam.fm/jamfm-live/mp3-128/" name="JAM FM"/>
+	<station url="https://live.streams.klassikradio.de/klassikradio-deutschland/stream/mp3" name="Klassik Radio"/>
+	<station url="https://punkirratia.net:8443/punk" name="Punk Irratia"/>
+	<station url="https://s1.slotex.pl/shoutcast/7604/stream?sid=1" name="Punk Radio Underground"/>
 	<station url="http://streams.radiobob.de/bob-national/mp3-192/streams.radiobob.de/" name="RADIO BOB!"/>
 	<station url="http://streams.radiobob.de/bob-classicrock/mp3-192/streams.radiobob.de/" name="RADIO BOB! Classic Rock"/>
-	<station url="http://streams.fluxfm.de/live/mp3-320/audio/" name="FluxFM"/>
+	<station url="http://streams.radiobob.de/bob-punk/mp3-192/streams.radiobob.de/" name="RADIO BOB! Punk"/>
+	<station url="http://79.111.119.111:8004/skapunk" name="Radio Caprice Ska Punk"/>
 	<station url="http://stream.radioparadise.com/mp3-192" name="Radio Paradise"/>
+	<station url="https://s2.nexuscast.com/tunein/realpunkradio.pls" name="REAL PUNK RADIO"/>
+	<station url="https://webstream.schlagerparadies.de/schlagerparadies128.mp3" name="Schlagerparadies"/>
 	<station url="https://ice1.somafm.com/groovesalad-128-mp3" name="SomaFM Groove Salad"/>
-	<station url="http://stream.89.0rtl.de/live/mp3-256/" name="89.0 RTL"/>
-	<station url="http://edge08.streamonkey.net/energy-digital/stream/mp3" name="ENERGY"/>
-	<station url="http://stream.jam.fm/jamfm-live/mp3-128/" name="JAM FM"/>
-	<station url="http://icepool.silvacast.com/DEFJAY.mp3" name="DEFJAY"/>
-	<station url="http://mp3.ffh.de/ffhchannels/hq80er.mp3" name="Hit Radio FFH 80er"/>
 	<station url="http://stream.sunshine-live.de/90er/mp3-192/stream.sunshine-live.de/" name="sunshine live 90er"/>
 	<station url="http://stream.sunshine-live.de/trance/mp3-192/stream.sunshine-live.de/" name="sunshine live Trance"/>
-	<station url="https://live.streams.klassikradio.de/klassikradio-deutschland/stream/mp3" name="Klassik Radio"/>
-	<station url="https://webstream.schlagerparadies.de/schlagerparadies128.mp3" name="Schlagerparadies"/>
-
-	<!-- Punk -->
-	<station url="http://streams.radiobob.de/bob-punk/mp3-192/streams.radiobob.de/" name="RADIO BOB! Punk"/>
-	<station url="https://12punks-high.rautemusik.fm/" name="12punks.fm"/>
-	<station url="https://s1.slotex.pl/shoutcast/7604/stream?sid=1" name="Punk Radio Underground"/>
-	<station url="https://punkirratia.net:8443/punk" name="Punk Irratia"/>
-	<station url="http://79.111.119.111:8004/skapunk" name="Radio Caprice Ska Punk"/>
-	<station url="https://deutschpunk.stream.laut.fm/deutschpunk" name="Deutschpunk"/>
-	<station url="https://s2.nexuscast.com/tunein/realpunkradio.pls" name="REAL PUNK RADIO"/>
-	<station url="https://stream.rcast.net/1003807" name="24-7 Punk"/>
 </list>

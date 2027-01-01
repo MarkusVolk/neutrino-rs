@@ -32,6 +32,14 @@ pub struct Logos {
     known: RefCell<HashMap<ChannelId, Option<PathBuf>>>,
     /// Those of the programmes in each folder: the names and the endings.
     programmes: OnceCell<Vec<Vec<(String, String)>>>,
+    /// All others by the letters and digits of their names, that of the viewer before ours.
+    stations: OnceCell<HashMap<String, PathBuf>>,
+}
+
+/// The words of a name in letters and digits only.
+fn words(name: &str) -> Vec<String> {
+    let name = special(&name.to_lowercase());
+    name.split(|c: char| !c.is_alphanumeric()).filter(|word| !word.is_empty()).map(str::to_owned).collect()
 }
 
 fn names_in(dir: &Path) -> Vec<(String, String)> {
@@ -61,6 +69,24 @@ impl Logos {
                 Some(dir.join("events").join(format!("{name}.{kind}")))
             })
         })
+    }
+
+    /// Stations of the internet are called after their brand, with more behind it or without.
+    pub fn of_station(&self, name: &str) -> Option<PathBuf> {
+        let listed = self.stations.get_or_init(|| {
+            let mut all = HashMap::new();
+            for kind in TYPES {
+                for dir in &self.dirs {
+                    for (name, _) in names_in(dir).into_iter().filter(|(_, of)| of == kind) {
+                        let path = dir.join(format!("{name}.{kind}"));
+                        all.entry(words(&name).concat()).or_insert(path);
+                    }
+                }
+            }
+            all
+        });
+        let words = words(name);
+        (1..=words.len()).rev().find_map(|count| listed.get(&words[..count].concat()).cloned())
     }
 
     pub fn of(&self, channel: &Channel) -> Option<PathBuf> {
@@ -110,6 +136,25 @@ mod tests {
         let found = |title| logos.of_programme(title);
         assert_eq!(found("Die Sendung mit der Maus"), Some(dir.join("events/die-sendung.png")));
         assert_eq!((found("Die"), found(""), found("../events/die")), (None, None, None));
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn logos_of_stations() {
+        let dir = std::env::temp_dir().join(format!("nn-stations-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        for file in ["bayern1.svg", "ndr.svg", "ndr-info.png", "rbb88.8.svg", "oe1.svg"] {
+            std::fs::write(dir.join(file), "").unwrap();
+        }
+        let logos = Logos::new(vec!["/nowhere".into(), dir.clone()]);
+        let found = |name| logos.of_station(name).map(|path| path.file_name().unwrap().to_owned());
+        assert_eq!(found("Bayern 1").unwrap(), "bayern1.svg");
+        assert_eq!(found("BAYERN 1 - Franken").unwrap(), "bayern1.svg");
+        assert_eq!(found("NDR Info (Hamburg)").unwrap(), "ndr-info.png");
+        assert_eq!(found("NDR 2").unwrap(), "ndr.svg");
+        assert_eq!(found("rbb 88.8").unwrap(), "rbb88.8.svg");
+        assert_eq!(found("Ö1 | ORF").unwrap(), "oe1.svg");
+        assert_eq!((found("Bayern"), found("Radio NDR"), found("")), (None, None, None));
         std::fs::remove_dir_all(dir).unwrap();
     }
 

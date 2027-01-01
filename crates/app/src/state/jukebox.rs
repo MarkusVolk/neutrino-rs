@@ -253,13 +253,15 @@ impl State {
     }
 
     pub(super) fn cover_on(&mut self) -> Option<std::path::PathBuf> {
-        let logo = self.media.jukebox.on.as_ref()?.track.logo.clone();
-        if logo.is_empty() { None } else { self.picture_of(&logo).0 }
+        let on = self.media.jukebox.on.as_ref()?;
+        let (logo, station) = (on.track.logo.clone(), on.radio.then(|| on.track.name.clone()));
+        // one of ours stands in until that of the station is there
+        self.picture_of(&logo).0.or_else(|| self.logos.of_station(&station?))
     }
 
     fn fill_title(&mut self) {
         let mut lines = nn_ui::Below::default();
-        let (mut about, mut logo) = (String::new(), None);
+        let mut about = String::new();
         if let Some(on) = &self.media.jukebox.on {
             let number = on.at.map_or(String::new(), |at| format!("{}. ", at + 1));
             let time = if on.length.is_zero() {
@@ -280,9 +282,8 @@ impl State {
                 lines[1] = (self.text("plugins.wait").to_owned(), String::new());
             }
             of(&["lyrics", "unsyncedlyrics", "comment"]).clone_into(&mut about);
-            logo = Some(on.track.logo.clone()).filter(|logo| !logo.is_empty());
         }
-        let logo = logo.and_then(|address| self.picture_of(&address).0).map(|path| (path, Side::Right));
+        let logo = self.cover_on().map(|path| (path, Side::Right));
         if let Some(screen) = self.music() {
             screen.set_below(lines);
             screen.set_beside(Beside::Text(about));

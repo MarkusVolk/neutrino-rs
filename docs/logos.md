@@ -6,6 +6,9 @@ canvas with about the same visible area and are coloured for a dark background.
 Adult and chat channels have no logo here. Media libraries and web applications
 are found by their name the same way (`ard-mediathek.svg` for "ARD Mediathek"),
 mostly as a link to their broadcaster's logo.
+Internet radio stations without a picture of their own take the file with the
+letters and digits of their name; words at its end may be missing in the file
+(`radiobob.svg` for "RADIO BOB! Punk").
 
 Licences:
 
@@ -20,14 +23,18 @@ Licences:
 | Logo | Source | Licence / note |
 |---|---|---|
 | 123tv.svg | [Commons: 123live Logo 2024.svg](https://commons.wikimedia.org/wiki/File:123live_Logo_2024.svg) | Public domain (1-2-3.tv GmbH), trademark of its owner |
+| 12punksfm.svg | own wordmark | CC0-1.0 |
 | 13thstreet.svg | [de.wikipedia: 13th street logo 2020.svg](https://de.wikipedia.org/wiki/File:13th_street_logo_2020.svg) | Logo, trademark of its owner |
 | 1live.svg | [Commons: WDR 1LIVE Logo 2016.svg](https://commons.wikimedia.org/wiki/File:WDR_1LIVE_Logo_2016.svg) | Public domain (Westdeutscher Rundfunk), trademark of its owner |
 | 1livediggi.svg | [Commons: WDR 1LIVE Logo 2016.svg](https://commons.wikimedia.org/wiki/File:WDR_1LIVE_Logo_2016.svg) | Public domain (Westdeutscher Rundfunk), trademark of its owner |
+| 247punk.svg | own wordmark | CC0-1.0 |
 | 24horas.svg | [Commons: 24h 2026.svg](https://commons.wikimedia.org/wiki/File:24h_2026.svg) | Public domain (RTVE), trademark of its owner |
 | 3plus.svg | own wordmark | CC0-1.0 |
 | 3sat.svg | own wordmark | CC0-1.0 |
 | 6play.svg | own wordmark | CC0-1.0 |
 | 6ter.svg | [Commons: Logo 6ter 2016.svg](https://commons.wikimedia.org/wiki/File:Logo_6ter_2016.svg) | Public domain (Groupe M6), trademark of its owner |
+| 80s80s.svg | [Commons: 80s80s Logo 2015.svg](https://commons.wikimedia.org/wiki/File:80s80s_Logo_2015.svg) | Public domain (Regiocast), trademark of its owner |
+| 890rtl.svg | [Commons: 89.0 RTL Logo 2023.svg](https://commons.wikimedia.org/wiki/File:89.0_RTL_Logo_2023.svg) | Public domain (RTL Deutschland), trademark of its owner |
 | a_tv_augsburg.svg | own wordmark | CC0-1.0 |
 | ab1.svg | [Commons: AB1 2024.svg](https://commons.wikimedia.org/wiki/File:AB1_2024.svg) | Public domain (Mediawan Thematics - Pôle Graphique &amp; Vidéo de Mediawan), trademark of its owner |
 | ab3.svg | [Commons: AB3 2025.svg](https://commons.wikimedia.org/wiki/File:AB3_2025.svg) | Public domain (Mediawan Thematics - Pôle Graphique &amp; Vidéo de Mediawan), trademark of its owner |
@@ -145,12 +152,14 @@ Licences:
 | daznf1.svg | [Commons: DAZN F1 2024 logo.svg](https://commons.wikimedia.org/wiki/File:DAZN_F1_2024_logo.svg) | Public domain (DAZN), trademark of its owner |
 | daznlaliga.svg | [Commons: DAZN LALIGA 2024 logo.svg](https://commons.wikimedia.org/wiki/File:DAZN_LALIGA_2024_logo.svg) | Public domain (DAZN), trademark of its owner |
 | daznproleague1fr.svg | own wordmark | CC0-1.0 |
+| defjay.svg | own wordmark | CC0-1.0 |
 | deluxedance.svg | [Commons: Deluxe Music Logo 2019.svg](https://commons.wikimedia.org/wiki/File:Deluxe_Music_Logo_2019.svg) | Public domain (Just Music Fernsehbetriebs GmbH), trademark of its owner |
 | deluxeflashback.svg | [Commons: Deluxe Music Logo 2019.svg](https://commons.wikimedia.org/wiki/File:Deluxe_Music_Logo_2019.svg) | Public domain (Just Music Fernsehbetriebs GmbH), trademark of its owner |
 | deluxelounge.svg | [Commons: Deluxe Music Logo 2019.svg](https://commons.wikimedia.org/wiki/File:Deluxe_Music_Logo_2019.svg) | Public domain (Just Music Fernsehbetriebs GmbH), trademark of its owner |
 | deluxemusic.svg | [Commons: Deluxe Music Logo 2019.svg](https://commons.wikimedia.org/wiki/File:Deluxe_Music_Logo_2019.svg) | Public domain (Just Music Fernsehbetriebs GmbH), trademark of its owner |
 | deluxerap.svg | [Commons: Deluxe Music Logo 2019.svg](https://commons.wikimedia.org/wiki/File:Deluxe_Music_Logo_2019.svg) | Public domain (Just Music Fernsehbetriebs GmbH), trademark of its owner |
 | deluxerock.svg | [Commons: Deluxe Music Logo 2019.svg](https://commons.wikimedia.org/wiki/File:Deluxe_Music_Logo_2019.svg) | Public domain (Just Music Fernsehbetriebs GmbH), trademark of its owner |
+| deutschpunk.svg | own wordmark | CC0-1.0 |
 | df1.svg | own wordmark | CC0-1.0 |
 | dfb.tv.svg | own wordmark | CC0-1.0 |
 | diemaus.svg | own wordmark | CC0-1.0 |
@@ -191,6 +200,7 @@ Licences:
 | fdf.svg | own wordmark | CC0-1.0 |
 | ffn.svg | [Commons: Radio FFN Logo 2015.svg](https://commons.wikimedia.org/wiki/File:Radio_FFN_Logo_2015.svg) | Public domain (Funk &amp; Fernsehen Nordwestdeutschland GmbH &amp; Co. KG), trademark of its owner |
 | fip.svg | [Commons: FIP logo 2021.svg](https://commons.wikimedia.org/wiki/File:FIP_logo_2021.svg) | Public domain (Radio France - Yuma Paris), trademark of its owner |
+| fluxfm.svg | [Commons: FluxFM.svg](https://commons.wikimedia.org/wiki/File:FluxFM.svg) | Public domain (Plattform für regionale Musikwirtschaft GmbH), trademark of its owner |
 | fm4.svg | [Commons: FM4.svg](https://commons.wikimedia.org/wiki/File:FM4.svg) | Public domain (Unknown authorUnknown author), trademark of its owner |
 | folx.svg | [Commons: Folx Music Television Logo 2020.svg](https://commons.wikimedia.org/wiki/File:Folx_Music_Television_Logo_2020.svg) | Public domain (Prime Time Enterprise d.o.o.), trademark of its owner |
 | france2.svg | own wordmark | CC0-1.0 |
@@ -220,6 +230,7 @@ Licences:
 | histoiretv.svg | [fr.wikipedia: Histoire TV logo 2019.svg](https://fr.wikipedia.org/wiki/File:Histoire_TV_logo_2019.svg) | marque déposée (Agence W), trademark of its owner |
 | historia.svg | own wordmark | CC0-1.0 |
 | historychannel.svg | [Commons: History (2021).svg](https://commons.wikimedia.org/wiki/File:History_%282021%29.svg) | Public domain (A&amp;E Networks), trademark of its owner |
+| hitradioffh.svg | [static.ffh.de](https://static.ffh.de/fileadmin/templates/ffh.de/images/logo.svg) | Logo, trademark of its owner |
 | hitradiooe3.svg | own wordmark | CC0-1.0 |
 | hoehenrausch.svg | own wordmark | CC0-1.0 |
 | hollywood.svg | own wordmark | CC0-1.0 |
@@ -396,12 +407,16 @@ Licences:
 | puls.svg | own wordmark | CC0-1.0 |
 | puls24.svg | [Commons: Puls 24 Logo 2022.svg](https://commons.wikimedia.org/wiki/File:Puls_24_Logo_2022.svg) | Public domain (Puls 4 TV GmbH &amp; Co KG), trademark of its owner |
 | puls4.svg | [Commons: Puls4.svg](https://commons.wikimedia.org/wiki/File:Puls4.svg) | Public domain (Vectorization:  Geländewagen), trademark of its owner |
+| punkirratia.svg | own wordmark | CC0-1.0 |
+| punkradiounderground.svg | own wordmark | CC0-1.0 |
 | qvc.svg | [Commons: QVC_logo_2019.svg](https://commons.wikimedia.org/wiki/File:QVC_logo_2019.svg) | Public domain (The original uploader was RonBot at English Wikipedia.), trademark of its owner |
 | qvc2.svg | own wordmark | CC0-1.0 |
 | qvcstyle.svg | [Commons: QVC_logo_2019.svg](https://commons.wikimedia.org/wiki/File:QVC_logo_2019.svg) | Public domain (The original uploader was RonBot at English Wikipedia.), trademark of its owner |
 | r9.svg | own wordmark | CC0-1.0 |
 | radio3.svg | [Commons: Radio 3 Logo 2024.svg](https://commons.wikimedia.org/wiki/File:Radio_3_Logo_2024.svg) | Public domain (Rundfunk Berlin-Brandenburg (rbb)), trademark of its owner |
 | radio_bremen.svg | https://www.radiobremen.de/ | logo of the broadcaster, trademark of its owner |
+| radiobob.svg | [Commons: Radio Bob Logo 2025.svg](https://commons.wikimedia.org/wiki/File:Radio_Bob_Logo_2025.svg) | Public domain (Radio Bob GmbH & Co. KG), trademark of its owner |
+| radiocaprice.svg | [radcap.ru](http://radcap.ru/graf2/radcaplogo-hor.svg) | Logo, trademark of its owner |
 | radioclassique.svg | [Commons: Logo Radio Classique.svg](https://commons.wikimedia.org/wiki/File:Logo_Radio_Classique.svg) | Public domain (Unknown authorUnknown author), trademark of its owner |
 | radioeins.svg | [Commons: Rbb radioeins Logo 2021.svg](https://commons.wikimedia.org/wiki/File:Rbb_radioeins_Logo_2021.svg) | Public domain (Rundfunk Berlin-Brandenburg (rbb)), trademark of its owner |
 | radiofg.svg | [fr.wikipedia: logo_radio-fg-2019.svg](https://fr.wikipedia.org/wiki/File:logo_radio-fg-2019.svg) | marque déposée (Radio FG), trademark of its owner |
@@ -417,11 +432,13 @@ Licences:
 | radionotredame.svg | own wordmark | CC0-1.0 |
 | radiooe2.svg | own wordmark | CC0-1.0 |
 | radiopaloma.svg | own wordmark | CC0-1.0 |
+| radioparadise.svg | [radioparadise.com](https://radioparadise.com/rpassets/images/logo/logo_2022_nav_244x64.svg) | Logo, trademark of its owner |
 | rainews.svg | [Commons: Rai News 24 logo (2022).svg](https://commons.wikimedia.org/wiki/File:Rai_News_24_logo_%282022%29.svg) | Public domain (Rai), trademark of its owner |
 | rbb.svg | https://www.rbb24.de/ | logo of the broadcaster, trademark of its owner |
 | rbb24inforadio.svg | [Commons: Rbb24 Inforadio Logo 2022.svg](https://commons.wikimedia.org/wiki/File:Rbb24_Inforadio_Logo_2022.svg) | Public domain (Rundfunk Berlin-Brandenburg), trademark of its owner |
 | rbb88.8.svg | [Commons: Rbb 88.8 Logo 2019.svg](https://commons.wikimedia.org/wiki/File:Rbb_88.8_Logo_2019.svg) | Public domain (Rundfunk Berlin Brandenburg), trademark of its owner |
 | realmadridtv.svg | own wordmark | CC0-1.0 |
+| realpunkradio.svg | own wordmark | CC0-1.0 |
 | redadventure.svg | own wordmark | CC0-1.0 |
 | regio_tv.svg | own wordmark | CC0-1.0 |
 | rfiinternational.svg | own wordmark | CC0-1.0 |
@@ -449,6 +466,7 @@ Licences:
 | sat1gold.svg | [Commons: SAT.1 Gold 2019.svg](https://commons.wikimedia.org/wiki/File:SAT.1_Gold_2019.svg) | Public domain (ProSiebenSat.1 GmbH), trademark of its owner |
 | sbn.svg | own wordmark | CC0-1.0 |
 | schlagerdeluxe.svg | [de.wikipedia: SCHLAGER DELUXE 2021.svg](https://de.wikipedia.org/wiki/File:SCHLAGER_DELUXE_2021.svg) | Logo (Just Music Fernsehbetriebs GmbH), trademark of its owner |
+| schlagerparadies.svg | [schlagerparadies.de](https://schlagerparadies.de/images/rsp_setup/logo-radio-schlagerparadies-inverse.svg) | Logo, trademark of its owner |
 | schlagerradio.svg | own wordmark | CC0-1.0 |
 | seasons.svg | own wordmark | CC0-1.0 |
 | senderneujerusalem.svg | own wordmark | CC0-1.0 |
@@ -484,6 +502,7 @@ Licences:
 | skysportpremierleague.svg | own wordmark | CC0-1.0 |
 | skysporttennis.svg | own wordmark | CC0-1.0 |
 | skysporttopevent.svg | own wordmark | CC0-1.0 |
+| somafm.svg | [Commons: SomaFM logo (white).svg](https://commons.wikimedia.org/wiki/File:SomaFM_logo_%28white%29.svg) | Public domain (SomaFM, drawn by Bhutajata), trademark of its owner |
 | sonnenklar.tv.svg | [Commons: Logo sonnenklar.TV.svg](https://commons.wikimedia.org/wiki/File:Logo_sonnenklar.TV.svg) | Public domain (Unknown authorUnknown author), trademark of its owner |
 | spirittv.svg | own wordmark | CC0-1.0 |
 | sport1.svg | [Commons: Sport1 Logo 2024.svg](https://commons.wikimedia.org/wiki/File:Sport1_Logo_2024.svg) | Public domain (Sport1 GmbH), trademark of its owner |

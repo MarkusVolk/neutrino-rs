@@ -43,7 +43,7 @@ fn a_question_and_its_answer() {
     s.assistant_news(News::Talk(Talk::Asked("What is on?".into())));
     s.assistant_news(News::Talk(Talk::Runs("tv_status".into())));
     s.assistant_news(News::Talk(Talk::Waiting("home".into())));
-    assert_eq!(shown(&s), ("> What is on?\n\n   - tv_status", "Waiting for home …"));
+    assert_eq!(shown(&s), ("> What is on?\n\n   - tv_status", "assistant.waiting home …"));
     assert!(s.screen_text().contains("tv_status"));
     // the first gives up, the second leaves
     assert_eq!(job(&s.act(Action::Back)), Some(&Job::Stop));
@@ -151,7 +151,7 @@ fn this_box_as_a_server() {
     s.act(Action::Back);
     let effects = write(&mut s, Text::PublicUrl, "https://example.org");
     assert_eq!(change(&effects), Some(&ServerChange::PublicUrl("https://example.org".into())));
-    choose(&mut s, "New access token");
+    choose(&mut s, "assistant.new_token");
     assert_eq!(change(&s.choose(0)), Some(&ServerChange::NewToken));
     choose(&mut s, "assistant_setup.revoke");
     assert_eq!(change(&s.choose(0)), Some(&ServerChange::SignOut));

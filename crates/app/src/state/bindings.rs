@@ -298,11 +298,10 @@ mod tests {
 
     #[test]
     fn functions_are_known() {
-        let texts = super::super::tests::texts("english");
+        let texts = Texts::built_in("english");
         for (function, name) in FUNCTIONS {
             assert!(function.is_empty() || function.parse::<Action>().is_ok(), "{function}");
-            // the texts of the old program are not there in the tests
-            assert!(!name.starts_with("bindings.") || texts.get(name) != name, "{name}");
+            assert!(name.is_empty() || texts.get(name) != name, "{name}");
         }
         for (_, _, function) in OLD {
             assert!(FUNCTIONS.iter().any(|(known, _)| *known == function), "{function}");

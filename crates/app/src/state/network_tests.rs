@@ -44,7 +44,7 @@ fn seen(can_write: bool) -> News {
 
 fn address_page(name: &str, can_write: bool) -> Option<(State, Dir)> {
     let (mut s, dir) = network_page(name)?;
-    assert_eq!(job(choose(&mut s, "Interface and addresses")), Job::Look);
+    assert_eq!(job(choose(&mut s, "network.addresses")), Job::Look);
     s.network_news(seen(can_write));
     Some((s, dir))
 }
@@ -88,12 +88,12 @@ fn addresses_are_left_as_they_were() {
     let Some((mut s, _dir)) = address_page("net-left", true) else { return };
     s.act(Action::Back);
     assert!(matches!(s.top(), Some(Content::Page { .. })));
-    choose(&mut s, "Interface and addresses");
+    choose(&mut s, "network.addresses");
     s.network_news(seen(true));
     s.act(Action::Left);
     assert!(s.screen_text().contains("= eth0 ("));
     s.act(Action::Back);
-    choose(&mut s, "Interface and addresses");
+    choose(&mut s, "network.addresses");
     s.network_news(seen(true));
     assert!(s.screen_text().contains("= wlan0 ("));
     choose(&mut s, "networkmenu.hostname");
@@ -105,7 +105,7 @@ fn addresses_are_left_as_they_were() {
     assert!(!s.select("no").unwrap().iter().any(|effect| matches!(effect, Effect::Network(_))));
     assert!(matches!(s.top(), Some(Content::Page { .. })));
     // it is forgotten
-    choose(&mut s, "Interface and addresses");
+    choose(&mut s, "network.addresses");
     s.network_news(seen(true));
     assert!(s.screen_text().contains("networkmenu.hostname = box"));
 }
@@ -120,7 +120,7 @@ fn others_care_for_the_addresses() {
 #[test]
 fn an_answer_that_comes_too_late_opens_nothing() {
     let Some((mut s, _dir)) = network_page("net-late") else { return };
-    choose(&mut s, "Interface and addresses");
+    choose(&mut s, "network.addresses");
     s.act(Action::Back);
     let layers = s.layers.len();
     s.network_news(seen(true));

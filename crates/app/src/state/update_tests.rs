@@ -140,11 +140,11 @@ fn settings_and_the_look_for_an_image() {
     let Some(Effect::Browse(aim, place)) = effects.first() else { panic!() };
     assert_eq!(*place, dir.0);
     s.show_listing(*aim, &Listing::read(place, *aim));
-    s.select("Use this directory").unwrap();
+    s.select("browse.this").unwrap();
     assert!(matches!(s.top(), Some(Content::Page { .. })));
     s.act(Action::Confirm);
     s.show_listing(*aim, &Listing::read(place, *aim));
-    s.select("Type it").unwrap();
+    s.select("browse.type").unwrap();
     s.input("/media").unwrap();
     assert_eq!(s.settings.get(table::UPDATE_DIR), "/media");
     let look = |s: &mut State, now| {

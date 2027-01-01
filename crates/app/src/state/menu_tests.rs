@@ -224,7 +224,7 @@ fn looking_for_a_programme() {
         let rows: Vec<_> = events.screen.rows().iter().map(|row| row.title.clone()).collect();
         rows
     };
-    assert_eq!(found(&mut s), ["Nothing was found"]);
+    assert_eq!(found(&mut s), ["find.nothing"]);
     s.act(Action::Back);
     // in all channels, but only what is still to come
     s.put(super::setup::Place::Find(super::finder::Place::Scope), 2);

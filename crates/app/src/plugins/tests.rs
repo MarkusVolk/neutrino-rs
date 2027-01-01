@@ -203,7 +203,7 @@ fn moonlight_runs_unmodified() {
     let (enter, entered): (Sender<()>, _) = channel();
     let program = Moonlight { paired: Arc::default(), entered: Arc::new(Mutex::new(entered)) };
     let Some(mut b) = Bench::new("moonlight", move || program.clone()) else { return };
-    b.state.texts = crate::state::tests::texts("deutsch");
+    b.state.texts = Arc::new(nn_locale::Texts::built_in("deutsch"));
     b.start(&script);
 
     b.wait("menu Computer suchen");

@@ -332,7 +332,7 @@ fn the_dish_is_turned_by_hand() {
     use nn_scan::{Aim, Motor};
     let Some((mut s, _dir)) = bench("scan-dish", Delivery::Dvbs) else { return };
     choose(&mut s, MANUAL);
-    assert_eq!(choose(&mut s, "Satellite finder").last(), Some(&Effect::Draw));
+    assert_eq!(choose(&mut s, "dish.finder").last(), Some(&Effect::Draw));
     let aim = |effects: Vec<Effect>| {
         effects.into_iter().find_map(|effect| match effect {
             Effect::Scan(ScanOrder::Aim(aim)) => Some(aim),
@@ -354,7 +354,7 @@ fn the_dish_is_turned_by_hand() {
 
     // the list has what no key does
     s.act(Action::Confirm);
-    assert_eq!(aim(choose(&mut s, "Set the west limit here")), Some(Aim::Motor(Motor::Limit(true))));
+    assert_eq!(aim(choose(&mut s, "dish.west_limit")), Some(Aim::Motor(Motor::Limit(true))));
     assert!(matches!(s.top(), Some(Content::Scanning(_))));
 
     // the number of another satellite is not taken without a question

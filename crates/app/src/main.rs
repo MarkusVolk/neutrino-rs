@@ -268,7 +268,7 @@ struct Program {
     finding: bool,
     hal: Hal,
     /// Where the texts are.
-    locales: [PathBuf; 2],
+    locales: PathBuf,
     state: State,
     plugins: Plugins,
     /// None: where the system has them.
@@ -2288,7 +2288,7 @@ fn start() -> Result<ExitCode, Box<dyn Error>> {
     settings.save()?;
     use_proxy(&settings, &mut secrets);
     let secrets = Arc::new(Mutex::new(secrets));
-    let locales: [PathBuf; 2] = ["/var/tuxbox/locale".into(), options.data.join("neutrino/locale")];
+    let locales = PathBuf::from("/var/tuxbox/locale");
     let texts = Arc::new(Texts::load(&locales, &settings.get(table::LANGUAGE))?);
     let zapit = options.config.join("zapit");
     std::fs::create_dir_all(&zapit)?;

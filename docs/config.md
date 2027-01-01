@@ -70,5 +70,6 @@ The secret service of a desktop is still missing; it becomes a third `Store`.
 
 ## Texts
 
-`crates/locale` reads the locale files in `data/usr/share/tuxbox/neutrino/locale`. Later texts are in `crates/locale/texts`, in all four
-languages; a test compares their keys.
+`crates/locale/texts` has them in every language; they are built into the program. Files of the viewer in
+`/var/tuxbox/locale` go before them: `<language>.locale`, one `key text` per line. Tests see that every language has every
+text and that every key named in the code has one.

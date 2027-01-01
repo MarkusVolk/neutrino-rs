@@ -71,7 +71,7 @@ fn a_timer_is_fetched() {
     s.others_news(News::Has(0, Some(vec![other(&s)])));
     assert!(s.other_timer_lines()[0].1.0.value.starts_with("upstairs: "));
     s.obey(Order::Other(OtherOrder::Timer(0, 9)), 0);
-    let effects = choose(&mut s, "Record on this box instead");
+    let effects = choose(&mut s, "boxes.fetch");
     assert!(matches!(job(&effects), Some(Job::Remove(_, 9))), "{effects:?}");
     let timers = s.timers();
     let target = timers[0].recording().unwrap();

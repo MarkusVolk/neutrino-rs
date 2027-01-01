@@ -27,13 +27,13 @@ fn another_theme_is_seen_at_once() {
     let theme = |name: &str, own| Found { name: name.into(), path: format!("/{name}").into(), own };
     let themes = vec![theme("Plain", false), theme("Red", true)];
     s.show_themes(themes.clone());
-    assert!(s.screen_text().contains("Plain = in use"), "{}", s.screen_text());
+    assert!(s.screen_text().contains("Plain = theme.current"), "{}", s.screen_text());
     assert!(choose(&mut s, "Red").contains(&Effect::Theme(ThemeOrder::Take(theme("Red", true)))));
     let layers = s.layers.len();
     s.take_theme("Red", RED);
     s.show_themes(themes);
     assert_eq!(s.layers.len(), layers);
-    assert!(s.screen_text().contains("Red = in use"));
+    assert!(s.screen_text().contains("Red = theme.current"));
     assert!(s.theme().rounded_corners && s.theme().head[0] & 0xff_ffff == 0xfe_0000, "{:x}", s.theme().head[0]);
 
     let file = s.theme_file();
@@ -81,7 +81,7 @@ fn copies_of_the_settings() {
     choose(&mut s, "b.tar.gz");
     assert_eq!(job(s.select("yes").unwrap()), ManageJob::Restore("/mnt/usb/b.tar.gz".into()));
     s.manage_news(ManageNews::NoBackup);
-    assert!(s.screen_text().contains("no settings of this program"));
+    assert!(s.screen_text().contains("manage.no_backup"));
 }
 
 #[test]

@@ -32,7 +32,7 @@ fn mounted(device: &str, point: &str) -> Mount {
 fn a_server_is_found_and_mounted() {
     let Some((mut s, _dir)) = volume_page("volume-found") else { return };
     assert!(s.select("nfs.mountnow").is_err());
-    assert_eq!(job(choose(&mut s, "Search for servers")), VolumeJob::Find);
+    assert_eq!(job(choose(&mut s, "volume.search")), VolumeJob::Find);
     let host = Host { address: "192.168.1.9".parse().unwrap(), name: String::new(), smb: true, nfs: false };
     s.network_news(News::Hosts(Some(vec![host])));
     choose(&mut s, "192.168.1.9");
@@ -50,7 +50,7 @@ fn a_server_is_found_and_mounted() {
     assert!(s.select("nfs.ip").is_err() && s.select("nfs.mountnow").is_err());
     assert_eq!(job(choose(&mut s, "nfs.umount")), VolumeJob::Unmount("/mnt/mnt0".into()));
     s.act(Action::Back);
-    assert!(s.screen_text().contains("//192.168.1.9/films = mounted"), "{}", s.screen_text());
+    assert!(s.screen_text().contains("//192.168.1.9/films = volume.mounted"), "{}", s.screen_text());
 }
 
 #[test]
@@ -60,7 +60,7 @@ fn why_it_was_not_mounted() {
     s.input("nas").unwrap();
     choose(&mut s, "nfs.mountnow");
     s.network_news(News::Mounted(Err(Fault::Login)));
-    assert!(s.screen_text().contains("The server refused the login."));
+    assert!(s.screen_text().contains("volume.login"));
     s.act(Action::Back);
     s.network_news(News::Mounts(vec![mounted("/dev/sda1", "/mnt/mnt0")]));
     assert!(s.select("nfs.mountnow").is_err());
@@ -73,7 +73,7 @@ fn a_place_is_cleared() {
     let Some((mut s, _dir)) = volume_page("volume-clear") else { return };
     choose(&mut s, "nfs.ip");
     s.input("nas").unwrap();
-    choose(&mut s, "Clear this entry");
+    choose(&mut s, "volume.clear");
     let effects = s.select("yes").unwrap();
     assert!(effects.iter().any(|e| matches!(e, Effect::Secret(_, text) if text.0.is_empty())));
     assert!(s.settings.shares()[0].host.is_empty());
@@ -82,7 +82,7 @@ fn a_place_is_cleared() {
 #[test]
 fn a_search_that_was_left_opens_nothing() {
     let Some((mut s, _dir)) = volume_page("volume-left") else { return };
-    choose(&mut s, "Search for servers");
+    choose(&mut s, "volume.search");
     s.act(Action::Back);
     let layers = s.layers.len();
     s.network_news(News::Hosts(Some(Vec::new())));

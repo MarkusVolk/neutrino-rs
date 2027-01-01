@@ -145,13 +145,13 @@ fn lists_are_added_changed_and_removed() {
         s.walk(&walk::Walk { path, set: None, leave: false, here, visible: true }).0.unwrap();
     };
     let before = own(&s).len();
-    walk(&mut s, &["mainsettings.head", "webtv.head", "webtv.xml", "Enter an address"], false);
+    walk(&mut s, &["mainsettings.head", "webtv.head", "webtv.xml", "sources.address"], false);
     let effects = s.input("http://a/list.m3u").unwrap();
     assert!(effects.contains(&Effect::ReloadSources(false)));
     assert_eq!(own(&s).last().unwrap(), "http://a/list.m3u");
     let Some(Content::Form { screen, .. }) = s.top() else { panic!("no page") };
     assert!(screen.items().iter().any(|item| item.name == "http://a/list.m3u"));
-    walk(&mut s, &["Enter an address"], true);
+    walk(&mut s, &["sources.address"], true);
     s.input("ftp://a").unwrap();
     assert_eq!(own(&s).len(), before + 1);
     s.act(Action::Confirm);

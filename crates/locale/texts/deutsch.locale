@@ -1,59 +1,770 @@
+AUDIOSelectMenue.head Tonoptionen
+EPGMenu.epgplus EPG-Zeitlinien
+EPGMenu.eventinfo Eventinfo
+EPGMenu.streaminfo Technische Informationen
+GENRE.ARTS.0 Kunst/Kultur
+GENRE.ARTS.1 Darstellende Künste
+GENRE.ARTS.10 Kunst-/Kultur-Magazin
+GENRE.ARTS.11 Mode
+GENRE.ARTS.2 Kunstwissenschaft
+GENRE.ARTS.3 Religion
+GENRE.ARTS.4 Volkskunst
+GENRE.ARTS.5 Literatur
+GENRE.ARTS.6 Film/Kino
+GENRE.ARTS.7 Experimental Film/Video
+GENRE.ARTS.8 Rundfunk/Presse
+GENRE.ARTS.9 Neue Medien
+GENRE.CHILDRENs_PROGRAMMES.0 Kinder/Jugendprogramm
+GENRE.CHILDRENs_PROGRAMMES.1 Programm für Vorschulkinder
+GENRE.CHILDRENs_PROGRAMMES.2 Unterhaltungsprogramm für 6 bis 14-Jährige
+GENRE.CHILDRENs_PROGRAMMES.3 Unterhaltungsprogramm für 10 bis 16-Jährige
+GENRE.CHILDRENs_PROGRAMMES.4 Informations- und Bildungsprogramm
+GENRE.CHILDRENs_PROGRAMMES.5 Trickfilm
+GENRE.DOCUS_MAGAZINES.0 Doku/Magazin
+GENRE.DOCUS_MAGAZINES.1 Natur/Tiere/Umwelt
+GENRE.DOCUS_MAGAZINES.2 Naturwissenschaft und Technik
+GENRE.DOCUS_MAGAZINES.3 Medizin/Physiologie/Psychologie
+GENRE.DOCUS_MAGAZINES.4 Ausland/Expeditions
+GENRE.DOCUS_MAGAZINES.5 Sozial- und Geisteswissenschaften
+GENRE.DOCUS_MAGAZINES.6 Weiterbildung
+GENRE.DOCUS_MAGAZINES.7 Sprachen
+GENRE.MOVIE.0 Spielfilm/Drama
+GENRE.MOVIE.1 Kriminalfilm/Thriller
+GENRE.MOVIE.2 Abenteuerfilm/Western/Kriegsfilm
+GENRE.MOVIE.3 Science-Fiction/Fantasy/Horror
+GENRE.MOVIE.4 Comedy
+GENRE.MOVIE.5 Soap/Melodram/Folklore
+GENRE.MOVIE.6 Romantik
+GENRE.MOVIE.7 klassischer/religiöser/historischer Film/Drama
+GENRE.MOVIE.8 Erwachsenen Film/Drama
+GENRE.MUSIC_DANCE.0 Musik/Ballet/Tanz
+GENRE.MUSIC_DANCE.1 Rock/Pop
+GENRE.MUSIC_DANCE.2 Klassik
+GENRE.MUSIC_DANCE.3 Volksmusik
+GENRE.MUSIC_DANCE.4 Jazz
+GENRE.MUSIC_DANCE.5 Musical/Oper
+GENRE.MUSIC_DANCE.6 Ballet
+GENRE.NEWS.0 Nachrichten
+GENRE.NEWS.1 Nachrichten/Wetter
+GENRE.NEWS.2 Nachrichtenmagazin
+GENRE.NEWS.3 Dokumentation
+GENRE.NEWS.4 Diskussion/Interview/Debatte
+GENRE.SHOW.0 Show/Gameshow
+GENRE.SHOW.1 Gameshow/Quiz
+GENRE.SHOW.2 Varietee
+GENRE.SHOW.3 Talkshow
+GENRE.SOCIAL_POLITICAL.0 Sozial und Politikereignisse/Wirtschaft
+GENRE.SOCIAL_POLITICAL.1 Magazin/Report/Dokumentation
+GENRE.SOCIAL_POLITICAL.2 Wirtschaft und Soziales
+GENRE.SOCIAL_POLITICAL.3 Besondere Menschen
+GENRE.SPORTS.0 Sport
+GENRE.SPORTS.1 Großereignisse (Olympische Spiele, Weltmeisterschaften usw.)
+GENRE.SPORTS.10 Reiten
+GENRE.SPORTS.11 Kampfsport
+GENRE.SPORTS.2 Sportsmagazine
+GENRE.SPORTS.3 Fußball
+GENRE.SPORTS.4 Tennis
+GENRE.SPORTS.5 Mannschaftssport
+GENRE.SPORTS.6 Leichtathletik
+GENRE.SPORTS.7 Motorsport
+GENRE.SPORTS.8 Wassersport
+GENRE.SPORTS.9 Wintersport
+GENRE.TRAVEL_HOBBIES.0 Reise und Freizeit
+GENRE.TRAVEL_HOBBIES.1 Reisen und Tourismus
+GENRE.TRAVEL_HOBBIES.2 Handwerk
+GENRE.TRAVEL_HOBBIES.3 Motor
+GENRE.TRAVEL_HOBBIES.4 Fitness und Gesundheit
+GENRE.TRAVEL_HOBBIES.5 Kochen
+GENRE.TRAVEL_HOBBIES.6 Einkauf
+GENRE.TRAVEL_HOBBIES.7 Garten
+GENRE.UNKNOWN Unbekannt
+action.large_text Große Schrift
 action.options Optionen
 action.watch Ansehen
-plugins.none Keine Plugins gefunden.
-multimedia.hint Mediatheken und Videodienste
-plugins.wait Bitte warten …
-plugins.not_here Dieses Plugin kann hier nicht gestartet werden.
-input.title Texteingabe
-plugins.title Plugins
-action.large_text Große Schrift
-quick.title Schnellmenü
-quick.hint Programm, Ton, Untertitel, Teletext und Aufnahme des laufenden Senders
-teletext.open Gehe zu
-teletext.choose Seitenzahl auf der Seite wählen
-teletext.before Zuletzt gezeigte Seite
-teletext.next_subpage Nächste Unterseite
-teletext.previous_subpage Vorige Unterseite
-teletext.hold Unterseite anhalten
-teletext.reveal Verdeckten Text zeigen
-teletext.zoom Vergrößern
-teletext.zoom_whole ganze Seite
-teletext.zoom_upper obere Hälfte
-teletext.zoom_lower untere Hälfte
-teletext.split Bildschirm
-teletext.split_none nur Text
-teletext.split_overview Übersicht und Bild
-teletext.split_half halb Text, halb Bild
-teletext.transparent Über dem Bild
-teletext.search Suchen
-teletext.search_on Weitersuchen
-teletext.not_found Nichts gefunden.
-teletext.none Dieser Sender hat keinen Teletext.
-teletext.favourite Lieblingsseite
-teletext.favourite_add Zu den Lieblingsseiten
-teletext.favourite_remove Aus den Lieblingsseiten nehmen
-teletext.brighter Heller
-teletext.darker Dunkler
-teletext.more_transparent Durchsichtiger
-teletext.less_transparent Weniger durchsichtig
-teletext.characters Schriftzeichen
-teletext.characters_auto nach dem Sender
-teletext.wide Breites Bild füllen
-teletext.level Mehr Farben und Zeichen (Level 2.5)
-teletext.links Verweise der Seite in der letzten Zeile
-teletext.first_column Leere erste Spalte weglassen
-teletext.swap Hoch und runter tauschen
-subtitles.hearing_impaired für Hörgeschädigte
-subtitles.none Zurzeit keine Untertitel
-timers.day Tag
-timers.missing Es fehlt noch
-timers.no_tuner kein freier Tuner
-timers.none Keine Timer.
-timers.past Dieser Zeitpunkt ist schon vorbei.
+adzap Werbezapper
+adzap.announce In %d Sekunden wird umgeschaltet auf\n%s
+adzap.cancel Deaktiviert
+adzap.disable Aus
+adzap.enable Ein (einmalig)
+adzap.minute Minute
+adzap.minutes Minuten
+adzap.monitor Ein (dauerhaft)
+adzap.switchback Zurückschalten nach
+adzap.writedata Schreibe Status-Daten
+adzap.zap Zap bei Timer-Aktivierung
+adzap.zap_off aus
+adzap.zap_to_last_channel auf letzten Kanal
+adzap.zap_to_start_channel auf Start-Kanal
+assistant.ask Fragen
+assistant.cancelled abgebrochen
+assistant.clients Angemeldete Clients
+assistant.clients_hint Programme, denen am Fernseher erlaubt wurde, diese Box zu bedienen
+assistant.connecting Verbinde mit
+assistant.consent Dieser Client möchte diese Box bedienen: Programmführer, Timer, Umschalten, Lautstärke und Standby. Nur erlauben, wenn Sie das gerade selbst angefordert haben.
+assistant.consent_busy Eine andere Anmeldung wartet am Fernseher auf eine Antwort. Bitte gleich noch einmal versuchen.
+assistant.consent_wait Bitte den Zugriff am Fernseher mit OK bestätigen.
+assistant.enabled Assistent
+assistant.head Assistent
+assistant.help Ohne Sprachmodell versteht der Assistent Befehle wie diese:\n   schalte auf ZDF\n   was läuft\n   was läuft auf arte\n   was kommt heute abend\n   wann kommt Tatort\n   nimm das auf\n   nimm Tatort auf\n   timer\n   lösche timer 5\n   lauter, leiser, ton aus\n   standby\nFür alles andere in den Einstellungen ein Sprachmodell einrichten.
+assistant.hint Rot oder OK: eine Frage oder einen Auftrag eingeben.
+assistant.key_hint Der Schlüssel deines Anthropic-Kontos. Er liegt bei den Passwörtern.
+assistant.listening Ich höre
+assistant.model_hint Der Name des Modells, wie ihn der Anbieter schreibt
+assistant.needs_https Die Adresse muss mit https:// beginnen.
+assistant.new Neues Gespräch
+assistant.new_token Neues Zugriffstoken
+assistant.new_token_ask Neues Zugriffstoken erzeugen? Clients mit dem alten verlieren den Zugriff.
+assistant.new_token_hint Clients mit dem alten müssen neu eingerichtet werden
+assistant.no_address Die Adresse muss mit http:// oder https:// beginnen.
+assistant.no_speech nichts gehört
+assistant.no_stt Es ist kein Server für die Spracherkennung eingerichtet.
+assistant.not_understood Das habe ich nicht verstanden. "Hilfe" zeigt die Befehle, die ich kenne; alles andere braucht ein Sprachmodell, das in den Einstellungen eingerichtet wird.
+assistant.other_key_hint Nur nötig, wenn der Server einen verlangt. Er liegt bei den Passwörtern.
+assistant.settings Einstellungen
+assistant.settings_hint Sprachmodell, Server mit weiteren Werkzeugen, Spracheingabe und diese Box als Server für andere
+assistant.speak Sprechen
+assistant.thinking Denke nach
+assistant.too_many_steps nach zu vielen Schritten aufgegeben
+assistant.tool_channel Sender
+assistant.tool_conflict Für diese Zeit ist schon eine Aufnahme geplant.
+assistant.tool_hbbtv HbbTV
+assistant.tool_hbbtv_open geöffnet
+assistant.tool_mode Modus
+assistant.tool_more weitere, bitte nach einem Teil des Namens suchen
+assistant.tool_muted stumm
+assistant.tool_next Danach
+assistant.tool_no_channel Es gibt keinen Sender
+assistant.tool_no_channel_on Es läuft kein Sender.
+assistant.tool_no_channels Keine Sender gefunden.
+assistant.tool_no_epg Keine Programminformationen.
+assistant.tool_no_plugin Es gibt kein Plugin
+assistant.tool_no_plugins Keine Plugins installiert.
+assistant.tool_no_timer Es gibt keinen Timer
+assistant.tool_no_timers Keine Timer.
+assistant.tool_no_tuner liegt auf einem anderen Transponder, und die laufende Aufnahme belegt den Tuner.
+assistant.tool_not_muted Ton an
+assistant.tool_nothing_found Nichts gefunden.
+assistant.tool_now Jetzt
+assistant.tool_plugin_started Gestartet:
+assistant.tool_record_times Eine Aufnahme braucht ein Ende, das nach ihrem Anfang liegt und noch nicht vorbei ist.
+assistant.tool_removed gelöscht
+assistant.tool_standby Gehe in den Standby.
+assistant.tool_started Das hat schon angefangen.
+assistant.tool_switched Umgeschaltet auf
+assistant.tool_time Zeit
+assistant.tool_volume Lautstärke
+assistant.transcribing Erkenne Sprache
+assistant.waiting Warte auf
+assistant_setup.backend Sprachmodell
+assistant_setup.backend_claude Claude
+assistant_setup.backend_openai OpenAI-kompatibler Server
+assistant_setup.box_server Diese Box als MCP-Server
+assistant_setup.box_server_enabled MCP-Server
+assistant_setup.effort Aufwand
+assistant_setup.effort_default Vorgabe des Modells
+assistant_setup.effort_high hoch
+assistant_setup.effort_low niedrig
+assistant_setup.effort_medium mittel
+assistant_setup.key API-Schlüssel
+assistant_setup.mcp MCP-Server
+assistant_setup.mcp_name Name
+assistant_setup.mcp_server Server
+assistant_setup.mcp_token Zugangstoken
+assistant_setup.model Modell
+assistant_setup.public_url Öffentliche Adresse
+assistant_setup.revoke Alle Clients abmelden
+assistant_setup.revoked Alle Clients sind abgemeldet.
+assistant_setup.stt_device Mikrofon
+assistant_setup.stt_language Sprache
+assistant_setup.url Adresse
+assistant_setup.voice Spracheingabe
+audiomenu.ad AD
+audiomenu.audio_description Audiodeskription bevorzugen
+audiomenu.auto_lang Tonwahl automatisch
+audiomenu.auto_subs Untertitel automatisch
+audiomenu.dolbydigital DD-Unterkanal automatisch
+audiomenu.hdmi_dd_auto automatisch
+audiomenu.output Ausgang
+audiomenu.pref_lang Sprache
+audiomenu.pref_lang_head Tonwahl
+audiomenu.pref_languages Bevorzugte Sprachen
+audiomenu.pref_subs Sprache
+audiomenu.pref_subs_head Untertitelwahl
+audiomenu.volume_adjust Lautstärke ändern, in %
+audiomenu.volume_adjustment Lautstärkeanpassung pro Kanal
+audiomenu.volume_adjustment_ac3 AC3-Tonspuren
+audiomenu.volume_adjustment_clear Gespeicherte Werte löschen
+audiomenu.volume_adjustment_pcm PCM-Tonspuren
+audiomenu.volume_last_used zuletzt verwendet
+audiomenu.volume_start Einschaltlautstärke
+audiomenu.volume_step Lautstärke Schrittweite
+audioplayer.add Hinzufügen
+audioplayer.add_fav Lokale Radiofavoriten
+audioplayer.add_loc Lokale Radioliste
+audioplayer.add_rb radio-browser.info
+audioplayer.artist_title Interpret, Titel
+audioplayer.cover_as_screensaver Cover als Bildschirmschoner
+audioplayer.defdir Start-Verzeichnis
+audioplayer.delete Entfernen
+audioplayer.deleteall Alle entfernen
+audioplayer.display_order Anzeige
+audioplayer.enable_sc_metadata Aktiviere SHOUTcast Meta-Daten Parsing
+audioplayer.follow Selektiere akt. Track
+audioplayer.head Audio Playlist
+audioplayer.highprio Hohe Decodier-Priorität
+audioplayer.internetradio.name Audioplayer und Internetradio
+audioplayer.load_radio_stations Lade Radiosender
+audioplayer.name Audioplayer
+audioplayer.pause Pause
+audioplayer.play Abspielen
+audioplayer.playing Aktueller Track
+audioplayer.playlist_fileoverwrite_msg Soll diese Datei überschrieben werden:
+audioplayer.playlist_name Dateiname der Playlist
+audioplayer.radio_glow Radiobild leuchtet mit der Musik
+audioplayer.receiving_list Liste wird empfangen, bitte warten ...
+audioplayer.repeat_on Repeatmodus aktivieren
+audioplayer.save_playlist Playlist speichern
+audioplayer.select_title_by_name Titelsuche nach Name (SMS)
+audioplayer.show_playlist Playlist anzeigen
+audioplayer.shuffle Zufällig
+audioplayer.stop Stopp
+audioplayer.streamripper_dir Streamripper-Verzeichnis
+audioplayer.title_artist Titel, Interpret
+audioplayer.turntable Plattenspieler zeigen
+bindings.held gehalten
+bindings.hint Mit OK eine Taste dafür wählen. Eine Taste hat eine Funktion, die zuletzt gewählte.
+bindings.needed Diese Taste wird gebraucht, um sich in den Menüs zu bewegen.
+bindings.options Optionen, Schnellmenü
+bindings.reset Die Tasten auf die Voreinstellungen zurücksetzen?
+bluetooth.auth_failed Kopplung fehlgeschlagen.\nDer Code war falsch oder das Gerät hat abgelehnt.
+bluetooth.confirm_code Zeigt das Gerät diesen Code?
+bluetooth.connected verbunden
+bluetooth.connecting Verbindung wird hergestellt ...
+bluetooth.failed Das Gerät antwortet nicht.\nBitte in den Kopplungsmodus versetzen und erneut versuchen.
+bluetooth.gone Das Gerät wird nicht mehr gefunden.\nBitte erneut suchen.
+bluetooth.kind_audio Audio
+bluetooth.kind_gamepad Gamepad
+bluetooth.kind_input Eingabegerät
+bluetooth.kind_keyboard Tastatur
+bluetooth.kind_mouse Maus
+bluetooth.no_profile Das Gerät ist gekoppelt, kann von dieser Box aber nicht verwendet werden.
+bluetooth.none_found Keine Geräte gefunden
+bluetooth.paired gekoppelt
+bluetooth.pairing Gerät wird gekoppelt ...
+bluetooth.pin PIN des Geräts
+bluetooth.power Bluetooth ein/aus
+bluetooth.remove Gerät entfernen
+bluetooth.remove_ask Dieses Gerät und seine Kopplung entfernen?
+bluetooth.scan Geräte suchen
+bluetooth.scan_wait Bluetooth-Geräte werden gesucht ...
+bluetooth.type_code Diesen Code am Gerät eingeben und mit Enter bestätigen:
+bluetooth.unavailable Bluetooth ist nicht verfügbar.
+bouquet.channel_added Der Kanal wurde hinzugefügt
+bouquet.channel_there Der Kanal ist schon in diesem Bouquet
+bouquet.none Keine eigenen Bouquets
+bouqueteditor.add Hinzufügen
+bouqueteditor.bouquetname Name des Bouquets
+bouqueteditor.delete Löschen
+bouqueteditor.delete_question Soll der Kanal aus diesem Bouquet gelöscht werden?
+bouqueteditor.hide Verstecken
+bouqueteditor.move Bewegen
+bouqueteditor.name Bouquet-Verwaltung
+bouqueteditor.newbouquetname Neuer Name
+bouqueteditor.rename Umbenennen
+bouqueteditor.savechanges? Sollen die Änderungen gespeichert werden?
+bouqueteditor.switch Kanal aufnehmen/entfernen
+bouqueteditor.switchmode TV/Radio
+bouquetlist.head Bouquets
+bouquetlist.open Kanäle zeigen
+bouquetname.hdtv HD-Kanäle
+bouquetname.new Neue Kanäle
+bouquetname.other Unbekannter Provider
+bouquetname.removed Gelöschte Kanäle
+bouquetname.uhdtv UHD-Kanäle
+bouquetname.webradio WebRadio-Kanäle
+bouquetname.webtv WebTV-Kanäle
+bouquets.delete Dieses Bouquet löschen?
+bouquets.exists Ein Bouquet mit diesem Namen gibt es schon.
+bouquets.favourites_stay Das Bouquet mit den Favoriten behält seinen Namen.
+bouquets.not_saved Die Bouquets konnten nicht gespeichert werden.
+bouquets.only_own Das geht nur in eigenen Bouquets. Die der Anbieter sind nach Namen sortiert.
+boxes.away nicht erreichbar
+boxes.fetch Stattdessen auf dieser Box aufnehmen
+boxes.no_address Das ist keine Adresse
+boxes.no_answer Die andere Box hat es nicht angenommen
+boxes.none Keine anderen Boxen
+boxes.there erreichbar
+browse.above Ein Verzeichnis höher
+browse.this Dieses Verzeichnis nehmen
+browse.type Eintippen
+buildinfo.compiled_for Gebaut für
+buildinfo.compiled_with Compiler Version
+buildinfo.menu Build Informationen
+cablesetup.provider Kabelanbieter
+cast.head Vom Handy auf den Fernseher
+cast.setting Vom Handy abspielen
+cast.setting_hint Handys und Programme im Heimnetz können hier Filme, Musik und Bilder abspielen (DLNA)
+channel.not_played Der Kanal kann nicht wiedergegeben werden.
+channellist.additional Zusatzinformationen
+channellist.additional_desc Beschreibung
+channellist.additional_list Event-Liste
+channellist.additional_off aus
+channellist.additional_on ein
+channellist.additional_on_minitv ein (mit MiniTV)
+channellist.current_tp Aktueller Transponder
+channellist.edit Bearbeiten
+channellist.enablesdt_off aus
+channellist.enablesdt_on ein
+channellist.enablesdt_on_extended ein (mit PMT)
+channellist.epgtext_align_left_bottom links unten
+channellist.epgtext_align_left_middle links zentriert
+channellist.epgtext_align_right_bottom rechts unten
+channellist.epgtext_align_right_middle rechts zentiert
+channellist.extended Sendungsfortschritt anzeigen
+channellist.favs Favoriten
+channellist.foot Kanalinformationen
+channellist.foot_freq Tuning-Parameter
+channellist.foot_next Nachfolgesendung
+channellist.foot_off aus
+channellist.foot_sort_alpha Sortiert[alpha]
+channellist.foot_sort_chnum Sortiert[nummer]
+channellist.foot_sort_freq Sortiert[freq]
+channellist.foot_sort_sat Sortiert[sat]
+channellist.head Alle Kanäle
+channellist.history Verlauf
+channellist.history_clear Verlauf löschen
+channellist.history_empty Kein Verlauf verfügbar
+channellist.keep_numbers Dauerhafte Kanalnummern
+channellist.make_hdlist Erzeuge Bouquets mit HD- und UHD-Kanälen
+channellist.make_newlist Erzeuge Bouquet mit neuen Kanälen
+channellist.make_removedlist Erzeuge Bouquet mit gelöschten Kanälen
+channellist.make_webradiolist Erzeuge Bouquet mit WebRadio-Kanälen
+channellist.make_webtvlist Erzeuge Bouquet mit WebTV-Kanälen
+channellist.new_zap_mode Quickzap in Liste
+channellist.new_zap_mode_active aktiv
+channellist.new_zap_mode_allow erlauben
+channellist.new_zap_mode_off aus
+channellist.nonefound Es wurden keine Kanäle gefunden!\nFühren Sie bitte eine Kanalsuche durch\n(Menü-Taste -> Service)
+channellist.numeric_adjust Bei numerischem Zap Kanalliste nachführen
+channellist.primetime Primetime
+channellist.provs Anbieter
+channellist.remember Zuletzt verwendete
+channellist.reset_all Entferne Markierung "Neu" für alle Kanäle
+channellist.reset_flags Entferne Kanal-Markierung "Neu"
+channellist.sats Satelliten
+channellist.show_channellogo Senderlogos zeigen
+channellist.show_channelnumber Kanalnummern zeigen
+channellist.show_empty_favs Zeige leere Favoriten-Bouquets
+channellist.show_eventlogo Eventlogos zeigen
+channellist.show_infobox Sendungsfenster anzeigen
+channellist.show_res_icon Auflösung signalisieren
+channellist.since seit
+channellist.start Start
+channellist.web Webkanäle
+ci.settings Zugangskontrolle
+clock_background Hintergrund anzeigen
+clock_seconds Sekunden anzeigen
+clock_size_height Höhe der Anzeige
+clock_switch_off Uhr ausblenden
+clock_switch_on Uhr einblenden
+color.gradient Farbverlauf
+color.gradient_a2b Farbe A zu B
+color.gradient_b2a Farbe B zu A
+color.gradient_d2l dunkel nach hell
+color.gradient_dld dunkel hell dunkel
+color.gradient_l2d hell nach dunkel
+color.gradient_ldl hell dunkel hell
+colorchooser.alpha alpha
+colorchooser.blue blau
+colorchooser.green grün
+colorchooser.hint Links und rechts ändern den Wert, OK gibt ihn ein.
+colorchooser.red rot
+colormenu.background Hintergrundfarbe
+colormenu.channellist_description_text Textfarbe für Sendungsbeschreibungen
+colormenu.clock_textcolor Ziffernfarbe
+colormenu.fade Ein-/Ausblenden
+colormenu.font Verwendete Schriftart
+colormenu.font_ttx Videotext Schriftart
+colormenu.menucolors Themes
+colormenu.progressbar_active Farbe des aktiven Teils
+colormenu.progressbar_passive Hintergrundfarbe
+colormenu.shadow_color Schattenfarbe
+colormenu.textcolor Textfarbe
+colormenu.themeselect Theme auswählen
+colormenu.timing Timeouts, Anzeigeverhalten
+colormenu.video_dim Bild hinter Menüs abdunkeln
+colormenusetup.menucontent Fensterinhalt
+colormenusetup.menucontent_inactive Fensterinhalt deaktiviert
+colormenusetup.menucontent_selected Fensterinhalt selektiert
+colormenusetup.menufoot Fußleiste
+colormenusetup.menuhead Titelleiste
+colorstatusbar.text Infobar
+colorthememenu.misc Sonstiges
+colorthememenu.name Themename
+colorthememenu.neutrino_theme_hint Setzt auf das Standard-Theme zurück.
+colorthememenu.save aktuelles Theme speichern
+colorthememenu.select1 Eigene Themes
+colorthememenu.select2 Standard-Themes
+date.Apr  Apr
+date.Aug  Aug
+date.Dec  Dez
+date.Feb  Feb
+date.Fri  Fr
+date.Jan  Jan
+date.Jul  Jul
+date.Jun  Jun
+date.Mar  Mär
+date.May  Mai
+date.Mon  Mo
+date.Nov  Nov
+date.Oct  Okt
+date.Sat  Sa
+date.Sep  Sep
+date.Sun  So
+date.Thu  Do
+date.Tue  Di
+date.Wed  Mi
+debug Debug Ausgabe
+dish.drives dreht
+dish.east Nach Osten drehen
+dish.east_limit Ostgrenze hier setzen
+dish.finder Satellitenfinder
+dish.gone Gegangene Schritte
+dish.keys Links und rechts drehen die Antenne, auf und ab wählen die Motorposition, OK zeigt alles andere.
+dish.limits_off Grenzen ausschalten
+dish.limits_on Grenzen einschalten
+dish.motor Motor
+dish.moves Bewegung
+dish.name Namen des Satelliten lesen
+dish.narrower Kleinere Schritte
+dish.next_moves Art der Bewegung wechseln
+dish.number Motorposition
+dish.on bis zum Anhalten
+dish.recount Alle Positionen neu berechnen
+dish.reference Zur Referenzposition drehen
+dish.stands steht
+dish.steps in Schritten
+dish.stop Motor anhalten
+dish.store Motorposition speichern
+dish.taken Diese Motorposition gehört zu %s. Überschreiben?
+dish.timed nach Zeit
+dish.to_best bis das Signal am besten ist
+dish.turn Zur Motorposition drehen
+dish.west Nach Westen drehen
+dish.west_limit Westgrenze hier setzen
+dish.wider Größere Schritte
+dish.width Schrittweite
+drives.in_use Das Laufwerk wird noch benutzt.
+drives.not_mounted Das Laufwerk ließ sich nicht einhängen.
+drives.record Aufnahmen
+drives.stays_on Box nicht ausschalten und Laufwerk nicht abziehen.
+epglist.noevents Keine EPG-Information verfügbar.
+epgviewer.More_Screenings Weitere Termine auf diesem Kanal
+epgviewer.age_rating Altersfreigabe
+epgviewer.audio Audio
+epgviewer.genre Genre
+epgviewer.length Spieldauer (Min.)
+epgviewer.nodetailed Keine ausführlichen Informationen verfügbar
+epgviewer.notfound Keine Programminformationen (EPG) gefunden
+epgviewer.select_screening Terminauswahl
+eventfinder.head EPG-Suche
+eventfinder.history Frühere Suchen
+eventfinder.keyword Suche nach Textpassage
+eventfinder.max_history Max. Anzahl früherer Suchen
+eventfinder.search Suche
+eventfinder.search_within_epg Suche innerhalb EPG-Daten
+eventfinder.search_within_list Suche innerhalb Text
+eventfinder.start_search Suche starten
+eventlist.additional Zusatzinformationen
+eventlist.epgplus EPG Plus anzeigen
+eventlist.name Eventliste
+eventlistbar.eventsort Sortieren
+extra.add_to_bouquet dem Bouquet zufügen
+extra.cache_txt Videotext zwischenspeichern
+extra.dboxinfo Box-Info
+extra.dboxinfo_available Frei
+extra.dboxinfo_boottime Boot
+extra.dboxinfo_filesystem Dateisystem
+extra.dboxinfo_frontend Frontends
+extra.dboxinfo_load Last
+extra.dboxinfo_memory Speicher
+extra.dboxinfo_ram RAM
+extra.dboxinfo_size Gesamt
+extra.dboxinfo_swap Swap
+extra.dboxinfo_time Zeit
+extra.dboxinfo_timeformat %F, %H:%M:%S
+extra.dboxinfo_uptime Uptime
+extra.dboxinfo_use Nutzung
+extra.dboxinfo_used Benutzt
+extra.east Osten
+extra.fec_1_2 1/2
+extra.fec_2_3 2/3
+extra.fec_2_5 2/5
+extra.fec_3_4 3/4
+extra.fec_3_5 3/5
+extra.fec_4_5 4/5
+extra.fec_5_6 5/6
+extra.fec_6_7 6/7
+extra.fec_7_8 7/8
+extra.fec_8_9 8/9
+extra.fec_9_10 9/10
+extra.fec_auto Auto
+extra.key_format_mode Videoformat
+extra.key_next43mode Nächstes Seitenformat
+extra.key_record Aufnahme
+extra.key_screenshot Screenshot
+extra.key_sleep Sleeptimer
+extra.key_switchformat Nächste Auflösung
+extra.key_timeshift_back Timeshift zurück
+extra.ladirection Breitengrad-Ausrichtung
+extra.latitude Breitengrad
+extra.loadconfig Einstellungen laden
+extra.loadkeys Tastenbelegungen laden
+extra.lodirection Längengrad-Ausrichtung
+extra.longitude Längengrad
+extra.north Norden
+extra.record_bufsize Schreib-Puffer-Größe
+extra.record_bufsize_dmx DMX-Puffer-Größe
+extra.record_time Maximale Aufnahmedauer
+extra.record_time_ts Maximale Timeshiftdauer
+extra.rotor_swap Rotor dreht Ost/West
+extra.rounded_corners Eckendarstellung
+extra.rounded_corners_off eckig
+extra.rounded_corners_on abgerundet
+extra.saveconfig Einstellungen sichern
+extra.savekeys Tastenbelegungen sichern
+extra.scrambled_message Verschlüsselung melden
+extra.show_mute_icon Mute-Icon bei Lautstärke 0
+extra.sms_channel SMS-Modus bei Kanalsuche
+extra.sms_movie SMS-Modus bei Filmsuche
+extra.south Süden
+extra.start_tostandby Standby nach Boxstart
+extra.timeshift_auto Automatische Aufnahme
+extra.timeshift_pause Pausierte Aufnahme
+extra.tp_bandwidth Bandbreite
+extra.tp_bandwidth_10mhz 10Mhz
+extra.tp_bandwidth_1_712mhz 1.712Mhz
+extra.tp_bandwidth_5mhz 5Mhz
+extra.tp_bandwidth_6mhz 6Mhz
+extra.tp_bandwidth_7mhz 7Mhz
+extra.tp_bandwidth_8mhz 8Mhz
+extra.tp_bandwidth_auto Auto
+extra.tp_coderate_hp Informationsrate (HP)
+extra.tp_coderate_lp Informationsrate (LP)
+extra.tp_constellation Konstellation
+extra.tp_delsys Empfangssystem
+extra.tp_delsys_dvbs DVB-S
+extra.tp_delsys_dvbs2 DVB-S2
+extra.tp_delsys_dvbt DVB-T
+extra.tp_delsys_dvbt2 DVB-T2
+extra.tp_fec FEC
+extra.tp_freq Frequenz
+extra.tp_gi Schutzintervall
+extra.tp_gi_19_128 19/128
+extra.tp_gi_19_256 19/256
+extra.tp_gi_1_128 1/128
+extra.tp_gi_1_16 1/16
+extra.tp_gi_1_32 1/32
+extra.tp_gi_1_4 1/4
+extra.tp_gi_1_8 1/8
+extra.tp_gi_auto Auto
+extra.tp_hierarchy Hierarchieinformation
+extra.tp_hierarchy_1 1
+extra.tp_hierarchy_2 2
+extra.tp_hierarchy_4 4
+extra.tp_hierarchy_auto Auto
+extra.tp_hierarchy_none None
+extra.tp_mod Modulation
+extra.tp_mod_128 QAM/128
+extra.tp_mod_16 QAM/16
+extra.tp_mod_16a 16APSK
+extra.tp_mod_256 QAM/256
+extra.tp_mod_32 QAM/32
+extra.tp_mod_32a 32APSK
+extra.tp_mod_4 QPSK
+extra.tp_mod_64 QAM/64
+extra.tp_mod_8 8PSK
+extra.tp_mod_auto AUTO
+extra.tp_plc PLM Code
+extra.tp_pli Stream ID
+extra.tp_plm PLS Modus
+extra.tp_plm_combo Combo
+extra.tp_plm_gold Gold
+extra.tp_plm_root Root (Standard)
+extra.tp_pol Polarisation
+extra.tp_pol_h H
+extra.tp_pol_l L
+extra.tp_pol_r R
+extra.tp_pol_v V
+extra.tp_rate Symbolrate
+extra.tp_transmit_mode Sendemodus
+extra.tp_transmit_mode_16k 16K
+extra.tp_transmit_mode_1k 1K
+extra.tp_transmit_mode_2k 2K
+extra.tp_transmit_mode_32k 32K
+extra.tp_transmit_mode_4k 4K
+extra.tp_transmit_mode_8k 8K
+extra.tp_transmit_mode_auto Auto
+extra.update_dir Lokales Update-Verzeichnis
+extra.use_gotoxx Benutze gotoXX
+extra.volume_digits Lautstärkeanzeige Ziffern
+extra.volume_pos Lautstärkeanzeige
+extra.volume_size Höhe der Anzeige
+extra.west Westen
+extra.zap_cycle Zap nur in Bouquet
+extra.zapit_fe_no_same Verschiedene Tuner bei gleichen Transponder
+extra.zapit_fe_retries Tuning Wiederholungen
+extra.zapit_fe_timeout Tuning Timeout
+extra.zapit_hvoltage High (13.5/18.5) Voltage
+extra.zapit_motor_speed Rotor Drehzeit
+extra.zapit_scanpids PIDs scannen/nutzen
+favorites.bouquetname Meine Favoriten
+favorites.chadded Der aktuelle Kanal wurde Ihren Favoriten hinzugefügt.\n
+favorites.chalreadyinbq Der aktuelle Kanal ist bereits in Ihren Favoriten.\n
+favorites.menueadd Kanal zu Favoriten hinzufügen
+filebrowser.delete Löschen
+filebrowser.denydirectoryleave Startverzeichnis absolut
+filebrowser.dodelete1 Soll
+filebrowser.dodelete2 gelöscht werden ?
+filebrowser.filter.active Filter an
+filebrowser.filter.inactive Filter aus
+filebrowser.head Dateibrowser
+filebrowser.mark Markieren
+filebrowser.scan Durchsuche Verzeichnisse
+filebrowser.select Auswählen
+filebrowser.showrights Dateirechte anzeigen
+filebrowser.sort.date Datum
+filebrowser.sort.name Name
+filebrowser.sort.namedirsfirst Name, Verz. zuerst
+filebrowser.sort.size Größe
+filebrowser.sort.type Typ
+films.cover Cover holen oder löschen
+films.cover_wanted Ein Cover wird gesucht
+films.delete_marks Markierungen löschen
+films.done Fertig
+films.edit Angaben ändern
+films.end_here Film endet hier
+films.mark Markieren
+films.no_marks Keine Markierungen
+films.no_series Keine Serie
 films.none Keine Filme gefunden.
-films.recorded Diese Aufnahme läuft noch.
 films.not_deleted Der Film konnte nicht gelöscht werden.
 films.not_played Der Film kann nicht abgespielt werden.
+films.recorded Diese Aufnahme läuft noch.
+films.skip_from Überspringen ab hier
+films.skip_short Die beiden Stellen müssen mindestens 15 Sekunden auseinanderliegen
+films.skip_to Überspringen bis hier
+films.start_here Film beginnt hier
+films.stills Vorschaubilder beim Springen
+films.stills_hint Zeigt das Bild der Stelle, zu der ein Sprung führt; er kommt dann etwas später, mit OK sofort
+find.anywhere Titel und Texte
+find.extended Beschreibung
+find.forget Liste leeren
+find.nothing Nichts gefunden
+find.text Kurztext
+find.title Titel
+flashupdate.autocheck Auf Flash-Updates prüfen
+flashupdate.boot_slot Startslot
+flashupdate.checkupdate_internet Online-Update
+flashupdate.checkupdate_local Lokales Update
+flashupdate.choose_slot Slot wählen
+flashupdate.currentversion_sep Installierte Version
+flashupdate.getinfofile lade Versioninfo
+flashupdate.getinfofileerror Kann Aktualisierungs-Info nicht laden!
+flashupdate.getupdatefile lade Update
+flashupdate.getupdatefileerror Kann Aktualisierung nicht laden!
+flashupdate.head Aktualisierung
+flashupdate.install_image Heruntergeladenes Image installieren?
+flashupdate.md5check Imageprüfung
+flashupdate.md5sumerror Das Image ist fehlerhaft
+flashupdate.msgbox Es wurde folgendes Update gefunden:\n%s %s vom %s, %s\n\nWollen Sie diese Version jetzt herunterladen?
+flashupdate.new_found Updates verfügbar!
+flashupdate.noversion Die Versionsüberprüfung ist nur bei Online-Aktualisierungen möglich.\nTrotzdem fortfahren?
+flashupdate.proxypassword Passwort
+flashupdate.proxyserver Proxyname
+flashupdate.proxyserver_sep Proxyserver
+flashupdate.proxyusername Benutzername
+flashupdate.recording_running Eine Aufnahme läuft. Das Image bitte erst nach ihrem Ende aktualisieren.
+flashupdate.selectimage Verfügbare Images und Updates
+flashupdate.settings Update-Einstellungen
+flashupdate.slot Slot %d
+flashupdate.slot_empty leer
+flashupdate.slot_failed Das Image konnte nicht geschrieben werden:\n%s
+flashupdate.slot_keep Slot %d wieder als Startslot setzen?
+flashupdate.slot_next startet als nächstes
+flashupdate.slot_no_room Slot %d hat keinen Platz für dieses Image. Es wurde nichts geschrieben.
+flashupdate.slot_overwrite Slot %d wird überschrieben.\n\nFortfahren?
+flashupdate.slot_own Der laufende Slot %d wird geschrieben.\n\nFortfahren?
+flashupdate.slot_restart Die Box startet neu.
+flashupdate.slot_running läuft
+flashupdate.slot_start Die Box mit Slot %d neu starten?
+flashupdate.slot_start_after Slot %d starten, wenn er geschrieben ist?
+flashupdate.slot_start_failed Slot %d konnte nicht gestartet werden:\n%s
+flashupdate.slot_step_kernel Der Kernel wird geschrieben
+flashupdate.slot_step_prepare Das Update wird vorbereitet
+flashupdate.slot_step_rootfs Das Dateisystem wird geschrieben
+flashupdate.slot_step_unzip Das Image wird entpackt
+flashupdate.slot_unknown unbekanntes Image
+flashupdate.slot_written Slot %d ist geschrieben.
+flashupdate.type_addon Erweiterung
+flashupdate.type_beta Beta
+flashupdate.type_locale Sprachdatei
+flashupdate.type_nightly Nightly
+flashupdate.type_release Release
+flashupdate.type_selfmade Eigenbau
+flashupdate.type_settings Einstellungen
+flashupdate.type_text Text
+flashupdate.type_unknown Unbekannt
+flashupdate.type_update Aktualisierung
+flashupdate.update_dir_ram Das Verzeichnis für Updates liegt im Arbeitsspeicher, der für ein Image zu klein ist. Bitte in den Einstellungen der Aktualisierung ein Verzeichnis auf einem Datenträger wählen.
+flashupdate.url_file Internet Konfigurations-Datei
+fontmenu.channellist Kanalliste
+fontmenu.epg EPG (Programmführer)
+fontmenu.eventlist Event-Liste
+fontmenu.head Schrift
+fontmenu.infobar Infobar
+fontmenu.menu Menü
+fontmenu.messages Meldungen
+fontmenu.other Andere
+fontmenu.scaling Schriftgrößenfaktor
+fontmenu.scaling_x Horizontal (in %)
+fontmenu.scaling_y Vertikal (in %)
+fontmenu.sizes Schriftgrößen
+fontsize.button_text Schaltflächen-Text
+fontsize.channel_num_zap Direktauswahl
+fontsize.channellist Kanalliste
+fontsize.channellist_descr Beschreibung
+fontsize.channellist_event Eventliste
+fontsize.channellist_number Nummer
+fontsize.epg_date EPG Datum
+fontsize.epg_info1 EPG Info 1
+fontsize.epg_info2 EPG Info 2
+fontsize.epg_title EPG Titel
+fontsize.epgplus_item EPG Plus Listeneintrag
+fontsize.eventlist_datetime Datum/Zeit
+fontsize.eventlist_event Event Info
+fontsize.eventlist_itemlarge Groß
+fontsize.eventlist_itemsmall Klein
+fontsize.eventlist_title Titel
+fontsize.filebrowser_item Dateibrowsereinträge
+fontsize.general_window_text Allgemeiner Fenstertext
+fontsize.hint Schriftart wird initialisiert,\nbitte warten ...
+fontsize.infobar_channame Kanalname
+fontsize.infobar_info Info
+fontsize.infobar_number Nummer
+fontsize.infobar_small Klein
+fontsize.menu Menütext
+fontsize.menu_foot Fußleiste (in allen Fenstern)
+fontsize.menu_hint Menü-Hilfe
+fontsize.menu_info Menüinfo
+fontsize.menu_title Menütitel
+fontsize.message_text Meldungstext
+fontsize.moviebrowser_head Überschriften
+fontsize.moviebrowser_info Info-Fenster
+fontsize.moviebrowser_list Listen-Einträge
+fontsize.subtitles Text Untertitel
+fontsize.window_radiotext_desc0 Radiotext Infos
+fontsize.window_radiotext_desc1 Radiotext Zusatzinfo
 gamewall.covers Cover laden
 gamewall.covers_none Es fehlt kein Cover.
 gamewall.covers_progress Cover %d/%d
@@ -67,79 +778,1249 @@ gamewall.recent Zuletzt gespielt
 gamewall.sort Sortierung
 gamewall.start Starten
 hbbtv.none Dieser Sender hat keine HbbTV-Anwendung.
-terminal.keyboard Bildschirmtastatur
-terminal.interrupt Abbrechen (Strg+C)
-terminal.tab Tabulator
-terminal.scroll Zurückblättern
-terminal.end Terminal beenden
-buildinfo.compiled_for Gebaut für
-service.lists_read Senderlisten neu eingelesen: %s Sender.
-service.lists_unreadable Die Senderlisten lassen sich nicht lesen. Die bisherigen bleiben.
-service.plugins_read Plugins neu eingelesen.
-service.model Modell
-service.running Laufzeit des Programms
-service.loads Last der letzten Stunde
-scan.turning Die Antenne dreht, %s Sekunden.
-scan.no_tuner Kein Tuner empfängt %s.
-scan.signal Signal
-scan.locked vorhanden
-scan.no_signal keines
-scan.strength Stärke
-scan.quality Qualität
-bouquets.only_own Das geht nur in eigenen Bouquets. Die der Anbieter sind nach Namen sortiert.
-bouquets.favourites_stay Das Bouquet mit den Favoriten behält seinen Namen.
-bouquets.exists Ein Bouquet mit diesem Namen gibt es schon.
-bouquets.delete Dieses Bouquet löschen?
-service.recording_runs Eine Aufnahme läuft. Die Kanäle können gelöscht werden, wenn sie zu Ende ist.
-bouquets.not_saved Die Bouquets konnten nicht gespeichert werden.
-update.stays_on Während ein Image geschrieben wird, bleibt die Box an.
-update.no_slots Diese Box hat keine Slots für Images.
-update.dir_hint Hier werden heruntergeladene Images abgelegt
-update.addresses_hint Datei mit den Adressen der Image-Listen
-browse.this Dieses Verzeichnis nehmen
-browse.above Ein Verzeichnis höher
-browse.type Eintippen
+hdd_10min 10 min.
+hdd_20min 20 min.
+hdd_30min 30 min.
+hdd_5min 5 min.
+hdd_60min 60 min.
+hdd_check Dateisystemprüfung
+hdd_check_failed Datenträgerprüfung fehlgeschlagen
+hdd_check_ok Dateisystemprüfung beendet, keine Fehler gefunden.
+hdd_check_repaired Dateisystemprüfung beendet, Fehler wurden behoben.
+hdd_fast Schnell
+hdd_format Formatiere Datenträger
+hdd_format_failed Formatierung fehlgeschlagen! Stellen Sie sicher, dass der Datenträger nicht in Verwendung ist und versuchen Sie es erneut.
+hdd_format_warn Alle Daten auf dem Datenträger werden gelöscht! Formatierung starten?
+hdd_fs Dateisystem zum formatieren
+hdd_label Datenträger-Bezeichnung
+hdd_manage Datenträger verwalten
+hdd_middle Mittel
+hdd_mount Mount
+hdd_mount_ok Datenträger bereit
+hdd_mount_umount Mount/Unmount
+hdd_noise Akustikkontrolle (AAM)
+hdd_not_found Kein Datenträger
+hdd_not_mountable Nichts einzuhängen. Der Datenträger kann im Menü Datenträger formatiert werden.
+hdd_set_recdir Diesen Datenträger für die Aufnahme nutzen?
+hdd_settings Datenträger
+hdd_sleep Ausschalten nach
+hdd_slow Langsam
+hdd_statfs Füllstandsabfrage
+hdd_statfs_always immer
+hdd_statfs_recording nur während Aufnahme
+hdd_umount Aushängen
+hdd_umount_warn Datenträger aushängen
+hdd_umounted Gerät entfernt
+imageinfo.creator Ersteller:
+imageinfo.dokumentation Dokus:
+imageinfo.forum Forum:
+imageinfo.gui GUI:
+imageinfo.head Image-Informationen
+imageinfo.homepage Homepage:
+imageinfo.image Image:
+imageinfo.kernel Kernel:
+imageinfo.license Lizenz
+imageinfo.os System:
+imageinfo.policy Datenschutz
+imageinfo.vcs Git:
+inetradio.autostart Internetradio Auto-Start
+inetradio.name Internetradio
+infoviewer.epgwait Warte auf EPG-Informationen ...
+infoviewer.hbbtv HbbTV
+infoviewer.next Später
+infoviewer.nocurrent Keine Info zu laufendem Programm
+infoviewer.noepg Keine EPG-Information verfügbar
+infoviewer.notavailable Kanal (zur Zeit) nicht verfügbar
+infoviewer.now Jetzt
+infoviewer.subchan_disp_pos Unterkanalanzeige
+infoviewer.subchan_infobar Infobar
+infoviewer.waittime Warte auf Uhrzeit ...
+input.title Texteingabe
+keybindingmenu.bouquetlist_mode OK-Taste für
+keybindingmenu.channeldown Kanal runter
+keybindingmenu.channellist Kanalliste
+keybindingmenu.channelup Kanal hoch
+keybindingmenu.edit Tastenbelegungen bearbeiten
+keybindingmenu.favorites Favoriten
+keybindingmenu.hbbtv_red Rot startet HbbTV
+keybindingmenu.lastchannel Letzter Kanal
+keybindingmenu.longkeypress_duration Langer Tastendruck
+keybindingmenu.misc Sonstige
+keybindingmenu.mode_left_right_key_tv Funktion der li/re-Tasten
+keybindingmenu.mode_left_right_key_tv_infobar Infobar einblenden
+keybindingmenu.mode_left_right_key_tv_volume Lautstärkeregelung
+keybindingmenu.mode_left_right_key_tv_vzap Virtual Zap
+keybindingmenu.mode_left_right_key_tv_zap Umschalten
+keybindingmenu.modechange Moduswechsel
+keybindingmenu.pagedown Seite weiter
+keybindingmenu.pageup Seite zurück
+keybindingmenu.poweroff Standby ein/aus
+keybindingmenu.repeatblock Anfangsverzögerung
+keybindingmenu.repeatblockgeneric Wiederholungsverzögerung
+keybindingmenu.tvradiomode Fernseh-/Radio-Modus
+keybindingmenu.video Video
+keybindingmenu.volume Lautstärke
+keybindingmenu.volumedown Leiser
+keybindingmenu.volumeup Lauter
+keybindingmenu.zaphistory Senderverlauf
+keychooser.text Neue Taste drücken.\nZum Abbrechen ein paar Sekunden warten ...
+keychoosermenu.setnew Neue Taste einstellen
+keychoosermenu.setnone Keine Taste
+keymenu.add Eintrag hinzufügen
+keymenu.add_hint Eine Funktion oder ein Plugin; ein Menü mit einem Eintrag startet ihn sofort
+keymenu.hint Was die Farbtasten beim Fernsehen öffnen
+keymenu.name_hint Der Name in der Infobar und über dem Menü
+keymenu.on Taste verwenden
+keymenu.on_hint Ausgeschaltet tut die Taste nichts und hat keinen Namen in der Infobar
+languagesetup.osd Menüsprache
+lcd4l_brightness Helligkeit
+lcd4l_brightness_standby Helligkeit im Standby-Modus
+lcd4l_convert Konvertiere Umlaute
+lcd4l_display_type Display-Typ
+lcd4l_display_type_setup Display-Typ einstellen
+lcd4l_logodir Senderlogo-Verzeichnis
+lcd4l_skin Display-Style
+lcd4l_skin_0 Standard
+lcd4l_skin_1 Thema 1
+lcd4l_skin_100 Benutzer
+lcd4l_skin_2 Thema 2
+lcd4l_skin_3 Thema 3
+lcd4l_skin_4 Thema 4
+lcd4l_skin_radio Radio-Style aktivieren
+lcd4l_support LCD4Linux-Unterstützung
+lcd4l_support_auto automatisch
+lcd4l_support_off aus
+lcd4l_support_on ein
+lcd_info_line Zeige in Infozeile
+lcd_info_line_channelname Kanalname
+lcd_info_line_clock Uhrzeit
+lcdmenu.notify_rclock Benachrichtigung bei FB-Sperre
+lcdmenu.scroll_repeats Laufschrift und Wiederholungen
+livestream.head Livestreams
+livestream.read_data Stream wird geladen ...
+livestream.resolution Auflösung
+lock.question Die Fernbedienung ist dann gesperrt. Die Menütaste und danach OK heben die Sperre auf.
+mainmenu.audioplayer Audioplayer
+mainmenu.games Spiele
+mainmenu.head Hauptmenü
+mainmenu.lua Plugins
+mainmenu.media Multimedia
+mainmenu.movieplayer Movieplayer
+mainmenu.pictureviewer Bildbetrachter
+mainmenu.poweroff_menu Ausschalten
+mainmenu.radiomode Radio-Modus
+mainmenu.reboot Neustart
+mainmenu.recording Aufnehmen
+mainmenu.recording_stop Stopp
+mainmenu.scripts Skripte
+mainmenu.shutdown Herunterfahren
+mainmenu.sleeptimer SleepTimer
+mainmenu.standby Standby
+mainmenu.tools Werkzeuge
+mainmenu.tvmode TV-Modus
+mainmenu.tvradio_switch TV-Radio Umschaltung
+mainsettings.audio Audio
+mainsettings.head Einstellungen
+mainsettings.keybinding Tasten
+mainsettings.language Sprache und Zeitzone
+mainsettings.lcd Front-Panel
+mainsettings.manage Einstellungen verwalten
+mainsettings.multimedia Multimedia
+mainsettings.network Netzwerk
+mainsettings.osd OSD
+mainsettings.recording Aufnahme
+mainsettings.savesettingsnow_hint Einstellungen werden jetzt gespeichert,\nbitte warten ...
+mainsettings.timezone Zeitzone
+mainsettings.video Video
+manage.load_ask Alle Einstellungen werden durch die dieser Datei ersetzt, und das Programm startet neu. Fortfahren?
+manage.name Name der Datei
+manage.no_backup Die Datei enthält keine Einstellungen dieses Programms.
+manage.saved Gespeichert.
+margin.bottom Rand unten
+margin.left Rand links
+margin.right Rand rechts
+margin.top Rand oben
+mdb.save_poster_hint Bild speichern mit "%s"
+media.add_directory Dieses Verzeichnis hinzufügen
+media.empty Die Liste ist leer
+media.nothing Nichts gefunden.
+media.playlist Abspielliste
+media.repeat Wiederholen
+media.repeat_all alle
+media.repeat_off aus
+media.repeat_one diese Datei
+media.unreadable Dieses Bild kann nicht angezeigt werden
+menu.hint_adzap Der Werbezapper schaltet nach der eingestellten Zeit wieder auf den ursprünglichen Kanal zurück
+menu.hint_adzap_writedata Schreibe Daten über den Status des Werbezappers nach /tmp/adzap.data
+menu.hint_adzap_zap Umschalten bei Timer-Aktivierung auf zuletzt gesehenen Kanal oder auf Start-Kanal
+menu.hint_aplay Audioplayer
+menu.hint_assistant Ein Sprachmodell fragen: Es antwortet und bedient die Box
+menu.hint_assistant_backend Welches Sprachmodell antwortet: Claude oder ein Server im eigenen Netz, der das OpenAI-Protokoll spricht
+menu.hint_assistant_box_server Claude Desktop, Home Assistant und andere MCP-Clients im Netz nutzen die Werkzeuge des Assistenten
+menu.hint_assistant_box_server_enabled MCP-Clients unter der Adresse unten antworten. Beim Einschalten entsteht ein Zugangstoken.
+menu.hint_assistant_box_server_token Clients senden es als Bearer-Token. Leer: Der Server bleibt aus.
+menu.hint_assistant_box_server_url Diese Adresse im MCP-Client eintragen
+menu.hint_assistant_effort Wie gründlich Claude vor der Antwort nachdenkt. Niedrig antwortet am schnellsten.
+menu.hint_assistant_enabled Den Assistenten im Multimedia-Menü anbieten: ein Sprachmodell, das antwortet und die Box bedient, oder seine eingebauten Befehle
+menu.hint_assistant_mcp Server mit dem Model Context Protocol, deren Werkzeuge der Assistent benutzen darf
+menu.hint_assistant_mcp_name Ein kurzer Name; er wird angezeigt, wenn ein Werkzeug dieses Servers benutzt wird
+menu.hint_assistant_mcp_token Wird als Bearer-Token gesendet, wenn der Server eines verlangt
+menu.hint_assistant_mcp_url Adresse des MCP-Endpunkts des Servers (Streamable HTTP)
+menu.hint_assistant_openai_url Adresse des Servers bis einschließlich /v1, zum Beispiel http://192.168.1.10:11434/v1
+menu.hint_assistant_public_url https-Adresse eines Tunnels oder Proxys vor der Box, für MCP-Clients aus dem Internet wie claude.ai. Dort antworten nur MCP und seine Anmeldung.
+menu.hint_assistant_revoke Über OAuth angemeldete Clients müssen erneut fragen
+menu.hint_assistant_stt_device ALSA-Gerät für die Aufnahme, zum Beispiel default oder plughw:1,0
+menu.hint_assistant_stt_language Gesprochene Sprache als Kürzel wie de oder en. Leer: Der Server findet es heraus.
+menu.hint_assistant_stt_url Server, der Sprache in Text umsetzt (OpenAI-Audio-Protokoll), bis einschließlich /v1
+menu.hint_assistant_voice Server für die Spracherkennung und Mikrofon
+menu.hint_audio Audio-Ausgang, Dolby Digital und SRS TruVolume Optionen usw.
+menu.hint_audio_adjust_vol_ac3 Lautstärkeanpassung für AC3-Tonspuren
+menu.hint_audio_adjust_vol_clear Alle gespeicherten Werte für AC3- und PCM-Tonspuren löschen
+menu.hint_audio_adjust_vol_pcm Lautstärkeanpassung für PCM-Tonspuren
+menu.hint_audio_dd Ist diese Option aktiviert, wird automatisch auf Dolby Digital Ton geschalten, sobald dieser verfügbar ist
+menu.hint_audio_description Hat eine Sendung eine Tonspur mit Audiodeskription (Hörfilm), wird sie gewählt; das Einschalten der Sprachausgabe schaltet dies mit ein
+menu.hint_audio_output Wohin der Ton geht: Auto lässt PipeWire wählen,\ndie anderen nehmen den ersten Ausgang dieser Art
+menu.hint_audio_volstart Legen Sie die Einschaltlautstärke fest, die immer beim Starten eingestellt werden soll
+menu.hint_audio_volstep Beim Betätigen der Lautstärketasten wird die Lautstärke immer schrittweise nach diesem Wert geändert
+menu.hint_audioplayer_cover_as_screensaver Verwendet das Cover des Titels oder "folder.jpg" als Bildschirmschoner
+menu.hint_audioplayer_defdir Wählen Sie das Startverzeichnis für den Audioplayer
+menu.hint_audioplayer_follow Das Auswählen eines aktuellen Titels in der Wiedergabeliste zulassen
+menu.hint_audioplayer_order Ändern der Sortierreihenfolge der Wiedergabeliste
+menu.hint_audioplayer_radio_glow Die Ellipsen im Radiobild leuchten im Takt, und ab und zu läuft ein Licht über sie
+menu.hint_audioplayer_repeat Aktiviert das Wiederholen der Wiedergabeliste, wenn das Ende erreicht ist
+menu.hint_audioplayer_sc_metadata Aktiviert das Anzeigen der Audio-Metadaten
+menu.hint_audioplayer_title Aktivieren Sie die Titelsuche (SMS-Stil) in der Playliste
+menu.hint_audioplayer_turntable Zeigt nach 20 Sekunden ohne Taste einen Plattenspieler, solange Musik läuft
+menu.hint_auto_lang Wählen Sie, ob automatisch ihre bevorzugte Tonspur ausgewählt wird, wenn sie vorhanden ist
+menu.hint_auto_subs Automatische Anzeige der Untertitel in Ihrer bevorzugten Sprache
+menu.hint_auto_update_check Prüfintervalle für Updates festlegen.
+menu.hint_backup Sichern von Konfigurationen und Kanallisten
+menu.hint_bedit Bearbeiten ihrer Favoriten und der Bouquets
+menu.hint_bluetooth_power Den Bluetooth-Adapter ein- oder ausschalten
+menu.hint_bluetooth_scan Nach Geräten suchen, die im Kopplungsmodus sind
+menu.hint_boot_slot Wählt das Image, mit dem die Box startet
+menu.hint_bouquetlist_mode Was OK beim Fernsehen öffnet
+menu.hint_cec_mode CEC-Modus
+menu.hint_cec_sleep Die Box geht in Standby, wenn der Fernseher auf einen anderen Eingang umschaltet oder sich ausschaltet
+menu.hint_cec_standby CEC-Standby
+menu.hint_cec_view_on CEC view ON
+menu.hint_cec_volume Beim Betätigen der Lautstärketasten wird die Lautstärke am angeschlossenen Audiogerät reguliert
+menu.hint_cec_wakeup Die Box wacht auf, wenn der Fernseher auf ihren Eingang umschaltet oder seine Power-Taste gedrückt wird
+menu.hint_channellist_additional Definiert, ob zusätzliche Informationen im Hauptfenster angezeigt werden sollen
+menu.hint_channellist_enablesdt Ermöglicht die dynamische Senderaktualisierung im laufenden Betrieb
+menu.hint_channellist_epg_align Legen Sie fest, wie der Text für das EPG in der Liste rechts vom Programmnamen ausgerichtet wird
+menu.hint_channellist_fonts Ändern Sie die Schriftgrößen in der Kanalliste
+menu.hint_channellist_foot Definiert, welche Informationen im unteren Sendungsfenster angezeigt werden sollen
+menu.hint_channellist_mode Wählen Sie die Start-Kanalliste im TV-Modus
+menu.hint_channellist_mode_radio Wählen Sie die Start-Kanalliste im Radio-Modus
+menu.hint_channellist_setup Wählen Sie die Anzeigeoptionen für die Kanalliste
+menu.hint_channellist_show_channellogo Senderlogos aktivieren/deaktivieren.
+menu.hint_channellist_show_channelnumber Zeigt Kanalnummer in der Kanalliste.
+menu.hint_channellist_show_empty_favs Zeigt oder versteckt leere Bouquets in den Favoriten
+menu.hint_channellist_show_eventlogo Eventlogos aktivieren/deaktivieren.
+menu.hint_channellist_show_infobox Zeigt oder versteckt das untere Sendungsfenster
+menu.hint_channellist_show_res_icon Zeigt oder versteckt das Icon zur Signalisierung der Auflösung
+menu.hint_clock_background Lassen Sie die Uhr mit Hintergrund anzeigen
+menu.hint_clock_mode Schalten Sie die Uhr ein oder aus
+menu.hint_clock_seconds Legen Sie fest, ob die Sekunden angezeigt werden sollen
+menu.hint_clock_size Stellen Sie die Größe der Uhr ein
+menu.hint_clock_textcolor Konfigurieren Sie die Farbe der Ziffern
+menu.hint_color_channellist_description_text Ändern Sie die Farbe für die Sendungsbeschreibungen in der Kanalliste
+menu.hint_color_gradient Schaltet Farbverläufe für verschiedene Menüelemente ein/aus
+menu.hint_colored_events Definiert, ob die aktuelle oder nächste Sendung in einer anderen Farbe dargestellt werden soll
+menu.hint_colored_events_textcolor Ändern Sie die Farbe für farbige Events in der Kanalliste und der Infobar
+menu.hint_colors Konfigurieren Sie die Menü-Farben
+menu.hint_colors_shadow Einstellen der Schattenfarbe
+menu.hint_content_back Ändern Sie die Hintergrundfarbe für den Fensterinhalt
+menu.hint_content_textcolor Ändern Sie die Textfarbe für den Fensterinhalt
+menu.hint_dboxinfo Informationen über CPU und Arbeitsspeicher der Box
+menu.hint_delete_channels Löschen aller Kanäle
+menu.hint_delete_removed Lösche das Bouquet 'Gelöschte Kanäle'
+menu.hint_epg_cache Maximum in Tagen zukünftiger EPG-Daten
+menu.hint_epg_dir Speicherverzeichnis auf einem externen Datenträger zum Zwischenspeichern von EPG-Daten
+menu.hint_epg_extendedcache Maximum in Stunden, die die EPG-Daten bzw. die Event-Beschreibungen zwischengespeichert werden
+menu.hint_epg_fonts Ändern Sie die Schriftgrößen der EPG-Details
+menu.hint_epg_max_events Maxiale Anzahl der Events im Zwischenspeicher
+menu.hint_epg_old_events Veraltete EPG-Daten werden nach dieser Zeit (in Stunden) verworfen
+menu.hint_epg_read Liest nach einem Neustart die EPG-Daten von einem externen Datenträger und XMLTV ein
+menu.hint_epg_read_frequently Liest die EPG-Daten in regelmäßigen Abständen von einem externen Datenträger und XMLTV ein
+menu.hint_epg_save Speichert die EPG-Daten beim Herunterfahren auf einem externen Datenträger
+menu.hint_epg_save_frequently Speichert die EPG-Daten in regelmäßigen Abständen auf einem externen Datenträger
+menu.hint_epg_save_mode Speichert die EPG-Daten nur für Sender, die in die Favoriten aufgenommen sind
+menu.hint_epg_save_standby Speichert die EPG-Daten auch, wenn in den Standby-Modus geschalten wird
+menu.hint_epg_scan Zu scannende Bouquets wählen. Aktuelles Bouquet beim Umschalten, markierte Bouquets oder alle Favoriten
+menu.hint_epg_scan_mode Aktivieren Sie den Hintergrundscan der EPG-Daten, wenn ein freier Tuner vorhanden ist
+menu.hint_eventlist_additional Definiert, ob zusätzliche Informationen im Hauptfenster angezeigt werden sollen
+menu.hint_eventlist_fonts Ändern Sie die Schriftgröße in der Event-Liste
+menu.hint_factory Zurücksetzen der Box auf Werkseinstellungen.\nDie Box wird danach neu gestartet
+menu.hint_filebrowser_denydirectoryleave Verhindert das Verlassen des Startverzeichnisses
+menu.hint_filebrowser_showrights Anzeige der Dateirechte der Dateien im Filebrowser
+menu.hint_fileplay_video Abspielen verschiedener Video-Dateien
+menu.hint_font_gui Wählen Sie die Schriftart für die Menüs
+menu.hint_font_scaling Legen Sie die vertikale und horizontale Skalierung der Menüschrift fest
+menu.hint_font_ttx Wählen Sie die Schriftart für den Videotext
+menu.hint_fonts Konfigurieren Sie die Schriftart und die Schriftgrößen für die Menüs
+menu.hint_foot_back Ändern Sie die Fußleisten-Hintergrundfarbe
+menu.hint_foot_textcolor Ändern Sie die Fußleisten-Textfarbe
+menu.hint_games Zeige Liste der installierten Spiele
+menu.hint_hdd Formatierung und Prüfung der Datenträger
+menu.hint_hdd_check Überprüft das Dateisystem und führt gegebenfalls eine Reparatur durch (fsck)
+menu.hint_hdd_fmt Wählen Sie das Datenträgerformat aus
+menu.hint_hdd_format Erstellt eine Partition auf dem Datenträger und formatiert diese
+menu.hint_hdd_label Geben Sie die Datenträger-Bezeichnung ein
+menu.hint_hdd_noise Setzen Sie Parameter für das Automatic Acoustic Management.\nNicht alle Datenträger unterstützen diese Funktion
+menu.hint_hdd_sleep Dieser Wert definiert, nach wieviel Minuten die Festplatte bei Inaktivität in den Sleep-Modus geschaltet wird
+menu.hint_hdd_statfs Legen Sie fest, wann die Aufnahmeverzeichnis-Füllstandsanzeige im InfoViewer (und ggf. am VFD-Display) aktualisiert werden darf
+menu.hint_hdd_tools Formatieren Sie die gefundenen Datenträger bzw. überprüfen Sie deren Dateisystem
+menu.hint_head_back Ändern Sie die Titel-Hintergrundfarbe
+menu.hint_head_textcolor Ändern Sie die Titel-Textfarbe
+menu.hint_imageinfo Informationen über die installierte Software
+menu.hint_inact_timer Schaltet die Box automatisch ab, wenn sie eine einstellbare Zeit (Minuten) lang nicht bedient wurde.
+menu.hint_inactive_back Ändern Sie die Hintergrundfarbe für deaktivierte Fensterinhalte
+menu.hint_inactive_textcolor Ändern Sie die Textfarbe für deaktivierte Fensterinhalte
+menu.hint_inetradio Internetradio
+menu.hint_inetradio_autostart Spielt automatisch den ersten Eintrag der Favoriten-Liste ab
+menu.hint_info Systeminformationen anzeigen.
+menu.hint_infobar_back Ändern Sie die Hintergrundfarbe für die Infobar
+menu.hint_infobar_buttons_usertitle Erzwingt die benutzerdefinierten Titel der Farbtasten
+menu.hint_infobar_casys ein: zeigt alle CA-Systeme; diskret: zeigt nur aktive CA-Systeme; mini: einzelnes Symbol in der Fußleiste
+menu.hint_infobar_casys_frame ein: CA-Systemanzeige mit Rahmen
+menu.hint_infobar_dd Zeigt ein Dolby Digital Icon bei Verfügbarkeit
+menu.hint_infobar_filesys Zeigen den vom Flash- und einer HDD verwendeten Speicherplatz
+menu.hint_infobar_fonts Ändern Sie die Schriftgrößen in der Infobar
+menu.hint_infobar_logo Logo-, Kanalnummer- und Signal-Anzeige; Optionen in [Klammern] erscheinen in der kleinen Infobox
+menu.hint_infobar_logo_dir Verzeichnis für Senderlogos festlegen.
+menu.hint_infobar_on_epg Zeigt einen Hinweis bei EPG-Änderungen
+menu.hint_infobar_res Zeige die gesendete Auflösung in Symbolen
+menu.hint_infobar_sat Zeigt die aktuellen Satelliten- oder Kabel-Provider
+menu.hint_infobar_setup Wählen Sie die Anzeigeoptionen für die Infobar aus
+menu.hint_infobar_textcolor Ändern Sie die Textfarbe für die Infobar
+menu.hint_infobar_tuner Zeigt den aktiven Tuner als Nummernicon
+menu.hint_infoclock_setup Wählen Sie die Anzeigeoptionen für die Info Uhr
+menu.hint_keep_numbers Mit der Aktivierung werden den Sendern feste/dauerhafte Kanalnummern zugewiesen
+menu.hint_key_binding In diesem Menü können Einstellungen für die Tasten der Fernbedienung angepasst werden
+menu.hint_key_load Laden Sie Ihre Tastenbelegungen aus einer Datei
+menu.hint_key_repeatblock Die Verzögerung nach einem Tastendruck bis die Box reagieren soll
+menu.hint_key_repeatblockgeneric Die Verzögerung zwischen den Tastewiederholungen bis die Box reagieren soll
+menu.hint_key_right Wählen Sie die Funktion für die Tasten 'links' und 'rechts' im TV/Radio- und Movieplayer-Modus
+menu.hint_key_save Speichern Sie Ihre Tastenbelegungen in einer Datei namens keys.conf ab
+menu.hint_keys Tastenbelegungen und Fernbedienungs-Abstimmung bearbeiten
+menu.hint_language Menü-Sprache, Zeitzone, bevorzugte Tonspuren, Untertitel-Sprachen usw.
+menu.hint_last_radio Wählen Sie den Start-Sender im Radio-Modus
+menu.hint_last_tv Wählen Sie den Start-Sender im TV-Modus
+menu.hint_last_use Speichert den aktuellen Kanal beim Herunterfahren der Box
+menu.hint_lcd4l_brightness Regelt die Helligkeit des externen Displays im Normalbetrieb
+menu.hint_lcd4l_brightness_standby Regelt die Helligkeit des externen Displays im Standby-Modus
+menu.hint_lcd4l_convert Konvertiert Umlaute für die eingebaute LCD4Linux-Schriftart
+menu.hint_lcd4l_display_type Wählen Sie den Typ des externen Displays
+menu.hint_lcd4l_logodir Verzeichnis für eigene Senderlogos. Bei ungültigem Eintrag werden die Standard-Logos benutzt.
+menu.hint_lcd4l_skin Auswahl der verfügbaren Darstellungsarten\nStandard, Benutzerdefiniert, etc.
+menu.hint_lcd4l_skin_radio Wechselt die Darstellungsart, wenn der Radio-Modus aktiviert wird
+menu.hint_lcd4l_support LCD4Linux aktivieren/deaktivieren\nUnterstützte Displays: Pearl DPF, Samsung SPF
+menu.hint_load Laden der Einstellungen aus einer Datei
+menu.hint_longkeypress_duration Tasten, die länger als die angegebene Zeit betätigt werden, werden als "langer Tastendruck" behandelt.
+menu.hint_lua Plugins ausführen
+menu.hint_make_hdlist Bei aktiver Option werden Bouquets namens 'HD' und 'UHD' erzeugt, in denen alle HD- bzw. UHD-Sender zusammengefasst sind
+menu.hint_make_newlist Nach einer Kanalsuche wird ein Bouquet namens 'neue Kanäle' erzeugt
+menu.hint_make_removedlist Nach einer Kanalsuche wird ein Bouquet namens 'gelöschte Kanäle' erzeugt
+menu.hint_make_webradiolist Bei aktiver Option wird ein Bouquet namens 'WebRadio' erzeugt, in dem alle WebRadio-Sender zusammengefasst sind
+menu.hint_make_webtvlist Bei aktiver Option wird ein Bouquet namens 'WebTV' erzeugt, in dem alle WebTV-Sender zusammengefasst sind
+menu.hint_manage_settings Sichern, Wiederherstellen und Auslieferungszustand wiederherstellen
+menu.hint_media Abspielen von Musik, Internetradio und Filmen; Betrachten Sie Bilder
+menu.hint_menu_fonts Ändern Sie die Schriftgrößen im Menü
+menu.hint_menu_hints Zeigt Ihnen Hinweise zu den Menüpunkten an. Sie erreichen das auch jederzeit mit der Taste 'Hilfe'
+menu.hint_menu_numbers Schnellwahl-Ziffern vor den Menüeinträgen anzeigen
+menu.hint_menu_pos Legen Sie die Anzeigeposition der Menüs fest
+menu.hint_menus Wählen Sie die Anzeigeoptionen für die Menüs
+menu.hint_message_fonts Anpassen der Schrift in Meldungsfenstern
+menu.hint_misc_cec HDMI-CEC Optionen
+menu.hint_misc_channellist Erweiterte Einstellungen für die Kanallisten und Zapping-Einstellungen
+menu.hint_misc_energy Energieverbrauchs- und Standby-Optionen, verzögertes Ausschalten, setzen bzw. ändern des Inaktivitätstimers
+menu.hint_misc_epg Diverse EPG-Einstellungen und Speicherverzeichnis für EPG-Daten
+menu.hint_misc_general Standby-, Videotext- und Debuglevel-Einstellungen
+menu.hint_misc_zapit Verwaltung der Start-Kanäle für den TV/Radio-Modus
+menu.hint_movie Wiedergabe von Filmen
+menu.hint_movieplayer_display_playtime Zeigt während der Wiedergabe die Spielzeit anstatt des Fimtitels im VFD
+menu.hint_net_bluetooth Lautsprecher, Kopfhörer, Tastaturen, Mäuse und Gamepads koppeln und verbinden
+menu.hint_net_dhcp Verwenden Sie einen DHCP-Server für die automatische Vergabe einer IP-Adresse im Netzwerk
+menu.hint_net_gateway Geben Sie die Gateway-Adresse des Routers ein
+menu.hint_net_hostname Ändern Sie den Hostnamen der Box
+menu.hint_net_httpd Webserver (nhttpd) konfigurieren
+menu.hint_net_httpd_auth Anmeldung für das Webinterface erzwingen
+menu.hint_net_httpd_devices Geräte und Browser, die mit dieser Box gekoppelt wurden
+menu.hint_net_httpd_host Bind-Adresse oder Host\n(leer oder 0.0.0.0 für alle)
+menu.hint_net_httpd_https Das Webinterface zusätzlich über HTTPS anbieten, mit einem Zertifikat der Box
+menu.hint_net_httpd_https_port TCP-Port für HTTPS (443, oder 8443, wenn 443 nicht erlaubt ist)
+menu.hint_net_httpd_new_cert Ein neues Zertifikat erstellen; Geräte, die dem alten vertraut haben, müssen dem neuen vertrauen
+menu.hint_net_httpd_noauth Clients ohne Login\n(kommagetrennte IPs/Hosts)
+menu.hint_net_httpd_pair Einen Code zum Scannen anzeigen; das Gerät wird danach zur Fernbedienung
+menu.hint_net_httpd_pass Passwort für die HTTP-Authentifizierung
+menu.hint_net_httpd_port TCP-Port für das Webinterface (1-65535)
+menu.hint_net_httpd_user Benutzername für die HTTP-Authentifizierung
+menu.hint_net_if Wählen Sie die Schnittstelle zur Konfiguration
+menu.hint_net_ipaddress Geben Sie die IP-Adresse für die Box ein
+menu.hint_net_mount Bearbeiten Sie NFS- und CIFS-Netzwerkfreigaben
+menu.hint_net_nameserver Geben Sie die IP-Adresse eines Routers oder eines DNS-Servers ein
+menu.hint_net_netmask Geben Sie eine Netzwerkmaske ein\nStandart ist 255.255.255.0
+menu.hint_net_nfs_mount Bearbeiten Sie die Netzwerkfreigaben und deren Einhängepunkte
+menu.hint_net_show Zeigen Ihnen die aktuellen Netzwerkeinstellungen
+menu.hint_net_ssid_scan Nach verfügbaren WLAN-Netzwerken suchen
+menu.hint_net_test Testet die Netzwerkverbindung:\nPing auf Gateway, Name-Server und externe IP-Adressen
+menu.hint_net_wlan WLAN-Netzwerke suchen und verbinden
+menu.hint_network IP-Adresse, Gateway, DNS, Zeit-Sync, Netzwerk-Freigaben, Dienste usw.
+menu.hint_new_zap_mode Aktiviert Quickzap in der Kanalliste. Nach Betätigen der Mute-Taste wird mit den Hoch/Runter-Tasten direkt umgeschalten
+menu.hint_numeric_adjust Bei numerischer Programmwahl die Kanalliste am neu gewählten Programm ausrichten
+menu.hint_osd Farben, Schriftarten, Anzeigegröße, Ansichtsoptionen der Menüs usw.
+menu.hint_osd_behavior_infobar Infobar nach Zeitvorgabe oder manuell ein- oder ausblenden.
+menu.hint_osd_language Wählen Sie ihre Menü-Sprache
+menu.hint_osd_timing OSD-Element nach Zeitvorgabe oder manuell ein- oder ausblenden.
+menu.hint_pictureviewer_defdir Wählen Sie das Startverzeichnis für den Bildbetrachter
+menu.hint_pictureviewer_slide_time Ändern Sie den Diashow-Intervall.\nStandardmäßig sind 10 Sekunden eingstellt
+menu.hint_picview Bilder anzeigen
+menu.hint_poweroff_menu Öffnet ein Untermenü mit Energie-Optionen: Herunterfahren, Standby, Neustart, SleepTimer, Energieverbrauch und Plugins.
+menu.hint_pref_lang Wählen Sie ihre bevorzugte Tonspur und EPG-Sprache,\ndie Einstellung 'none' deaktiviert diese Option
+menu.hint_pref_subs Wählen Sie ihre bevorzugte Untertitel-Sprache,\ndie Einstellung 'none' deaktiviert diese Option
+menu.hint_progressbar Wählen Sie die Optionen für die Fortschrittsbalken-Anzeige
+menu.hint_progressbar_active Ändern Sie die Farbe für den aktiven Teil der Fortschrittsbalken-Anzeige
+menu.hint_progressbar_color Erscheinungsbild der Fortschrittsbalken auswählen
+menu.hint_progressbar_gradient Fügt dem Fortschrittsbalken einen vertikalen Helligkeitsverlauf hinzu.
+menu.hint_progressbar_infobar_position Wählt die Optionen des Fortschrittsbalkens in der Infobar
+menu.hint_progressbar_passive Ändern Sie die Farbe für den Hintergrund der Fortschrittsbalken-Anzeige
+menu.hint_progressbar_timescale_green Hier können Sie den grünen Farbanteil bunter Fortschrittsbalken anpassen
+menu.hint_progressbar_timescale_invert Wählen Sie den Farbverlauf
+menu.hint_progressbar_timescale_red Hier können Sie den roten Farbanteil bunter Fortschrittsbalken anpassen
+menu.hint_progressbar_timescale_yellow Hier können Sie den gelben Farbanteil bunter Fortschrittsbalken anpassen
+menu.hint_record_already_found_check Prüft vor dem Setzen eines neues Aufnahmetimers, ob ein gleichnamiger Titel bereits vorhanden ist
+menu.hint_record_apid_ac3 Schließt bei einer Aufnahme die durch den Sender definierte Tonspur 'Dolby Digital' in die Aufnahme ein, sofern diese vorhanden ist
+menu.hint_record_apid_alt Sind weitere Tonspuren verfügbar, dann können diese hiermit bei einer Aufnahme entsprechend ein- bzw. ausgeschlossen werden
+menu.hint_record_apid_std Schließt bei einer Aufnahme die durch den Sender definierte Tonspur 'Standard' in die Aufnahme ein bzw. aus
+menu.hint_record_apids Konfigurieren Sie die Tonspuren für die Aufnahme
+menu.hint_record_auto_cover Ein Vorschaubild für jede Aufnahme: nach dem Ende das Poster von TMDB oder sonst ein Bild aus der Aufnahme, beim Abspielen ein Bild der Stelle
+menu.hint_record_chandir Diese Option speichert Aufnahmen mit dem Namen des Kanals in ein eigenes Verzeichnis
+menu.hint_record_data_dvbsub Untertitel-Spur zu Aufnahme hinzufügen
+menu.hint_record_data_vtxt Videotext-Spur zu Aufnahme hinzufügen
+menu.hint_record_dir Wählen Sie das Aufnahmeverzeichnis
+menu.hint_record_end Wählen Sie zwischen maximaler Aufnahmezeit oder einem Aufnahmeende anhand der EPG-Daten
+menu.hint_record_mark_ads Sucht nach einer Aufnahme ohne Werbesprünge vom Sender die Werbeblöcke am Senderlogo und setzt Lesezeichen, die sie überspringen.
+menu.hint_record_slow_warn Zeige Warnung, wenn der Aufnahmepuffer zu überlaufen droht
+menu.hint_record_startstop_msg Schaltet die Meldung bei Aufnahmestart/ende ein oder aus.
+menu.hint_record_tdir Wählen Sie ein Verzeichnis für Ihre Timeshift-Aufnahmen im temporären Timeshift-Modus
+menu.hint_record_time Aufzeichnungsdauer vor dem Stopp bei der Verwendung von Direktaufzeichnung mit Record-Taste.
+menu.hint_record_time_ts Timeshiftdauer vor dem Stopp, wenn temporäres Timeshift aktiviert.
+menu.hint_record_timeafter Stellen Sie die Nachlaufzeit für Timer-Aufnahmen ein\nEin Wert von 2 beendet die Aufnahme 2 Minuten nach dem Sendungsende
+menu.hint_record_timebefore Stellen Sie die Vorlaufzeit für Timer-Aufnahmen ein\nEin Wert von 2 startet die Aufnahme 2 Minuten vor dem Sendungsbeginn
+menu.hint_record_timer Konfigurieren Sie Optionen für Timer-Aufnahmen
+menu.hint_record_timeshift Konfigurieren Sie Optionen für Timeshift-Aufnahmen
+menu.hint_record_timeshift_auto Stellen Sie die Zeit in Sekunden ein, nach der Timeshift nach dem Umschalten automatisch startet
+menu.hint_record_timeshift_pause Wenn diese Option aktiviert ist, pausiert eine Timeshift-Aufnahme direkt nach dem Start
+menu.hint_record_zap Bei aktiver Option wird bereits mit der Ankündigung der Aufnahme auf den aufzunehmenden Sender umgeschalten
+menu.hint_record_zap_pre_time Stellen Sie eine Vorlaufzeit in Minuten für den Umschalt-Timer ein
+menu.hint_recording Aufnahme-, Timeshift- und Timer-Optionen, Einstellung von aufzunehmenden Tonspuren
+menu.hint_reload_channels Kanallisten neu laden, um Änderungen wirksam zu machen
+menu.hint_reload_plugins Plugins neu laden, um Änderungen wirksam zu machen
+menu.hint_reset Zurücksetzen der Einstellungen auf Standardwerte. Tuner-Einstellungen und Kanäle bleiben erhalten
+menu.hint_restore Wiederherstellen von vorher erstellten Sicherungen
+menu.hint_rotor_swap Tauschen der Rotordrehrichtung Ost/West in den Motor-Einstellungen
+menu.hint_rounded_corners Aktiviert die Darstellung abgerundeter Ecken für die Menüs
+menu.hint_saveas Speichern der Einstellungen in einer Datei namens neutrino.conf
+menu.hint_scan_auto Automatischer Suchlauf ausgewählter Anbieter
+menu.hint_scan_autoall Automatischer Suchlauf aller ausgewählten Anbieter
+menu.hint_scan_autoall_select Suchlauf nur in ausgewählten Satelliten
+menu.hint_scan_bouquet erneuern: hinzufügen zu den Bouquets, löschen: entfernt alte Bouquets, nicht ändern: neue werden in 'Andere' angefügt
+menu.hint_scan_bouquet_writenames Originale Programmnamen in Bouquets speichern \nNie > nur Favoriten > nur Anbieter > Beide
+menu.hint_scan_bw Wählen Sie die Bandbreite
+menu.hint_scan_cable Wählen Sie ihr Kabelnetz für den Suchlauf
+menu.hint_scan_cable_simple Kabel-Suchlauf mit optionaler Anbieter- und Kanal-Nummerierung
+menu.hint_scan_commited Wählen Sie ihre Einstellungen für diesen Satelliten
+menu.hint_scan_delsys Wählen Sie das Empfangssystem für diesen Kanal/Transponder.
+menu.hint_scan_diseqc Wählen Sie das DiSEqC-Schalter-Eingangssignal für diesen Satelliten
+menu.hint_scan_diseqcorder Wählen Sie die Reihenfolge für committed und uncommitted Kommandos
+menu.hint_scan_diseqcrepeat DiSEqC-Wiederholungen für kaskadierte Schaltungen
+menu.hint_scan_diseqctype Wählen Sie Ihre DiSEqC / Unicable Auswahl\nMit 'Erweitert' können Sie ihre Anlage einbinden
+menu.hint_scan_fec Wählen Sie eine Transponder-FEC
+menu.hint_scan_felink Tuner auswählen, mit dem dieser verbunden wird
+menu.hint_scan_femode Wählen Sie den Verbindungstyp für den zweiten Tuner
+menu.hint_scan_fenosame Für zwei gleiche CI Module:\nGleichen Tuner nur nutzen bei gleicher Service-ID
+menu.hint_scan_feretries Wiederholungen bei fehlgeschlagenem Tuning
+menu.hint_scan_fesetup Konfigurieren des oder der Tuner
+menu.hint_scan_fetimeout Maximale Wartezeit auf das Signal in 1/10 Sekunden
+menu.hint_scan_freq Geben Sie eine Transponder-Frequenz ein
+menu.hint_scan_fta Lassen Sie nur frei empfangbare (nicht-verschlüsselte) Programme suchen
+menu.hint_scan_gi Wählen Sie den Schutzintervall für diesen terrestrischen Kanal
+menu.hint_scan_hierarchy Wählen Sie die Hierarchie für diesen terrestrischen Kanal
+menu.hint_scan_ladirection Wählen Sie ihre Breitengrad-Ausrichtung
+menu.hint_scan_latitude Geben Sie ihren Breitengrad ein
+menu.hint_scan_lnbconfig Konfigurieren Sie LNB-Parameter für diesen Satelliten
+menu.hint_scan_lodirection Wählen Sie ihre Längengrad-Ausrichtung
+menu.hint_scan_lofh High-Band LNB-Frequenz
+menu.hint_scan_lofl Low-Band LNB-Frequenz
+menu.hint_scan_lofs LNB-Band-Umschalter Frequenz
+menu.hint_scan_logical Verwenden Sie die Kanal-Nummerierung des Anbieters
+menu.hint_scan_logical_hd Wenn der Kanal in SD und in HD verfügbar ist, wird HD nach oben in der Liste gesetzt
+menu.hint_scan_longitude Geben Sie ihren Längengrad ein
+menu.hint_scan_manual Manueller Transponder-Suchlauf mit ausgewählten Parametern
+menu.hint_scan_mod Wählen Sie eine Transponder-Modulation
+menu.hint_scan_motor Rotor Optionen, Satfinder
+menu.hint_scan_motor_18v Benutze 18V für Motorbewegungen
+menu.hint_scan_motor_speed Rotor-Bewegungsgeschwindigkeit in 1/10 Grad pro Sekunde
+menu.hint_scan_motorpos Wählen Sie eine gespeicherten Positions-Nummer für diesen Satelliten,\nwird ignoriert, wenn USALS aktiv
+menu.hint_scan_nid Geben Sie ihre Kabelnetzwerk-ID in dezimal ein
+menu.hint_scan_nit Lassen Sie Transponder über gesendete NIT-Daten (Network Information Table) hinzufügen
+menu.hint_scan_pids Duchsucht und speichert auch die Audio-, Video- und PMT-PIDs
+menu.hint_scan_pol Wählen Sie eine Transponder-Polarisation
+menu.hint_scan_rate Geben Sie eine Transponder-Symbolrate ein
+menu.hint_scan_reset_numbers Zurücksetzen der existierender Kanal-Nummern und Umnummerierung nach einen Suchlauf
+menu.hint_scan_satadd Wählen Sie ihre verfügbaren Satelliten aus
+menu.hint_scan_satellite Wählen Sie die Satelliten für den Suchlauf
+menu.hint_scan_satenable Aktivieren Sie diesen Satelliten für den Suchlauf
+menu.hint_scan_satfind Satelliten-Finder: Fahren Sie manuell Ihre Rotor-Positionen durch
+menu.hint_scan_satsetup Konfigurieren Sie das LNB für ihre gewählten Satelliten
+menu.hint_scan_scantype Wählen Sie, welche Kanal-Typen Sie durchsuchen möchten
+menu.hint_scan_setup_fe Konfigurieren Sie ihre ausgewählten Tuner
+menu.hint_scan_start Startet die Kanalsuche mit den angegebenen Parametern.\nMit der Taste 'Exit' kann abgebrochen werden
+menu.hint_scan_test Testen Sie das Signal für diesen Transponder
+menu.hint_scan_tpselect Wählen Sie einen einzelnen Transponder für den Suchlauf
+menu.hint_scan_transmit_mode Wählen Sie den Übertragungsmodus für diesen terrestrischen Kanal
+menu.hint_scan_uncommited Wählen Sie nicht festgeschriebene Angaben für diesen Satelliten
+menu.hint_scan_usals USALS Optionen
+menu.hint_scan_usals_repeat Geben Sie die USALS-Wiederholungen für den Rotor ein
+menu.hint_scan_usalsall Verwenden Sie USALS für alle Satelliten an diesem Tuner
+menu.hint_scan_useusals Verwenden Sie USALS für diesen Satelliten,\nwenn aktiv, wird Rotorposition ignoriert
+menu.hint_scrambled_message Bei aktivierter Option erscheint eine Meldung, wenn ein verschlüsselter Sender nicht entschlüsselt werden kann
+menu.hint_screensaver_delay Legen sie die Zeit (in Minuten) fest, nach der der Bildschirmschoner starten soll oder schaltet ihn aus
+menu.hint_screensaver_dir Wählen Sie das Verzeichnis, in dem die Bilder für Ihren Bildschirmschoner gespeichert sind
+menu.hint_screensaver_enable_text_info Zeige zusätzliche Textinformationen an falls verfügbar.
+menu.hint_screensaver_mode Modus des Bilschirmschoners wählen.
+menu.hint_screensaver_random Aktviere/deaktiviere zufällige Bilderauswahl.
+menu.hint_screensaver_setup Konfigurieren Sie die Optionen des Bildschirmschoners für den Audioplayer und den Radio-Modus
+menu.hint_screensaver_timeout Wechselintervall des Bildschirmschoners
+menu.hint_screensetup Konfigurieren Sie den Bildschirmbereich für die Menüanzeige
+menu.hint_screenshot_count Wählen Sie, wie viele Screenshots erstellt werden sollen
+menu.hint_screenshot_cover Während der Wiedergabe von Aufnahmen kann ein Screenshot für die Vorschau im Moviebrowser erstellt werden
+menu.hint_screenshot_dir Wählen Sie das Verzeichnis zum Speichern der Screenshots
+menu.hint_screenshot_format Wählen Sie das Dateiformat zum Speichern der Screenshots
+menu.hint_screenshot_setup Konfigurieren Sie die Optionen zum Erstellen von Screenshots
+menu.hint_screenshot_video Diese Funktion übernimmt das TV-Bild als Hintergrund in den Screenshot
+menu.hint_selected_back Ändern Sie die Hintergrundfarbe für ausgewählte Fensterinhalte
+menu.hint_selected_text Ändern Sie die Textfarbe für ausgewählte Fensterinhalte
+menu.hint_service Sendersuchlauf, Bouquet-Verwaltung, Software-Aktualisierung usw.
+menu.hint_service_scan Automatischer und manueller Service Suchlauf
+menu.hint_settings Konfigurieren des Systems,\nNetzwerk, Video, Audio, OSD usw.
+menu.hint_show_mute_icon Definiert, ob bei einem Lautstärkewert von 0 das Stumm-Symbol eingeblendet werden soll
+menu.hint_shutdown_block_recording Die Box fährt nicht vollständig herunter, solange eine Aufnahme läuft oder ein Aufnahme-Timer programmiert ist. Sie schaltet erst ab, wenn keine Aufnahme mehr ansteht.
+menu.hint_shutdown_count Die Zeit zum Herunterfahren in den Deep-Standby, wenn die Box im Standby-Modus ist
+menu.hint_shutdown_rcdelay Aktiviert den Deep-Standby, wenn die Power-Taste länger als 1 Sekunde betätigt wird
+menu.hint_shutdown_real Aktiviert den Standby-Modus. Ist diese Option deaktiviert, fährt die Box in den Deep-Standby
+menu.hint_sleeptimer_min Vorgabewert (Minuten), mit dem der SleepTimer-Dialog vorbelegt wird. Schaltet selbst nichts scharf.
+menu.hint_sms_channel Wenn es aktiviert ist, können Sie die Nummern-Tasten in der Kanalliste nutzen, um im SMS-Style zu suchen
+menu.hint_soft_restart Neustarten der Benutzeroberfläche, ohne die Box neu zu starten
+menu.hint_softupdate_check Im Internet nach verfügbaren Updates suchen, herunterladen und installieren
+menu.hint_softupdate_check_local Lokal nach verfügbaren Updates suchen und installieren
+menu.hint_softupdate_settings Das lokale Update-Verzeichnis und die Konfigurationsdatei festlegen
+menu.hint_speech Menüs, Listen und Meldungen vorlesen; langes Drücken der Hilfe-Taste schaltet die Sprachausgabe ein oder aus
+menu.hint_speech_rate Wie schnell gesprochen wird, von 1 (langsam) bis 10 (schnell)
+menu.hint_start_tostandby Aktiviert den Standby-Modus direkt nach dem Starten der Box
+menu.hint_streaminfo Aktuelle Sender-Informationen über PIDs, SNR-Verhältnis, Bitrate usw.
+menu.hint_sw_update System aktualisieren, Image sichern und wiederherstellen
+menu.hint_theme Wählen Sie ein vordefiniertes Farbschema, speichern oder laden Sie ihre eigenen Farbschemata
+menu.hint_timeouts Anpassen von Timeouts und Anzeigeverhalten für Meldungen, Fenster, Menüs, Infobar usw.
+menu.hint_timeouts_static_messages Anzeigedauer für bestimmte Meldungen mit Benutzerinteraktion
+menu.hint_timer_followscreenings Zeige Terminauswahl mit Folge-Events zur Timerprogrammierung. "Immer" zeigt die Auswahl auch dann, wenn nur ein Event gefunden wurde.
+menu.hint_timer_series Regeln, die jede Folge einer Serie aufnehmen. OK löscht eine Regel mit den Timern, die sie gesetzt hat.
+menu.hint_timers Hinzufügen, entfernen und bearbeiten geplanter Aufnahmen oder anderer Timer
+menu.hint_timezone Wählen Sie ihre Zeitzone aus
+menu.hint_tmdb_enabled Schaltet die TMDb-Unterstützung (themoviedb.org) ein bzw. aus
+menu.hint_tvradio_switch Schaltet zwischen TV- und Radio-Modus um
+menu.hint_uni_setup Konfiguration Unikabel Frequenz, Userband und Pin
+menu.hint_upnp Universal Plug and Play Browser
+menu.hint_vfd Frontdisplay und Power-LEDs
+menu.hint_vfd_infoline Wählen Sie, was in der Infozeile angezeigt werden soll
+menu.hint_vfd_notify_rclock Zeigt eine Meldung im Display, wenn bei gesperrter Fernbedienung eine Taste gedrückt wird
+menu.hint_vfd_scroll Laufschrift im Display ein- oder ausschalten
+menu.hint_video Video-Ausgang, Auflösung, Format, Seitenverhältnisse usw.
+menu.hint_video_43mode Anzeige-Modus für 4:3-Inhalte auf 16:9-Fernsehern
+menu.hint_video_dim Wie stark das Fernsehbild abgedunkelt wird, solange ein Menü offen ist; 0 schaltet es aus
+menu.hint_video_format Wählen Sie das Bildschirmformat ihres Fernsehgerätes
+menu.hint_video_mode Wählen Sie den Modus des Ausgangssignals für den HDMI-Anschluss
+menu.hint_volume Wählen Sie die Anzeigeoptionen für die Lautstärke
+menu.hint_volume_digits Zifferndarstellung der Lautstärkeanzeige ein- oder ausschalten
+menu.hint_volume_pos Wählen Sie die Position der Lautstärkeanzeige aus
+menu.hint_volume_size Wählen Sie die Höhe der Lautstärkeanzeige
+menu.hint_webradio_setup Hier konfigurierte WebRadio-Kanäle finden Sie in der Kanalverwaltung.
+menu.hint_webtv_box_tuners Meldet die Tuner dieser Box im Netz an und übernimmt die DVB-Kanäle anderer Neutrino-Boxen mit Empfang in die Web-Kanäle.
+menu.hint_webtv_setup Hier konfigurierte WebTV-Kanäle finden Sie in der Kanalverwaltung.
+menu.hint_window_size Kanalliste, EPG-Infos und einige andere Fenster werden mit diesem Faktor skaliert
+menu.hint_xmltv_setup Hier konfigurieren Sie XMLTV-Dateien, die EPG-Daten enthalten
+menu.hint_zap_cycle Wählen Sie, ob nur innerhalb des aktiven Bouquets umgeschaltet werden kann
+menu.next Weiter
+message.frame_enable_hint Aktivieren von Rahmen für Meldungen und Hinweisfenster.
+messagebox.back Zurück
+messagebox.cancel Abbruch
+messagebox.discard Wollen Sie die Änderungen verwerfen?
+messagebox.info Information
+messagebox.no Nein
+messagebox.ok OK
+messagebox.yes Ja
+miscsettings.channellist Kanalliste
+miscsettings.channellist_enablesdt Transponder Hintergrundaktualisierung
+miscsettings.channellist_epgtext_alignment Event-Text ausrichten
+miscsettings.channellogos Senderlogos
+miscsettings.colored_events Sendung hervorheben
+miscsettings.colored_events_0 keine
+miscsettings.colored_events_1 aktuelle
+miscsettings.colored_events_2 nächste
+miscsettings.colored_events_channellist In der Kanalliste
+miscsettings.colored_events_infobar In der Infobar
+miscsettings.energy Energieverbrauch
+miscsettings.epg_cache EPG-Cache (Tage)
+miscsettings.epg_dir EPG Speicherverzeichnis
+miscsettings.epg_extendedcache Sendungsbeschr. behalten (Std.)
+miscsettings.epg_head EPG
+miscsettings.epg_max_events Max. Events
+miscsettings.epg_old_events EPG verwerfen nach (Std.)
+miscsettings.epg_read Gespeicherte EPG-Daten einlesen
+miscsettings.epg_read_frequently Gespeicherte EPG-Daten regelmäßig einlesen
+miscsettings.epg_save EPG zwischenspeichern
+miscsettings.epg_save_frequently EPG regelmäßig speichern
+miscsettings.epg_save_mode Nur Favoriten
+miscsettings.epg_save_standby EPG speichern in Standby-Modus
+miscsettings.epg_scan Hintergrundscan EPG
+miscsettings.epg_scan_always Immer
+miscsettings.epg_scan_bouquets Zu scannende Bouquets
+miscsettings.epg_scan_bq Aktuelles Bouquet
+miscsettings.epg_scan_fav Alle Favoriten
+miscsettings.epg_scan_live Bei eingeschalteter Box
+miscsettings.epg_scan_sel Markierte Bouquets
+miscsettings.epg_scan_standby Im Standby-Modus
+miscsettings.general Allgemein
+miscsettings.infobar Infobar
+miscsettings.infobar_buttons_usertitle Benutzertitel für Farbtasten
+miscsettings.infobar_casystem_display CA-Systemanzeige
+miscsettings.infobar_casystem_dotmatrix CA-Anzeige mit Punktematrix
+miscsettings.infobar_casystem_frame CA-Anzeige mit Rahmen
+miscsettings.infobar_casystem_mini mini
+miscsettings.infobar_casystem_mode diskret
+miscsettings.infobar_disp Logo-Anzeige
+miscsettings.infobar_disp_0 Kanalname [Kanalnummer]
+miscsettings.infobar_disp_1 Kanalnummer, Kanalname [Logo]
+miscsettings.infobar_disp_2 Logo [Kanalnummer]
+miscsettings.infobar_disp_3 Logo, Kanalname [Signalbalken]
+miscsettings.infobar_disp_4 Logo, Kanalname [Kanalnummer]
+miscsettings.infobar_disp_5 Logo [Signalbalken]
+miscsettings.infobar_disp_6 Kanalnummer, Logo [Signalbalken]
+miscsettings.infobar_disp_7 Kanalnummer [Logo]
+miscsettings.infobar_logo_hdd_dir Logo-Verzeichnis
+miscsettings.infobar_sat_display Kabel-/Satellitenanbieter
+miscsettings.infobar_show Info bei EPG Änderungen
+miscsettings.infobar_show_dd_available DD-Verfügbarkeit anzeigen
+miscsettings.infobar_show_res Auflösung anzeigen
+miscsettings.infobar_show_res_simple einfach
+miscsettings.infobar_show_sysfs_hdd Füllstandsanzeige (SysFS und HDD)
+miscsettings.infobar_show_tuner Aktiven Tuner anzeigen
+miscsettings.infoclock Uhr
+miscsettings.onlineservices Online-Dienste
+miscsettings.progressbar Fortschrittsbalken
+miscsettings.progressbar_design_0 Punkte
+miscsettings.progressbar_design_1 vertikale Balken
+miscsettings.progressbar_design_2 horizontale Balken
+miscsettings.progressbar_design_3 Farbverlauf
+miscsettings.progressbar_design_4 monochrom
+miscsettings.progressbar_design_long Design
+miscsettings.progressbar_gradient 3D-Effekt
+miscsettings.progressbar_infobar_position Position
+miscsettings.progressbar_infobar_position_0 Standard
+miscsettings.progressbar_infobar_position_1 unterhalb Kanalname
+miscsettings.progressbar_infobar_position_2 unterhalb Kanalname (schmal)
+miscsettings.progressbar_infobar_position_3 zwischen EPG-Events (schmal)
+miscsettings.progressbar_timescale Zeitskala
+miscsettings.progressbar_timescale_green Grün
+miscsettings.progressbar_timescale_green_red von Grün nach Rot
+miscsettings.progressbar_timescale_invert Farbverlauf
+miscsettings.progressbar_timescale_red Rot
+miscsettings.progressbar_timescale_red_green von Rot nach Grün
+miscsettings.progressbar_timescale_yellow Gelb
+miscsettings.radiotext Radiotext
+miscsettings.shutdown_block_recording Aufnahmen vor Deep-Standby schützen
+miscsettings.shutdown_count Komplett ausschalten nach
+miscsettings.shutdown_real Standby-Modus
+miscsettings.shutdown_real_rcdelay Verzögertes Ausschalten
+miscsettings.sleeptimer Ausschalten nach Inaktivität
+miscsettings.sleeptimer_min Sleeptimer Vorgabe
+miscsettings.streaming Streaming
+miscsettings.volume Lautstärke
+miscsettings.zapto_pre_time Umschalt-Timer-Vorlaufzeit
+motorcontrol.head Motor-Setup
+motorcontrol.network Netzwerk Info
+moviebrowser.ask_rec_to_delete Das Löschen des Films beendet auch die laufende Aufnahme!\n[%s]\nTrotzdem fortsetzen?
+moviebrowser.book_add Lesezeichen setzen
+moviebrowser.book_clear_all Lösche alle
+moviebrowser.book_head Markierungen
+moviebrowser.book_lastmoviestop letzter Wiedergabestopp:
+moviebrowser.book_movieend Filmende:
+moviebrowser.book_moviestart Filmstart:
+moviebrowser.book_name Name:
+moviebrowser.book_new Neue Markierung
+moviebrowser.book_no_end Keine Endmarkierung gefunden
+moviebrowser.book_position Position:
+moviebrowser.book_type Sprung (<0: zurück, >0: vor):
+moviebrowser.book_type_backward Wiederholung
+moviebrowser.book_type_forward Überspringen
+moviebrowser.browser_frame_high Anzeigehöhe oberes Fenster [%]
+moviebrowser.browser_row_head Spalten Einstellungen
+moviebrowser.browser_row_item Spalteninfo
+moviebrowser.browser_row_nr Anzahl Spalten
+moviebrowser.browser_row_width Spaltenbreite [% der Gesamtbreite]
+moviebrowser.cache_dir Cache-Verzeichnis
+moviebrowser.copies Kopiere Sprungmarken vom Film in neue Dateien?
+moviebrowser.copy Kopiere Sprungmarken vom Film in neue Datei?
+moviebrowser.copy_failed Fehler beim Kopieren. Sind Sprungmarken und genug freier Speicher vorhanden?
+moviebrowser.copying Kopiere Sprungmarken, bitte warten ...
+moviebrowser.cut Schneide Sprungmarken aus dem Film?
+moviebrowser.cut_failed Fehler beim Schneiden. Sind Sprungmarken und genug freier Speicher vorhanden?
+moviebrowser.cutting Schneide Film, bitte warten ...
+moviebrowser.delete_all Alle markierten Filme ohne weitere Nachfrage löschen?
+moviebrowser.delete_info Lösche Dateien, bitte warten ...
+moviebrowser.delete_movie Film löschen
+moviebrowser.delete_screenshot Lösche Screenshot?
+moviebrowser.dir Pfad
+moviebrowser.directories Verzeichnisse
+moviebrowser.edit_book_name_info1 Neuer Markierungsname
+moviebrowser.edit_book_name_info2 Geben Sie den Namen für die neue Markierung ein
+moviebrowser.edit_book_pos_info1 Neue Position (s)
+moviebrowser.edit_book_pos_info2 Geben Sie die neue Position in Sekunden ein
+moviebrowser.edit_book_type_info1 Neue Sprunglänge (s)
+moviebrowser.edit_book_type_info2 <0: zurück, >0: vor, 0: kein
+moviebrowser.edit_serie Name der Serie
+moviebrowser.filter_off Filter aus
+moviebrowser.foot_filter Filter:
+moviebrowser.foot_list Liste
+moviebrowser.foot_options Optionen
+moviebrowser.foot_play Wiedergabe
+moviebrowser.foot_refresh Neu laden
+moviebrowser.foot_sort Sortieren:
+moviebrowser.foot_wall Wand
+moviebrowser.head Meine Aufnahmen
+moviebrowser.head_all_movies Alle Aufnahmen:
+moviebrowser.head_filter Filme nach Kategorie filtern:
+moviebrowser.help_button_blue Filminfos neu laden
+moviebrowser.help_button_green Filterfenster einblenden
+moviebrowser.help_button_left Aktives Fenster wechseln
+moviebrowser.help_button_menu Filminfos und Einstellungen
+moviebrowser.help_button_mute Filme löschen
+moviebrowser.help_button_play Filme markieren
+moviebrowser.help_button_red Sortierung ändern
+moviebrowser.help_button_right Aktives Fenster wechseln
+moviebrowser.help_button_yellow Zwischen Liste und Wand wechseln
+moviebrowser.hide_series Verstecke Serien
+moviebrowser.hint_copy_onefile Erstellt aus den Sprungmarken des Films einen neuen Film
+moviebrowser.hint_copy_several Erstellt aus den Sprungmarken des Films mehrere neue Filme
+moviebrowser.hint_cut Schneidet die Sprungmarken aus dem Film und erstellt einen neuen Film
+moviebrowser.hint_newbook_forward Neuer Werbesprung gestartet.\n'%s' bestimmt die Endposition, '0' bricht ab.
+moviebrowser.hint_truncate Entfernt den Filmteil hinter der Filmende-Markierung
+moviebrowser.info_audio Audio
+moviebrowser.info_channel Kanal
+moviebrowser.info_file Datei
+moviebrowser.info_filename Dateiname
+moviebrowser.info_genre_major Genre
+moviebrowser.info_genre_minor Genre (untergeordnet)
+moviebrowser.info_head Film-Informationen
+moviebrowser.info_head_update Inhalte in allen sichtbaren Filminfos speichern
+moviebrowser.info_info1 Genre bzw. Episoden
+moviebrowser.info_info2 Film-Beschreibung
+moviebrowser.info_length Spieldauer (Min)
+moviebrowser.info_parental_lockage FSK
+moviebrowser.info_parental_lockage_always nie
+moviebrowser.info_path Verzeichnis
+moviebrowser.info_prevplaydate Letzte Wiedergabe
+moviebrowser.info_prodcountry Land
+moviebrowser.info_prodyear Jahr
+moviebrowser.info_quality Qualität
+moviebrowser.info_rating Bewertung
+moviebrowser.info_recorddate Aufnahmedatum
+moviebrowser.info_serie Serie
+moviebrowser.info_size Dateigröße (MB)
+moviebrowser.info_spacer Abstandshalter
+moviebrowser.info_title Titel
+moviebrowser.info_videoformat Bildformat
+moviebrowser.load_default Lade Voreinstellung
+moviebrowser.menu_copy_onefile Film kopieren
+moviebrowser.menu_copy_several Film kopieren und teilen
+moviebrowser.menu_cut Film schneiden
+moviebrowser.menu_cut_head Kopieren, Schneiden und Kürzen
+moviebrowser.menu_data_request Online-Datenbank abfragen
+moviebrowser.menu_directories_head Verzeichnisse de/aktivieren
+moviebrowser.menu_edit bearbeiten
+moviebrowser.menu_main_bookmarks Markierungen
+moviebrowser.menu_main_head Film-Info und Einstellungen
+moviebrowser.menu_nfs_head NFS Einstellung
+moviebrowser.menu_parental_lock_activated_no nein
+moviebrowser.menu_parental_lock_activated_yes ja
+moviebrowser.menu_parental_lock_head Jugendschutz
+moviebrowser.menu_parental_lock_rate_head Filme sperren ab
+moviebrowser.menu_save Veränderungen speichern
+moviebrowser.menu_save_all Starte Übernahme in allen sichtbaren Filminfos
+moviebrowser.menu_settings Einstellungen
+moviebrowser.menu_truncate Film kürzen
+moviebrowser.message_keep_storage_settings Sollen die Depot-Einstellungen für verwendete und aktivierte Verzeichnisse beibehalten werden?
+moviebrowser.option_browser Anzeigeoptionen
+moviebrowser.reload_at_start Filminfos neu laden bei Start
+moviebrowser.remount_at_start Filmdepot verbinden bei Start
+moviebrowser.scan_for_movies Suche Aufnahmen ...
+moviebrowser.serie_head Serie
+moviebrowser.serie_name Name ändern
+moviebrowser.short_audio Audio
+moviebrowser.short_channel Kanal
+moviebrowser.short_country Land
+moviebrowser.short_filename Name
+moviebrowser.short_format Format
+moviebrowser.short_genre_major Genre
+moviebrowser.short_genre_minor Genre
+moviebrowser.short_info1 Genre/Episoden
+moviebrowser.short_info2 Beschreibung
+moviebrowser.short_length Länge
+moviebrowser.short_path Pfad
+moviebrowser.short_quality Qualität
+moviebrowser.short_rating Vote
+moviebrowser.short_serie Serie
+moviebrowser.short_size Größe
+moviebrowser.short_spacer 
+moviebrowser.short_title Titel
+moviebrowser.start_head Film starten von Position:
+moviebrowser.start_record_start Aufnahmestart
+moviebrowser.truncate Film kürzen?
+moviebrowser.truncate_failed Fehler beim Kürzen des Films
+moviebrowser.truncate_failed_playing Kürzen des Films während der Wiedergabe nicht möglich.
+moviebrowser.truncating Kürze Film, bitte warten ...
+moviebrowser.use_dir Verzeichnis verwenden
+moviebrowser.use_movie_dir Wiedergabeverzeichnis verwenden
+moviebrowser.use_rec_dir Aufnahmeverzeichnis verwenden
+moviebrowser.wall_continue Weiterschauen
+moviebrowser.wall_documentaries Dokumentationen
+moviebrowser.wall_empty Keine Aufnahmen
+moviebrowser.wall_episode 1 Folge
+moviebrowser.wall_episodes %d Folgen
+moviebrowser.wall_minutes %d Min.
+moviebrowser.wall_movies Filme
+moviebrowser.wall_newest Neueste
+moviebrowser.wall_other Sonstige
+moviebrowser.wall_parts %d Teile
+moviebrowser.wall_series Serien
+movieplayer.display_playtime Zeige Spielzeit im VFD/LCD
+movieplayer.eof_cnt EOF-Wiederholungen nach Serverabbruch (WebTV/WebRadio)
+movieplayer.fileplayback_audio Multiformat-Audiowiedergabe
+movieplayer.fileplayback_video Multiformat-Videowiedergabe
+movieplayer.head Movieplayer
+movieplayer.help_button_backward Schneller Rücklauf
+movieplayer.help_button_forward Schneller Vorlauf
+movieplayer.help_button_pause Pause / Weiter
+movieplayer.help_button_stop Stopp
+movieplayer.help_button_up Infos zur Sendung
+movieplayer.titles Titel
+movieplayer.toomanybookmarks Sie haben bereits zu viele Lesezeichen angelegt.\nEs muß erst ein anderes gelöscht werden.
+mpkey.audio Tonspuren
+mpkey.bookmark Markierungen
+mpkey.forward Vorlauf
+mpkey.pause Pause
+mpkey.play Play
+mpkey.plugin Movieplayer-Plugin
+mpkey.rewind Rücklauf
+mpkey.stop Stopp
+mpkey.subtitle Untertitel
+multimedia.hint Mediatheken und Videodienste
 network.addresses Schnittstelle und Adressen
 network.addresses_hint Adresse, Gateway und Nameserver der Box, und ihr Name
-network.proxy_hint Nur für Netze, die einen Proxy brauchen. Gilt ab dem nächsten Start.
-network.hidden_hint Ein Netz, das seinen Namen nicht zeigt
-network.open offen
 network.connect Verbinden
+network.hidden_hint Ein Netz, das seinen Namen nicht zeigt
 network.internet Internet
 network.names Internet mit Namen
-network.wrong_address Fehlt oder ist falsch
+network.open offen
 network.password_not_kept Das Passwort konnte nicht gespeichert werden.
-web.new_cert_ask Geräte, die dem jetzigen Zertifikat vertrauen, müssen dem neuen vertrauen. Ein neues erstellen?
-web.no_https HTTPS läuft nicht. Bitte einschalten, die Seite verlassen und speichern.
-web.off Der Webserver wurde beim Start abgeschaltet.
-web.library.none In den Mediatheken nicht gefunden.
-web.library.loading {title} wird in die Aufnahmen geladen
-web.error.library_unavailable Die Mediatheken können nicht durchsucht werden.
-volume.mounted eingehängt
-volume.free frei
-volume.mounting Das Netzlaufwerk wird eingehängt ...
-volume.search Server suchen
-volume.searching Das Heimnetz wird durchsucht ...
-volume.hosts Gefundene Server
-volume.no_hosts Es wurde kein Server gefunden.
-volume.no_mac Die Adresse wurde nicht gefunden. Ist der Rechner eingeschaltet?
-volume.not_found Einen Server mit diesem Namen gibt es nicht.
-volume.login Der Server hat die Anmeldung abgelehnt.
-volume.no_share Der Server gibt dieses Verzeichnis nicht frei.
-volume.clear Eintrag leeren
-volume.clear_ask Diesen Eintrag und sein Passwort löschen?
-theme.current in Gebrauch
-unit.percent %
-colorchooser.hint Links und rechts ändern den Wert, OK gibt ihn ein.
-manage.name Name der Datei
-manage.load_ask Alle Einstellungen werden durch die dieser Datei ersetzt, und das Programm startet neu. Fortfahren?
-manage.saved Gespeichert.
-manage.no_backup Die Datei enthält keine Einstellungen dieses Programms.
-bouquetlist.open Kanäle zeigen
-channellist.web Webkanäle
-menu.hint_bouquetlist_mode Was OK beim Fernsehen öffnet
+network.proxy_hint Nur für Netze, die einen Proxy brauchen. Gilt ab dem nächsten Start.
+network.wrong_address Fehlt oder ist falsch
+networkmenu.apply_settings Änderungen werden übernommen ...
+networkmenu.apply_settings_now Änderungen jetzt zuweisen?
+networkmenu.bluetooth Bluetooth
+networkmenu.broadcast Broadcast
+networkmenu.dhcp DHCP
+networkmenu.error_hostname Ungültiger Hostname!\nErlaubt sind Buchstaben, Ziffern und Bindestriche.
+networkmenu.error_not_written Die Netzwerkeinstellungen konnten nicht gespeichert werden.
+networkmenu.gateway Standard Gateway
+networkmenu.hostname Hostname
+networkmenu.httpd Webserver (nhttpd)
+networkmenu.httpd_auth Authentifizierung
+networkmenu.httpd_devices Gekoppelte Geräte
+networkmenu.httpd_devices_none Kein Gerät ist gekoppelt.
+networkmenu.httpd_devices_remove Dieses Gerät entfernen?
+networkmenu.httpd_devices_remove_all Alle Geräte entfernen
+networkmenu.httpd_host Bind-Adresse
+networkmenu.httpd_https HTTPS
+networkmenu.httpd_https_port HTTPS-Port
+networkmenu.httpd_new_cert Neues Zertifikat
+networkmenu.httpd_noauth Ausnahmen (kein Login)
+networkmenu.httpd_pair Gerät koppeln
+networkmenu.httpd_pair_ask Ein Gerät möchte mit dieser Box gekoppelt werden:
+networkmenu.httpd_pair_ask_code Erlauben, wenn das Gerät diesen Code zeigt:
+networkmenu.httpd_pair_done Das Gerät ist gekoppelt.
+networkmenu.httpd_pair_fingerprint Zertifikat der Box
+networkmenu.httpd_pair_hint Lädt die Seite nicht: dem Browser in den App-Berechtigungen des Geräts "Geräte in der Nähe" erlauben (Android 17). Der Browser warnt einmal vor dem Zertifikat; fortfahren, oder das Zertifikat der Box aus dem Webinterface installieren.
+networkmenu.httpd_pair_scan Den Code mit dem Handy oder Tablet scannen und den Link im Browser (Chrome) öffnen, nicht in der Vorschau des Scanners. Oder diese Adresse dort öffnen:
+networkmenu.httpd_pass Passwort
+networkmenu.httpd_port Port
+networkmenu.httpd_port_invalid Ungültiger Port. 1-65535 verwenden.
+networkmenu.httpd_save_failed nhttpd.conf konnte nicht gespeichert werden
+networkmenu.httpd_user Benutzername
+networkmenu.ipaddress IP
+networkmenu.managed_by_system Wird vom System verwaltet
+networkmenu.mount Netzwerkfreigaben bearbeiten
+networkmenu.nameserver Nameserver
+networkmenu.netmask Netzmaske
+networkmenu.no_interface Keine Netzwerkschnittstelle gefunden!
+networkmenu.ntpenable Zeit per INet synchronisieren
+networkmenu.ntprefresh NTP/DVB-Aktualisierung (min)
+networkmenu.ntpserver NTP-Server
+networkmenu.ntptitle Zeitsynchronisation
+networkmenu.password Passwort (PSK)
+networkmenu.select_if Schnittstelle
+networkmenu.show Aktive Einstellungen zeigen
+networkmenu.ssid Netzwerkname (SSID)
+networkmenu.ssid_scan WLAN-Netzwerke suchen
+networkmenu.ssid_scan_error Keine WLAN-Netzwerke gefunden.
+networkmenu.ssid_scan_wait WLAN-Netzwerke werden gesucht ...
+networkmenu.state_no_address keine Adresse
+networkmenu.state_no_cable kein Kabel
+networkmenu.state_not_connected nicht verbunden
+networkmenu.test Netzwerk testen
+networkmenu.wlan Drahtlosnetzwerk (WLAN)
+networkmenu.wlan_connected verbunden
+networkmenu.wlan_connecting Verbindung wird hergestellt ...
+networkmenu.wlan_disconnect Trennen
+networkmenu.wlan_failed Verbindung fehlgeschlagen.\nBitte das Passwort prüfen.
+networkmenu.wlan_forget Netzwerk vergessen
+networkmenu.wlan_forget_ask Dieses Netzwerk und sein Passwort vergessen?
+networkmenu.wlan_hidden Verstecktes Netzwerk
+networkmenu.wlan_known gespeichert
+networkmenu.wlan_passphrase_invalid Das Passwort muss 8 bis 63 Zeichen lang sein.
+networkmenu.wlan_unsupported Diese Art von Netzwerk wird nicht unterstützt.
+nfs.active_shares Aktive Freigaben
+nfs.automount Beim Start mounten
+nfs.dir Verzeichnis/Freigabe
+nfs.ip Server IP
+nfs.localdir lokales Verzeichnis
+nfs.localdir_in_use belegt
+nfs.localdir_in_use_by Das lokale Verzeichnis ist bereits eingehängt von:
+nfs.mac MAC-Adresse
+nfs.mac_refresh MAC-Adresse feststellen
+nfs.mount Netzwerk Verzeichnis mounten
+nfs.mount_options Mount-Optionen
+nfs.mounterror Mount-Fehler
+nfs.mounterror_notsup Dateisystemtyp wird nicht unterstützt.
+nfs.mountnow Jetzt mounten
+nfs.mounttimeout Mount-Fehler: Timeout
+nfs.password Passwort
+nfs.type Typ
+nfs.type_cifs CIFS
+nfs.type_nfs NFS
+nfs.umount Netzwerk Verzeichnis unmounten
+nfs.username Benutzername
+nvodselector.head Bildregie
+omdb.enabled OMDb-Unterstützung
+online.failed Die Mediatheken können nicht durchsucht werden.
+online.loaded Aus der Mediathek geladen:
+online.loading Wird aus der Mediathek in die Aufnahmen geladen.
+online.looking Die Mediatheken werden durchsucht …
+online.nothing In den Mediatheken nicht gefunden.
+online.or_zap Ansehen oder zum Sender
+online.short Geladen, aber das Ende fehlt:
+online.stopped Laden abgebrochen.
+online.title Mediathek
+online.watch In der Mediathek ansehen
+options.always immer
+options.default Voreinstellungen benutzen
+options.hint_default Setzen Sie die Werte auf die Voreinstellung zurück.
+options.ntp_off DVB
+options.ntp_on NTP
+options.off aus
+options.on ein
+ownmenu.hint Ein eigenes Menü; die Taste dafür wird bei der Tastenbelegung gewählt
+ownmenu.others Auf anderen Tasten
+ownmenu.title_1 Eigenes Menü 1
+ownmenu.title_2 Eigenes Menü 2
+ownmenu.title_3 Eigenes Menü 3
+ownmenu.title_4 Eigenes Menü 4
+personalize.head Menüs anpassen
+personalize.pin_in_use PIN-Zugang für Personalisierung
+personalize.usermenu_show_cancel Zeige Schalter "Abbrechen"
+pictureviewer.defdir Start-Verzeichnis
+pictureviewer.head Bildbetrachter
+pictureviewer.help13 Zoom out
+pictureviewer.help14 Zoom in
+pictureviewer.resize.color_average aufwändig
+pictureviewer.resize.none keine
+pictureviewer.resize.simple einfach
+pictureviewer.scaling Skalierung
+pictureviewer.show Anzeigen
+pictureviewer.slide_time Diaschau-Anzeigedauer
+pictureviewer.slideshow Diaschau
+pictureviewer.sortorder.date Sortierreihenfolge: Datum
+pictureviewer.sortorder.filename Sortierreihenfolge: Dateiname
+ping.ok ist erreichbar (ping)
+ping.unreachable ist nicht erreichbar (unerreichbar)
+pip.bottom_left unten links
+pip.bottom_right unten rechts
+pip.busy Alle Tuner sind belegt.
+pip.corner Bild in Bild: Ecke
+pip.corner_hint Wo das kleine Bild steht
+pip.failed Bild in Bild ist nicht möglich:
+pip.next_corner Bild in Bild: nächste Ecke
+pip.no_picture Der Sender hat kein Bild oder ist verschlüsselt.
+pip.size Bild in Bild: Größe
+pip.size_hint Die Breite des kleinen Bildes im Verhältnis zum Bildschirm
+pip.swap Bilder tauschen
+pip.title Bild in Bild
+pip.top_left oben links
+pip.top_right oben rechts
+plugins.hdd_dir Externes Plugin-Verzeichnis
+plugins.install_data Jetzt installieren?
+plugins.no_data Die Daten dieses Spiels fehlen.
+plugins.none Keine Plugins gefunden.
+plugins.not_here Dieses Plugin kann hier nicht gestartet werden.
+plugins.result Pluginausgabe
+plugins.title Plugins
+plugins.wait Bitte warten …
+plugintype.game Spiel
+plugintype.lua Lua-Plugin
+quick.hint Programm, Ton, Untertitel, Teletext und Aufnahme des laufenden Senders
+quick.title Schnellmenü
+radio.files Dateien: %d
+radio.kind.1 Nachrichten
+radio.kind.10 Popmusik
+radio.kind.11 Rockmusik
+radio.kind.12 Unterhaltungsmusik
+radio.kind.13 Leichte Klassik
+radio.kind.14 Ernste Klassik
+radio.kind.15 Andere Musik
+radio.kind.2 Aktuelles
+radio.kind.3 Information
+radio.kind.31 Alarm
+radio.kind.4 Sport
+radio.kind.5 Bildung
+radio.kind.6 Hörspiel
+radio.kind.7 Kultur
+radio.kind.8 Wissenschaft
+radio.kind.9 Gemischtes
+radio.record Aufnehmen
+radio.recorded Aufgenommen:
+radio.recording Der Sender wird aufgenommen:
+radio.text_hint Zeigt über der Infobar an, was ein Radiosender über sich mitteilt
+radio.unfinished unvollständig
+rclock.locked Gesperrt
+rclock.title Fernbedienung sperren
+rclock.unlockmsg Fernbedienung reaktiviert
+reception.channel Kanal
+reception.ids Dienst, Netz, Transponder
+reception.source Empfang über
+reception.tuner_of %d von %d
+recording.already_found %s\nwurde bereits gefunden. Trotzdem aufnehmen?
+recording.failed Aufzeichnung ist fehlgeschlagen!
+recording.is_running Folgende Aufnahme läuft bereits! Neue Aufnahme starten?
+recording.library Aus der Mediathek aufnehmen
+recording.library_hint Was die Mediathek des Senders hat, kommt von dort: vollständig und ohne Vor- und Nachlauf, aber ohne Dolby Digital, Videotext und weitere Sprachen. Bis es da ist, nimmt der Tuner gleichzeitig auf. Timer laden schon vor der Sendung, wenn es geht.
+recording.mark_ads Werbung am Senderlogo erkennen
 recording.no_web Webkanäle können nicht aufgenommen werden.
-channel.not_played Der Kanal kann nicht wiedergegeben werden.
+recording.scrambled Der Sender wurde nicht entschlüsselt. Diese Aufnahme lässt sich nicht abspielen:
+recording.startstop_msg Meldung bei Aufnahme Start/Ende
+recording.timeshift_from_start Sendung von Anfang an aufnehmen?\nNein: Aufnahme ab jetzt
+recordingmenu.already_found_check Prüfe, ob Titel bereits vorhanden
+recordingmenu.apids Tonspuren
+recordingmenu.apids_ac3 AC3 Tonspuren aufnehmen
+recordingmenu.apids_alt Alternative Tonspuren aufn.
+recordingmenu.apids_std Standard Tonspur aufnehmen
+recordingmenu.auto_cover Autom. Film-Vorschaubild
+recordingmenu.data_pids Daten-Spuren
+recordingmenu.defdir Aufnahmeverzeichnis
+recordingmenu.dvbsub_pids Untertitel aufnehmen
+recordingmenu.end_of_recording_epg EPG aktuelles Event
+recordingmenu.end_of_recording_max max. Aufnahmezeit
+recordingmenu.end_of_recording_name Ende der Sofortaufnahme
+recordingmenu.filename_template Vorlage für Dateiname
+recordingmenu.filename_template_hint Platzhalter werden durch folgende Werte ersetzt:
+recordingmenu.filename_template_hint2 %C = Kanal, %T = Titel, %I = Info, %d = Datum, %t = Zeit
+recordingmenu.multimenu.ask_stop_all Wirklich alle %d Aufnahmen beenden?
+recordingmenu.multimenu.rec_akt Aufnahme aktueller Kanal
+recordingmenu.multimenu.stop_all Alle Aufnahmen beenden
+recordingmenu.multimenu.timeshift Starte Timeshift
+recordingmenu.record_is_not_running Keine laufende Aufnahme verfügbar!
+recordingmenu.save_in_channeldir Speichere im Kanalverzeichnis
+recordingmenu.slow_warn Warnung bei langsamen Aufnahmemedien
+recordingmenu.timeshift Timeshift
+recordingmenu.tsdir Timeshift Aufnahmeverzeichnis
+recordingmenu.vtxt_pid Videotext aufnehmen
+recordingmenu.zap_on_announce Umschalten bei Ankündigung
+remotebox_add Hinzufügen
+remotebox_channel_na Kanal auf Remote-Box nicht verfügbar
+remotebox_del Löschen
+remotebox_head Remote-Boxen
+remotebox_onoff Ein/Aus
+remotebox_pass Passwort
+remotebox_port Port
+remotebox_rbaddr Adresse
+remotebox_rbname Anzeigename
+remotebox_user Benutzer
+reset_all Werkseinstellungen und Reboot
+reset_channels Lösche Kanäle
+reset_confirm Sind Sie sich sicher?
+reset_removed Entferne gelöschte Kanäle
+reset_settings Einstellungen auf Standardwerte
+satsetup.auto_scan Automatische Suche (%s)
+satsetup.auto_scan_all Automatische Suche (alle Satelliten)
+satsetup.cable Kabel-Suchlauf
+satsetup.cable_nid Netzwerk ID
+satsetup.comm_input Committed Input
+satsetup.diseqc DiSEqC / Unicable
+satsetup.diseqc10 DiSEqC 1.0
+satsetup.diseqc11 DiSEqC 1.1
+satsetup.diseqc_advanced Erweiterte Auswahl
+satsetup.diseqc_com_uncom Committed/Uncommitted
+satsetup.diseqc_input DiSEqC Einspeisung
+satsetup.diseqc_order DiSEqC 1.1 Kommando-Folge
+satsetup.diseqc_uncom_com Uncommitted/Committed
+satsetup.diseqcrepeat DiSEqC-Wiederholungen
+satsetup.extended_motor Motor-Einstellungen
+satsetup.fe_busy Belegt
+satsetup.fe_busy_hint Dieser Tuner wird derzeit von einem anderen Prozess verwendet und kann aus dieser Instanz nicht konfiguriert werden.
+satsetup.fe_mode Tuner Modus
+satsetup.fe_mode_independent Independent
+satsetup.fe_mode_link_loop Loop
+satsetup.fe_mode_link_twin TWIN
+satsetup.fe_mode_master Master
+satsetup.fe_mode_unused Nicht genutzt
+satsetup.fe_setup Tuner Einstellungen
+satsetup.fe_tuner Tuner
+satsetup.lofh LNB High Offset
+satsetup.lofl LNB Low Offset
+satsetup.lofs LNB Switch Offset
+satsetup.logical_hd HD-Kanäle bevorzugen
+satsetup.logical_numbers Nutze logische Nummern
+satsetup.manual_scan Manueller Frequenzscan
+satsetup.minidiseqc Mini-DiSEqC
+satsetup.motor_pos Rotor-Position
+satsetup.nodiseqc kein DiSEqC
+satsetup.reset_numbers Reset Kanalnummern
+satsetup.sat_setup LNB-Konfiguration
+satsetup.satellite Satellit
+satsetup.select_sat Auswahl Satellit
+satsetup.uncomm_input Uncommitted
+satsetup.uni_settings Unicable Einstellungen
+satsetup.unicable Unicable
+satsetup.unicable2 Unicable 2 (Jess)
+satsetup.usals_repeat USALS wiederholen
+satsetup.use_fta_flag nur FTA Kanäle
+satsetup.use_nit Auswertung NIT
+satsetup.use_usals Benutze USALS
+scan.locked vorhanden
+scan.no_signal keines
+scan.no_tuner Kein Tuner empfängt %s.
+scan.quality Qualität
+scan.signal Signal
+scan.strength Stärke
+scan.turning Die Antenne dreht, %s Sekunden.
+scants.abort_body Scanvorgang wirklich abbrechen?
+scants.actcable Kabelnetz:
+scants.actsatellite Satellit:
+scants.actterrestrial Terrestrisch:
+scants.bouquet Bouquets
+scants.bouquet_erase löschen
+scants.bouquet_leave nicht ändern
+scants.bouquet_update erneuern
+scants.bouquet_writenames Originalnamen in Bouquets schreiben
+scants.bouquet_writenames_bouquets nur Anbieter
+scants.bouquet_writenames_ever Beide
+scants.bouquet_writenames_never Nie
+scants.bouquet_writenames_ubouquets nur Favoriten
+scants.canceled Kanalsuche abgebrochen!
+scants.channel Kanal:
+scants.failed Kanalsuche fehlgeschlagen!
+scants.finished Kanalsuche erfolgreich beendet!
+scants.freqdata Frequenz:
+scants.head Kanalsuche
+scants.numberofdataservices Daten
+scants.numberofradioservices Radio
+scants.numberoftotalservices Alle
+scants.numberoftvservices TV
+scants.preferences_receiving_system Grundeinstellungen
+scants.provider Anbieter
+scants.select_tp Wählen Sie einen Transponder
+scants.startnow Kanalsuche starten
+scants.test Empfangstest
+scants.transponders Transponder:
+scrambled_channel Verschlüsselung aktiv
+screensaver.delay Verzögerung
+screensaver.dir Verzeichnis
+screensaver.enable_text_info Textinformationen
+screensaver.menu Bildschirmschoner
+screensaver.mode Modus
+screensaver.mode_clock Uhr
+screensaver.mode_clock_color Farbige Uhr
+screensaver.mode_image Bilder
+screensaver.random Zufällige Bilderwahl
+screensaver.timeout Wechselintervall
+screenshot.count Anzahl
+screenshot.cover Erzeuge Filmcover für Moviebrowser
+screenshot.defdir Ziel-Verzeichnis
+screenshot.format Format
+screenshot.menu Screenshot
+screenshot.osd OSD-Auflösung
+screenshot.res Auflösung
+screenshot.scale Skalierung
+screenshot.tv TV-Auflösung
+screenshot.video Video im Hintergrund
+service.events Sendungen im Programmführer
+service.lists_read Senderlisten neu eingelesen: %s Sender.
+service.lists_unreadable Die Senderlisten lassen sich nicht lesen. Die bisherigen bleiben.
+service.loads Last der letzten Stunde
+service.model Modell
+service.plugins_read Plugins neu eingelesen.
+service.recording_runs Eine Aufnahme läuft. Die Kanäle können gelöscht werden, wenn sie zu Ende ist.
+service.running Laufzeit des Programms
+servicemenu.getplugins Plugins neu laden
+servicemenu.getplugins_hint Plugins werden neu geladen,\nbitte warten ...
+servicemenu.head Service
+servicemenu.imageinfo Imageinfo
+servicemenu.reload Kanallisten neu laden
+servicemenu.reload_hint Kanallisten werden neu geladen,\nbitte warten ...
+servicemenu.restart Neutrino neu starten
+servicemenu.restart_hint Neutrino wird neu gestartet ...
+servicemenu.scants Kanalsuche
+servicemenu.update Software-Aktualisierung
+settings.backup System-Einstellungen sichern
+settings.backup_failed Sicherung fehlgeschlagen!
+settings.menu_hints Hinweise anzeigen
+settings.menu_numbers Nummern in Menüs
+settings.menu_pos Position
+settings.menus Menüs
+settings.pos_bottom_center unten zentriert
+settings.pos_bottom_left unten links
+settings.pos_bottom_right unten rechts
+settings.pos_center zentriert
+settings.pos_higher_center höher zentriert
+settings.pos_left links
+settings.pos_right rechts
+settings.pos_top_center oben zentriert
+settings.pos_top_left oben links
+settings.pos_top_right oben rechts
+settings.restore System-Einstellungen wiederherstellen
+settings.restore_warn Alle Settings werden ersetzt.\nDie Box wird neu gestartet.\nWeiter?
+settings.speech Sprachausgabe
+settings.speech_rate Sprechtempo
+shoutcast.enabled SHOUTcast-Unterstützung
+shown.hint Welche Punkte in den Menüs stehen
+shown.title Menüpunkte
+shutdown.recording_query Aufnahme läuft. Trotzdem beenden?
+shutdowntimer.announce Die Box wird in 1 Min. heruntergefahren.\nShutdown abbrechen?
+sleeptimerbox.announce Die Box wird in 1 Min. in Standby-Betrieb gehen.\nStandby-Betrieb abbrechen?
+sleeptimerbox.programme Ende der Sendung
+sleeptimerbox.title Sleeptimer
+sound.loudness_forgotten Die gespeicherten Werte sind weg, alle Tonspuren sind so laut wie hier eingestellt.
 sources.address Adresse eintragen
 sources.address_hint Fügt die Adresse einer Liste im Internet oder auf einer anderen Box hinzu
 sources.auto_hint Verwendet auch alle Listen aus den Verzeichnissen dafür
@@ -153,190 +2034,622 @@ sources.reload_hint Schließt die Menüs und liest alle Listen neu
 sources.remove Entfernen
 sources.resolution_hint Breite und Höhe, die ein Webkanal höchstens haben soll
 sources.restarts_hint Wie oft ein Webkanal nach einem Abbruch neu geöffnet wird
-sound.loudness_forgotten Die gespeicherten Werte sind weg, alle Tonspuren sind so laut wie hier eingestellt.
-keymenu.hint Was die Farbtasten beim Fernsehen öffnen
-keymenu.on Taste verwenden
-keymenu.on_hint Ausgeschaltet tut die Taste nichts und hat keinen Namen in der Infobar
-keymenu.name_hint Der Name in der Infobar und über dem Menü
-keymenu.add Eintrag hinzufügen
-keymenu.add_hint Eine Funktion oder ein Plugin; ein Menü mit einem Eintrag startet ihn sofort
-reception.channel Kanal
-reception.source Empfang über
-reception.ids Dienst, Netz, Transponder
-reception.tuner_of %d von %d
-media.nothing Nichts gefunden.
-media.empty Die Liste ist leer
-media.add_directory Dieses Verzeichnis hinzufügen
-media.unreadable Dieses Bild kann nicht angezeigt werden
-media.playlist Abspielliste
-media.repeat Wiederholen
-media.repeat_off aus
-media.repeat_one diese Datei
-media.repeat_all alle
-window.width Breite
-window.height Höhe
-margin.left Rand links
-margin.top Rand oben
-margin.right Rand rechts
-margin.bottom Rand unten
-sleeptimerbox.programme Ende der Sendung
-bindings.options Optionen, Schnellmenü
-bindings.held gehalten
-bindings.hint Mit OK eine Taste dafür wählen. Eine Taste hat eine Funktion, die zuletzt gewählte.
-bindings.reset Die Tasten auf die Voreinstellungen zurücksetzen?
-bindings.needed Diese Taste wird gebraucht, um sich in den Menüs zu bewegen.
-drives.record Aufnahmen
-drives.not_mounted Das Laufwerk ließ sich nicht einhängen.
-drives.in_use Das Laufwerk wird noch benutzt.
-drives.stays_on Box nicht ausschalten und Laufwerk nicht abziehen.
-dish.finder Satellitenfinder
-dish.motor Motor
-dish.drives dreht
-dish.stands steht
-dish.number Motorposition
-dish.moves Bewegung
-dish.steps in Schritten
-dish.to_best bis das Signal am besten ist
-dish.on bis zum Anhalten
-dish.timed nach Zeit
-dish.width Schrittweite
-dish.gone Gegangene Schritte
-dish.keys Links und rechts drehen die Antenne, auf und ab wählen die Motorposition, OK zeigt alles andere.
-dish.west Nach Westen drehen
-dish.east Nach Osten drehen
-dish.stop Motor anhalten
-dish.next_moves Art der Bewegung wechseln
-dish.wider Größere Schritte
-dish.narrower Kleinere Schritte
-dish.turn Zur Motorposition drehen
-dish.store Motorposition speichern
-dish.name Namen des Satelliten lesen
-dish.west_limit Westgrenze hier setzen
-dish.east_limit Ostgrenze hier setzen
-dish.limits_on Grenzen einschalten
-dish.limits_off Grenzen ausschalten
-dish.reference Zur Referenzposition drehen
-dish.recount Alle Positionen neu berechnen
-dish.taken Diese Motorposition gehört zu %s. Überschreiben?
-radio.text_hint Zeigt über der Infobar an, was ein Radiosender über sich mitteilt
-radio.kind.1 Nachrichten
-radio.kind.2 Aktuelles
-radio.kind.3 Information
-radio.kind.4 Sport
-radio.kind.5 Bildung
-radio.kind.6 Hörspiel
-radio.kind.7 Kultur
-radio.kind.8 Wissenschaft
-radio.kind.9 Gemischtes
-radio.kind.10 Popmusik
-radio.kind.11 Rockmusik
-radio.kind.12 Unterhaltungsmusik
-radio.kind.13 Leichte Klassik
-radio.kind.14 Ernste Klassik
-radio.kind.15 Andere Musik
-radio.kind.31 Alarm
+speech.empty leer
+speech.hidden verdeckt
+speech.muted stumm
+speech.off Sprachausgabe aus
+speech.on Sprachausgabe an
+speech.unmuted Ton an
+speech.volume Lautstärke %d
 stream.port_hint Über diesen Port bekommen andere Geräte Sender, zum Beispiel ein Player am PC; 0 schaltet es ab
-lock.question Die Fernbedienung ist dann gesperrt. Die Menütaste und danach OK heben die Sperre auf.
-find.title Titel
-find.text Kurztext
-find.extended Beschreibung
-find.anywhere Titel und Texte
-find.nothing Nichts gefunden
-find.forget Liste leeren
-online.title Mediathek
-online.watch In der Mediathek ansehen
-online.or_zap Ansehen oder zum Sender
-online.looking Die Mediatheken werden durchsucht …
-online.nothing In den Mediatheken nicht gefunden.
-online.failed Die Mediatheken können nicht durchsucht werden.
-online.loading Wird aus der Mediathek in die Aufnahmen geladen.
-online.loaded Aus der Mediathek geladen:
-online.short Geladen, aber das Ende fehlt:
-online.stopped Laden abgebrochen.
-recording.library Aus der Mediathek aufnehmen
-recording.library_hint Was die Mediathek des Senders hat, kommt von dort: vollständig und ohne Vor- und Nachlauf, aber ohne Dolby Digital, Videotext und weitere Sprachen. Bis es da ist, nimmt der Tuner gleichzeitig auf. Timer laden schon vor der Sendung, wenn es geht.
-timeline.before Bouquet davor
+streaminfo.casystems CA ID(s)
+streaminfo.head Technische Informationen
+streaminfo.not_available nicht verfügbar
+streaminfo.resolution Auflösung
+streaminfo.signal Tuner
+streaming.overflow Aufnahme-Puffer Überlauf! Bitte ggf. einige Aufnahmen beenden.
+streaming.port Streaming-Port
+streaming.slow System oder Datenträger zu langsam! Bitte ggf. einige Aufnahmen beenden.
+subtitles.charset Zeichensatz
+subtitles.head Untertitel
+subtitles.hearing_impaired für Hörgeschädigte
+subtitles.none Zurzeit keine Untertitel
+subtitles.stop Untertitel aus
+teletext.before Zuletzt gezeigte Seite
+teletext.brighter Heller
+teletext.characters Schriftzeichen
+teletext.characters_auto nach dem Sender
+teletext.choose Seitenzahl auf der Seite wählen
+teletext.darker Dunkler
+teletext.favourite Lieblingsseite
+teletext.favourite_add Zu den Lieblingsseiten
+teletext.favourite_remove Aus den Lieblingsseiten nehmen
+teletext.first_column Leere erste Spalte weglassen
+teletext.hold Unterseite anhalten
+teletext.less_transparent Weniger durchsichtig
+teletext.level Mehr Farben und Zeichen (Level 2.5)
+teletext.links Verweise der Seite in der letzten Zeile
+teletext.more_transparent Durchsichtiger
+teletext.next_subpage Nächste Unterseite
+teletext.none Dieser Sender hat keinen Teletext.
+teletext.not_found Nichts gefunden.
+teletext.open Gehe zu
+teletext.previous_subpage Vorige Unterseite
+teletext.reveal Verdeckten Text zeigen
+teletext.search Suchen
+teletext.search_on Weitersuchen
+teletext.split Bildschirm
+teletext.split_half halb Text, halb Bild
+teletext.split_none nur Text
+teletext.split_overview Übersicht und Bild
+teletext.swap Hoch und runter tauschen
+teletext.transparent Über dem Bild
+teletext.wide Breites Bild füllen
+teletext.zoom Vergrößern
+teletext.zoom_lower untere Hälfte
+teletext.zoom_upper obere Hälfte
+teletext.zoom_whole ganze Seite
+terminal.end Terminal beenden
+terminal.interrupt Abbrechen (Strg+C)
+terminal.keyboard Bildschirmtastatur
+terminal.scroll Zurückblättern
+terminal.tab Tabulator
+terrestrialsetup.provider DVB-T Versorgungsbereich
+testmenu Testmenü
+theme.current in Gebrauch
 timeline.after Nächstes Bouquet
+timeline.before Bouquet davor
+timeline.hint Die Programmliste bietet in ihren Optionen die Zeitlinien aller Kanäle an
 timeline.hours Mehr oder weniger Stunden
 timeline.zap Zum Sender
-timeline.hint Die Programmliste bietet in ihren Optionen die Zeitlinien aller Kanäle an
-shown.title Menüpunkte
-shown.hint Welche Punkte in den Menüs stehen
-ownmenu.others Auf anderen Tasten
-ownmenu.hint Ein eigenes Menü; die Taste dafür wird bei der Tastenbelegung gewählt
-ownmenu.title_1 Eigenes Menü 1
-ownmenu.title_2 Eigenes Menü 2
-ownmenu.title_3 Eigenes Menü 3
-ownmenu.title_4 Eigenes Menü 4
-films.done Fertig
-films.mark Markieren
-films.edit Angaben ändern
-films.no_series Keine Serie
-films.delete_marks Markierungen löschen
-films.no_marks Keine Markierungen
-films.start_here Film beginnt hier
-films.end_here Film endet hier
-films.skip_from Überspringen ab hier
-films.skip_to Überspringen bis hier
-films.skip_short Die beiden Stellen müssen mindestens 15 Sekunden auseinanderliegen
-boxes.none Keine anderen Boxen
-boxes.there erreichbar
-boxes.away nicht erreichbar
-boxes.fetch Stattdessen auf dieser Box aufnehmen
-boxes.no_answer Die andere Box hat es nicht angenommen
-boxes.no_address Das ist keine Adresse
-bouquet.none Keine eigenen Bouquets
-bouquet.channel_added Der Kanal wurde hinzugefügt
-bouquet.channel_there Der Kanal ist schon in diesem Bouquet
-films.cover Cover holen oder löschen
-films.cover_wanted Ein Cover wird gesucht
-webtv.dns_hint Sagt Bescheid, wenn ein Web-Kanal wegen seines Namens nicht läuft
-assistant.settings_hint Sprachmodell, Server mit weiteren Werkzeugen, Spracheingabe und diese Box als Server für andere
-assistant.key_hint Der Schlüssel deines Anthropic-Kontos. Er liegt bei den Passwörtern.
-assistant.other_key_hint Nur nötig, wenn der Server einen verlangt. Er liegt bei den Passwörtern.
-assistant.model_hint Der Name des Modells, wie ihn der Anbieter schreibt
-assistant.waiting Warte auf
-assistant.new_token Neues Zugriffstoken
-assistant.new_token_hint Clients mit dem alten müssen neu eingerichtet werden
-assistant.new_token_ask Neues Zugriffstoken erzeugen? Clients mit dem alten verlieren den Zugriff.
-assistant.clients Angemeldete Clients
-assistant.clients_hint Programme, denen am Fernseher erlaubt wurde, diese Box zu bedienen
-assistant.needs_https Die Adresse muss mit https:// beginnen.
-assistant.no_address Die Adresse muss mit http:// oder https:// beginnen.
-service.events Sendungen im Programmführer
-pip.title Bild in Bild
-pip.corner Bild in Bild: Ecke
-pip.corner_hint Wo das kleine Bild steht
-pip.size Bild in Bild: Größe
-pip.size_hint Die Breite des kleinen Bildes im Verhältnis zum Bildschirm
-pip.top_left oben links
-pip.top_right oben rechts
-pip.bottom_right unten rechts
-pip.bottom_left unten links
-pip.failed Bild in Bild ist nicht möglich:
-pip.busy Alle Tuner sind belegt.
-pip.no_picture Der Sender hat kein Bild oder ist verschlüsselt.
-pip.swap Bilder tauschen
-pip.next_corner Bild in Bild: nächste Ecke
-radio.record Aufnehmen
-radio.recording Der Sender wird aufgenommen:
-radio.recorded Aufgenommen:
-radio.files Dateien: %d
-radio.unfinished unvollständig
-films.stills Vorschaubilder beim Springen
-films.stills_hint Zeigt das Bild der Stelle, zu der ein Sprung führt; er kommt dann etwas später, mit OK sofort
-web.series.missed.few {n} vergangene Folgen werden in den Mediatheken gesucht
-web.series.missed.one {n} vergangene Folge wird in den Mediatheken gesucht
-web.series.missed.other {n} vergangene Folgen werden in den Mediatheken gesucht
+timer.series Serien-Timer
+timer.series.conflicts Ohne freien Tuner ausgelassen: %d
+timer.series.delete_ask Serien-Timer und die Timer, die er gesetzt hat, löschen?
+timer.series.failed Der Serien-Timer konnte nicht angelegt werden.
 timer.series.made Serien-Timer angelegt:
-cast.head Vom Handy auf den Fernseher
-cast.setting Vom Handy abspielen
-cast.setting_hint Handys und Programme im Heimnetz können hier Filme, Musik und Bilder abspielen (DLNA)
-web.recordings.select Auswählen
-web.recordings.select_all Alle auswählen
+timer.series.none Keine Serien-Timer
+timer.series.waiting wartet auf die nächste Folge
+timerlist.alarmtime Alarmzeit
+timerlist.apids_dflt Voreingestellte Tonspuren aufn.
+timerlist.ask_to_delete Das Löschen des Timers beendet auch die laufende Aufnahme!\n%sTrotzdem fortsetzen?
+timerlist.bouquetselect Bouquet wählen
+timerlist.channel Kanal
+timerlist.channelselect Kanal wählen
+timerlist.delete Löschen
+timerlist.message Nachricht
+timerlist.moderadio Radio Kanäle
+timerlist.modeselect Modus-Auswahl
+timerlist.modetv TV Kanäle
+timerlist.modify Bearbeiten
+timerlist.name Timerliste
+timerlist.new Neuer Timer
+timerlist.overlapping_timer Timer überschneiden sich. Neuen Timer trotzdem anlegen?
+timerlist.plugin Plugin
+timerlist.program.unknown Programm unbekannt
+timerlist.recording_dir Aufnahmeverzeichnis
+timerlist.repeat Wiederholung
+timerlist.repeat.biweekly 2-wöchentlich
+timerlist.repeat.byeventdescription alle Folgen
+timerlist.repeat.daily täglich
+timerlist.repeat.fourweekly 4-wöchentlich
+timerlist.repeat.friday Fr
+timerlist.repeat.monday Mo
+timerlist.repeat.monthly monatlich
+timerlist.repeat.once einmalig
+timerlist.repeat.saturday Sa
+timerlist.repeat.sunday So
+timerlist.repeat.thursday Do
+timerlist.repeat.tuesday Di
+timerlist.repeat.unknown unbekannt
+timerlist.repeat.wednesday Mi
+timerlist.repeat.weekdays An Wochentagen
+timerlist.repeat.weekly wöchentlich
+timerlist.repeatcount Wiederholungen
+timerlist.repeatcount.hint_2 0 für unbegrenzte Anzahl
+timerlist.save Timer speichern
+timerlist.send.timer Sende Timer
+timerlist.standby Aktion
+timerlist.standby.off Aufwachen aus Standby
+timerlist.standby.on In Standby gehen
+timerlist.stoptime Stoppzeit
+timerlist.type Timertyp
+timerlist.type.execplugin Plugin ausführen
+timerlist.type.nextprogram Nächstes Programm
+timerlist.type.record Aufnahme
+timerlist.type.remind Erinnerung
+timerlist.type.remotebox Remote-Aufnahme
+timerlist.type.shutdown Shutdown
+timerlist.type.sleeptimer Sleeptimer
+timerlist.type.standby Standby
+timerlist.type.unknown Unbekannt
+timerlist.type.zapto Umschalten
+timers.day Tag
+timers.missing Es fehlt noch
+timers.no_tuner kein freier Tuner
+timers.none Keine Timer.
+timers.past Dieser Zeitpunkt ist schon vorbei.
+timersettings.followscreenings Zeige Terminauswahl
+timersettings.record_safety_time_after Aufnahmeende-Korrektur
+timersettings.record_safety_time_before Aufnahmestart-Korrektur
+timersettings.separator Timer
+timing.chanlist Kanalliste
+timing.epg EPG
+timing.filebrowser Filebrowser
+timing.infobar Infobar
+timing.infobar_media_audio Audiowiedergabe
+timing.infobar_media_video Videowiedergabe
+timing.infobar_radio Radio-Modus
+timing.infobar_tv TV-Modus
+timing.menu Menü
+timing.numericzap Umschalten mit Zifferntasten
+timing.off manuell, ohne Timeout
+timing.off_auto automatisch, ohne Timeout
+timing.popup_messages Popup Meldungen
+timing.static_messages Interaktive Meldungen
+timing.volumebar Lautstärkeanzeige
+tmdb.enabled TMDb-Unterstützung
+tunersetup.cable Kabel (DVB-C)
+tunersetup.hybrid Hybrid (DVB-*)
+tunersetup.mode Betriebsmodus
+tunersetup.power 5V-Versorgung bei DVB-T/T2 Kanälen
+tunersetup.sat Satellit (DVB-S/S2)
+tunersetup.terr Terrestrisch (DVB-T/T2)
+unicable.freq Unicable Frequenz
+unicable.lnb Unicable Eingang
+unicable.pin Unicable PIN
+unicable.pin_hint PIN (1 - 255) für Benutzerfrequenz\n0 bedeutet inaktiv / aus
+unicable.scr Unicable SCR
+unit.decimal ,
+unit.percent %
+unit.short.hour h
+unit.short.millisecond ms
+unit.short.minute min
+unit.short.second s
+update.addresses_hint Datei mit den Adressen der Image-Listen
+update.dir_hint Hier werden heruntergeladene Images abgelegt
+update.no_slots Diese Box hat keine Slots für Images.
+update.stays_on Während ein Image geschrieben wird, bleibt die Box an.
+upnpbrowser.head UPnP Browser
+upnpbrowser.noservers Kein UPnP-Server gefunden
+upnpbrowser.rescan Neue Suche
+upnpbrowser.scanning Suche nach UPnP-Servern
+usermenu.button_blue Benutzermenü 'blau'
+usermenu.button_green Benutzermenü 'grün'
+usermenu.button_red Benutzermenü 'rot'
+usermenu.button_yellow Benutzermenü 'gelb'
+usermenu.head Benutzermenü
+usermenu.item_adzap Werbezapper
+usermenu.item_bar ---- Trennung ----
+usermenu.item_epg_misc EPG Funktionen
+usermenu.item_none (frei)
+usermenu.item_plugin_types Plugin-Typen
+usermenu.item_vtxt Videotext
+usermenu.items Menüpunkte
+usermenu.key Taste
+usermenu.key_select Taste zuweisen
+usermenu.msg_info_is_empty Es wurde kein Name für dieses Menü vergeben.\nVerwende Standardname:\n
+usermenu.msg_warning_no_items Sie haben keine Menüpunkte für dieses Menü angelegt!\nDer Menüname wird daher zurückgesetzt!
+usermenu.name Name
+usermenu.title_blue Erweiterungen
+usermenu.title_green Tonwahl
+usermenu.title_red EPG
+usermenu.title_yellow Bildoptionen
+usermenus.head Benutzermenüs
+video_mode_ok Video-Einstellungen OK?
+videomenu.43mode 4:3 Anzeigeverhalten
+videomenu.fullscreen Vollbild
+videomenu.hdmi_cec HDMI-CEC
+videomenu.hdmi_cec_mode Receiver verwenden
+videomenu.hdmi_cec_mode_off nein
+videomenu.hdmi_cec_mode_recorder als Sat/Kabel PVR
+videomenu.hdmi_cec_mode_tuner als Sat/Kabel STB
+videomenu.hdmi_cec_sleep Standby bei Eingangswechsel am TV
+videomenu.hdmi_cec_standby Aktiviere CEC Standby
+videomenu.hdmi_cec_view_on Aktiviere CEC View on
+videomenu.hdmi_cec_vol_audiosystem Audiosystem
+videomenu.hdmi_cec_vol_off aus
+videomenu.hdmi_cec_vol_tv TV
+videomenu.hdmi_cec_volume CEC Lautstärke Regelung
+videomenu.hdmi_cec_wakeup Aufwachen bei Eingangswahl am TV
+videomenu.letterbox Letterbox
+videomenu.panscan Pan & Scan
+videomenu.panscan2 14:9 Pan & Scan
+videomenu.screensetup Bildbereich
+videomenu.videoformat Bildschirmformat
+videomenu.videoformat_149 14:9
+videomenu.videoformat_1610 16:10
+videomenu.videoformat_169 16:9
+videomenu.videoformat_219 21:9
+videomenu.videoformat_43 4:3
+videomenu.videomode Videosystem
+volume.clear Eintrag leeren
+volume.clear_ask Diesen Eintrag und sein Passwort löschen?
+volume.free frei
+volume.hosts Gefundene Server
+volume.login Der Server hat die Anmeldung abgelehnt.
+volume.mounted eingehängt
+volume.mounting Das Netzlaufwerk wird eingehängt ...
+volume.no_hosts Es wurde kein Server gefunden.
+volume.no_mac Die Adresse wurde nicht gefunden. Ist der Rechner eingeschaltet?
+volume.no_share Der Server gibt dieses Verzeichnis nicht frei.
+volume.not_found Einen Server mit diesem Namen gibt es nicht.
+volume.search Server suchen
+volume.searching Das Heimnetz wird durchsucht ...
+weather.enabled Wetter-Unterstützung
+weather.location Wetter-Standort
+web.add Hinzufügen
+web.back Zurück
+web.bouquet Bouquet
+web.box.image Image
+web.box.kernel Kernel
+web.box.memory Arbeitsspeicher
+web.box.message Nachricht
+web.box.message_placeholder Text für den Fernseher
+web.box.message_sent Nachricht gesendet
+web.box.model Modell
+web.box.power Ein/Aus
+web.box.reboot Neu starten
+web.box.reboot_ask Die Box neu starten?
+web.box.restart Neutrino neu starten
+web.box.restart_ask Neutrino neu starten?
+web.box.running Läuft seit
+web.box.shutdown Ausschalten
+web.box.shutdown_ask Die Box ausschalten?
+web.box.standby Standby
+web.box.storage Speicher
+web.box.wait_ok Auf OK warten
+web.box.wake Aufwecken
+web.browser.access_device Zugriff: {level} als gekoppeltes Gerät „{device}“
+web.browser.access_home Zugriff: {level} aus dem Heimnetz
+web.browser.access_user Zugriff: {level} als {user}
+web.browser.ca Zertifikat der Box
+web.browser.ca_hint Auf dem Handy, Tablet oder PC installieren, damit es der Box ohne Warnung vertraut
+web.browser.title Dieser Browser
+web.browser.unpair Entkoppeln
+web.browser.unpair_ask Diesen Browser entkoppeln? Als Fernbedienung muss er danach neu gekoppelt werden.
+web.cancel Abbrechen
+web.channels.no_epg Keine Programminformation
+web.channels.none Keine Kanäle
+web.channels.record Diese Sendung aufnehmen
+web.channels.stream Als Stream ansehen
+web.close Schließen
+web.continue Weiter
+web.copy Kopieren
+web.delete Löschen
+web.devices.last_used zuletzt benutzt {day} {time}
+web.devices.none Kein Gerät gekoppelt. Neutrino zeigt den Code zum Koppeln unter Netzwerk > Webserver (nhttpd) > Gerät koppeln.
+web.devices.remove_ask „{name}“ entfernen?
+web.devices.title Gekoppelte Geräte
+web.done Erledigt
+web.edit Bearbeiten
+web.epg.next_day Nächster Tag
+web.epg.prev_day Vorheriger Tag
+web.error.authentication_off Anmelden mit Passwort ist auf dieser Box aus; das Heimnetz hat Zugriff ohne.
+web.error.bad_code Der Code ist falsch oder nicht mehr gültig. In Neutrino einen neuen anzeigen.
+web.error.box_in_standby Die Box ist im Standby.
+web.error.busy Die Box hat das Umschalten nicht angenommen.
+web.error.in_use Dort ist schon etwas eingehängt.
+web.error.library_unavailable Die Mediatheken können nicht durchsucht werden.
+web.error.mount_failed Das Laufwerk ließ sich nicht einhängen.
+web.error.mounted Die Freigabe vor dem Ändern aushängen.
+web.error.needs_https Koppeln geht nur über HTTPS.
+web.error.no_certificate Die Box hat ihr Zertifikat noch nicht erzeugt.
+web.error.no_current_event Das EPG hat für diesen Kanal gerade nichts.
+web.error.no_free_entry Alle Einträge für Freigaben sind belegt.
+web.error.no_other_drive Die Aufnahmen gehen auf dieses Laufwerk, und kein anderes ist eingehängt, das sie übernehmen könnte.
+web.error.no_password Für das Webinterface ist kein Passwort gesetzt.
+web.error.no_remote_input Die Box nimmt von hier keine Tasten an.
+web.error.no_running_channel Es läuft kein Kanal.
+web.error.no_such_channel Diesen Kanal gibt es nicht.
+web.error.no_such_client Diesen Client gibt es nicht.
+web.error.no_such_cover Die Aufnahme hat kein Bild.
+web.error.no_such_device Dieses Gerät gibt es nicht.
+web.error.no_such_drive Dieses Laufwerk gibt es nicht.
+web.error.no_such_event Diese Sendung gibt es im EPG nicht.
+web.error.no_such_recording Diese Aufnahme gibt es nicht.
+web.error.no_such_series_rule Diesen Serien-Timer gibt es nicht.
+web.error.no_such_share Diese Freigabe gibt es nicht.
+web.error.no_such_timer Diesen Timer gibt es nicht.
+web.error.not_deleted Die Aufnahme ließ sich nicht löschen.
+web.error.not_paired Dieser Browser ist nicht gekoppelt.
+web.error.not_permitted Name und Passwort passen nicht zusammen.
+web.error.not_started Der Befehl ist nicht gestartet.
+web.error.not_stored Die Box konnte das Gerät nicht speichern.
+web.error.playback_running Eine Datei oder ein Plugin spielt gerade.
+web.error.recording_running Eine Aufnahme läuft, und für diesen Kanal ist kein Tuner frei.
+web.error.recording_without_duration Eine Aufnahme braucht ein Ende nach dem Beginn.
+web.error.refused Neutrino hat es nicht erlaubt.
+web.error.screen_for_the_viewer In Neutrino ist eine Frage offen, die nur dort beantwortet werden kann.
+web.error.screen_not_captured Es wird schon ein Bildschirmfoto gemacht.
+web.error.series_rule_exists Für diese Sendung gibt es schon einen Serien-Timer.
+web.error.series_rule_not_created Der Serien-Timer konnte nicht angelegt werden.
+web.error.timer_in_the_past Ein einmaliger Timer kann nicht in der Vergangenheit beginnen.
+web.error.timer_list_unavailable Der Timer-Dienst antwortet nicht.
+web.error.timer_not_created Der Timer-Dienst hat den Timer nicht angenommen.
+web.error.timer_not_removed Der Timer-Dienst hat das Löschen nicht angenommen.
+web.error.timer_without_channel Diese Art Timer braucht einen Kanal.
+web.error.too_many_attempts Zu viele falsche Anmeldungen. Später noch einmal versuchen.
+web.ext.missing Diese Seite gibt es nicht
+web.free_of {free} frei von {total}
+web.https.off HTTPS ist auf dieser Box aus.
+web.https.switch Zu HTTPS wechseln
+web.key.audio Ton
+web.key.blue Blau
+web.key.down Ab
+web.key.favorites Favoriten
+web.key.forward Vorspulen
+web.key.green Grün
+web.key.help Hilfe
+web.key.home Exit
+web.key.info Info
+web.key.left Links
+web.key.mute Stumm
+web.key.pagedown Kanal ab
+web.key.pageup Kanal auf
+web.key.playpause Wiedergabe/Pause
+web.key.power Ein/Aus
+web.key.pvr Aufnahmen
+web.key.radio Radio
+web.key.record Aufnehmen
+web.key.red Rot
+web.key.rewind Zurückspulen
+web.key.right Rechts
+web.key.setup Menü
+web.key.stop Stopp
+web.key.subtitle Untertitel
+web.key.text Videotext
+web.key.up Auf
+web.key.volumedown Leiser
+web.key.volumeup Lauter
+web.key.www Webkanäle
+web.key.yellow Gelb
+web.level.public öffentlich
+web.level.read lesen
+web.level.system System
+web.level.write bedienen
+web.library.loading {title} wird in die Aufnahmen geladen
+web.library.none In den Mediatheken nicht gefunden.
+web.loading Lädt ...
+web.mcp.address Adresse
+web.mcp.client_until {host} - bis {day}
+web.mcp.clients Angemeldete Clients
+web.mcp.new_token Neues Token
+web.mcp.new_token_ask Ein neues Token beendet das alte; Clients, die es nutzen, brauchen das neue.
+web.mcp.new_token_shown Das neue Token, nur jetzt angezeigt:
+web.mcp.no_clients Kein Client ist angemeldet.
+web.mcp.open Offen für MCP-Clients wie claude.ai
+web.mcp.public_address Öffentliche Adresse
+web.mcp.public_hint Öffentliche Adresse: wo Clients aus dem Internet die Box erreichen (ein Tunnel wie Tailscale Funnel). Alles außer MCP bleibt dort geschlossen.
+web.mcp.sign_out_all Alle abmelden
+web.mcp.sign_out_all_ask Alle Clients abmelden?
+web.mcp.sign_out_ask „{name}“ abmelden?
+web.mcp.title MCP-Server
+web.mcp.token Token
+web.mcp.token_copied Token kopiert
+web.minutes {n} Min.
+web.more Mehr
+web.mounts.add_by_name Über den Namen hinzufügen
+web.mounts.add_mount Hinzufügen und einhängen
+web.mounts.add_share Netzwerkfreigabe hinzufügen
+web.mounts.asking Frage den Server ...
+web.mounts.at_boot Beim Start eingehängt
+web.mounts.automount Beim Start der Box einhängen
+web.mounts.by_desktop Vom Desktop eingehängt
+web.mounts.change_share Freigabe ändern
+web.mounts.desktop_hint Laufwerke und Freigaben hängt der Desktop ein (Dateimanager oder fstab). Eingehängt erscheinen sie hier und können die Aufnahmen aufnehmen.
+web.mounts.drive_mounted Laufwerk eingehängt
+web.mounts.drive_unmounted Laufwerk ausgehängt
+web.mounts.drive_unmounted_moved Laufwerk ausgehängt, Aufnahmen gehen wieder nach {dir}
+web.mounts.drives Laufwerke
+web.mounts.export Export
+web.mounts.find Freigaben suchen
+web.mounts.host_placeholder 192.168.178.1 oder nas
+web.mounts.list_shares Freigaben auflisten
+web.mounts.manual Von Hand eingehängt
+web.mounts.mount Einhängen
+web.mounts.mount_at Einhängen unter
+web.mounts.mounted Eingehängt
+web.mounts.mounted_lower eingehängt
+web.mounts.network_shares Netzwerkfreigaben
+web.mounts.nfs_exports NFS-Exporte
+web.mounts.no_drives Keine Laufwerke
+web.mounts.no_list Der Server nennt keine Freigaben
+web.mounts.no_servers Kein SMB- oder NFS-Server hat geantwortet
+web.mounts.no_shares Keine Netzwerkfreigaben
+web.mounts.no_shares_mounted Keine Netzwerkfreigaben eingehängt
+web.mounts.not_mounted Nicht eingehängt
+web.mounts.not_mounted_lower nicht eingehängt
+web.mounts.options Optionen
+web.mounts.record_here Hier aufnehmen
+web.mounts.recordings_here Aufnahmen gehen hierher
+web.mounts.remove_ask {share} entfernen?
+web.mounts.searching Suche im Netzwerk ...
+web.mounts.server Server
+web.mounts.servers Server im Netzwerk
+web.mounts.share Freigabe
+web.mounts.share_mounted Freigabe eingehängt
+web.mounts.share_placeholder Name der Freigabe
+web.mounts.share_removed Freigabe entfernt
+web.mounts.share_removed_moved Freigabe entfernt, Aufnahmen gehen wieder nach {dir}
+web.mounts.share_unmounted Freigabe ausgehängt
+web.mounts.share_unmounted_moved Freigabe ausgehängt, Aufnahmen gehen wieder nach {dir}
+web.mounts.sign_in_to Bei {host} anmelden
+web.mounts.smb_shares SMB-Freigaben
+web.mounts.type Art
+web.mounts.type_nfs NFS (Linux, NAS)
+web.mounts.type_smb SMB (Windows, Fritz!Box, die meisten NAS)
+web.mounts.unchanged unverändert
+web.mounts.unmount Aushängen
+web.mounts.user Benutzer
+web.mpv.clipboard Starte mpv - öffnet sich nichts, steht die Adresse in der Zwischenablage
+web.mpv.start Starte mpv
+web.nav.box Box
+web.nav.channels Kanäle
+web.nav.epg Programmführer
+web.nav.guide EPG
+web.nav.mounts Laufwerke
+web.nav.recordings Aufnahmen
+web.nav.remote Fernbedienung
+web.nav.timers Timer
+web.new_cert_ask Geräte, die dem jetzigen Zertifikat vertrauen, müssen dem neuen vertrauen. Ein neues erstellen?
+web.no_https HTTPS läuft nicht. Bitte einschalten, die Seite verlassen und speichern.
+web.off Der Webserver wurde beim Start abgeschaltet.
+web.ok OK
+web.pair.allow Neutrino zeigt den Code {code}. Diesen Browser dort mit „Ja“ erlauben.
+web.pair.ask Bei Neutrino anfragen
+web.pair.how Neutrino zeigt unter Netzwerk > Webserver (nhttpd) > Gerät koppeln einen Code zum Scannen. Oder von hier aus bei Neutrino anfragen:
+web.pair.https Koppeln geht über HTTPS.
+web.pair.refused Neutrino hat es nicht erlaubt.
+web.pair.title Mit Neutrino koppeln
+web.phone.allow Neutrino zeigt den Code {code}. Dieses Gerät dort mit „Ja“ erlauben.
+web.phone.ask_again Erneut fragen
+web.phone.box_silent Die Box antwortet nicht.
+web.phone.go_https Zu HTTPS
+web.phone.no_access Dieses Gerät hat keinen Zugriff auf die Box.
+web.phone.no_access_https Dieses Gerät hat keinen Zugriff auf die Box. Über HTTPS koppeln.
+web.phone.no_access_pair Dieses Gerät hat keinen Zugriff auf die Box. In Neutrino den Code anzeigen (Netzwerk > Webserver (nhttpd) > Gerät koppeln) und scannen, oder hier bei Neutrino anfragen.
+web.phone.no_answer Keine Antwort von der Box
+web.phone.not_paired Nicht gekoppelt: {why}
+web.phone.paired Gekoppelt
+web.phone.pairing_failed Das Koppeln hat nicht geklappt.
+web.phone.without_pairing Ohne Koppeln benutzen
+web.record Aufnehmen
+web.recordings.all_have_pictures Jede Aufnahme hat ein Bild
+web.recordings.delete_ask Die Aufnahme „{title}“ löschen?
 web.recordings.delete_many_ask.few {n} Aufnahmen ({size}) löschen?
 web.recordings.delete_many_ask.one {n} Aufnahme ({size}) löschen?
 web.recordings.delete_many_ask.other {n} Aufnahmen ({size}) löschen?
+web.recordings.deleted Aufnahme gelöscht
 web.recordings.deleted_many.few {n} Aufnahmen gelöscht
 web.recordings.deleted_many.one {n} Aufnahme gelöscht
 web.recordings.deleted_many.other {n} Aufnahmen gelöscht
+web.recordings.episodes.few {n} Folgen
+web.recordings.episodes.one {n} Folge
+web.recordings.episodes.other {n} Folgen
+web.recordings.fetch Bilder holen
+web.recordings.fetch_hint Für jede Aufnahme ohne Bild eines holen
+web.recordings.fetching.few Hole {n} Bilder
+web.recordings.fetching.one Hole {n} Bild
+web.recordings.fetching.other Hole {n} Bilder
+web.recordings.list Liste
+web.recordings.none Keine Aufnahmen
+web.recordings.now läuft gerade
+web.recordings.parts.few {n} Aufnahmen
+web.recordings.parts.one {n} Aufnahme
+web.recordings.parts.other {n} Aufnahmen
+web.recordings.play_here Auf diesem Gerät abspielen
+web.recordings.play_tv Am Fernseher abspielen
+web.recordings.playing_tv Spielt am Fernseher: {title}
+web.recordings.rename_title Aufnahme umbenennen
+web.recordings.renamed Umbenannt
+web.recordings.select Auswählen
+web.recordings.select_all Alle auswählen
+web.recordings.view Ansicht
+web.recordings.wall Wand
+web.reload Neu laden
+web.remote.full_interface Ganze Oberfläche
+web.remote.full_screen Vollbild
+web.remote.keyboard Tastatur: Pfeile, Enter = OK, Esc = Exit, 0-9, + / - Lautstärke, r g y b Farbtasten. {link} füllt den ganzen Bildschirm.
+web.remote.no_menu Kein Menü auf dem Bildschirm
+web.remote.only Nur Fernbedienung
+web.remote.only_phone Nur Fernbedienung
+web.remote.osd_hint Das OSD der Box erscheint hier nach einer Taste
+web.remote.page_title Fernbedienung - Neutrino
+web.remote.title Fernbedienung
+web.remove Entfernen
+web.rename Umbenennen
+web.save Speichern
+web.saved Gespeichert
+web.screenshot.saved Bildschirmfoto gespeichert
+web.screenshot.title Bildschirmfoto vom Fernseher
+web.send Senden
+web.series.conflicts.few {n} Folgen ohne freien Tuner ausgelassen
+web.series.conflicts.one {n} Folge ohne freien Tuner ausgelassen
+web.series.conflicts.other {n} Folgen ohne freien Tuner ausgelassen
+web.series.delete Serien-Timer löschen
+web.series.delete_ask Den Serien-Timer „{title}“ und die Timer, die er gesetzt hat, löschen?
+web.series.deleted Serien-Timer gelöscht
+web.series.heading Serien-Timer
+web.series.hint Nimmt alle Folgen auf, die das EPG kennt; vergangene kommen aus den Mediatheken
+web.series.missed.few {n} vergangene Folgen werden in den Mediatheken gesucht
+web.series.missed.one {n} vergangene Folge wird in den Mediatheken gesucht
+web.series.missed.other {n} vergangene Folgen werden in den Mediatheken gesucht
+web.series.record_all Alle Folgen aufnehmen
+web.series.set.few Serien-Timer angelegt, {n} Timer gesetzt
+web.series.set.one Serien-Timer angelegt, {n} Timer gesetzt
+web.series.set.other Serien-Timer angelegt, {n} Timer gesetzt
+web.series.tag Serie
+web.series.waiting.few {n} Timer warten
+web.series.waiting.one {n} Timer wartet
+web.series.waiting.other {n} Timer warten
+web.sign_out Abmelden
+web.signin.button Anmelden
+web.signin.has_access Dieser Browser hat schon Zugriff ({level}). {link}
+web.signin.name Name
+web.signin.off Anmelden mit Passwort ist auf dieser Box aus; das Heimnetz hat Zugriff ohne.
+web.signin.password Passwort
+web.signin.title Mit Passwort anmelden
+web.stream Stream
+web.timer.conflict „{title}“ überschneidet sich mit {other}. Die Box kann vielleicht nicht beides aufnehmen. Den Timer trotzdem setzen?
+web.timer.delete Timer löschen
+web.timer.delete_ask Den Timer „{title}“ löschen?
+web.timer.deleted Timer gelöscht: {title}
+web.timer.kind.exec_plugin Plugin
+web.timer.kind.next_program Nächste Sendung
+web.timer.kind.record Aufnahme
+web.timer.kind.remind Erinnerung
+web.timer.kind.shutdown Ausschalten
+web.timer.kind.sleeptimer Sleeptimer
+web.timer.kind.standby Standby
+web.timer.kind.zapto Umschalten
+web.timer.recording_set Aufnahme gesetzt: {title}
+web.timer.set_anyway Trotzdem setzen
+web.timer.stop Aufnahme beenden
+web.timer.stop_ask Die Aufnahme von „{title}“ beenden?
+web.timer.stopped Aufnahme beendet: {title}
+web.timers.none Keine Timer
+web.title Titel
+web.uptime.days {d} T. {h} Std.
+web.uptime.hours {h} Std. {m} Min.
+web.wall.documentaries Dokumentationen
+web.wall.movies Filme
+web.wall.newest Neueste
+web.wall.other Sonstige
+web.wall.series Serien
+web.yes Ja
+web.zap Umschalten
+web.zapped Umgeschaltet auf {name}
+webradio.head WebRadio
+webradio.xml WebRadio-Dateien
+webradio.xml.auto WebRadio-Dateien automatisch laden
+webtv.box_tuners Tuner mit anderen Boxen teilen
+webtv.dns.blocker_suspected Der Stream-Host wurde auf eine Block-Adresse aufgelöst:\n\nHost: %s\nAdresse: %s\n\nDas kann auf einen DNS-Blocker wie Pi-hole, AdGuard Home oder einen\nRouter-Filter hinweisen.
+webtv.dns.diagnostics DNS-Diagnose
+webtv.dns.failed DNS-Auflösung fehlgeschlagen für:\n%s\n\nBitte Internetverbindung, DNS-Einstellungen oder Router prüfen.
+webtv.dns_hint Sagt Bescheid, wenn ein Web-Kanal wegen seines Namens nicht läuft
+webtv.head WebTV
+webtv.stream_restart_attempts Stream-Neustarts nach Verbindungsabbruch
+webtv.xml WebTV-Dateien
+webtv.xml.auto WebTV-Dateien automatisch laden
+widevine.enabled Widevine
+widevine.head Widevine-CDM
+widevine.off Widevine ist ausgeschaltet (Movieplayer-Einstellungen).
+window.height Höhe
+window.width Breite
+window_size Fenstergröße in %
+wizard.install_settings Kanalliste für Astra 19.2°E installieren?
+word.from ab
+word.in in
+xmltv.xml XMLTV-Dateien
+youtube.enabled YouTube-Unterstützung (für Plugins)
+zapit.scantype Service-Auswahl
+zapit.scantype.all Alle Services
+zapit.scantype.radio Nur Radio
+zapit.scantype.tv Nur TV
+zapit.scantype.tvradio Nur TV und Radio
+zapitsetup.channelmode Start-Kanalliste für TV
+zapitsetup.channelmode_radio Start-Kanalliste für Radio
+zapitsetup.head Startkanal-Verwaltung
+zapitsetup.last_radio Radio Kanal
+zapitsetup.last_tv TV Kanal
+zapitsetup.last_use Kanal beim Runterfahren speichern

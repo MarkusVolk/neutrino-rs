@@ -17,16 +17,8 @@ const SERVICES: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
   </sat>
 </zapit>"#;
 
-/// Only the texts the old program does not have.
 pub(crate) fn texts(language: &str) -> Arc<Texts> {
-    let dir = std::env::temp_dir().join(format!("nn-texts-{}-{:?}", std::process::id(), std::thread::current().id()));
-    std::fs::create_dir_all(&dir).unwrap();
-    for name in ["english", language] {
-        std::fs::write(dir.join(format!("{name}.locale")), "").unwrap();
-    }
-    let texts = Texts::load(std::slice::from_ref(&dir), language).unwrap();
-    std::fs::remove_dir_all(dir).unwrap();
-    Arc::new(texts)
+    Arc::new(Texts::keys(language))
 }
 
 pub(crate) fn state(name: &str) -> Option<State> {

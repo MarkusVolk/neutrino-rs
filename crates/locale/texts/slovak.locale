@@ -1,59 +1,770 @@
+AUDIOSelectMenue.head Výber zvuku
+EPGMenu.epgplus Prehľad zoznamu udalostí (EPG Plus)
+EPGMenu.eventinfo Popis programu
+EPGMenu.streaminfo Technické informácie
+GENRE.ARTS.0 umenie/kultúra
+GENRE.ARTS.1 divadlo
+GENRE.ARTS.10 umelecké/kultúrne magazíny
+GENRE.ARTS.11 móda
+GENRE.ARTS.2 jemné umenie
+GENRE.ARTS.3 náboženstvo
+GENRE.ARTS.4 ľudové umenie
+GENRE.ARTS.5 literatúra
+GENRE.ARTS.6 film/kino
+GENRE.ARTS.7 experimentálny film/video
+GENRE.ARTS.8 prenos/tlačovka
+GENRE.ARTS.9 nové média
+GENRE.CHILDRENs_PROGRAMMES.0 programy pre deti a mládež
+GENRE.CHILDRENs_PROGRAMMES.1 programy pre deti predškolského veku
+GENRE.CHILDRENs_PROGRAMMES.2 zábavné programy pre ľudí vo veku 6 – 14 rokov
+GENRE.CHILDRENs_PROGRAMMES.3 zábavné programy pre ľudí vo veku 10 – 16 rokov
+GENRE.CHILDRENs_PROGRAMMES.4 informačné a náučné školské programy
+GENRE.CHILDRENs_PROGRAMMES.5 animované programy
+GENRE.DOCUS_MAGAZINES.0 dokumenty/magazíny
+GENRE.DOCUS_MAGAZINES.1 príroda/zvieratá/životné prostredie
+GENRE.DOCUS_MAGAZINES.2 technológie/prírodné vedy
+GENRE.DOCUS_MAGAZINES.3 zdravotníctvo/fyziológia/psychológia
+GENRE.DOCUS_MAGAZINES.4 zahraničie/výpravy
+GENRE.DOCUS_MAGAZINES.5 spoločenské/humanitné vedy
+GENRE.DOCUS_MAGAZINES.6 osveta
+GENRE.DOCUS_MAGAZINES.7 jazyky
+GENRE.MOVIE.0 kinofilm/dráma
+GENRE.MOVIE.1 kriminálny/napínavý
+GENRE.MOVIE.2 dobrodružný/western/vojenský
+GENRE.MOVIE.3 sci-fi/fantázia/horor
+GENRE.MOVIE.4 komédia
+GENRE.MOVIE.5 telenovela/melodráma/folklór
+GENRE.MOVIE.6 romantika
+GENRE.MOVIE.7 vážny/klasický/náboženský/historický film/dráma
+GENRE.MOVIE.8 filmy pre dospelých
+GENRE.MUSIC_DANCE.0 hudba/balet/tanec
+GENRE.MUSIC_DANCE.1 rock/pop
+GENRE.MUSIC_DANCE.2 vážna/klasická hudba
+GENRE.MUSIC_DANCE.3 národná/ľudová hudba
+GENRE.MUSIC_DANCE.4 jazz
+GENRE.MUSIC_DANCE.5 muzikál/opera
+GENRE.MUSIC_DANCE.6 balet
+GENRE.NEWS.0 správy
+GENRE.NEWS.1 správy/počasie
+GENRE.NEWS.2 spravodajský magazín
+GENRE.NEWS.3 dokument
+GENRE.NEWS.4 diskusia/rozhovor/rokovanie
+GENRE.SHOW.0 estráda/telehra
+GENRE.SHOW.1 telehra/kvíz/súťaž
+GENRE.SHOW.2 varieté
+GENRE.SHOW.3 debata
+GENRE.SOCIAL_POLITICAL.0 spoločenské a politické udalosti/obchod
+GENRE.SOCIAL_POLITICAL.1 magazíny/reportáže/dokumenty
+GENRE.SOCIAL_POLITICAL.2 ekonomické/spoločenské poradenstvo
+GENRE.SOCIAL_POLITICAL.3 významný ľudia
+GENRE.SPORTS.0 športy
+GENRE.SPORTS.1 mimoriadne udalosti (olimpiady, majstrovstvá sveta...)
+GENRE.SPORTS.10 jazdectvo
+GENRE.SPORTS.11 vojenské športy
+GENRE.SPORTS.2 športové magazíny
+GENRE.SPORTS.3 futbal
+GENRE.SPORTS.4 tenis
+GENRE.SPORTS.5 skupinové športy
+GENRE.SPORTS.6 atletika
+GENRE.SPORTS.7 motorizmus
+GENRE.SPORTS.8 vodné športy
+GENRE.SPORTS.9 zimné športy
+GENRE.TRAVEL_HOBBIES.0 cestovanie a odych
+GENRE.TRAVEL_HOBBIES.1 turistika/cestovanie
+GENRE.TRAVEL_HOBBIES.2 plavba
+GENRE.TRAVEL_HOBBIES.3 autoturistika
+GENRE.TRAVEL_HOBBIES.4 fyzická kondícia a zdravie
+GENRE.TRAVEL_HOBBIES.5 varenie
+GENRE.TRAVEL_HOBBIES.6 inzertovanie/nakupovanie
+GENRE.TRAVEL_HOBBIES.7 záhradkárstvo
+GENRE.UNKNOWN neznámy
+action.large_text Veľké písmo
 action.options Možnosti
 action.watch Sledovať
-plugins.none Nenašli sa žiadne doplnky.
-multimedia.hint Mediatéky a videoslužby
-plugins.wait Čakajte, prosím …
-plugins.not_here Tento doplnok sa tu nedá spustiť.
-input.title Zadanie textu
-plugins.title Doplnky
-action.large_text Veľké písmo
-quick.title Rýchla ponuka
-quick.hint Program, zvuk, titulky, teletext a nahrávanie bežiacej stanice
-teletext.open Prejsť na
-teletext.choose Vybrať číslo strany na strane
-teletext.before Naposledy zobrazená strana
-teletext.next_subpage Ďalšia podstrana
-teletext.previous_subpage Predchádzajúca podstrana
-teletext.hold Podržať podstranu
-teletext.reveal Zobraziť skrytý text
-teletext.zoom Zväčšenie
-teletext.zoom_whole celá strana
-teletext.zoom_upper horná polovica
-teletext.zoom_lower dolná polovica
-teletext.split Obrazovka
-teletext.split_none iba text
-teletext.split_overview prehľad a obraz
-teletext.split_half polovica text, polovica obraz
-teletext.transparent Cez obraz
-teletext.search Hľadať
-teletext.search_on Hľadať ďalej
-teletext.not_found Nič sa nenašlo.
-teletext.none Tento kanál nemá teletext.
-teletext.favourite Obľúbená strana
-teletext.favourite_add Pridať k obľúbeným
-teletext.favourite_remove Odobrať z obľúbených
-teletext.brighter Svetlejšie
-teletext.darker Tmavšie
-teletext.more_transparent Priehľadnejšie
-teletext.less_transparent Menej priehľadné
-teletext.characters Znaky
-teletext.characters_auto podľa kanála
-teletext.wide Vyplniť širokú obrazovku
-teletext.level Viac farieb a znakov (úroveň 2.5)
-teletext.links Odkazy strany v poslednom riadku
-teletext.first_column Vynechať prázdny prvý stĺpec
-teletext.swap Vymeniť hore a dole
-subtitles.hearing_impaired pre nepočujúcich
-subtitles.none Momentálne žiadne titulky
-timers.day Deň
-timers.missing Ešte chýba
-timers.no_tuner žiadny voľný tuner
-timers.none Žiadne časovače.
-timers.past Tento čas už uplynul.
+adzap Prepnúť za
+adzap.announce O %d sekúnd bude kanál prepnutý na\n%s
+adzap.cancel Časovač bol zrušený
+adzap.disable Vyp
+adzap.enable Zap (raz)
+adzap.minute minúta
+adzap.minutes minút
+adzap.monitor Zap (trvanlivý)
+adzap.switchback Prepnúť späť po
+adzap.writedata Zapísať stavové údaje
+adzap.zap Zapnite, keď je aktivovaný časovač
+adzap.zap_off vyp
+adzap.zap_to_last_channel na poslednom kanále
+adzap.zap_to_start_channel na úvodnom kanále
+assistant.ask Opýtať sa
+assistant.cancelled zrušené
+assistant.clients Prihlásení klienti
+assistant.clients_hint Programy, ktorým bolo na televízore povolené ovládať tento box
+assistant.connecting Pripájam sa k
+assistant.consent Tento klient chce ovládať tento prijímač: programový sprievodca, časovače, prepínanie, hlasitosť a pohotovostný režim. Povoľte to len vtedy, ak ste o to práve sami požiadali.
+assistant.consent_busy Iné prihlásenie čaká na televízore na odpoveď. Skúste to o chvíľu znova.
+assistant.consent_wait Potvrďte prístup na televízore tlačidlom OK.
+assistant.enabled Asistent
+assistant.head Asistent
+assistant.help Bez jazykového modelu asistent rozumie príkazom ako:\n   prepni na Jednotku\n   čo ide\n   čo ide na Dvojke\n   čo ide dnes večer\n   nájdi Správy\n   nahraj toto\n   nahraj Správy\n   časovače\n   zmaž časovač 5\n   hlasnejšie, tichšie, stlmiť\n   standby\nNa všetko ostatné nastavte v nastaveniach jazykový model.
+assistant.hint Červená alebo OK: napíšte otázku alebo požiadavku.
+assistant.key_hint Kľúč vášho účtu Anthropic. Je uložený pri heslách.
+assistant.listening Počúvam
+assistant.model_hint Názov modelu tak, ako ho píše poskytovateľ
+assistant.needs_https Adresa musí začínať na https://.
+assistant.new Nový rozhovor
+assistant.new_token Nový prístupový token
+assistant.new_token_ask Vytvoriť nový prístupový token? Klienti so starým stratia prístup.
+assistant.new_token_hint Klientov so starým treba nastaviť znova
+assistant.no_address Adresa musí začínať na http:// alebo https://.
+assistant.no_speech nič nepočuť
+assistant.no_stt Nie je nastavený žiadny server na rozpoznávanie reči.
+assistant.not_understood Tomu som nerozumel. "Pomoc" ukáže príkazy, ktoré poznám; na všetko ostatné treba jazykový model, nastavený v nastaveniach.
+assistant.other_key_hint Len ak ho server vyžaduje. Je uložený pri heslách.
+assistant.settings Nastavenia
+assistant.settings_hint Jazykový model, servery s ďalšími nástrojmi, hlasový vstup a tento box ako server pre iných
+assistant.speak Hovoriť
+assistant.thinking Premýšľam
+assistant.too_many_steps vzdané po príliš mnohých krokoch
+assistant.tool_channel Kanál
+assistant.tool_conflict Na ten čas je naplánované iné nahrávanie.
+assistant.tool_hbbtv HbbTV
+assistant.tool_hbbtv_open otvorené
+assistant.tool_mode Režim
+assistant.tool_more viac, hľadajte podľa časti názvu
+assistant.tool_muted stlmené
+assistant.tool_next Ďalej
+assistant.tool_no_channel Neexistuje kanál
+assistant.tool_no_channel_on Nie je zapnutý žiadny kanál.
+assistant.tool_no_channels Nenašli sa žiadne kanály.
+assistant.tool_no_epg Žiadne informácie o programe.
+assistant.tool_no_plugin Neexistuje plugin
+assistant.tool_no_plugins Nie sú nainštalované žiadne pluginy.
+assistant.tool_no_timer Neexistuje časovač
+assistant.tool_no_timers Žiadne časovače.
+assistant.tool_no_tuner je na inom transpondéri a prebiehajúce nahrávanie obsadzuje tuner.
+assistant.tool_not_muted zvuk zapnutý
+assistant.tool_nothing_found Nič sa nenašlo.
+assistant.tool_now Teraz
+assistant.tool_plugin_started Spustené:
+assistant.tool_record_times Nahrávanie potrebuje koniec, ktorý je po začiatku a ešte neuplynul.
+assistant.tool_removed odstránené
+assistant.tool_standby Prechádzam do pohotovostného režimu.
+assistant.tool_started To už začalo.
+assistant.tool_switched Prepnuté na
+assistant.tool_time Čas
+assistant.tool_volume Hlasitosť
+assistant.transcribing Prepisujem
+assistant.waiting Čaká sa na
+assistant_setup.backend Jazykový model
+assistant_setup.backend_claude Claude
+assistant_setup.backend_openai Server kompatibilný s OpenAI
+assistant_setup.box_server Tento prijímač ako MCP server
+assistant_setup.box_server_enabled MCP server
+assistant_setup.effort Úsilie
+assistant_setup.effort_default Predvolené modelom
+assistant_setup.effort_high vysoké
+assistant_setup.effort_low nízke
+assistant_setup.effort_medium stredné
+assistant_setup.key API kľúč
+assistant_setup.mcp MCP servery
+assistant_setup.mcp_name Názov
+assistant_setup.mcp_server Server
+assistant_setup.mcp_token Prístupový token
+assistant_setup.model Model
+assistant_setup.public_url Verejná adresa
+assistant_setup.revoke Odhlásiť všetkých klientov
+assistant_setup.revoked Všetci klienti sú odhlásení.
+assistant_setup.stt_device Mikrofón
+assistant_setup.stt_language Jazyk
+assistant_setup.url Adresa
+assistant_setup.voice Hlasový vstup
+audiomenu.ad AD
+audiomenu.audio_description Uprednostniť zvukový opis
+audiomenu.auto_lang Automatický výber zvukovej stopy
+audiomenu.auto_subs Automatický výber titulkov
+audiomenu.dolbydigital Zvuk Dolby Digital
+audiomenu.hdmi_dd_auto auto
+audiomenu.output Výstup
+audiomenu.pref_lang Preferovaný jazyk
+audiomenu.pref_lang_head Nastavenie jazyka zvuku / EPG
+audiomenu.pref_languages Nastavenie zvuku a titulkov
+audiomenu.pref_subs Preferované titulky
+audiomenu.pref_subs_head Nastavenie jazyka vybraných titulkov
+audiomenu.volume_adjust Nastavená hlasitosť, v %
+audiomenu.volume_adjustment Špecifické nastavenie hlasitosti kanálu
+audiomenu.volume_adjustment_ac3 AC3 zvuková stopa
+audiomenu.volume_adjustment_clear Vymazať uložené hodnoty
+audiomenu.volume_adjustment_pcm PCM zvuková stopa
+audiomenu.volume_last_used posledne použitá
+audiomenu.volume_start Počiatočná hlasitosť
+audiomenu.volume_step Krok hlasitosti
+audioplayer.add Pridať
+audioplayer.add_fav Obľúbené webrádia
+audioplayer.add_loc Webrádio
+audioplayer.add_rb radio-browser.info
+audioplayer.artist_title Umelec, Názov
+audioplayer.cover_as_screensaver Obal ako šetrič
+audioplayer.defdir Predvolený priečinok
+audioplayer.delete Zmazať
+audioplayer.deleteall Všetko zmazať
+audioplayer.display_order Poradie
+audioplayer.enable_sc_metadata Použitie meta-data pre shoutcast
+audioplayer.follow Výber aktuálnej stopy
+audioplayer.head Zoznam prehrávania
+audioplayer.highprio Vyššia priorita dekódovania
+audioplayer.internetradio.name Prehrávač hudby a internetové rádio
+audioplayer.load_radio_stations Načítanie internetových rádií
+audioplayer.name Prehrávač hudby
+audioplayer.pause Pozastavenie
+audioplayer.play Spustenie
+audioplayer.playing Prehrávaná skladba
+audioplayer.playlist_fileoverwrite_msg Prepíšem tento súbor:
+audioplayer.playlist_name Názov súboru zoznamu prehrávania
+audioplayer.radio_glow Obraz rádia žiari s hudbou
+audioplayer.receiving_list Načítavam zoznam, čakaj...
+audioplayer.repeat_on Povolenie režimu opakovania
+audioplayer.save_playlist uloženie zoznam
+audioplayer.select_title_by_name Výber titulu podľa názvu (SMS)
+audioplayer.show_playlist Zobrazenie zoznamu
+audioplayer.shuffle Náhodne
+audioplayer.stop Zastavenie
+audioplayer.streamripper_dir Adresár rippera
+audioplayer.title_artist Titul, Umelec
+audioplayer.turntable Zobraziť gramofón
+bindings.held podržané
+bindings.hint Tlačidlom OK vyberte tlačidlo pre túto funkciu. Tlačidlo má jednu funkciu, naposledy zvolenú.
+bindings.needed Toto tlačidlo je potrebné na pohyb v ponukách.
+bindings.options Možnosti, rýchle menu
+bindings.reset Obnoviť predvolené tlačidlá?
+bluetooth.auth_failed Párovanie zlyhalo.\nKód bol nesprávny alebo zariadenie odmietlo.
+bluetooth.confirm_code Zobrazuje zariadenie tento kód?
+bluetooth.connected pripojené
+bluetooth.connecting Pripájam sa ...
+bluetooth.failed Zariadenie neodpovedalo.\nPrepnite ho do režimu párovania a skúste znova.
+bluetooth.gone Zariadenie sa už nenašlo.\nVyhľadajte prosím znova.
+bluetooth.kind_audio Zvuk
+bluetooth.kind_gamepad Gamepad
+bluetooth.kind_input Vstupné zariadenie
+bluetooth.kind_keyboard Klávesnica
+bluetooth.kind_mouse Myš
+bluetooth.no_profile Zariadenie je spárované, ale nič na tomto prijímači ho nevie použiť.
+bluetooth.none_found Nenašli sa žiadne zariadenia
+bluetooth.paired spárované
+bluetooth.pairing Párujem ...
+bluetooth.pin PIN zariadenia
+bluetooth.power Bluetooth zap./vyp.
+bluetooth.remove Odstrániť zariadenie
+bluetooth.remove_ask Odstrániť toto zariadenie a jeho párovanie?
+bluetooth.scan Vyhľadať zariadenia
+bluetooth.scan_wait Vyhľadávam zariadenia Bluetooth ...
+bluetooth.type_code Zadajte tento kód na zariadení a stlačte Enter:
+bluetooth.unavailable Bluetooth nie je k dispozícii.
+bouquet.channel_added Kanál bol pridaný
+bouquet.channel_there Kanál už je v tomto bukete
+bouquet.none Žiadne vlastné bukety
+bouqueteditor.add Pridať
+bouqueteditor.bouquetname Názov buketu
+bouqueteditor.delete Zmazať
+bouqueteditor.delete_question Vymazať kanál z buketu?
+bouqueteditor.hide Skryť
+bouqueteditor.move Presunúť
+bouqueteditor.name Úprava buketov
+bouqueteditor.newbouquetname Nový názov buketu
+bouqueteditor.rename Premenovať
+bouqueteditor.savechanges? Uloženie týchto zmien?
+bouqueteditor.switch Pridať/Odstrániť kanál
+bouqueteditor.switchmode TV/Rádio
+bouquetlist.head Bukety
+bouquetlist.open Zobraziť kanály
+bouquetname.hdtv HD programy
+bouquetname.new Nové programy
+bouquetname.other Neznámy poskytovateľ
+bouquetname.removed Odstránené programy
+bouquetname.uhdtv UHD programy
+bouquetname.webradio WebRadio kanály
+bouquetname.webtv WebTV kanály
+bouquets.delete Zmazať tento buket?
+bouquets.exists Buket s týmto názvom už existuje.
+bouquets.favourites_stay Buket s obľúbenými si ponechá svoj názov.
+bouquets.not_saved Bukety sa nepodarilo uložiť.
+bouquets.only_own To je možné len vo vlastných buketoch. Bukety poskytovateľov sú zoradené podľa názvu.
+boxes.away nedostupný
+boxes.fetch Namiesto toho nahrávať na tomto boxe
+boxes.no_address To nie je adresa
+boxes.no_answer Druhý box to neprijal
+boxes.none Žiadne iné boxy
+boxes.there dostupný
+browse.above O adresár vyššie
+browse.this Použiť tento adresár
+browse.type Napísať
+buildinfo.compiled_for Zostavené pre
+buildinfo.compiled_with Verzia kompiléru
+buildinfo.menu Build Informácie:
+cablesetup.provider Káblový poskytovateľ
+cast.head Z telefónu na televízor
+cast.setting Prehrávať z telefónu
+cast.setting_hint Telefóny a programy v domácej sieti tu môžu prehrávať filmy, hudbu a obrázky (DLNA)
+channel.not_played Kanál sa nedá prehrať.
+channellist.additional Rozšírené informácie
+channellist.additional_desc Popis
+channellist.additional_list Zoznam udalostí
+channellist.additional_off Vyp
+channellist.additional_on Zap
+channellist.additional_on_minitv Zap (s MiniTV)
+channellist.current_tp Aktuálny transpondér
+channellist.edit Upraviť
+channellist.enablesdt_off vyp
+channellist.enablesdt_on zap
+channellist.enablesdt_on_extended zap (s PMT)
+channellist.epgtext_align_left_bottom vľavo dole
+channellist.epgtext_align_left_middle vľavo na stred
+channellist.epgtext_align_right_bottom vpravo dole
+channellist.epgtext_align_right_middle vpravo na stred
+channellist.extended Zobraziť priebeh udalosti
+channellist.favs Obľúbené
+channellist.foot Informácie programu
+channellist.foot_freq Informácie frekvencie
+channellist.foot_next ďalšia udalosť
+channellist.foot_off Vyp
+channellist.foot_sort_alpha Triediť [abeceda]
+channellist.foot_sort_chnum Triediť [číslo]
+channellist.foot_sort_freq Triediť [frekvencia]
+channellist.foot_sort_sat Triediť [satelit]
+channellist.head Všetky kanály
+channellist.history História
+channellist.history_clear Vyčistiť históriu
+channellist.history_empty Nedostupná história
+channellist.keep_numbers Zachovať čísla predvolieb
+channellist.make_hdlist Vytvoriť zoznamy HD a UHD kanálov
+channellist.make_newlist Vytvoriť zoznam pre nové kanály
+channellist.make_removedlist Vytvoriť buket odstránených kanálov
+channellist.make_webradiolist Vytvoriť zoznam pre WebR kanály
+channellist.make_webtvlist Vytvoriť zoznam pre WebTV kanály
+channellist.new_zap_mode Rýchle prepnutie v zozname
+channellist.new_zap_mode_active aktívne
+channellist.new_zap_mode_allow povolené
+channellist.new_zap_mode_off vypnuté
+channellist.nonefound Zoznam staníc nenájdený!\nVykonajte prosím vyhľadanie staníc\n(MENU -> Služby)
+channellist.numeric_adjust Upraviť zoznam pri číselnom prepnutí
+channellist.primetime Hlavný vysielací čas
+channellist.provs Poskytovatelia
+channellist.remember Posledne použitý
+channellist.reset_all Odstrániť značku "Nový" pre všetky programy
+channellist.reset_flags Odstrániť na programe značku "Nový"
+channellist.sats Satelity
+channellist.show_channellogo Zobraziť logo stanice
+channellist.show_channelnumber Zobraziť čísla programov
+channellist.show_empty_favs Zobraziť aj prázdne obľúbené
+channellist.show_eventlogo Zobraziť logá udalostí
+channellist.show_infobox Zobraziť spodnú informačnú lištu
+channellist.show_res_icon Signalizovať rozlíšenie
+channellist.since odkedy
+channellist.start spustenia
+channellist.web Webové kanály
+ci.settings Podmienený prístup
+clock_background Zobraziť pozadie
+clock_seconds Zobraziť sekundy
+clock_size_height Výška zobrazenia
+clock_switch_off Skryť hodiny
+clock_switch_on Zobraziť hodiny
+color.gradient Farebný prechod
+color.gradient_a2b farba A do B
+color.gradient_b2a farba B do A
+color.gradient_d2l tmavá -> svetlá
+color.gradient_dld tmavá svetlá tmavá
+color.gradient_l2d svetlá -> tmavá
+color.gradient_ldl svetlá tmavá svetlá
+colorchooser.alpha Priehľadnosť
+colorchooser.blue Modrý
+colorchooser.green Zelený
+colorchooser.hint Vľavo a vpravo menia hodnotu, OK ju zadá.
+colorchooser.red Červený
+colormenu.background Pozadie
+colormenu.channellist_description_text Farba textu pre popis udalosti
+colormenu.clock_textcolor Farba číslic
+colormenu.fade Miznúce menu
+colormenu.font Výber písma
+colormenu.font_ttx Výber teletextového písma
+colormenu.menucolors Témy
+colormenu.progressbar_active Farebne aktívna časť
+colormenu.progressbar_passive Na pozadí
+colormenu.shadow_color Farba tieňa
+colormenu.textcolor Farba textu
+colormenu.themeselect Výber tém
+colormenu.timing Čas zobrazenia OSD
+colormenu.video_dim Stmaviť obraz za menu
+colormenusetup.menucontent Obsahové okno
+colormenusetup.menucontent_inactive Neaktívne v obsahovom okne
+colormenusetup.menucontent_selected Vybrané v obsahovom okne
+colormenusetup.menufoot Päta
+colormenusetup.menuhead Hlavička
+colorstatusbar.text Stavový riadok
+colorthememenu.misc Rôzne
+colorthememenu.name Názov vzhľadu
+colorthememenu.neutrino_theme_hint Obnovenie predvoleného vzhľadu NI-Neutrina
+colorthememenu.save Uložiť aktuálny vzhľad
+colorthememenu.select1 Užívateľský vzhľad
+colorthememenu.select2 Predvolený vzhľad
+date.Apr  Apr
+date.Aug  Aug
+date.Dec  Dec
+date.Feb  Feb
+date.Fri  Pi
+date.Jan  Jan
+date.Jul  Júl
+date.Jun  Jún
+date.Mar  Mar
+date.May  Máj
+date.Mon  Po
+date.Nov  Nov
+date.Oct  Okt
+date.Sat  So
+date.Sep  Sep
+date.Sun  Ne
+date.Thu  Št
+date.Tue  Ut
+date.Wed  St
+debug Výstup debugu
+dish.drives otáča sa
+dish.east Otočiť na východ
+dish.east_limit Nastaviť tu východnú hranicu
+dish.finder Vyhľadávač satelitov
+dish.gone Prejdené kroky
+dish.keys Vľavo a vpravo otáčajú anténu, hore a dole vyberajú pozíciu motora, OK ukáže všetko ostatné.
+dish.limits_off Vypnúť hranice
+dish.limits_on Zapnúť hranice
+dish.motor Motor
+dish.moves Pohyb
+dish.name Načítať názov satelitu
+dish.narrower Menšie kroky
+dish.next_moves Zmeniť druh pohybu
+dish.number Pozícia motora
+dish.on do zastavenia
+dish.recount Prepočítať všetky pozície
+dish.reference Otočiť na referenčnú pozíciu
+dish.stands stojí
+dish.steps po krokoch
+dish.stop Zastaviť motor
+dish.store Uložiť pozíciu motora
+dish.taken Táto pozícia motora patrí %s. Prepísať?
+dish.timed podľa času
+dish.to_best po najlepší signál
+dish.turn Otočiť na pozíciu motora
+dish.west Otočiť na západ
+dish.west_limit Nastaviť tu západnú hranicu
+dish.wider Väčšie kroky
+dish.width Veľkosť kroku
+drives.in_use Disk sa ešte používa.
+drives.not_mounted Disk sa nepodarilo pripojiť.
+drives.record nahrávky
+drives.stays_on Nevypínajte box a neodpájajte disk.
+epglist.noevents Programové informácie (EPG) sú nedostupné...
+epgviewer.More_Screenings Podobné relácie na tomto kanáli
+epgviewer.age_rating Vekové obmedzenie
+epgviewer.audio Zvuk
+epgviewer.genre Žáner
+epgviewer.length Dĺžka (min.)
+epgviewer.nodetailed Detailné informácie sú nedostupné
+epgviewer.notfound EPG nenájdené
+epgviewer.select_screening Výber prehľadávania
+eventfinder.head Hľadať v EPG
+eventfinder.history Hľadať históriu
+eventfinder.keyword Slovo
+eventfinder.max_history Max. počet výsledkov
+eventfinder.search Hľadať
+eventfinder.search_within_epg Hľadať v EPG
+eventfinder.search_within_list Hľadať v zozname
+eventfinder.start_search Spustiť hľadanie
+eventlist.additional Podrobnejšie informácie EPG
+eventlist.epgplus Zobraziť EPG Plus
+eventlist.name Zoznam udalostí EPG
+eventlistbar.eventsort Triediť
+extra.add_to_bouquet Pridať do buketu
+extra.cache_txt Vyrovnávacia pamäť teletextu
+extra.dboxinfo Informácie o systéme
+extra.dboxinfo_available Voľné
+extra.dboxinfo_boottime Spustené
+extra.dboxinfo_filesystem Súborový systém
+extra.dboxinfo_frontend Príjmacie zariadenia
+extra.dboxinfo_load Zaťaženie
+extra.dboxinfo_memory Pamäť
+extra.dboxinfo_ram RAM
+extra.dboxinfo_size Celkom
+extra.dboxinfo_swap SWAP
+extra.dboxinfo_time Čas
+extra.dboxinfo_timeformat %F, %H:%M:%S
+extra.dboxinfo_uptime Beží
+extra.dboxinfo_use Využitie
+extra.dboxinfo_used Použité
+extra.east Východne
+extra.fec_1_2 1/2
+extra.fec_2_3 2/3
+extra.fec_2_5 2/5
+extra.fec_3_4 3/4
+extra.fec_3_5 3/5
+extra.fec_4_5 4/5
+extra.fec_5_6 5/6
+extra.fec_6_7 6/7
+extra.fec_7_8 7/8
+extra.fec_8_9 8/9
+extra.fec_9_10 9/10
+extra.fec_auto Auto
+extra.key_format_mode Mód obrazu
+extra.key_next43mode Nasledujúci pomer strán
+extra.key_record Tlačidlo nahrávania
+extra.key_screenshot Tlačidlo zosnímania obrazovky
+extra.key_sleep Časovač vypnutia
+extra.key_switchformat Ďalšie rozlíšenie
+extra.key_timeshift_back Časový posun späť
+extra.ladirection Umiestnenie zem.šírky
+extra.latitude Zem.šírka [N/S]
+extra.loadconfig Neutrino-HD: Obnoviť nastavenia z...
+extra.loadkeys Obnoviť nastavenia kláves z ...
+extra.lodirection Umiestnenie zem.dľžky
+extra.longitude Zem.dľžka [E/W]
+extra.north Severne
+extra.record_bufsize Veľkosť zapisovacej vyrovnávacej pamäte
+extra.record_bufsize_dmx Veľkosť DMX vyrovnávacej pamäte
+extra.record_time Maximálny čas nahrávania
+extra.record_time_ts Maximálna dĺžka časového posunu
+extra.rotor_swap Vymeniť východ/západ motoru
+extra.rounded_corners Vzhľad rohov
+extra.rounded_corners_off hranatý
+extra.rounded_corners_on zaoblený
+extra.saveconfig Neutrino-HD: Uložiť nastavenia do...
+extra.savekeys Uložiť nastavenia kláves do ...
+extra.scrambled_message Správa o kódovaní
+extra.show_mute_icon Ikona umlčania pri hlasitosti 0
+extra.sms_channel Mód SMS pre kanál
+extra.sms_movie SMS filmový mód
+extra.south Južne
+extra.start_tostandby Spustenie do pohotovostného režimu
+extra.timeshift_auto Automatické nahrávanie, sekundy (0 = vypnuté)
+extra.timeshift_pause Pozastavenie časového posunu
+extra.tp_bandwidth Šírka pásma
+extra.tp_bandwidth_10mhz 10MHz
+extra.tp_bandwidth_1_712mhz 1.712MHz
+extra.tp_bandwidth_5mhz 5MHz
+extra.tp_bandwidth_6mhz 6MHz
+extra.tp_bandwidth_7mhz 7MHz
+extra.tp_bandwidth_8mhz 8MHz
+extra.tp_bandwidth_auto Auto
+extra.tp_coderate_hp Coderate(HP)
+extra.tp_coderate_lp Coderate(LP)
+extra.tp_constellation Konštelácia
+extra.tp_delsys Systém príjmu
+extra.tp_delsys_dvbs DVB-S
+extra.tp_delsys_dvbs2 DVB-S2
+extra.tp_delsys_dvbt DVB-T
+extra.tp_delsys_dvbt2 DVB-T2
+extra.tp_fec Korekcia chybovosti (FEC)
+extra.tp_freq Kmitočet
+extra.tp_gi Ochranný interval
+extra.tp_gi_19_128 19/128
+extra.tp_gi_19_256 19/256
+extra.tp_gi_1_128 1/128
+extra.tp_gi_1_16 1/16
+extra.tp_gi_1_32 1/32
+extra.tp_gi_1_4 1/4
+extra.tp_gi_1_8 1/8
+extra.tp_gi_auto Auto
+extra.tp_hierarchy Hierarchy informácia
+extra.tp_hierarchy_1 1
+extra.tp_hierarchy_2 2
+extra.tp_hierarchy_4 4
+extra.tp_hierarchy_auto Auto
+extra.tp_hierarchy_none Žiadna
+extra.tp_mod Modulácia
+extra.tp_mod_128 QAM/128
+extra.tp_mod_16 QAM/16
+extra.tp_mod_16a 16APSK
+extra.tp_mod_256 QAM/256
+extra.tp_mod_32 QAM/32
+extra.tp_mod_32a 32APSK
+extra.tp_mod_4 QPSK
+extra.tp_mod_64 QAM/64
+extra.tp_mod_8 8PSK
+extra.tp_mod_auto AUTO
+extra.tp_plc PLS kód
+extra.tp_pli Physical Layer ID (Stream ID)
+extra.tp_plm PLS mód
+extra.tp_plm_combo Combo
+extra.tp_plm_gold Gold
+extra.tp_plm_root Root (prednastavené)
+extra.tp_pol Polarizácia
+extra.tp_pol_h H
+extra.tp_pol_l L
+extra.tp_pol_r R
+extra.tp_pol_v V
+extra.tp_rate Symbolová rýchlosť (SR)
+extra.tp_transmit_mode Vysielací režim
+extra.tp_transmit_mode_16k 16K
+extra.tp_transmit_mode_1k 1K
+extra.tp_transmit_mode_2k 2K
+extra.tp_transmit_mode_32k 32K
+extra.tp_transmit_mode_4k 4K
+extra.tp_transmit_mode_8k 8K
+extra.tp_transmit_mode_auto Auto
+extra.update_dir Priečinok aktualizácie
+extra.use_gotoxx Použi gotoXX
+extra.volume_digits Hlasitoť číselne
+extra.volume_pos Ukazovateľ hlasitosti
+extra.volume_size Výška zobrazenia
+extra.west Západne
+extra.zap_cycle Cyklické prepínanie
+extra.zapit_fe_no_same Rôzne tunery, keď je rovnaký transpondér
+extra.zapit_fe_retries Naladiť to znova
+extra.zapit_fe_timeout Časový limit naladenia
+extra.zapit_hvoltage 18V pri točení motora
+extra.zapit_motor_speed Rýchlosť točenia motora
+extra.zapit_scanpids Vyhľadať a použiť PIDy (Packet Identifier)
+favorites.bouquetname Obľúbené
+favorites.chadded Aktuálny program bol pridaný do Obľúbených.\n
+favorites.chalreadyinbq Aktuálny kanál sa už nachádza v Obľúbených.\n
+favorites.menueadd Pridať kanál do obľúbených
+filebrowser.delete Zmazať
+filebrowser.denydirectoryleave Hlavný priečinok
+filebrowser.dodelete1 Zmazať
+filebrowser.dodelete2 ?
+filebrowser.filter.active Filtrovať
+filebrowser.filter.inactive Nefiltrovať
+filebrowser.head Prehliadač súborov
+filebrowser.mark Označiť
+filebrowser.scan Prehľadávanie priečinkov
+filebrowser.select Výber
+filebrowser.showrights Zobraziť práva súborov
+filebrowser.sort.date (dátum)
+filebrowser.sort.name (názov)
+filebrowser.sort.namedirsfirst (adr,názov)
+filebrowser.sort.size (veľkosť)
+filebrowser.sort.type (typ)
+films.cover Načítať alebo zmazať obal
+films.cover_wanted Hľadá sa obal
+films.delete_marks Odstrániť značky
+films.done Hotovo
+films.edit Zmeniť údaje
+films.end_here Film končí tu
+films.mark Označiť
+films.no_marks Žiadne značky
+films.no_series Žiadny seriál
 films.none Nenašli sa žiadne filmy.
-films.recorded Táto nahrávka ešte beží.
 films.not_deleted Film sa nepodarilo vymazať.
 films.not_played Film sa nedá prehrať.
+films.recorded Táto nahrávka ešte beží.
+films.skip_from Preskočiť odtiaľto
+films.skip_short Miesta musia byť od seba aspoň 15 sekúnd
+films.skip_to Preskočiť až sem
+films.start_here Film začína tu
+films.stills Náhľady pri skoku
+films.stills_hint Ukáže obraz miesta, kam skok vedie; skok potom príde o niečo neskôr, s OK hneď
+find.anywhere Názov a texty
+find.extended Popis
+find.forget Vymazať zoznam
+find.nothing Nič sa nenašlo
+find.text Krátky text
+find.title Názov
+flashupdate.autocheck Pravidelná kontrola dostupnosti aktualizácií
+flashupdate.boot_slot Štartovací slot
+flashupdate.checkupdate_internet Kontrola aktualizácie cez sieť
+flashupdate.checkupdate_local Lokálna aktualizácia
+flashupdate.choose_slot Vybrať slot
+flashupdate.currentversion_sep Aktuálna verzia
+flashupdate.getinfofile Získavanie informácie o verzii
+flashupdate.getinfofileerror Nie je možné zistiť verziu aktualizácie!
+flashupdate.getupdatefile Získavanie aktualizácie
+flashupdate.getupdatefileerror Aktualizácia nie je možná!
+flashupdate.head Aktualizácia softvéru
+flashupdate.install_image Aktualizovať stiahnutý softvér?
+flashupdate.md5check Kontrola softvéru
+flashupdate.md5sumerror Softvér má chyby
+flashupdate.msgbox Bola nájdená táto aktualizácia:\n%s %s z %s, %s\n\nChcete túto verziu teraz stiahnuť?
+flashupdate.new_found Dostupná nová aktualizácia!
+flashupdate.noversion Kontrola verzie je momentálne podporovaná len pri aktualizácii cez web.\nSkutočne chcete inštalovať túto verziu?
+flashupdate.proxypassword Heslo
+flashupdate.proxyserver Názov proxy servera
+flashupdate.proxyserver_sep Proxy server
+flashupdate.proxyusername Užívateľ
+flashupdate.recording_running Prebieha nahrávanie. Image aktualizujte až po jeho skončení.
+flashupdate.selectimage Dostupné verzie / súbory
+flashupdate.settings Aktualizácia nastavení
+flashupdate.slot Slot %d
+flashupdate.slot_empty prázdny
+flashupdate.slot_failed Image sa nepodarilo zapísať:\n%s
+flashupdate.slot_keep Nastaviť slot %d znova ako štartovací?
+flashupdate.slot_next spustí sa ako ďalší
+flashupdate.slot_no_room Slot %d nemá miesto pre tento image. Nič nebolo zapísané.
+flashupdate.slot_overwrite Slot %d sa prepíše.\n\nPokračovať?
+flashupdate.slot_own Zapíše sa bežiaci slot %d.\n\nPokračovať?
+flashupdate.slot_restart Prijímač sa reštartuje.
+flashupdate.slot_running beží
+flashupdate.slot_start Reštartovať prijímač so slotom %d?
+flashupdate.slot_start_after Spustiť slot %d po jeho zapísaní?
+flashupdate.slot_start_failed Slot %d sa nepodarilo spustiť:\n%s
+flashupdate.slot_step_kernel Zapisuje sa jadro
+flashupdate.slot_step_prepare Pripravuje sa aktualizácia
+flashupdate.slot_step_rootfs Zapisuje sa súborový systém
+flashupdate.slot_step_unzip Rozbaľuje sa image
+flashupdate.slot_unknown neznámy image
+flashupdate.slot_written Slot %d je zapísaný.
+flashupdate.type_addon Doplnok
+flashupdate.type_beta Skúšobný
+flashupdate.type_locale Lokálny
+flashupdate.type_nightly Vývojový
+flashupdate.type_release Pracovný
+flashupdate.type_selfmade Vlastný
+flashupdate.type_settings Nastavenia
+flashupdate.type_text Text
+flashupdate.type_unknown Neznámy
+flashupdate.type_update Aktualizácia
+flashupdate.update_dir_ram Priečinok pre aktualizácie je v operačnej pamäti, ktorá je pre image príliš malá. V nastaveniach aktualizácie vyberte priečinok na dátovom nosiči.
+flashupdate.url_file Konfiguračný súbor
+fontmenu.channellist Zoznam kanálov
+fontmenu.epg EPG
+fontmenu.eventlist Programový sprievodca
+fontmenu.head Nastavenie písma
+fontmenu.infobar Informačná lišta
+fontmenu.menu Menu
+fontmenu.messages Správy
+fontmenu.other Iné
+fontmenu.scaling Faktor zoomu globálneho fontu
+fontmenu.scaling_x Vodorovne (v %)
+fontmenu.scaling_y Zvislo (v %)
+fontmenu.sizes Veľkosti písma
+fontsize.button_text Text tlačidla
+fontsize.channel_num_zap Priamy výber
+fontsize.channellist Zoznam kanálov
+fontsize.channellist_descr Popis
+fontsize.channellist_event Prehľad relácií
+fontsize.channellist_number Číslo
+fontsize.epg_date Dátum EPG
+fontsize.epg_info1 Informácia EPG 1
+fontsize.epg_info2 Informácia EPG 2
+fontsize.epg_title Titul EPG
+fontsize.epgplus_item EPG-Plus položka
+fontsize.eventlist_datetime Dátum a čas EPG
+fontsize.eventlist_event Udalosť EPG
+fontsize.eventlist_itemlarge Veľké EPG
+fontsize.eventlist_itemsmall Malé EPG
+fontsize.eventlist_title Titul EPG
+fontsize.filebrowser_item Položky prehliadača súborov
+fontsize.general_window_text Text všeobecného okna
+fontsize.hint Inicializácia písma,\nčakajte prosím...
+fontsize.infobar_channame Názov kanálu
+fontsize.infobar_info Informácia na informačnej lište
+fontsize.infobar_number Kanál na informačnej lište
+fontsize.infobar_small Malá informačná lišta
+fontsize.menu Text menu
+fontsize.menu_foot Päta (vo všetkých GUI prvkoch)
+fontsize.menu_hint Popis menu
+fontsize.menu_info Informácie v menu
+fontsize.menu_title Titulok menu
+fontsize.message_text Text správy
+fontsize.moviebrowser_head Hlavičky
+fontsize.moviebrowser_info Informačné okno
+fontsize.moviebrowser_list Zoznam položiek
+fontsize.subtitles Text titulkov
+fontsize.window_radiotext_desc0 Rádiotext informácie
+fontsize.window_radiotext_desc1 Ďalšie rádiotext informácie
 gamewall.covers Obaly
 gamewall.covers_none Nechýba žiadny obal.
 gamewall.covers_progress Obaly %d/%d
@@ -67,79 +778,1249 @@ gamewall.recent Naposledy hrané
 gamewall.sort Triedenie
 gamewall.start Spustiť
 hbbtv.none Tento kanál nemá žiadnu aplikáciu HbbTV.
-terminal.keyboard Klávesnica na obrazovke
-terminal.interrupt Prerušiť (Ctrl+C)
-terminal.tab Tabulátor
-terminal.scroll Listovať späť
-terminal.end Ukončiť terminál
-buildinfo.compiled_for Zostavené pre
-service.lists_read Zoznamy kanálov znova načítané: %s kanálov.
-service.lists_unreadable Zoznamy kanálov sa nedajú prečítať. Zostávajú doterajšie.
-service.plugins_read Pluginy znova načítané.
-service.model Model
-service.running Čas behu programu
-service.loads Zaťaženie za poslednú hodinu
-scan.turning Anténa sa otáča, %s sekúnd.
-scan.no_tuner Žiadny tuner neprijíma %s.
-scan.signal Signál
-scan.locked prítomný
-scan.no_signal žiadny
-scan.strength Sila
-scan.quality Kvalita
-bouquets.only_own To je možné len vo vlastných buketoch. Bukety poskytovateľov sú zoradené podľa názvu.
-bouquets.favourites_stay Buket s obľúbenými si ponechá svoj názov.
-bouquets.exists Buket s týmto názvom už existuje.
-bouquets.delete Zmazať tento buket?
-service.recording_runs Prebieha nahrávanie. Kanály možno zmazať, až keď sa skončí.
-bouquets.not_saved Bukety sa nepodarilo uložiť.
-update.stays_on Kým sa zapisuje image, box zostane zapnutý.
-update.no_slots Tento box nemá sloty pre image.
-update.dir_hint Tu sa ukladajú stiahnuté image
-update.addresses_hint Súbor s adresami zoznamov image
-browse.this Použiť tento adresár
-browse.above O adresár vyššie
-browse.type Napísať
+hdd_10min 10 minút
+hdd_20min 20 minút
+hdd_30min 30 minút
+hdd_5min 5 minút
+hdd_60min 60 minút
+hdd_check Kontrola súborového systému
+hdd_check_failed Chyba kontroly disku!
+hdd_check_ok Kontrola súborového systému dokončená, nenašli sa žiadne chyby.
+hdd_check_repaired Kontrola súborového systému dokončená, chyby boli opravené.
+hdd_fast Rýchlo
+hdd_format Formátovanie HDD
+hdd_format_failed Chyba formátovania disku! Uistite sa, že zariadenie nepoužívate, reštartujte a skuste to znova
+hdd_format_warn Naozaj formátovať? Všetky dáta budú stratené!
+hdd_fs Súborový systém použitý na formátovanie
+hdd_label Pomenovanie zariadenia
+hdd_manage Spravovanie HDD
+hdd_middle Stredne
+hdd_mount Pripojenie
+hdd_mount_ok Zariadenie pripravené k používaniu.
+hdd_mount_umount Pripojenie/Odpojenie
+hdd_noise Hlučnosť (AAM)
+hdd_not_found Disk nenájdený
+hdd_not_mountable Nie je čo pripojiť. Zariadenie možno naformátovať v ponuke Nastavenie HDD / USB.
+hdd_set_recdir Použiť zariadenie k nahrávaniu?
+hdd_settings Nastavenie HDD / USB
+hdd_sleep Čas uspania / vypnutia
+hdd_slow Pomaly
+hdd_statfs Zisťovanie zaplnenia
+hdd_statfs_always vždy
+hdd_statfs_recording len pri nahrávaní
+hdd_umount Odpojenie
+hdd_umount_warn Chyba odpájania disku!
+hdd_umounted Zariadenie odstránené
+imageinfo.creator Vytvoril:
+imageinfo.dokumentation Dokumentácia:
+imageinfo.forum Fórum:
+imageinfo.gui GUI:
+imageinfo.head Informácie o softvéri
+imageinfo.homepage Adresa:
+imageinfo.image Image:
+imageinfo.kernel Jadro:
+imageinfo.license Licencia
+imageinfo.os Systém:
+imageinfo.policy Zásady ochrany osobných údajov
+imageinfo.vcs Git:
+inetradio.autostart Automatický štart internetového rádia
+inetradio.name Internetové rádio
+infoviewer.epgwait Načítavanie EPG informácie...
+infoviewer.hbbtv HbbTV
+infoviewer.next Nasleduje
+infoviewer.nocurrent Nedostupné informácie pre aktuálny program
+infoviewer.noepg EPG je nedostupné
+infoviewer.notavailable Kanál (teraz) nedostupný
+infoviewer.now Teraz
+infoviewer.subchan_disp_pos Zobrazenie podkanálov
+infoviewer.subchan_infobar Infolišta
+infoviewer.waittime Načítavanie času...
+input.title Zadanie textu
+keybindingmenu.bouquetlist_mode Režim buketu
+keybindingmenu.channeldown Nasledujúci kanál
+keybindingmenu.channellist Zoznam kanálov
+keybindingmenu.channelup Predchádzajúci kanál
+keybindingmenu.edit Upraviť nastavenia kláves
+keybindingmenu.favorites Obľúbené
+keybindingmenu.hbbtv_red Červené spustí HbbTV
+keybindingmenu.lastchannel Späť na posledný kanál
+keybindingmenu.longkeypress_duration Dlhý stisk klávesy
+keybindingmenu.misc Rôzne
+keybindingmenu.mode_left_right_key_tv Činnosť ľavého / pravého kurzora v TV režime
+keybindingmenu.mode_left_right_key_tv_infobar Zobraziť informačnú lištu
+keybindingmenu.mode_left_right_key_tv_volume Ovládanie hlasitosti
+keybindingmenu.mode_left_right_key_tv_vzap Virtuálne prepnutie
+keybindingmenu.mode_left_right_key_tv_zap Prepnutie
+keybindingmenu.modechange Zmena režimu
+keybindingmenu.pagedown Nasledujúca strana
+keybindingmenu.pageup Predchádzajúca strana
+keybindingmenu.poweroff Správa napájania
+keybindingmenu.repeatblock Základné oneskorenie
+keybindingmenu.repeatblockgeneric Oneskorenie opakovania
+keybindingmenu.tvradiomode TV / Rádio
+keybindingmenu.video Obraz
+keybindingmenu.volume Hlasitosť
+keybindingmenu.volumedown Znížiť
+keybindingmenu.volumeup Zvýšiť
+keybindingmenu.zaphistory História kanálov
+keychooser.text Stlačte novú klávesu.\nPočkajte niekoľko sekúnd na zrušenie ...
+keychoosermenu.setnew Nastavenie novej klávesy
+keychoosermenu.setnone Zrušenie priradenia
+keymenu.add Pridať položku
+keymenu.add_hint Funkcia alebo doplnok; ponuka s jednou položkou ju spustí hneď
+keymenu.hint Čo otvárajú farebné tlačidlá pri sledovaní televízie
+keymenu.name_hint Názov v infopaneli a nad ponukou
+keymenu.on Používať tlačidlo
+keymenu.on_hint Vypnuté tlačidlo nič nerobí a v infopaneli nemá názov
+languagesetup.osd Jazyk OSD
+lcd4l_brightness Jas
+lcd4l_brightness_standby Jas v pohotovostnom režime
+lcd4l_convert Konverzia prehlások
+lcd4l_display_type Typ zobrazovača
+lcd4l_display_type_setup Nastavenie typu displeja
+lcd4l_logodir Priečinok lôg programov
+lcd4l_skin Štýl displeja
+lcd4l_skin_0 Štandardný
+lcd4l_skin_1 Téma 1
+lcd4l_skin_100 Užívateľský
+lcd4l_skin_2 Téma 2
+lcd4l_skin_3 Téma 3
+lcd4l_skin_4 Téma 4
+lcd4l_skin_radio Aktivovať rádio štýl
+lcd4l_support Podpora LCD4Linux
+lcd4l_support_auto automaticky
+lcd4l_support_off vyp
+lcd4l_support_on zap
+lcd_info_line Zobrazenie v infolište
+lcd_info_line_channelname Názov kanálu
+lcd_info_line_clock Hodiny
+lcdmenu.notify_rclock Upozorniť na uzamknuté DO
+lcdmenu.scroll_repeats Povoliť pohyb textu a opakovania
+livestream.head Online data
+livestream.read_data Načítava sa stream ...
+livestream.resolution Rozlíšenie
+lock.question Diaľkové ovládanie bude potom uzamknuté. Odomkne ho tlačidlo menu a po ňom OK.
+mainmenu.audioplayer Prehrávač hudby
+mainmenu.games Hry
+mainmenu.head Hlavné menu
+mainmenu.lua Doplnky
+mainmenu.media Média
+mainmenu.movieplayer Prehrávač filmov
+mainmenu.pictureviewer Prehliadač obrázkov
+mainmenu.poweroff_menu Vypnutie
+mainmenu.radiomode Rádio
+mainmenu.reboot Reštartovať
+mainmenu.recording Nahrávanie
+mainmenu.recording_stop Zastaviť
+mainmenu.scripts Skripty
+mainmenu.shutdown Vypnúť
+mainmenu.sleeptimer Časovač vypnutia
+mainmenu.standby Pohotovostný režim
+mainmenu.tools Nástroje
+mainmenu.tvmode TV mód
+mainmenu.tvradio_switch Prepnutie TV / Rádio
+mainsettings.audio Zvuk
+mainsettings.head Nastavenia
+mainsettings.keybinding Nastavenie kláves
+mainsettings.language Jazyk / Časové pásmo
+mainsettings.lcd Predný panel / VFD
+mainsettings.manage Správa nastavení
+mainsettings.multimedia Multimédia
+mainsettings.network Sieť
+mainsettings.osd Nastavenie OSD
+mainsettings.recording Nahrávanie
+mainsettings.savesettingsnow_hint Ukladanie nastavení,\nčakajte prosím...
+mainsettings.timezone Časová zóna
+mainsettings.video Obraz
+manage.load_ask Všetky nastavenia sa nahradia nastaveniami z tohto súboru a program sa spustí znova. Pokračovať?
+manage.name Názov súboru
+manage.no_backup Súbor neobsahuje nastavenia tohto programu.
+manage.saved Uložené.
+margin.bottom Dolný okraj
+margin.left Ľavý okraj
+margin.right Pravý okraj
+margin.top Horný okraj
+mdb.save_poster_hint Uložiť plagát s "%s"
+media.add_directory Pridať tento adresár
+media.empty Zoznam je prázdny
+media.nothing Nič sa nenašlo.
+media.playlist Zoznam skladieb
+media.repeat Opakovať
+media.repeat_all všetko
+media.repeat_off vypnuté
+media.repeat_one tento súbor
+media.unreadable Tento obrázok sa nedá zobraziť
+menu.hint_adzap Automatické prepnutie prepne späť na aktuálny kanál ak uplynie zvolený čas
+menu.hint_adzap_writedata Zapísanie dát na základe stavu funkcie automatického prepnutia do priečinka /tmp/adzap.data
+menu.hint_adzap_zap Zapnutie na naposledy sledovaný kanál alebo na spustenie kanálu počas aktivácie časovača
+menu.hint_aplay Prehrávanie zvukových súborov
+menu.hint_assistant Opýtajte sa jazykového modelu: odpovedá a ovláda prijímač
+menu.hint_assistant_backend Ktorý jazykový model odpovedá: Claude, alebo server vo vašej sieti s protokolom OpenAI
+menu.hint_assistant_box_server Claude Desktop, Home Assistant a ďalší MCP klienti v sieti používajú nástroje asistenta
+menu.hint_assistant_box_server_enabled Odpovedať MCP klientom na adrese nižšie. Pri zapnutí sa vytvorí prístupový token.
+menu.hint_assistant_box_server_token Klienti ho posielajú ako bearer token. Prázdny: server zostane vypnutý.
+menu.hint_assistant_box_server_url Túto adresu zadajte v MCP klientovi
+menu.hint_assistant_effort Ako dôkladne Claude premýšľa pred odpoveďou. Nízke odpovedá najrýchlejšie.
+menu.hint_assistant_enabled Ponúknuť asistenta v menu Multimédiá: jazykový model, ktorý odpovedá a ovláda prijímač, alebo jeho vstavané príkazy
+menu.hint_assistant_mcp Servery s protokolom Model Context Protocol, ktorých nástroje smie asistent používať
+menu.hint_assistant_mcp_name Krátky názov, zobrazený pri použití nástroja tohto servera
+menu.hint_assistant_mcp_token Posiela sa ako bearer token, keď ho server vyžaduje
+menu.hint_assistant_mcp_url Adresa MCP koncového bodu servera (Streamable HTTP)
+menu.hint_assistant_openai_url Adresa servera po /v1, napríklad http://192.168.1.10:11434/v1
+menu.hint_assistant_public_url https adresa tunela alebo proxy pred prijímačom, pre MCP klientov z internetu ako claude.ai. Odpovedá tam len MCP a jeho prihlásenie.
+menu.hint_assistant_revoke Klienti prihlásení cez OAuth musia požiadať znova
+menu.hint_assistant_stt_device Zariadenie ALSA, z ktorého sa nahráva, napríklad default alebo plughw:1,0
+menu.hint_assistant_stt_language Hovorený jazyk ako kód, napríklad sk alebo en. Prázdne: server ho zistí sám.
+menu.hint_assistant_stt_url Server, ktorý prevádza reč na text (zvukový protokol OpenAI), po /v1
+menu.hint_assistant_voice Server na rozpoznávanie reči a mikrofón
+menu.hint_audio Zvukový výstup,\n Dolby Digital, SRS TrueVolume voľby a iné
+menu.hint_audio_adjust_vol_ac3 Špecifické nastavenie hlasitosti pre AC3 prúdy
+menu.hint_audio_adjust_vol_clear Vyčistenie všetkých uložených hodnôt pre PCM a AC3 prúdy
+menu.hint_audio_adjust_vol_pcm Špecifické nastavenie hlasitosti pre PCM prúdy
+menu.hint_audio_dd Automatické prepnutie na DolbyDigital zvukový pid,\nak je dostupný
+menu.hint_audio_description Ak má program zvukovú stopu so zvukovým opisom, vyberie sa; zapnutie hlasového výstupu zapne aj toto
+menu.hint_audio_output Kam ide zvuk: auto nechá vybrať PipeWire,\nostatné vyberú prvý výstup daného druhu
+menu.hint_audio_volstart Vždy nastaviť zvolenú hodnotu hlasitosti pri spustení
+menu.hint_audio_volstep Zvýšenie/zníženie kroku pre klávesy VOL +/-
+menu.hint_audioplayer_cover_as_screensaver Použitie obalu titulov alebo "folder.jpg" ako šetrič obrazovky
+menu.hint_audioplayer_defdir Prednastavený priečinok prehrávača hudby
+menu.hint_audioplayer_follow Pohyb vybraného ukazateľa zoznamu prehrávania\nna aktuálne hrajúcu pieseň
+menu.hint_audioplayer_order Zmena triedenia zoznamu prehrávania
+menu.hint_audioplayer_radio_glow Elipsy na obraze rádia žiaria do rytmu a občas po nich prebehne svetlo
+menu.hint_audioplayer_repeat Použiť opakovanie zoznamu prehrávania pri dosiahnutí konca
+menu.hint_audioplayer_sc_metadata Použije extrakciu meta-dát z prehrávaného zvuku
+menu.hint_audioplayer_title Použije SMS štýl vyhľadávania titulov v zozname prehrávania
+menu.hint_audioplayer_turntable Po 20 sekundách bez stlačenia tlačidla zobrazí gramofón, kým hrá hudba
+menu.hint_auto_lang Automatické prepnutie zvuku na preferovaný jazyk
+menu.hint_auto_subs Automatické spustenie titulkov pre preferovaný jazyk
+menu.hint_auto_update_check Nastaví intervalový režim pre kontroly aktualizácií.
+menu.hint_backup Záloha konfigurácie a kanálov do vybraného priečinka
+menu.hint_bedit Úprava obľúbených a buketov
+menu.hint_bluetooth_power Zapnúť alebo vypnúť adaptér Bluetooth
+menu.hint_bluetooth_scan Vyhľadať zariadenia, ktoré sú v režime párovania
+menu.hint_boot_slot Vyberie image, s ktorým sa prijímač spustí
+menu.hint_bouquetlist_mode Čo otvorí OK pri sledovaní televízie
+menu.hint_cec_mode CEC režim
+menu.hint_cec_sleep Prijímač prejde do pohotovostného režimu, keď sa TV prepne na iný vstup alebo sa vypne
+menu.hint_cec_standby Ovládanie externými CEC príkazmi v pohotovostnom režime
+menu.hint_cec_view_on Ovládanie externými CEC príkazmi pri sledovaní TV
+menu.hint_cec_volume Stlačením tlačidiel hlasitosti nastavíte hlasitosť pripojeného zvukového zariadenia
+menu.hint_cec_wakeup Prijímač sa zobudí, keď sa TV prepne na jeho vstup alebo sa stlačí tlačidlo napájania TV
+menu.hint_channellist_additional Zobrazenie doplnkových informácií\nv hlavnom okne
+menu.hint_channellist_enablesdt Povolí dynamické aktualizácie kanálov počas prevádzky
+menu.hint_channellist_epg_align Zarovnanie EPG udalostí
+menu.hint_channellist_fonts Zmena veľkosti písma zoznamu kanálov
+menu.hint_channellist_foot Zobrazenie ďalších informácií\nv dolnom boxe (päta)
+menu.hint_channellist_mode Použiť vybraný režim zoznamu kanálov pri spustení ak posledný režim je TV
+menu.hint_channellist_mode_radio Použiť vybraný režim zoznamu kanálov pri spustení ak posledný režim je Radio
+menu.hint_channellist_setup Konfigurácia GUI volieb zonamu kanálov
+menu.hint_channellist_show_channellogo Zobrazenie loga staníc v zozname kanálov
+menu.hint_channellist_show_channelnumber Zobrazenie čísla kanálu v zozname kanálov
+menu.hint_channellist_show_empty_favs Zobrazenie / skrytie prázdnych buketov v obľúbených
+menu.hint_channellist_show_eventlogo Zobrazenie alebo skytie lôg udalostí.
+menu.hint_channellist_show_infobox Zobraziť alebo skryť informačnú lištu na spodnom okraji v zozname kanálov
+menu.hint_channellist_show_res_icon Zobraziť alebo skryť ikonu signalizácie rozlíšenia
+menu.hint_clock_background Zobrazenie hodín s farbami témy vzhľadu
+menu.hint_clock_mode Zapnutie alebo vypnutie zobrazenia hodín
+menu.hint_clock_seconds Zobrazenie formátu času so sekundami
+menu.hint_clock_size Nastavenie veľkosti informačných hodín
+menu.hint_clock_textcolor Nastavenie ferieb číslic
+menu.hint_color_channellist_description_text Zmena farby popisu udalostí v zozname kanálov
+menu.hint_color_gradient Zapína alebo vypína farebné prechody pre rôzne položky ponuky
+menu.hint_colored_events Použiť odlišnú farbu pre aktuálnu alebo nasledujúcu udalosť
+menu.hint_colored_events_textcolor Zmena farby pre farebné udalosti v zozname kanálov a na informačnej lište
+menu.hint_colors Konfigurácia farieb GUI
+menu.hint_colors_shadow Nastavenie pre farbu tieňa.
+menu.hint_content_back Zmena farby podkladu GUI okna
+menu.hint_content_textcolor Zmena farby textu GUI okna
+menu.hint_dboxinfo Informácia o procesore a úložisku
+menu.hint_delete_channels Odstránenie všetkých kanálov
+menu.hint_delete_removed Vymazanie kanálov v bukete "Odstránené kanaly"
+menu.hint_epg_cache Maximálny počet dní pre ukladanie ďalších udalostí
+menu.hint_epg_dir Výber priečinka na disku alebo usb \npre uloženie EPG.
+menu.hint_epg_extendedcache Maximálny čas ukladania\npopisov doplňujúcich udalostí
+menu.hint_epg_fonts Zmena veľkosti písma okna EPG podrobností
+menu.hint_epg_max_events Maximálny počet uložených udalostí. Po dosiahnutí hranice\nEPG cache odstráni nasledujúce udalosti
+menu.hint_epg_old_events Hodiny po skončení udalosti, kedy sa označí\nako staré a odstráni sa z uložených
+menu.hint_epg_read Načíta uložené EPG údaje po zavedení z externého zariadenia a z XMLTV
+menu.hint_epg_read_frequently Prečíta si uložené EPG údaje vo viacerých intervaloch z externého zariadenia
+menu.hint_epg_save Uloženie EPG na disk alebo usb\pre načítanie po spustení
+menu.hint_epg_save_frequently Ukladanie EPG v pravidelných intervaloch na externé zariadenie
+menu.hint_epg_save_mode Ukladať EPG iba pre kanály uložené v obľúbených buketoch
+menu.hint_epg_save_standby Uložiť EPG pred prechodom do pohotovostného režimu
+menu.hint_epg_scan Výber buketov na prehľadávanie. Aktuálny buket pri prepnutí, vybrané bukety alebo všetky obľúbené
+menu.hint_epg_scan_mode Výber výsledku prijímača pre spustenie prehľadania EPG
+menu.hint_eventlist_additional Zobrazí podrobnejšie informácie\nv hlavnom okne
+menu.hint_eventlist_fonts Zmena veľkosti písma zoznamu udalostí
+menu.hint_factory Reset prijímača do výrobného stavu. Prijímač sa musí po resete zreštartovať.
+menu.hint_filebrowser_denydirectoryleave Nepovoliť prehrávaču súborov odísť z hlavného priečinka
+menu.hint_filebrowser_showrights Zobrazenie oprávnení súboru v prehrávači súborov
+menu.hint_fileplay_video Prehrávanie rôznych obrazových súborov
+menu.hint_font_gui Výber súboru písma pre GUI
+menu.hint_font_scaling Zvislé a vodorovné nastavenie globálnej mierky písma
+menu.hint_font_ttx Výber písma pre teletext
+menu.hint_fonts Konfigurácia písma GUI
+menu.hint_foot_back Zmena podkladovej farby päty GUI
+menu.hint_foot_textcolor Zmena farby textu okna päty GUI
+menu.hint_games Zobrazenie zoznamu inštalovaných hier
+menu.hint_hdd Formátovanie/kontrola pevného disku
+menu.hint_hdd_check Kontrola súborového systému (fsck)
+menu.hint_hdd_fmt Výber formátu disku
+menu.hint_hdd_format Vytvorenie HDD partície a jej formátovanie
+menu.hint_hdd_label Zadanie pomenovania zariadenia
+menu.hint_hdd_noise Nastavenie Automatic Acoustic Management\nnie je podporované u všetkých zariadení
+menu.hint_hdd_sleep Výber času zastavenia disku pri neaktivite
+menu.hint_hdd_statfs Určiť úroveň zaplnenia priečinka nahrávania v "infovieweri" a ak je dostupné, bude aktualizované na VFD
+menu.hint_hdd_tools Inicializácia HDD, kontrola súborového systému
+menu.hint_head_back Zmena farby podkladu nadpisu hlavičky
+menu.hint_head_textcolor Zmena farby nadpisu hlavičky
+menu.hint_imageinfo Informácia o inštalovanom programe
+menu.hint_inact_timer Automaticky vypne prijímač, ak sa počas nastaveného času (v minútach) nepoužíval
+menu.hint_inactive_back Zmena farby podkladu nektívnej položky
+menu.hint_inactive_textcolor Zmena farby textu neaktívnej položky
+menu.hint_inetradio Internetové rádia
+menu.hint_inetradio_autostart Automatické spustenie prehrávania prvej položky z obľúbených
+menu.hint_info Informácia o softvéri, systéme, streame a podmienenom prístupe
+menu.hint_infobar_back Zmena farby podkladu informačnej lišty
+menu.hint_infobar_buttons_usertitle Vynúti užívateľom definované názvy farebných tlačidiel
+menu.hint_infobar_casys áno: zobrazí všetko farebne,\n CA mini: jedna ikona zámku, CA mód: len aktívne systémy, nie: nezobrazí
+menu.hint_infobar_casys_frame zap: CA-Systém s rámom
+menu.hint_infobar_dd Zobrazenie DolbyDigital ikony
+menu.hint_infobar_filesys Zobrazenie úrovne obsadenia pamäte a disku
+menu.hint_infobar_fonts Zmena veľkosti fontu informačnej lišty
+menu.hint_infobar_logo Zobrazenie loga, čísla kanálu a signálu; Voľby v [zátvorkách] budú zobrazené v malom informačnom okne
+menu.hint_infobar_logo_dir Výber priečinka pre vyhľadanie loga kanálu
+menu.hint_infobar_on_epg Zobrazenie informačnej lišty pri zmene aktuálnej udalosti EPG
+menu.hint_infobar_res Zobrazenie ikony rozlíšenia kanálu
+menu.hint_infobar_sat Zobrazenie aktuálneho satelitného alebo káblového poskytovateľa
+menu.hint_infobar_setup Nastavenie vlastností informačnej lišty
+menu.hint_infobar_textcolor Zmena farby textu informačnej lišty
+menu.hint_infobar_tuner Zobrazenie číselnej ikony aktívneho tunera
+menu.hint_infoclock_setup Konfigurácia GUI nastavení informačných hodín
+menu.hint_keep_numbers Zachovať čísla kanálov po nasledujúcom vyhľadávaní\na úprave buketov
+menu.hint_key_binding Predefinovanie kláves použitých pre príkazové operácie
+menu.hint_key_load Nahrá klávesové skratky zo súboru
+menu.hint_key_repeatblock Oneskorenie po stlačení klávesy a pred\nprvým opakovním povelu
+menu.hint_key_repeatblockgeneric Oneskorenie medzi opakovanim povelov\npočas stlačenia klávesy
+menu.hint_key_right Výber funkcie kláves 'vľavo' a 'vpravo' v režime TV/Rádio a v prehrávači filmov
+menu.hint_key_save Uloží klávesové skratky do súboru s názvom keys.conf
+menu.hint_keys Rýchlosť opakovania diaľkového ovládača\nÚprava väzieb tlačidiel
+menu.hint_language OSD jazyk, časové pásmo\nPreferovaný zvuk a jazyk titulkov
+menu.hint_last_radio Spustenie prijímača na vybranom kanáli\nak posledný režim je Rádio
+menu.hint_last_tv Spustenie prijímača na vybranom kanáli\nak posledný režim je TV
+menu.hint_last_use Spustenie prijímača na poslednom použitom kanáli
+menu.hint_lcd4l_brightness Upravuje jas externého zobrazovača v normálnom režime
+menu.hint_lcd4l_brightness_standby Upravuje jas externého zobrazovača v pohotovostnom režime
+menu.hint_lcd4l_convert Prevod prehlásky pre vstavané LCD4Linux písmo
+menu.hint_lcd4l_display_type Výber typu externého zobrazovača
+menu.hint_lcd4l_logodir Priečinok pre logá.\nNúdzovo prednastavené na chybnom vstupe.
+menu.hint_lcd4l_skin Prepnúť medzi štýlmi\nŠtandardný, Užívateľský atď.
+menu.hint_lcd4l_skin_radio Prepnúť mód, ak je aktivovaný Rádiový mód
+menu.hint_lcd4l_support Aktivovať/deaktivovať LCD4Linux\nPodporované displeje: Pearl DPF, Samsung SPF
+menu.hint_load Načítanie Neutrino-HD nastavení grafického užívateľského rozhrania (GUI) zo súboru
+menu.hint_longkeypress_duration Stlačenie klávesy bude vyhodnotené ako "dlhý stisk klávesy" ak bude stlačené dlhšie ako špecifikovaný čas.
+menu.hint_lua Spustenie Lua doplnkov
+menu.hint_make_hdlist Automaticky vytvorí zoznamy HD a UHD kanálov na základe\ntypu kanálu a názvu
+menu.hint_make_newlist Vytvorí zoznam nedávno pridaných kanálov
+menu.hint_make_removedlist Vytvorí zoznam nedávno odstránených kanálov
+menu.hint_make_webradiolist Automaticky vytvorí WebR zoznam kanálov na základe\ntypu a názvu kanála
+menu.hint_make_webtvlist Automaticky vytvorí WebTV zoznam kanálov na základe\ntypu kanálu a názvu
+menu.hint_manage_settings Záloha, obnova, východzí stav, výrobné nastavenie prijímača
+menu.hint_media Prehrávanie filmov a hudby, prezeranie obrázkov
+menu.hint_menu_fonts Zmena veľkosti písma menu
+menu.hint_menu_hints Zobrazí túto nápovedu. Taktiež môžno kedykoľvek zmeniť použitím tlačidla ´HELP´.
+menu.hint_menu_numbers Zobraziť číslice rýchlej voľby pred položkami ponuky
+menu.hint_menu_pos Výber umiestnenia menu
+menu.hint_menus Konfigurácia volieb ponuky
+menu.hint_message_fonts Zmena veľkosti písma textu správ
+menu.hint_misc_cec HDMI-CEC voľby
+menu.hint_misc_channellist HD/Nové/Odstránené zoznamy kanálov, cyklické prepnutie
+menu.hint_misc_energy Použitie pohotovostného režimu, oneskorené vypnutie\nčasovače neaktivity
+menu.hint_misc_epg Voľby uloženia/načítania EPG, voľby ukladania EPG,\nEPG priečinok uloženia
+menu.hint_misc_general Spustenie do pohotovostného režimu, vyrovnávacia pamäť teletextu, hdd priečinok doplnkov,\núroveň debugovania
+menu.hint_misc_zapit Východzie TV/Radio kanály
+menu.hint_movie Prehrávanie filmov
+menu.hint_movieplayer_display_playtime Pri prehrávaní sa zobrazuje doba prehrávania namiesto titulu filmu na VFD
+menu.hint_net_bluetooth Spárovať a pripojiť reproduktory, slúchadlá, klávesnice, myši a gamepady
+menu.hint_net_dhcp Použije DHCP server pre automatickú konfiguráciu
+menu.hint_net_gateway Vloženie IP adresy brány smerovača
+menu.hint_net_hostname Zmena hosťovacieho názvu prijímača
+menu.hint_net_httpd Nastavenia webového servera (nhttpd)
+menu.hint_net_httpd_auth Vyžadovať prihlásenie pre webové rozhranie
+menu.hint_net_httpd_devices Zariadenia a prehliadače, ktoré boli spárované s týmto prijímačom
+menu.hint_net_httpd_host Adresa/host pre viazanie\n(prázdne alebo 0.0.0.0 pre všetky)
+menu.hint_net_httpd_https Ponúkať webové rozhranie aj cez HTTPS, s certifikátom prijímača
+menu.hint_net_httpd_https_port TCP port pre HTTPS (443, alebo 8443, ak 443 nie je povolený)
+menu.hint_net_httpd_new_cert Vytvoriť nový certifikát; zariadenia, ktoré dôverovali starému, musia dôverovať novému
+menu.hint_net_httpd_noauth Klienti bez prihlásenia\n(IP/host oddelené čiarkou)
+menu.hint_net_httpd_pair Zobraziť kód na naskenovanie; zariadenie potom funguje ako diaľkový ovládač
+menu.hint_net_httpd_pass Heslo pre HTTP autentifikáciu
+menu.hint_net_httpd_port TCP port webového rozhrania (1-65535)
+menu.hint_net_httpd_user Používateľ pre HTTP autentifikáciu
+menu.hint_net_if Výber interface pre konfiguráciu
+menu.hint_net_ipaddress Vloženie IP adresy vášho prijímača
+menu.hint_net_mount Konfigurácia, pripojenie a odpojenie sieťových zdieľaní. Podpora NFS a CIFS.
+menu.hint_net_nameserver Zadanie IP adresy DNS servera
+menu.hint_net_netmask Zadanie sieťovej masky, ak netušíte použite 255.255.255.0
+menu.hint_net_nfs_mount Konfigurácia a pripojenie sieťových zdieľaní
+menu.hint_net_show Zobrazenie aktuálneho sieťového nastavenia
+menu.hint_net_ssid_scan Vyhľadanie dostupných WLAN sietí
+menu.hint_net_test Test sieťového pripojenia: ping brány,\n názov servera a externé IP
+menu.hint_net_wlan Vyhľadať bezdrôtové siete a pripojiť sa k jednej z nich
+menu.hint_network IP adresa, brána, DNS, Synch. času\nSieťové zdieľanie a služby
+menu.hint_new_zap_mode Povoliť prepnutie kanálu počas prehliadania\n(mód prepnutia tlačidlom 'MUTE' v zozname kanálov)
+menu.hint_numeric_adjust Nastavenie režimu zoznamu kanálov na číselné prepnutie
+menu.hint_osd Farby, písma, veľkosť obrazu\nvzhľad a možnosti GUI
+menu.hint_osd_behavior_infobar Zobraziť infobar v závislosti od nastaveného času alebo ručne zapnúť či vypnúť
+menu.hint_osd_language Výber OSD jazyka
+menu.hint_osd_timing Po tejto dobe OSD zmizne
+menu.hint_pictureviewer_defdir Predvolený priečinok prehliadača obrázkov
+menu.hint_pictureviewer_slide_time Interval zmeny obrázka, v sekundách
+menu.hint_picview Sledovanie obrázkov
+menu.hint_poweroff_menu Otvorí podmenu s možnosťami napájania: vypnutie, pohotovostný režim, reštart, časovač vypnutia, nastavenia úspory energie a pluginy.
+menu.hint_pref_lang Výber preferovaných jayzkov zvuku a EPG\nvýber 'none' pre nepoužitie
+menu.hint_pref_subs Výber preferovaných jazykov titulkov\nvýber 'none' pre nepoužitie
+menu.hint_progressbar Výber volieb ukazateľa
+menu.hint_progressbar_active Zmena farby aktívnej časti stavového ukazateľa
+menu.hint_progressbar_color Zobrazenie farebného ukazateľa
+menu.hint_progressbar_gradient Pridanie vertikálneho jasového gradientu do stavového ukazateľa
+menu.hint_progressbar_infobar_position Vyberie možnosti ukazateľa v infobare
+menu.hint_progressbar_passive Zmena farby pasívnej časti stavového ukazateľa
+menu.hint_progressbar_timescale_green Výber množstva zelenej vo farebnosti infobaru
+menu.hint_progressbar_timescale_invert Výber preferovaného farebného prechodu
+menu.hint_progressbar_timescale_red Výber množstva červenej vo farebnosti infobaru
+menu.hint_progressbar_timescale_yellow Výber množstva žltej vo farebnosti infobaru
+menu.hint_record_already_found_check Kontroly pred nastavením nového časovača nahrávania v prípade, že titulný titul už existuje
+menu.hint_record_apid_ac3 Nahrá AC3 zvukové pidy
+menu.hint_record_apid_alt Nahrá ostatné zvukové pidy
+menu.hint_record_apid_std Nahrá prvý zvukový pid
+menu.hint_record_apids Konfigurácia volieb zvukových pidov pre nahrávanie
+menu.hint_record_auto_cover Obrázok pre každú nahrávku: po skončení plagát z TMDB alebo inak snímka z nahrávky, pri prehrávaní snímka z miesta
+menu.hint_record_chandir Vytvoriť priečinok s názvom kanálu\npre uloženie nahrávky
+menu.hint_record_data_dvbsub Nahrá pid/stream s titulkami
+menu.hint_record_data_vtxt Nahrá pid/stream s teletextom
+menu.hint_record_dir Výber priečinka pre ukladanie nahrávok
+menu.hint_record_end Zastaviť nahrávanie po max. čase alebo\npo čase ukončenia aktuálnej udalosti
+menu.hint_record_mark_ads Po nahrávke bez značiek reklám od stanice nájde reklamné bloky podľa loga stanice a nastaví záložky, ktoré ich preskočia.
+menu.hint_record_slow_warn Zobrazenie upozornenia, ak nahrávací buffer je blízko k preplneniu
+menu.hint_record_startstop_msg Zobrazenie správy o začatí/ukončení nahrávania pri začatí alebo ukončení
+menu.hint_record_tdir Výber priečinka pre uloženie nahrávok časového posunu\nv režime dočasného časového posunu
+menu.hint_record_time Dĺžka nahrávania v prípade spustenia nahrávania tlačidlom nahrávania (REC)
+menu.hint_record_time_ts Dĺžka časového posunu pred zastavením keď je použitý
+menu.hint_record_timeafter Zastavenie nahrávania po ukonční udalosti v minútach
+menu.hint_record_timebefore Spustenie nahrávania pred začatím udalosti v minútach
+menu.hint_record_timer Konfigurácia volieb časového nahrávania
+menu.hint_record_timeshift Konfigurácia volieb časového posunu
+menu.hint_record_timeshift_auto Automatické spustenie časového posunu po zmene kanálu, v sekundách
+menu.hint_record_timeshift_pause Spustenie prehrávania časového posunu v pauza móde
+menu.hint_record_zap Prepnutie na nahrávaný kanál pri zobrazení oznámenia o začatí nahrávania
+menu.hint_record_zap_pre_time Prepnutie na kanál pred začatím udalosti v časovači, v minútach.
+menu.hint_recording Voľby nahrávania a časového posunu, zabezpečenie časovača, voľby zvukových pidov
+menu.hint_reload_channels Znovunačítanie kanálov z pamäte
+menu.hint_reload_plugins Znovunačítanie doplnkov z pamäte
+menu.hint_reset Resetovanie GUI nastavení do východzích hodnôt, konfigurácia tunera a kanálov bez zmien
+menu.hint_restore Obnova konfigurácie a kanálov zo zvolenej zálohy
+menu.hint_rotor_swap Výmena umiestnenia motora východ/západ v ovládaní motora
+menu.hint_rounded_corners Vykresľovanie zaoblených alebo hranatých rohov okien
+menu.hint_saveas Uloženie Neutrino-HD nastavení grafického užívateľského rozhrania (GUI) do súboru
+menu.hint_scan_auto Prehľadanie vybraného satelitu
+menu.hint_scan_autoall Prehľadanie niektorých vybraných satelitov
+menu.hint_scan_autoall_select Pridá vybrané satelity do prehľadávania
+menu.hint_scan_bouquet aktualizácia: pridá aktuálne bukety\nzmazať všetky:odstráni staré bukety, bez zmien: nepridá alebo nezmení
+menu.hint_scan_bouquet_writenames Zapísanie názvov služieb do buketov \n nikdy -> len obľúbené -> len poskytovateľ -> oba
+menu.hint_scan_bw Výber šírky pásma kanálu
+menu.hint_scan_cable Výber káblovej siete na prehľadanie
+menu.hint_scan_cable_simple Káblové prehľadávanie s možnosťou\nčíslovania kanálov poskytovateľom
+menu.hint_scan_commited Výber potvrdeného vstupu pre\ntento satelit
+menu.hint_scan_delsys Výber odbavovacieho systému pre tento kanál/TP
+menu.hint_scan_diseqc Výber vstupu DiSEqC prepínača pre\ntento satelit
+menu.hint_scan_diseqcorder Poradie príkazov DiSEqC (potvrdený/nepotvrdený) pre kaskádne prepínače
+menu.hint_scan_diseqcrepeat DiSEqC opakovania pre kaskádne prepínače
+menu.hint_scan_diseqctype Výber typu DiSEqC / Unicable\n'Rozšírené' môžete použiť na nepotvrdené prepínače
+menu.hint_scan_fec Výber FEC transpondéra
+menu.hint_scan_felink Výber tuneru pre vzájomné prepojenie
+menu.hint_scan_femode Výber typu pripojeného tuneru
+menu.hint_scan_fenosame Pre dve rovnaké CI+ jednotky :\nPoužívajte rovnaký tuner iba s rovnakým ID služby
+menu.hint_scan_feretries Počet pokusov pri zlyhaní ladenia
+menu.hint_scan_fesetup Konfigurácia tuneru(ov)
+menu.hint_scan_fetimeout Čas čakania na signál, v desatinách sekundy
+menu.hint_scan_freq Zadanie frekvencie transpondéra
+menu.hint_scan_fta Pridá len Free-To-Air (nekódované) kanály
+menu.hint_scan_gi Výber ochranného intervalu pre tento pozemný kanál
+menu.hint_scan_hierarchy Výber hierarchie pre tento pozemný kanál
+menu.hint_scan_ladirection Výber umiestnenia zemepisnej šírky
+menu.hint_scan_latitude Zadanie vašej zemepisnej šírky
+menu.hint_scan_lnbconfig Konfigurácia LNB parameterov pre tento satelit
+menu.hint_scan_lodirection Výber umiestnenia zemepisnej dĺžky
+menu.hint_scan_lofh Frekvencia oscilátora horného pásma LNB
+menu.hint_scan_lofl Frekvencia oscilátora spodného pásma LNB
+menu.hint_scan_lofs Frekvencia prepnutia pásma LNB
+menu.hint_scan_logical Použije číslovanie predvolieb poskytovateľom
+menu.hint_scan_logical_hd Ak je dostupná SD a HD verzia kanálu\nvloží HD na začiatok zoznamu
+menu.hint_scan_longitude Zadanie vašej zemepisnej dĺžky
+menu.hint_scan_manual Použije vybrané parametre na\nmanuálne prehľadanie transpondéra
+menu.hint_scan_mod Výber modulácie transpondéra
+menu.hint_scan_motor Možnosti motora, satelitný vyhľadávač
+menu.hint_scan_motor_18v Použije 18V pri pohybe motora
+menu.hint_scan_motor_speed Rýchlosť pohybu motora v 1/10 stupňa\nza sekundu
+menu.hint_scan_motorpos Výber čísla uloženej pozície pre tento satelit,\nignoruje sa, ak je zapnutý USALS
+menu.hint_scan_nid Vloženie network ID (dekadicky)
+menu.hint_scan_nit Pridanie transpondérov zo sieťovej informácie
+menu.hint_scan_pids Hľadať a uložiť audio/video/PMT PIDy
+menu.hint_scan_pol Výber polarizácie transpondéra
+menu.hint_scan_rate Zadanie symbolovej rýchlosti transpondéra
+menu.hint_scan_reset_numbers Resetovanie existujúcich čísel kanálov\na prečíslovanie kanálov po vyhľadaní
+menu.hint_scan_satadd Pridanie satelitov pre tento vstupný diel
+menu.hint_scan_satellite Výber satelitu pre prehľadávanie
+menu.hint_scan_satenable Použije satelit pre tento vstupný diel
+menu.hint_scan_satfind Satelitný vyhľadávač: manuálny pohyb vášho motora\npre nastavenie uložených pozícií
+menu.hint_scan_satsetup Konfigurácia volieb satelitu
+menu.hint_scan_scantype Výber, aké typy kanálov hľadať
+menu.hint_scan_setup_fe Konfigurácia volieb vybraného vstupného dielu
+menu.hint_scan_start Spustenie hľadania. Môžete použiť 'EXIT' tlačidlo na zastavenie
+menu.hint_scan_test Test signálu z tohto transpondéra
+menu.hint_scan_tpselect Výber transpondéra pre prehľadanie
+menu.hint_scan_transmit_mode Výber režimu prenosu pre tento pozemný kanál
+menu.hint_scan_uncommited Výber nepotvrdeného vstupu pre\ntento satelit
+menu.hint_scan_usals USALS možnosti
+menu.hint_scan_usals_repeat Opakuje príkazy pohybu motora USALS \nak si myslíte, že pohyb je nestabilný
+menu.hint_scan_usalsall Nastavenie USALS označenia pre všetky satelity
+menu.hint_scan_useusals Použije USALS pre tento satelit,\nak je zapnuté, pozícia motora sa ignoruje
+menu.hint_scrambled_message Zobrazenie správy kódovania, pokiaľ kanál nebol dekódovaný
+menu.hint_screensaver_delay Nastaví čas (v minútach) po ktorom sa spustí šetrič obrazovky
+menu.hint_screensaver_dir Výber priečinka v ktorom sa spustí šetrič obrazovky
+menu.hint_screensaver_enable_text_info Zobraziť ďalšie textové informácie, ak sú k dispozícii.
+menu.hint_screensaver_mode Voľba režimu šetriča obrazovky.
+menu.hint_screensaver_random Povoliť/zakázať náhodnú voľbu obrázku.
+menu.hint_screensaver_setup Konfigurácia volieb šetriča obrazovky pre prehrávač hudby a mód rádia
+menu.hint_screensaver_timeout Výber času pre zmenu obrázkov v šetriči obrazovky
+menu.hint_screensetup Nakonfiguruje okraje obrazovky
+menu.hint_screenshot_count Pokiaľ žiadny GUI na obrazovke, môže byť uložených 1-5\nsériových zosnímaní
+menu.hint_screenshot_cover Zap: Pokiaľ prehráva nahrávky, prepíše jedno\nzachytenie do zobrazenia v Prehrávači filmov
+menu.hint_screenshot_dir Výber priečinka pre uloženie zachyteného obrázku
+menu.hint_screenshot_format Formát súboru pre uloženie zachyteného obrázku
+menu.hint_screenshot_setup Konfigurácia volieb zosnímania obrázku
+menu.hint_screenshot_video Vrátane živého obrazu v zosnímanom obrázku
+menu.hint_selected_back Zmena farby podkladu označenej položky
+menu.hint_selected_text Zmena farby textu označenej položky
+menu.hint_service Nastavenie tuneru, vyhľadanie služieb,\núprava buketov, aktualizácia softvéru
+menu.hint_service_scan Automatické / manuálne vyhľadávanie staníc, FastScan, Test signálu
+menu.hint_settings Konfigurácia Neutrino-HD, sieť, zvuk, obraz, OSD a iné
+menu.hint_show_mute_icon Zobrazenie ikony umlčania, ak nastavenie hlasitosti bude 0
+menu.hint_shutdown_block_recording Prijímač sa úplne nevypne, kým prebieha nahrávanie alebo je naplánovaný časovač nahrávania. Vypne sa až vtedy, keď nečaká žiadne nahrávanie.
+menu.hint_shutdown_count Čas prepnutia prijímača z pohotovostného režimu do stavu vypnutia
+menu.hint_shutdown_rcdelay Aktivuje vypnutie prijímača, ak je tlačidlo zapnutia\nstlačené viac ako 1 sekundu
+menu.hint_shutdown_real Aktivuje pohotovostný režim\nAk je zakázané, tlačidlo zapnutia vypne prístroj
+menu.hint_sleeptimer_min Predvolená hodnota (v minútach) pre dialóg časovača vypnutia. Sama nič nespúšťa.
+menu.hint_sms_channel Ak povolené, číselné klávesy v zozname kanálov budú použité pre vyhľadávanie kanálu v štýle SMS
+menu.hint_soft_restart Reštartovanie Neutrino-HD bez rebootu
+menu.hint_softupdate_check Kontrola dostupných aktualizácií, stiahnutie a naprogramovanie firmvéru
+menu.hint_softupdate_check_local Výber a programovanie firmvéru z lokálneho súboru
+menu.hint_softupdate_settings Priečinok lokálnej aktualizácie a konfiguračný súbor pre nastavenie
+menu.hint_speech Čítať ponuky, zoznamy a správy nahlas; dlhé stlačenie tlačidla pomocníka zapne alebo vypne hlasový výstup
+menu.hint_speech_rate Ako rýchlo sa hovorí, od 1 (pomaly) po 10 (rýchlo)
+menu.hint_start_tostandby Zostane po spustení v pohotovostnom režime
+menu.hint_streaminfo Aktuálna informácia kanálu: pidy, signál a kvalita,\nBitrate graf
+menu.hint_sw_update Aktualizácia softvéru
+menu.hint_theme Výber prednastavených farebných vzhľadov\nUloženie alebo nahranie vzhľadu zo súborov
+menu.hint_timeouts Konfigurácia času zmiznutia GUI okien\nv sekundách
+menu.hint_timeouts_static_messages Časový limit pre konkrétne správy s interakciou používateľa
+menu.hint_timer_followscreenings Zobrazenie výberu s nasledujúcimi zobrazeniami pre programovanie časovača. "Vždy" zobrazuje výber, aj keď je nájdená len jedna udalosť
+menu.hint_timer_series Pravidlá, ktoré nahrajú každú epizódu seriálu. OK zmaže pravidlo spolu s časovačmi, ktoré nastavilo.
+menu.hint_timers Pridanie/Odstránenie/Upravenie plánovaného\nnahrávania, pripomienky atď.
+menu.hint_timezone Výber časového pásma
+menu.hint_tmdb_enabled Povolenie alebo zakázanie podpory TMDb (themoviedb.org)
+menu.hint_tvradio_switch Prepínanie medzi TV a Rádio režimom
+menu.hint_uni_setup Konfigurácia unicable frekvencie, uživateľského pásma a PINu
+menu.hint_upnp Univerzálny Plug & Play prehliadač
+menu.hint_vfd LED diódy predného panelu, nastavenia VFD
+menu.hint_vfd_infoline Vybrať si zobrazenie na hlavnom riadku VFD
+menu.hint_vfd_notify_rclock Zobrazí upozornenie v prípade, že je stlačená klávesa a diaľkové ovládanie je v uzamknutom režime
+menu.hint_vfd_scroll Povolí alebo zakáže pohyb textu na VFD
+menu.hint_video Obrazový výstup, rozlíšenie, formát\nPomer strán, voľby režimu rýchleho prepnutia
+menu.hint_video_43mode Režim obrazovky pre 4:3 obsah na 16:9 TV
+menu.hint_video_dim O koľko sa stmaví televízny obraz, kým je otvorené menu; 0 = vypnuté
+menu.hint_video_format Pomer TV obrazu
+menu.hint_video_mode Obrazový režim HDMI výstupu
+menu.hint_volume Konfigurácia volieb okna hlasitosti
+menu.hint_volume_digits Číselné zobrazenie ukazateľa hlasitosti Zap/Vyp
+menu.hint_volume_pos Výber pozície indikátora hlasitosti
+menu.hint_volume_size Výber výšky indikátora hlasitosti
+menu.hint_webradio_setup Kanály WebRadio tu nakonfigurované budú k dispozícii v štandartných zoznamoch kanálov
+menu.hint_webtv_box_tuners Ohlási tunery tohto prijímača v sieti a pridá DVB kanály iných prijímačov Neutrino s príjmom medzi webové kanály.
+menu.hint_webtv_setup Tu nakonfigurované WebTV kanály budú k dispozícii v štandartnom zozname kanálov
+menu.hint_window_size Zoznam kanálov, EPG-Infp a niektoré iné okná sú zmenšené týmto faktorom
+menu.hint_xmltv_setup Nakonfigurujte súbory XMLTV s údajmi EPG na opis televíznych zoznamov
+menu.hint_zap_cycle Pri prepínaní kanálov zotrvať v aktuálnom bukete
+menu.next Ďalej
+message.frame_enable_hint Aktivácia rámikov pre správy a okná správ
+messagebox.back Späť
+messagebox.cancel Zrušiť
+messagebox.discard Zrušiť zmeny?
+messagebox.info Informácia
+messagebox.no Nie
+messagebox.ok OK
+messagebox.yes Áno
+miscsettings.channellist Nastavenie zoznamu kanálov
+miscsettings.channellist_enablesdt Aktualizácia transpondéra na pozadí
+miscsettings.channellist_epgtext_alignment Zarovnať EPG text
+miscsettings.channellogos Logá kanálov
+miscsettings.colored_events Program farebne
+miscsettings.colored_events_0 žiadny
+miscsettings.colored_events_1 aktuálny
+miscsettings.colored_events_2 nasledujúci
+miscsettings.colored_events_channellist V zozname kanálov
+miscsettings.colored_events_infobar Na informačnej lište
+miscsettings.energy Energia
+miscsettings.epg_cache Ukladanie EPG (dni)
+miscsettings.epg_dir Priečinok EPG
+miscsettings.epg_extendedcache Podrobný popis udalostí (hod.)
+miscsettings.epg_head Nastavenie EPG
+miscsettings.epg_max_events Maximum udalostí
+miscsettings.epg_old_events Odstrániť neaktuálne EPG (hod.)
+miscsettings.epg_read Obnoviť EPG po reštarte
+miscsettings.epg_read_frequently Obnovovať EPG
+miscsettings.epg_save Uložiť EPG pred vypnutím
+miscsettings.epg_save_frequently Periodické ukladanie EPG
+miscsettings.epg_save_mode Iba obľúbené
+miscsettings.epg_save_standby Uložiť EPG v pohotovostnom režime
+miscsettings.epg_scan Prehľadávanie EPG
+miscsettings.epg_scan_always Vždy
+miscsettings.epg_scan_bouquets Prehľadávanie EPG buketov
+miscsettings.epg_scan_bq Aktuálny buket
+miscsettings.epg_scan_fav Obľúbené
+miscsettings.epg_scan_live Naživo
+miscsettings.epg_scan_sel Vybrané
+miscsettings.epg_scan_standby V pohotovostnom režime
+miscsettings.general Hlavné nastavenia
+miscsettings.infobar Informačná lišta
+miscsettings.infobar_buttons_usertitle Užívateľské názvy farebných kláves
+miscsettings.infobar_casystem_display Zobrazenie CA-Systému
+miscsettings.infobar_casystem_dotmatrix CA displej s bodmi
+miscsettings.infobar_casystem_frame CA displej s rámom
+miscsettings.infobar_casystem_mini CA mini
+miscsettings.infobar_casystem_mode diskrétne
+miscsettings.infobar_disp Zobraziť logo
+miscsettings.infobar_disp_0 Názov kanálu [Číslo kanálu]
+miscsettings.infobar_disp_1 Číslo kanálu, Názov kanálu [Logo]
+miscsettings.infobar_disp_2 Logo [Číslo kanálu]
+miscsettings.infobar_disp_3 Logo, Názov kanálu [Signál]
+miscsettings.infobar_disp_4 Logo, Názov kanálu [Číslo kanálu]
+miscsettings.infobar_disp_5 Logo [Signál]
+miscsettings.infobar_disp_6 Číslo kanálu, Logo [Signál]
+miscsettings.infobar_disp_7 Číslo kanálu [Logo]
+miscsettings.infobar_logo_hdd_dir Priečinok pre logo
+miscsettings.infobar_sat_display Káblový/satelitný poskytovateľ
+miscsettings.infobar_show Zobraziť Info pri zmene EPG
+miscsettings.infobar_show_dd_available Zobraziť DD ak je dostupné
+miscsettings.infobar_show_res Zobraziť rozlíšenie v stavovom riadku
+miscsettings.infobar_show_res_simple jednoduché
+miscsettings.infobar_show_sysfs_hdd Indikátor zaplnenia (sysFS a HDD)
+miscsettings.infobar_show_tuner Zobraziť aktívny tuner
+miscsettings.infoclock Informačné hodiny
+miscsettings.onlineservices Živé služby
+miscsettings.progressbar Ukazateľ
+miscsettings.progressbar_design_0 body
+miscsettings.progressbar_design_1 zvislé čiary
+miscsettings.progressbar_design_2 vodorovné čiary
+miscsettings.progressbar_design_3 farebná škála
+miscsettings.progressbar_design_4 jednofarebne
+miscsettings.progressbar_design_long Vzhľad
+miscsettings.progressbar_gradient 3D efekt
+miscsettings.progressbar_infobar_position Pozícia
+miscsettings.progressbar_infobar_position_0 štandardne
+miscsettings.progressbar_infobar_position_1 pod názvom kanálu
+miscsettings.progressbar_infobar_position_2 úzky pod názvom kanálu
+miscsettings.progressbar_infobar_position_3 zúžený medzi EPG udalosťami
+miscsettings.progressbar_timescale Časová os
+miscsettings.progressbar_timescale_green zelená
+miscsettings.progressbar_timescale_green_red zo zelenej do červenej
+miscsettings.progressbar_timescale_invert Farebný prechod
+miscsettings.progressbar_timescale_red červená
+miscsettings.progressbar_timescale_red_green z červenej do zelenej
+miscsettings.progressbar_timescale_yellow žltá
+miscsettings.radiotext RádioText
+miscsettings.shutdown_block_recording Chrániť nahrávania pred úplným vypnutím
+miscsettings.shutdown_count Vypnúť po (min.)
+miscsettings.shutdown_real Povoliť pohotovostný režim
+miscsettings.shutdown_real_rcdelay Oneskorenie vypnutia
+miscsettings.sleeptimer Čas vypnutia pri neaktivite
+miscsettings.sleeptimer_min Prednastavený časovač vypnutia
+miscsettings.streaming Streamovanie
+miscsettings.volume Hlasitosť
+miscsettings.zapto_pre_time Korekcia času prepnutia kanálu
+motorcontrol.head Satelitný vyhľadávač
+motorcontrol.network Informácia siete
+moviebrowser.ask_rec_to_delete Vymazanie nahrávaných filmových stôp!\n[%s]\nSkutočne vykonať?
+moviebrowser.book_add Pridať záložku
+moviebrowser.book_clear_all Vyčistiť všetko
+moviebrowser.book_head Záložky
+moviebrowser.book_lastmoviestop Posledné prerušenie:
+moviebrowser.book_movieend Koniec filmu:
+moviebrowser.book_moviestart Začiatok filmu:
+moviebrowser.book_name Názov:
+moviebrowser.book_new Nová záložka
+moviebrowser.book_no_end Nedefinovaný koniec záložky
+moviebrowser.book_position Pozícia:
+moviebrowser.book_type Skok (<0 vzad , >0 vpred):
+moviebrowser.book_type_backward Opakovať
+moviebrowser.book_type_forward Skok za
+moviebrowser.browser_frame_high Výška prehliadača [%]
+moviebrowser.browser_row_head Nastavenia riadku
+moviebrowser.browser_row_item Položka stĺpca
+moviebrowser.browser_row_nr Počet stĺpcov
+moviebrowser.browser_row_width Šírka stĺpca [%]
+moviebrowser.cache_dir Priečinok vyrovnávacej pamäte
+moviebrowser.copies Kopírovať skoky z filmu do nových súborov ?
+moviebrowser.copy Kopírovať skoky z filmu do nového súboru ?
+moviebrowser.copy_failed Kopírovanie zlyhalo, je tam skok záložiek a dostatok voľného miesta ?
+moviebrowser.copying Kopírovanie, prosím čakajte ...
+moviebrowser.cut Vystrihnúť skoky z filmu ?
+moviebrowser.cut_failed Vystrihovanie zlyhalo, je tam skok záložiek a dostatok voľného miesta ?
+moviebrowser.cutting Strihanie filmu, prosím čakajte ...
+moviebrowser.delete_all Vymazať všetky označené filmy bez opýtania?
+moviebrowser.delete_info Mazanie súborov, prosím čakajte ...
+moviebrowser.delete_movie Zmazať film
+moviebrowser.delete_screenshot Zmazať zachytený obrázok?
+moviebrowser.dir Priečinok
+moviebrowser.directories Priečinky
+moviebrowser.edit_book_name_info1 Zadanie nového názovu záložky
+moviebrowser.edit_book_name_info2 Názov záložky
+moviebrowser.edit_book_pos_info1 Zadanie novej pozície (s)
+moviebrowser.edit_book_pos_info2 ????
+moviebrowser.edit_book_type_info1 Zadanie novej dĺžky skoku (s)
+moviebrowser.edit_book_type_info2 <0 vzad , >0 vpred, 0: nikde
+moviebrowser.edit_serie Zadanie názvu série
+moviebrowser.filter_off Vypnúť filter
+moviebrowser.foot_filter Filter:
+moviebrowser.foot_list Zoznam
+moviebrowser.foot_options Voľby
+moviebrowser.foot_play Štart filmu
+moviebrowser.foot_refresh Obnoviť zoznam
+moviebrowser.foot_sort Triedenie:
+moviebrowser.foot_wall Stena
+moviebrowser.head Moje nahrávky
+moviebrowser.head_all_movies Všetky filmy:
+moviebrowser.head_filter Filtrovanie filmov podľa kategórie:
+moviebrowser.help_button_blue Znovunačítanie informácií o filmoch
+moviebrowser.help_button_green Ukázať filter výberu
+moviebrowser.help_button_left Prepnúť aktívne okno
+moviebrowser.help_button_menu Info o filme a nastavenia
+moviebrowser.help_button_mute Vymazať filmy
+moviebrowser.help_button_play Označiť filmy
+moviebrowser.help_button_red Zmena zoradenia
+moviebrowser.help_button_right Prepnúť aktívne okno
+moviebrowser.help_button_yellow Prepnúť medzi zoznamom a stenou
+moviebrowser.hide_series Skryť seriály
+moviebrowser.hint_copy_onefile Vytvorenie nového filmu zo záložiek filmu
+moviebrowser.hint_copy_several Vytvorenie niekoľko nových filmov zo záložiek filmu
+moviebrowser.hint_cut Vystrihnutie záložiek z filmu a vytvorenie nového filmu
+moviebrowser.hint_newbook_forward Nový skok vpred spustený\n'%s' definuje koncovú pozíciu, '0' zrušiť
+moviebrowser.hint_truncate Skrátenie všetkých údajov za koncovú záložku
+moviebrowser.info_audio Zvuk
+moviebrowser.info_channel Kanál
+moviebrowser.info_file Súbor
+moviebrowser.info_filename Názov
+moviebrowser.info_genre_major Žáner
+moviebrowser.info_genre_minor Vedľajší žáner
+moviebrowser.info_head Informácia o filme
+moviebrowser.info_head_update Uložiť zmeny vo všetkých informačných súboroch filmu
+moviebrowser.info_info1 Žáner alebo epizódy
+moviebrowser.info_info2 Popis filmu
+moviebrowser.info_length Dĺžka (Min)
+moviebrowser.info_parental_lockage Rodičovský zámok
+moviebrowser.info_parental_lockage_always nikdy
+moviebrowser.info_path Umiestnenie
+moviebrowser.info_prevplaydate Dátum posledného pozerania
+moviebrowser.info_prodcountry Krajina
+moviebrowser.info_prodyear Rok
+moviebrowser.info_quality Kvalita
+moviebrowser.info_rating Hodnotenie
+moviebrowser.info_recorddate Dátum nahrávky
+moviebrowser.info_serie Seriál
+moviebrowser.info_size Veľkosť (MB)
+moviebrowser.info_spacer Medzerník
+moviebrowser.info_title Titul
+moviebrowser.info_videoformat Obraz
+moviebrowser.load_default Obnoviť predvolené hodnoty
+moviebrowser.menu_copy_onefile Kopírovať film
+moviebrowser.menu_copy_several Kopírovať a rozdeliť film
+moviebrowser.menu_cut Vystrihnúť film
+moviebrowser.menu_cut_head Kopírovať, vystrihnúť a skrátiť
+moviebrowser.menu_data_request Online požiaavka na databázu
+moviebrowser.menu_directories_head Priečinky
+moviebrowser.menu_edit úprava
+moviebrowser.menu_main_bookmarks Záložky
+moviebrowser.menu_main_head Info o filme a nastavenia
+moviebrowser.menu_nfs_head Nastavenia NFS
+moviebrowser.menu_parental_lock_activated_no nie
+moviebrowser.menu_parental_lock_activated_yes áno
+moviebrowser.menu_parental_lock_head Blokovanie
+moviebrowser.menu_parental_lock_rate_head Blokovať film
+moviebrowser.menu_save Uložiť zmeny
+moviebrowser.menu_save_all Spustiť aktualizáciu informácií o súbore
+moviebrowser.menu_settings Nastavenia
+moviebrowser.menu_truncate Skrátiť film
+moviebrowser.message_keep_storage_settings Chcete zachovať nastavenia úložiska pre použité a povolené adresáre?
+moviebrowser.option_browser Možnosti prehliadača
+moviebrowser.reload_at_start Načítanie informácie o filme pri štarte
+moviebrowser.remount_at_start Pripojiť pri štarte
+moviebrowser.scan_for_movies Hľadať pre filmy ...
+moviebrowser.serie_head Seriály
+moviebrowser.serie_name Zmena názvu
+moviebrowser.short_audio Zvuk
+moviebrowser.short_channel Kanál
+moviebrowser.short_country Krajina
+moviebrowser.short_filename Názov
+moviebrowser.short_format Formát
+moviebrowser.short_genre_major Hlavný žáner
+moviebrowser.short_genre_minor Vedlajší žáner
+moviebrowser.short_info1 Žáner/Epizódy
+moviebrowser.short_info2 Popis
+moviebrowser.short_length Dĺžka
+moviebrowser.short_path Umiestnenie
+moviebrowser.short_quality * (kvalita)
+moviebrowser.short_rating Hlasy
+moviebrowser.short_serie Serial
+moviebrowser.short_size MB
+moviebrowser.short_spacer Medzerník
+moviebrowser.short_title Titul
+moviebrowser.start_head Pozerať film od:
+moviebrowser.start_record_start Začiatok filmu
+moviebrowser.truncate Skrátiť film ?
+moviebrowser.truncate_failed Chybné skrátenie.
+moviebrowser.truncate_failed_playing Možnosť skrátiť prehrávanie filmu.
+moviebrowser.truncating Skracovanie filmu, prosím čakajte ...
+moviebrowser.use_dir Použiť priečinok
+moviebrowser.use_movie_dir Použiť priečinok filmov
+moviebrowser.use_rec_dir Použiť priečinok nahrávania
+moviebrowser.wall_continue Pokračovať v sledovaní
+moviebrowser.wall_documentaries Dokumenty
+moviebrowser.wall_empty Žiadne nahrávky
+moviebrowser.wall_episode 1 epizóda
+moviebrowser.wall_episodes %d epizód
+moviebrowser.wall_minutes %d min
+moviebrowser.wall_movies Filmy
+moviebrowser.wall_newest Najnovšie
+moviebrowser.wall_other Ostatné
+moviebrowser.wall_parts %d častí
+moviebrowser.wall_series Seriály
+movieplayer.display_playtime Zobraziť čas prehrávania na VFD
+movieplayer.eof_cnt Opakovania EOF po strate pripojenia k serveru (WebTV/WebRadio)
+movieplayer.fileplayback_audio Multiformátové prehrávanie hudby
+movieplayer.fileplayback_video Multiformátové prehrávanie filmov
+movieplayer.head Prehrávač filmov
+movieplayer.help_button_backward Pretáčať dozadu
+movieplayer.help_button_forward Pretáčať dopredu
+movieplayer.help_button_pause Prerušenie / Pokračovanie
+movieplayer.help_button_stop Zastavenie
+movieplayer.help_button_up Informácie o relácii
+movieplayer.titles Tituly
+movieplayer.toomanybookmarks Veľa záložiek.\nJe potrebné vymazať jednu najprv.
+mpkey.audio Zvukové stopy
+mpkey.bookmark Záložky
+mpkey.forward Dopredu
+mpkey.pause Pozastaviť
+mpkey.play Prehrať
+mpkey.plugin Doplnok prehrávača filmov
+mpkey.rewind Dozadu
+mpkey.stop Zastaviť
+mpkey.subtitle Titulky
+multimedia.hint Mediatéky a videoslužby
 network.addresses Rozhranie a adresy
 network.addresses_hint Adresa, brána a menný server boxu a jeho názov
-network.proxy_hint Len pre siete, ktoré potrebujú proxy. Platí od ďalšieho spustenia.
-network.hidden_hint Sieť, ktorá nezobrazuje svoj názov
-network.open otvorená
 network.connect Pripojiť
+network.hidden_hint Sieť, ktorá nezobrazuje svoj názov
 network.internet Internet
 network.names Internet podľa mena
-network.wrong_address Chýba alebo je nesprávne
+network.open otvorená
 network.password_not_kept Heslo sa nepodarilo uložiť.
-web.new_cert_ask Zariadenia, ktoré dôverujú terajšiemu certifikátu, musia dôverovať novému. Vytvoriť nový?
-web.no_https HTTPS nebeží. Zapnite ho, opustite stránku a uložte.
-web.off Webový server bol pri štarte vypnutý.
-web.library.none V mediatékach sa nič nenašlo.
-web.library.loading {title} sa načítava do nahrávok
-web.error.library_unavailable Mediatéky sa nedajú prehľadať.
-volume.mounted pripojené
-volume.free voľné
-volume.mounting Pripája sa sieťový priečinok ...
-volume.search Hľadať servery
-volume.searching Prehľadáva sa domáca sieť ...
-volume.hosts Nájdené servery
-volume.no_hosts Nenašiel sa žiadny server.
-volume.no_mac Adresa sa nenašla. Je počítač zapnutý?
-volume.not_found Server s týmto názvom neexistuje.
-volume.login Server odmietol prihlásenie.
-volume.no_share Server tento priečinok nezdieľa.
-volume.clear Vymazať túto položku
-volume.clear_ask Vymazať túto položku a jej heslo?
-theme.current používa sa
-unit.percent %
-colorchooser.hint Vľavo a vpravo menia hodnotu, OK ju zadá.
-manage.name Názov súboru
-manage.load_ask Všetky nastavenia sa nahradia nastaveniami z tohto súboru a program sa spustí znova. Pokračovať?
-manage.saved Uložené.
-manage.no_backup Súbor neobsahuje nastavenia tohto programu.
-bouquetlist.open Zobraziť kanály
-channellist.web Webové kanály
-menu.hint_bouquetlist_mode Čo otvorí OK pri sledovaní televízie
+network.proxy_hint Len pre siete, ktoré potrebujú proxy. Platí od ďalšieho spustenia.
+network.wrong_address Chýba alebo je nesprávne
+networkmenu.apply_settings Zmeny sa aplikujú...
+networkmenu.apply_settings_now Chcete teraz aplikovať zmeny?
+networkmenu.bluetooth Bluetooth
+networkmenu.broadcast Vysielanie / Broadcast
+networkmenu.dhcp Načítanie IP adresy z DHCP
+networkmenu.error_hostname Neplatný názov hostiteľa!\nPovolené sú písmená, číslice a pomlčky.
+networkmenu.error_not_written Nastavenia siete sa nepodarilo uložiť.
+networkmenu.gateway Predvolená brána
+networkmenu.hostname Názov hostiteľa
+networkmenu.httpd Webový server (nhttpd)
+networkmenu.httpd_auth Autentifikácia
+networkmenu.httpd_devices Spárované zariadenia
+networkmenu.httpd_devices_none Nie je spárované žiadne zariadenie.
+networkmenu.httpd_devices_remove Odstrániť toto zariadenie?
+networkmenu.httpd_devices_remove_all Odstrániť všetky zariadenia
+networkmenu.httpd_host Adresa viazania
+networkmenu.httpd_https HTTPS
+networkmenu.httpd_https_port Port HTTPS
+networkmenu.httpd_new_cert Nový certifikát
+networkmenu.httpd_noauth Klienti bez overenia
+networkmenu.httpd_pair Spárovať zariadenie
+networkmenu.httpd_pair_ask Zariadenie žiada o spárovanie s týmto prijímačom:
+networkmenu.httpd_pair_ask_code Povoliť, ak zariadenie zobrazuje tento kód:
+networkmenu.httpd_pair_done Zariadenie je spárované.
+networkmenu.httpd_pair_fingerprint Certifikát prijímača
+networkmenu.httpd_pair_hint Ak sa stránka nenačíta: povoľte prehliadaču v oprávneniach aplikácií zariadenia "Zariadenia v okolí" (Android 17). Prehliadač raz upozorní na certifikát; pokračujte, alebo nainštalujte certifikát prijímača z webového rozhrania.
+networkmenu.httpd_pair_scan Naskenujte kód telefónom alebo tabletom a otvorte odkaz v prehliadači (Chrome), nie v náhľade skenera. Alebo tam otvorte túto adresu:
+networkmenu.httpd_pass Heslo
+networkmenu.httpd_port Port
+networkmenu.httpd_port_invalid Neplatný port. Použite 1-65535.
+networkmenu.httpd_save_failed Nepodarilo sa uložiť nhttpd.conf
+networkmenu.httpd_user Používateľ
+networkmenu.ipaddress IP adresa
+networkmenu.managed_by_system Spravované systémom
+networkmenu.mount Úprava sieťových priečinkov (NFS / CIFS)
+networkmenu.nameserver DNS
+networkmenu.netmask Maska podsiete
+networkmenu.no_interface Nenašlo sa žiadne sieťové rozhranie!
+networkmenu.ntpenable Synchronizovať čas cez
+networkmenu.ntprefresh Skontrolovať po (min):
+networkmenu.ntpserver NTP server
+networkmenu.ntptitle Synchronizácia času / hodín
+networkmenu.password Pre-Shared kľúč (PSK)
+networkmenu.select_if Rozhranie
+networkmenu.show Zobraziť nastavenia siete
+networkmenu.ssid Názov siete (SSID)
+networkmenu.ssid_scan Hľadanie WLAN sietí
+networkmenu.ssid_scan_error Nenájdené WLAN siete
+networkmenu.ssid_scan_wait Prebieha hľadanie WLAN sietí
+networkmenu.state_no_address bez adresy
+networkmenu.state_no_cable bez kábla
+networkmenu.state_not_connected nepripojené
+networkmenu.test Test siete
+networkmenu.wlan Bezdrôtová sieť (WLAN)
+networkmenu.wlan_connected pripojené
+networkmenu.wlan_connecting Pripájam sa ...
+networkmenu.wlan_disconnect Odpojiť
+networkmenu.wlan_failed Pripojenie zlyhalo.\nSkontrolujte prosím heslo.
+networkmenu.wlan_forget Zabudnúť sieť
+networkmenu.wlan_forget_ask Zabudnúť túto sieť a jej heslo?
+networkmenu.wlan_hidden Skrytá sieť
+networkmenu.wlan_known uložené
+networkmenu.wlan_passphrase_invalid Heslo musí mať 8 až 63 znakov.
+networkmenu.wlan_unsupported Tento druh siete nie je podporovaný.
+nfs.active_shares Aktívne pripojenia
+nfs.automount Pripojiť pri spustení
+nfs.dir Priečinok / Zdielanie
+nfs.ip IP servera NFS/CIFS
+nfs.localdir Lokálny priečinok
+nfs.localdir_in_use obsadený
+nfs.localdir_in_use_by Lokálny priečinok je už pripojený z:
+nfs.mac MAC adresa
+nfs.mac_refresh vyhľadať MAC adresu
+nfs.mount Pripojiť sieťový priečinok
+nfs.mount_options Možnosti pripojenia
+nfs.mounterror Chyba pripojenia
+nfs.mounterror_notsup Nepodporovaný súborový systém
+nfs.mountnow Pripojiť teraz
+nfs.mounttimeout Chyba pripojenia: uplynul časový limit
+nfs.password Heslo
+nfs.type Typ
+nfs.type_cifs CIFS
+nfs.type_nfs NFS
+nfs.umount Odpojiť sieťový priečinok
+nfs.username Užívateľ
+nvodselector.head Podkanály
+omdb.enabled OMDb podpora
+online.failed Mediatéky sa nedajú prehľadať.
+online.loaded Načítané z mediatéky:
+online.loading Načítava sa z mediatéky do nahrávok.
+online.looking Prehľadávajú sa mediatéky …
+online.nothing V mediatékach sa nič nenašlo.
+online.or_zap Pozrieť alebo na stanicu
+online.short Načítané, ale koniec chýba:
+online.stopped Načítavanie bolo zastavené.
+online.title Mediatéka
+online.watch Pozrieť v mediatéke
+options.always vždy
+options.default Obnoviť predvolené hodnoty
+options.hint_default Nastaviť späť na predvolené hodnoty.
+options.ntp_off DVB
+options.ntp_on NTP
+options.off nie
+options.on áno
+ownmenu.hint Vlastná ponuka; tlačidlo sa volí v priradení tlačidiel
+ownmenu.others Na iných tlačidlách
+ownmenu.title_1 Vlastná ponuka 1
+ownmenu.title_2 Vlastná ponuka 2
+ownmenu.title_3 Vlastná ponuka 3
+ownmenu.title_4 Vlastná ponuka 4
+personalize.head Personalizácia menu
+personalize.pin_in_use PIN prístup pre personalizáciu nastavenia
+personalize.usermenu_show_cancel Zobraziť klávesu "Zrušiť"
+pictureviewer.defdir Predvolený priečinok
+pictureviewer.head Prehliadač obrázkov
+pictureviewer.help13 Zmenšenie
+pictureviewer.help14 Zväčšenie
+pictureviewer.resize.color_average rozšírené
+pictureviewer.resize.none žiadne
+pictureviewer.resize.simple jednoduché
+pictureviewer.scaling Prispôsobenie
+pictureviewer.show Zobraziť
+pictureviewer.slide_time Čas zobrazenia pri prezentácii
+pictureviewer.slideshow Prezentácia
+pictureviewer.sortorder.date Zmena poradia triedenia (dátum)
+pictureviewer.sortorder.filename Zmena poradia triedenia (názov súboru)
+ping.ok je dosiahnuteľný (ping)
+ping.unreachable neodpovedal
+pip.bottom_left vľavo dole
+pip.bottom_right vpravo dole
+pip.busy Všetky tunery sú obsadené.
+pip.corner Obraz v obraze: roh
+pip.corner_hint Kde je malý obraz
+pip.failed Obraz v obraze nie je možný:
+pip.next_corner Obraz v obraze: ďalší roh
+pip.no_picture Stanica nemá obraz alebo je kódovaná.
+pip.size Obraz v obraze: veľkosť
+pip.size_hint Šírka malého obrazu v pomere k obrazovke
+pip.swap Vymeniť obrazy
+pip.title Obraz v obraze
+pip.top_left vľavo hore
+pip.top_right vpravo hore
+plugins.hdd_dir Priečinok pre externý doplnok
+plugins.install_data Nainštalovať teraz?
+plugins.no_data Chýbajú dáta tejto hry.
+plugins.none Nenašli sa žiadne doplnky.
+plugins.not_here Tento doplnok sa tu nedá spustiť.
+plugins.result Výstup doplnku
+plugins.title Doplnky
+plugins.wait Čakajte, prosím …
+plugintype.game Hra
+plugintype.lua Lua doplnok
+quick.hint Program, zvuk, titulky, teletext a nahrávanie bežiacej stanice
+quick.title Rýchla ponuka
+radio.files Súbory: %d
+radio.kind.1 Správy
+radio.kind.10 Popová hudba
+radio.kind.11 Rocková hudba
+radio.kind.12 Oddychová hudba
+radio.kind.13 Ľahká klasika
+radio.kind.14 Vážna klasika
+radio.kind.15 Iná hudba
+radio.kind.2 Aktuality
+radio.kind.3 Informácie
+radio.kind.31 Poplach
+radio.kind.4 Šport
+radio.kind.5 Vzdelávanie
+radio.kind.6 Rozhlasová hra
+radio.kind.7 Kultúra
+radio.kind.8 Veda
+radio.kind.9 Rôzne
+radio.record Nahrávať
+radio.recorded Nahrané:
+radio.recording Stanica sa nahráva:
+radio.text_hint Zobrazí nad infolištou, čo rozhlasová stanica o sebe hovorí
+radio.unfinished neúplné
+rclock.locked Uzamknuté
+rclock.title Uzamknutie diaľkového ovládača
+rclock.unlockmsg Diaľkové ovládanie funkčné...
+reception.channel Kanál
+reception.ids Služba, sieť, transpondér
+reception.source Príjem cez
+reception.tuner_of %d z %d
+recording.already_found %s\nbolo už nájdené. Napriek tomu začať záznam ?
+recording.failed Nahrávanie zlyhalo!
+recording.is_running Tento kanál sa nahráva. Spustiť nové nahrávanie?
+recording.library Nahrávať z mediatéky
+recording.library_hint Čo má mediatéka stanice, berie sa odtiaľ: celé a bez toho, čo je pred a po, ale bez Dolby Digital, teletextu a ďalších jazykov. Kým to nie je hotové, nahráva súčasne tuner. Časovače to podľa možnosti načítajú už pred vysielaním.
+recording.mark_ads Rozpoznať reklamu podľa loga stanice
 recording.no_web Webové kanály sa nedajú nahrávať.
-channel.not_played Kanál sa nedá prehrať.
+recording.scrambled Kanál nebol dekódovaný. Túto nahrávku nemožno prehrať:
+recording.startstop_msg Upozorniť o začatí / ukončení nahrávania
+recording.timeshift_from_start Nahrať program od začiatku?\nNie: nahrávať odteraz
+recordingmenu.already_found_check Skontrolovať, či je už titul prítomný
+recordingmenu.apids Predvolené zvukové stopy
+recordingmenu.apids_ac3 Nahrať zvuk AC3
+recordingmenu.apids_alt Nahrať ostatné zvukové stopy
+recordingmenu.apids_std Nahrať štandardný zvuk
+recordingmenu.auto_cover Automatický náhľad
+recordingmenu.data_pids Datové stopy
+recordingmenu.defdir Priečinok pre nahrávanie
+recordingmenu.dvbsub_pids Nahrať titulky
+recordingmenu.end_of_recording_epg času udalosti v EPG
+recordingmenu.end_of_recording_max max. času nahrávania
+recordingmenu.end_of_recording_name Ukončiť nahrávanie podľa
+recordingmenu.filename_template Šablóna názvu súboru
+recordingmenu.filename_template_hint Zástupné znaky súborov budú nahradené
+recordingmenu.filename_template_hint2 %C = kanál, %T = názov, %I = info, %d = dátum, %t = čas
+recordingmenu.multimenu.ask_stop_all Skutočne zastaviť všetky %d nahrávania?
+recordingmenu.multimenu.rec_akt Nahrať aktuálny kanál
+recordingmenu.multimenu.stop_all Zastaviť všetky nahrávania
+recordingmenu.multimenu.timeshift Časový posun
+recordingmenu.record_is_not_running Žiadne nahrávanie nebeží!
+recordingmenu.save_in_channeldir Nahrávanie do priečinka s názvom kanálu
+recordingmenu.slow_warn Upozorniť na pomalé nahrávanie
+recordingmenu.timeshift Časový posun
+recordingmenu.tsdir Priečinok časového posunu
+recordingmenu.vtxt_pid Nahrať teletext
+recordingmenu.zap_on_announce Prepnúť na kanál pred začatím nahrávania
+remotebox_add pridať
+remotebox_channel_na Kanál nedostupný na Vzdialenom boxe
+remotebox_del zmazať
+remotebox_head Vzdialený box
+remotebox_onoff zap/vyp
+remotebox_pass Heslo
+remotebox_port Port
+remotebox_rbaddr Adresa
+remotebox_rbname Pomenovanie
+remotebox_user Uživateľ
+reset_all Továrenské nastavenia
+reset_channels Zmazanie všetkych kanálov
+reset_confirm Skutočne?
+reset_removed Zmazanie odstránených kanálov
+reset_settings Návrat k predvoleným nastaveniam
+satsetup.auto_scan Automatické prehľadávanie (%s)
+satsetup.auto_scan_all Automatické prehľadávanie (všetky satelity)
+satsetup.cable Káblové vyhľadávanie
+satsetup.cable_nid ID siete
+satsetup.comm_input Potvrdený vstup
+satsetup.diseqc DiSEqC / Unicable
+satsetup.diseqc10 DiSEqC 1.0
+satsetup.diseqc11 DiSEqC 1.1
+satsetup.diseqc_advanced Rozšírené
+satsetup.diseqc_com_uncom Potvrdený/Nepotvrdený
+satsetup.diseqc_input DiSEqC vstup
+satsetup.diseqc_order Poradie DiSEqC príkazu
+satsetup.diseqc_uncom_com Nepotvrdený/Potvrdený
+satsetup.diseqcrepeat DiSEqC opakovania
+satsetup.extended_motor Nastavenie motora
+satsetup.fe_busy Obsadené
+satsetup.fe_busy_hint Tento tuner momentálne používa iný proces a z tejto inštancie ho nie je možné konfigurovať.
+satsetup.fe_mode Mód tuneru
+satsetup.fe_mode_independent Nezávislý
+satsetup.fe_mode_link_loop Prepojený [loop]
+satsetup.fe_mode_link_twin Dvojitý
+satsetup.fe_mode_master Hlavný
+satsetup.fe_mode_unused Nepoužitý
+satsetup.fe_setup Nastavenie tuneru
+satsetup.fe_tuner Tuner
+satsetup.lofh LNB Horné pásmo
+satsetup.lofl LNB Dolné pásmo
+satsetup.lofs LNB Prepnutie pásma
+satsetup.logical_hd Preferovať HD kanály
+satsetup.logical_numbers Použiť logické čísla
+satsetup.manual_scan Ručné prehľadávanie
+satsetup.minidiseqc Mini-DiSEqC
+satsetup.motor_pos Pozícia v motore
+satsetup.nodiseqc bez DiSEqC
+satsetup.reset_numbers Resetovať čísla kanálov
+satsetup.sat_setup Nastavenia vstupov a LNB pre satelity
+satsetup.satellite Satelit
+satsetup.select_sat Výber satelitov
+satsetup.uncomm_input Nepotvrdený vstup
+satsetup.uni_settings Nastavenia Unicable
+satsetup.unicable Unicable
+satsetup.unicable2 Unicable 2 (Jess)
+satsetup.usals_repeat Opakovanie USALS príkazu
+satsetup.use_fta_flag Len nekódované
+satsetup.use_nit Použiť NIT (Network Information Table)
+satsetup.use_usals Použitie USALS
+scan.locked prítomný
+scan.no_signal žiadny
+scan.no_tuner Žiadny tuner neprijíma %s.
+scan.quality Kvalita
+scan.signal Signál
+scan.strength Sila
+scan.turning Anténa sa otáča, %s sekúnd.
+scants.abort_body Skutočne prerušiť vyhľadávanie?
+scants.actcable Kábel:
+scants.actsatellite Satelit:
+scants.actterrestrial Pozemné:
+scants.bouquet Bukety
+scants.bouquet_erase zmazať všetky
+scants.bouquet_leave bez zmien
+scants.bouquet_update aktualizácia
+scants.bouquet_writenames Zápis názvov služby do buketov
+scants.bouquet_writenames_bouquets poskytovatelia
+scants.bouquet_writenames_ever oba
+scants.bouquet_writenames_never nikdy
+scants.bouquet_writenames_ubouquets obľúbené
+scants.canceled Prerušené prehľadávanie!
+scants.channel Program:
+scants.failed Neúspešné prehľadávanie!
+scants.finished Dokončené prehľadávanie!
+scants.freqdata Kmitočet:
+scants.head Prehľadávanie transpondéra
+scants.numberofdataservices Dáta
+scants.numberofradioservices Rádio
+scants.numberoftotalservices Celkom
+scants.numberoftvservices TV
+scants.preferences_receiving_system Nastavenia
+scants.provider Poskytovateľ:
+scants.select_tp Výber transpondéru
+scants.startnow Spustiť prehľadávanie
+scants.test Test signálu
+scants.transponders Transpondéry:
+scrambled_channel Kódovaný kanál
+screensaver.delay Oneskorenie
+screensaver.dir Priečinok
+screensaver.enable_text_info Textová informácia
+screensaver.menu Šetrič obrazovky
+screensaver.mode Režim
+screensaver.mode_clock Hodiny
+screensaver.mode_clock_color Farebné hodiny
+screensaver.mode_image Obrázky
+screensaver.random Náhodné obrázky
+screensaver.timeout Zmena intervalu
+screenshot.count Počet
+screenshot.cover Vytvoriť obálku pre prehrávač filmov
+screenshot.defdir Umiestnenie priečinka
+screenshot.format Formát
+screenshot.menu Snímok obrazovky
+screenshot.osd OSD rozlíšenie
+screenshot.res Rozlíšenie
+screenshot.scale Pomer
+screenshot.tv TV rozlíšenie
+screenshot.video Obraz na pozadí
+service.events Relácie v programovom sprievodcovi
+service.lists_read Zoznamy kanálov znova načítané: %s kanálov.
+service.lists_unreadable Zoznamy kanálov sa nedajú prečítať. Zostávajú doterajšie.
+service.loads Zaťaženie za poslednú hodinu
+service.model Model
+service.plugins_read Pluginy znova načítané.
+service.recording_runs Prebieha nahrávanie. Kanály možno zmazať, až keď sa skončí.
+service.running Čas behu programu
+servicemenu.getplugins Načítanie doplnkov
+servicemenu.getplugins_hint Načítavanie doplnkov,\nčakajte prosím...
+servicemenu.head Inštalácia / služby
+servicemenu.imageinfo Informácie o softvéri
+servicemenu.reload Načítanie zoznamu kanálov
+servicemenu.reload_hint Načítavanie zoznamu kanálov,\nčakajte prosím...
+servicemenu.restart Softvérový reštart
+servicemenu.restart_hint Reštartovanie, čakajte prosím...
+servicemenu.scants Prehľadávanie kanálov
+servicemenu.update Aktualizácia softvéru
+settings.backup NI-Záloha: Uloženie nastavení
+settings.backup_failed Chybná záloha!
+settings.menu_hints Zobraziť nápovedu
+settings.menu_numbers Čísla v ponukách
+settings.menu_pos Umiestnenie ponuky
+settings.menus Ponuky
+settings.pos_bottom_center v strede naspodu
+settings.pos_bottom_left vľavo dole
+settings.pos_bottom_right vpravo dole
+settings.pos_center v strede
+settings.pos_higher_center spodný vyšší stred
+settings.pos_left vľavo
+settings.pos_right vpravo
+settings.pos_top_center v strede navrchu
+settings.pos_top_left vľavo hore
+settings.pos_top_right vpravo hore
+settings.restore NI-Záloha: Obnovenie nastavení
+settings.restore_warn Všetky nastavenia budú nahradené a vykoná sa reštart.\nPokračovať?
+settings.speech Hlasový výstup
+settings.speech_rate Rýchlosť reči
+shoutcast.enabled SHOUTcast podpora
+shown.hint Ktoré položky sú v ponukách
+shown.title Položky ponúk
+shutdown.recording_query Skutočne prerušiť nahrávanie?
+shutdowntimer.announce Vypnutie boxu za minútu.\nZrušiť vypnutie?
+sleeptimerbox.announce Uspanie boxu za minútu.\nZrušiť uspanie?
+sleeptimerbox.programme koniec programu
+sleeptimerbox.title Časovač vypnutia
+sound.loudness_forgotten Uložené hodnoty sú preč, všetky stopy sú také hlasné, ako je tu nastavené.
 sources.address Zadať adresu
 sources.address_hint Pridá adresu zoznamu na internete alebo v inom boxe
 sources.auto_hint Použije aj všetky zoznamy z príslušných adresárov
@@ -153,190 +2034,622 @@ sources.reload_hint Zatvorí ponuky a znova načíta všetky zoznamy
 sources.remove Odstrániť
 sources.resolution_hint Najväčšia šírka a výška obrazu webového kanála
 sources.restarts_hint Koľkokrát sa webový kanál po prerušení znova otvorí
-sound.loudness_forgotten Uložené hodnoty sú preč, všetky stopy sú také hlasné, ako je tu nastavené.
-keymenu.hint Čo otvárajú farebné tlačidlá pri sledovaní televízie
-keymenu.on Používať tlačidlo
-keymenu.on_hint Vypnuté tlačidlo nič nerobí a v infopaneli nemá názov
-keymenu.name_hint Názov v infopaneli a nad ponukou
-keymenu.add Pridať položku
-keymenu.add_hint Funkcia alebo doplnok; ponuka s jednou položkou ju spustí hneď
-reception.channel Kanál
-reception.source Príjem cez
-reception.ids Služba, sieť, transpondér
-reception.tuner_of %d z %d
-media.nothing Nič sa nenašlo.
-media.empty Zoznam je prázdny
-media.add_directory Pridať tento adresár
-media.unreadable Tento obrázok sa nedá zobraziť
-media.playlist Zoznam skladieb
-media.repeat Opakovať
-media.repeat_off vypnuté
-media.repeat_one tento súbor
-media.repeat_all všetko
-window.width Šírka
-window.height Výška
-margin.left Ľavý okraj
-margin.top Horný okraj
-margin.right Pravý okraj
-margin.bottom Dolný okraj
-sleeptimerbox.programme koniec programu
-bindings.options Možnosti, rýchle menu
-bindings.held podržané
-bindings.hint Tlačidlom OK vyberte tlačidlo pre túto funkciu. Tlačidlo má jednu funkciu, naposledy zvolenú.
-bindings.reset Obnoviť predvolené tlačidlá?
-bindings.needed Toto tlačidlo je potrebné na pohyb v ponukách.
-drives.record nahrávky
-drives.not_mounted Disk sa nepodarilo pripojiť.
-drives.in_use Disk sa ešte používa.
-drives.stays_on Nevypínajte box a neodpájajte disk.
-dish.finder Vyhľadávač satelitov
-dish.motor Motor
-dish.drives otáča sa
-dish.stands stojí
-dish.number Pozícia motora
-dish.moves Pohyb
-dish.steps po krokoch
-dish.to_best po najlepší signál
-dish.on do zastavenia
-dish.timed podľa času
-dish.width Veľkosť kroku
-dish.gone Prejdené kroky
-dish.keys Vľavo a vpravo otáčajú anténu, hore a dole vyberajú pozíciu motora, OK ukáže všetko ostatné.
-dish.west Otočiť na západ
-dish.east Otočiť na východ
-dish.stop Zastaviť motor
-dish.next_moves Zmeniť druh pohybu
-dish.wider Väčšie kroky
-dish.narrower Menšie kroky
-dish.turn Otočiť na pozíciu motora
-dish.store Uložiť pozíciu motora
-dish.name Načítať názov satelitu
-dish.west_limit Nastaviť tu západnú hranicu
-dish.east_limit Nastaviť tu východnú hranicu
-dish.limits_on Zapnúť hranice
-dish.limits_off Vypnúť hranice
-dish.reference Otočiť na referenčnú pozíciu
-dish.recount Prepočítať všetky pozície
-dish.taken Táto pozícia motora patrí %s. Prepísať?
-radio.text_hint Zobrazí nad infolištou, čo rozhlasová stanica o sebe hovorí
-radio.kind.1 Správy
-radio.kind.2 Aktuality
-radio.kind.3 Informácie
-radio.kind.4 Šport
-radio.kind.5 Vzdelávanie
-radio.kind.6 Rozhlasová hra
-radio.kind.7 Kultúra
-radio.kind.8 Veda
-radio.kind.9 Rôzne
-radio.kind.10 Popová hudba
-radio.kind.11 Rocková hudba
-radio.kind.12 Oddychová hudba
-radio.kind.13 Ľahká klasika
-radio.kind.14 Vážna klasika
-radio.kind.15 Iná hudba
-radio.kind.31 Poplach
+speech.empty prázdne
+speech.hidden skryté
+speech.muted stlmené
+speech.off Hlasový výstup vypnutý
+speech.on Hlasový výstup zapnutý
+speech.unmuted zvuk zapnutý
+speech.volume Hlasitosť %d
 stream.port_hint Cez tento port dostávajú iné zariadenia stanice, napríklad prehrávač na PC; 0 to vypne
-lock.question Diaľkové ovládanie bude potom uzamknuté. Odomkne ho tlačidlo menu a po ňom OK.
-find.title Názov
-find.text Krátky text
-find.extended Popis
-find.anywhere Názov a texty
-find.nothing Nič sa nenašlo
-find.forget Vymazať zoznam
-online.title Mediatéka
-online.watch Pozrieť v mediatéke
-online.or_zap Pozrieť alebo na stanicu
-online.looking Prehľadávajú sa mediatéky …
-online.nothing V mediatékach sa nič nenašlo.
-online.failed Mediatéky sa nedajú prehľadať.
-online.loading Načítava sa z mediatéky do nahrávok.
-online.loaded Načítané z mediatéky:
-online.short Načítané, ale koniec chýba:
-online.stopped Načítavanie bolo zastavené.
-recording.library Nahrávať z mediatéky
-recording.library_hint Čo má mediatéka stanice, berie sa odtiaľ: celé a bez toho, čo je pred a po, ale bez Dolby Digital, teletextu a ďalších jazykov. Kým to nie je hotové, nahráva súčasne tuner. Časovače to podľa možnosti načítajú už pred vysielaním.
-timeline.before Predchádzajúci buket
+streaminfo.casystems Systém podmieneného prístupu
+streaminfo.head Technické informácie
+streaminfo.not_available nedostupné
+streaminfo.resolution Rozlíšenie
+streaminfo.signal Tuner
+streaming.overflow Pretečenie buferu nahrávania, zvážte zastavenie niektorých nahrávaní
+streaming.port Streamovací port
+streaming.slow Systém/HDD je pomalý, zvážte zastavenie niektorých nahrávaní
+subtitles.charset Znaková sada
+subtitles.head Titulky
+subtitles.hearing_impaired pre nepočujúcich
+subtitles.none Momentálne žiadne titulky
+subtitles.stop Vypnúť titulky
+teletext.before Naposledy zobrazená strana
+teletext.brighter Svetlejšie
+teletext.characters Znaky
+teletext.characters_auto podľa kanála
+teletext.choose Vybrať číslo strany na strane
+teletext.darker Tmavšie
+teletext.favourite Obľúbená strana
+teletext.favourite_add Pridať k obľúbeným
+teletext.favourite_remove Odobrať z obľúbených
+teletext.first_column Vynechať prázdny prvý stĺpec
+teletext.hold Podržať podstranu
+teletext.less_transparent Menej priehľadné
+teletext.level Viac farieb a znakov (úroveň 2.5)
+teletext.links Odkazy strany v poslednom riadku
+teletext.more_transparent Priehľadnejšie
+teletext.next_subpage Ďalšia podstrana
+teletext.none Tento kanál nemá teletext.
+teletext.not_found Nič sa nenašlo.
+teletext.open Prejsť na
+teletext.previous_subpage Predchádzajúca podstrana
+teletext.reveal Zobraziť skrytý text
+teletext.search Hľadať
+teletext.search_on Hľadať ďalej
+teletext.split Obrazovka
+teletext.split_half polovica text, polovica obraz
+teletext.split_none iba text
+teletext.split_overview prehľad a obraz
+teletext.swap Vymeniť hore a dole
+teletext.transparent Cez obraz
+teletext.wide Vyplniť širokú obrazovku
+teletext.zoom Zväčšenie
+teletext.zoom_lower dolná polovica
+teletext.zoom_upper horná polovica
+teletext.zoom_whole celá strana
+terminal.end Ukončiť terminál
+terminal.interrupt Prerušiť (Ctrl+C)
+terminal.keyboard Klávesnica na obrazovke
+terminal.scroll Listovať späť
+terminal.tab Tabulátor
+terrestrialsetup.provider DVB-T poskytovateľ
+testmenu Testovanie
+theme.current používa sa
 timeline.after Ďalší buket
+timeline.before Predchádzajúci buket
+timeline.hint Zoznam programov ponúka v možnostiach časovú os všetkých staníc
 timeline.hours Viac alebo menej hodín
 timeline.zap Na stanicu
-timeline.hint Zoznam programov ponúka v možnostiach časovú os všetkých staníc
-shown.title Položky ponúk
-shown.hint Ktoré položky sú v ponukách
-ownmenu.others Na iných tlačidlách
-ownmenu.hint Vlastná ponuka; tlačidlo sa volí v priradení tlačidiel
-ownmenu.title_1 Vlastná ponuka 1
-ownmenu.title_2 Vlastná ponuka 2
-ownmenu.title_3 Vlastná ponuka 3
-ownmenu.title_4 Vlastná ponuka 4
-films.done Hotovo
-films.mark Označiť
-films.edit Zmeniť údaje
-films.no_series Žiadny seriál
-films.delete_marks Odstrániť značky
-films.no_marks Žiadne značky
-films.start_here Film začína tu
-films.end_here Film končí tu
-films.skip_from Preskočiť odtiaľto
-films.skip_to Preskočiť až sem
-films.skip_short Miesta musia byť od seba aspoň 15 sekúnd
-boxes.none Žiadne iné boxy
-boxes.there dostupný
-boxes.away nedostupný
-boxes.fetch Namiesto toho nahrávať na tomto boxe
-boxes.no_answer Druhý box to neprijal
-boxes.no_address To nie je adresa
-bouquet.none Žiadne vlastné bukety
-bouquet.channel_added Kanál bol pridaný
-bouquet.channel_there Kanál už je v tomto bukete
-films.cover Načítať alebo zmazať obal
-films.cover_wanted Hľadá sa obal
-webtv.dns_hint Oznámi, keď webový kanál nehrá kvôli svojmu názvu
-assistant.settings_hint Jazykový model, servery s ďalšími nástrojmi, hlasový vstup a tento box ako server pre iných
-assistant.key_hint Kľúč vášho účtu Anthropic. Je uložený pri heslách.
-assistant.other_key_hint Len ak ho server vyžaduje. Je uložený pri heslách.
-assistant.model_hint Názov modelu tak, ako ho píše poskytovateľ
-assistant.waiting Čaká sa na
-assistant.new_token Nový prístupový token
-assistant.new_token_hint Klientov so starým treba nastaviť znova
-assistant.new_token_ask Vytvoriť nový prístupový token? Klienti so starým stratia prístup.
-assistant.clients Prihlásení klienti
-assistant.clients_hint Programy, ktorým bolo na televízore povolené ovládať tento box
-assistant.needs_https Adresa musí začínať na https://.
-assistant.no_address Adresa musí začínať na http:// alebo https://.
-service.events Relácie v programovom sprievodcovi
-pip.title Obraz v obraze
-pip.corner Obraz v obraze: roh
-pip.corner_hint Kde je malý obraz
-pip.size Obraz v obraze: veľkosť
-pip.size_hint Šírka malého obrazu v pomere k obrazovke
-pip.top_left vľavo hore
-pip.top_right vpravo hore
-pip.bottom_right vpravo dole
-pip.bottom_left vľavo dole
-pip.failed Obraz v obraze nie je možný:
-pip.busy Všetky tunery sú obsadené.
-pip.no_picture Stanica nemá obraz alebo je kódovaná.
-pip.swap Vymeniť obrazy
-pip.next_corner Obraz v obraze: ďalší roh
-radio.record Nahrávať
-radio.recording Stanica sa nahráva:
-radio.recorded Nahrané:
-radio.files Súbory: %d
-radio.unfinished neúplné
-films.stills Náhľady pri skoku
-films.stills_hint Ukáže obraz miesta, kam skok vedie; skok potom príde o niečo neskôr, s OK hneď
-web.series.missed.few {n} minulé časti sa hľadajú v mediatékach
-web.series.missed.one {n} minulá časť sa hľadá v mediatékach
-web.series.missed.other {n} minulých častí sa hľadá v mediatékach
+timer.series Časovače seriálov
+timer.series.conflicts Vynechané, žiadny voľný tuner: %d
+timer.series.delete_ask Zmazať časovač seriálu a časovače, ktoré nastavil?
+timer.series.failed Časovač seriálu sa nepodarilo vytvoriť.
 timer.series.made Časovač seriálu vytvorený:
-cast.head Z telefónu na televízor
-cast.setting Prehrávať z telefónu
-cast.setting_hint Telefóny a programy v domácej sieti tu môžu prehrávať filmy, hudbu a obrázky (DLNA)
-web.recordings.select Vybrať
-web.recordings.select_all Vybrať všetko
+timer.series.none Žiadne časovače seriálov
+timer.series.waiting čaká na ďalšiu epizódu
+timerlist.alarmtime Čas spustenia
+timerlist.apids_dflt Nahrávanie normálnych zvukových stôp
+timerlist.ask_to_delete Zmazanie časovača ukončí aj prebiehajúce nahrávanie!\n%sNapriek tomu pokračovať?
+timerlist.bouquetselect Výber buketu
+timerlist.channel Kanál
+timerlist.channelselect Výber kanálu
+timerlist.delete Zmazať
+timerlist.message Správa
+timerlist.moderadio Rádiové kanály
+timerlist.modeselect Výber typu
+timerlist.modetv Televízne kanály
+timerlist.modify Upraviť
+timerlist.name Časovač
+timerlist.new Nový plán
+timerlist.overlapping_timer Konflikt časovača. Vytvoriť plán aj tak?
+timerlist.plugin Doplnky
+timerlist.program.unknown Neznámy program
+timerlist.recording_dir Priečinok nahrávania
+timerlist.repeat Opakovať
+timerlist.repeat.biweekly V dňoch voľna
+timerlist.repeat.byeventdescription všetky epizódy
+timerlist.repeat.daily denne
+timerlist.repeat.fourweekly 4-krát týždenne
+timerlist.repeat.friday Pi
+timerlist.repeat.monday Po
+timerlist.repeat.monthly mesačne
+timerlist.repeat.once raz
+timerlist.repeat.saturday So
+timerlist.repeat.sunday Ne
+timerlist.repeat.thursday Št
+timerlist.repeat.tuesday Ut
+timerlist.repeat.unknown neznáme
+timerlist.repeat.wednesday St
+timerlist.repeat.weekdays v dňoch týždňa
+timerlist.repeat.weekly týždenne
+timerlist.repeatcount Opakovanie
+timerlist.repeatcount.hint_2 0 pre neobmedzené opakovania
+timerlist.save Uložiť plán
+timerlist.send.timer Odoslať časovač
+timerlist.standby Akcia
+timerlist.standby.off Opustiť pohotovostný režim
+timerlist.standby.on Do pohotovostného režimu
+timerlist.stoptime Čas vypnutia
+timerlist.type Typ časovača
+timerlist.type.execplugin Spustenie doplnku
+timerlist.type.nextprogram Nasledujúci program
+timerlist.type.record Nahrávanie
+timerlist.type.remind Pripomenutie
+timerlist.type.remotebox Vzdialené nahrávanie
+timerlist.type.shutdown Vypnutie
+timerlist.type.sleeptimer Časové vypnutie
+timerlist.type.standby Akcia
+timerlist.type.unknown Neznáme
+timerlist.type.zapto Prepnutie
+timers.day Deň
+timers.missing Ešte chýba
+timers.no_tuner žiadny voľný tuner
+timers.none Žiadne časovače.
+timers.past Tento čas už uplynul.
+timersettings.followscreenings Zobraziť výber výberu
+timersettings.record_safety_time_after Korekcia času ukončenia nahrávania
+timersettings.record_safety_time_before Korekcia času začiatku nahrávania
+timersettings.separator Nastavenie časovača
+timing.chanlist Zoznam kanálov
+timing.epg EPG
+timing.filebrowser Prehrávač súborov
+timing.infobar Stavový riadok
+timing.infobar_media_audio Prehrávanie hudby
+timing.infobar_media_video Prehrávanie filmov
+timing.infobar_radio Stavový riadok (rádio mód)
+timing.infobar_tv Stavový riadok (tv mód)
+timing.menu Ponuka
+timing.numericzap Prepínanie číslami
+timing.off manuálne, bez časovania
+timing.off_auto automaticky, bez časovania
+timing.popup_messages Vyskakovacie správy
+timing.static_messages Interaktívne správy
+timing.volumebar Ukazateľ hlasitosti
+tmdb.enabled TMDb podpora
+tunersetup.cable Káblový (DVB-C)
+tunersetup.hybrid Hybridný (DVB-*)
+tunersetup.mode Prevádkový režim
+tunersetup.power 5V napájanie na DVB-T/T2 kanáloch
+tunersetup.sat Satelitný (DVB-S/S2)
+tunersetup.terr Pozemný (DVB-T/T2)
+unicable.freq Frekvencia Unicable
+unicable.lnb Vstup Unicable
+unicable.pin Unicable PIN
+unicable.pin_hint PIN (1 - 255) pre uživateľský kmitočet\n0 znamená neaktívny/vypnutý
+unicable.scr SCR Unicable
+unit.decimal .
+unit.percent %
+unit.short.hour h
+unit.short.millisecond ms
+unit.short.minute min
+unit.short.second s
+update.addresses_hint Súbor s adresami zoznamov image
+update.dir_hint Tu sa ukladajú stiahnuté image
+update.no_slots Tento box nemá sloty pre image.
+update.stays_on Kým sa zapisuje image, box zostane zapnutý.
+upnpbrowser.head UPnP prehliadač
+upnpbrowser.noservers Nenájdený UPnP server
+upnpbrowser.rescan Znova hľadať
+upnpbrowser.scanning Hľadanie UPnP serverov
+usermenu.button_blue Užívateľské menu MODRÉ
+usermenu.button_green Užívateľské menu ZELENÉ
+usermenu.button_red Užívateľské menu ČERVENÉ
+usermenu.button_yellow Užívateľské menu ŽLTÉ
+usermenu.head Užívateľské menu
+usermenu.item_adzap Automatické prepnutie
+usermenu.item_bar --- Lemovanie ---
+usermenu.item_epg_misc Funkcie EPG
+usermenu.item_none (prázdne)
+usermenu.item_plugin_types Typy doplnku
+usermenu.item_vtxt Teletext
+usermenu.items Položky menu
+usermenu.key Klávesa
+usermenu.key_select Priradená klávesa
+usermenu.msg_info_is_empty Nenadefinovaný názov pre toto menu!\nPoužije sa prednastavený názov:\n
+usermenu.msg_warning_no_items Nedefinované žiadne položky!\nZresetovaný názov menu!
+usermenu.name Názov
+usermenu.title_blue Možnosti
+usermenu.title_green Zvuk
+usermenu.title_red Udalosti
+usermenu.title_yellow Obraz
+usermenus.head Uživateľské ponuky
+video_mode_ok Pracuje tento video režim správne?
+videomenu.43mode Zobrazenie formátu 4:3
+videomenu.fullscreen Celý obraz
+videomenu.hdmi_cec Ovládanie cez HDMI (HDMI-CEC)
+videomenu.hdmi_cec_mode Režim HDMI-CEC
+videomenu.hdmi_cec_mode_off vyp
+videomenu.hdmi_cec_mode_recorder ako DVB-S/DVB-C rekordér
+videomenu.hdmi_cec_mode_tuner ako DVB-S/DVB-C prijímač
+videomenu.hdmi_cec_sleep Pohotovostný režim pri zmene vstupu TV
+videomenu.hdmi_cec_standby Použiť CEC v pohotovostnom režime
+videomenu.hdmi_cec_view_on Použiť CEC pri sledovaní TV
+videomenu.hdmi_cec_vol_audiosystem Zvuková aparatúra
+videomenu.hdmi_cec_vol_off vyp
+videomenu.hdmi_cec_vol_tv TV
+videomenu.hdmi_cec_volume Použiť CEC ovládanie hlasitosti
+videomenu.hdmi_cec_wakeup Zobudenie pri voľbe vstupu na TV
+videomenu.letterbox Letterbox
+videomenu.panscan Pan&Scan
+videomenu.panscan2 14:9 Pan&Scan
+videomenu.screensetup Nastavenie zobrazenia OSD
+videomenu.videoformat Formát obrazu
+videomenu.videoformat_149 14:9
+videomenu.videoformat_1610 16:10
+videomenu.videoformat_169 16:9
+videomenu.videoformat_219 21:9
+videomenu.videoformat_43 4:3
+videomenu.videomode Obrazový režim
+volume.clear Vymazať túto položku
+volume.clear_ask Vymazať túto položku a jej heslo?
+volume.free voľné
+volume.hosts Nájdené servery
+volume.login Server odmietol prihlásenie.
+volume.mounted pripojené
+volume.mounting Pripája sa sieťový priečinok ...
+volume.no_hosts Nenašiel sa žiadny server.
+volume.no_mac Adresa sa nenašla. Je počítač zapnutý?
+volume.no_share Server tento priečinok nezdieľa.
+volume.not_found Server s týmto názvom neexistuje.
+volume.search Hľadať servery
+volume.searching Prehľadáva sa domáca sieť ...
+weather.enabled Podpora počasia
+weather.location Lokalita
+web.add Pridať
+web.back Späť
+web.bouquet Buket
+web.box.image Image
+web.box.kernel Jadro
+web.box.memory Pamäť
+web.box.message Správa
+web.box.message_placeholder Text pre obrazovku TV
+web.box.message_sent Správa odoslaná
+web.box.model Model
+web.box.power Zapnutie/vypnutie
+web.box.reboot Reštartovať
+web.box.reboot_ask Reštartovať box?
+web.box.restart Reštartovať Neutrino
+web.box.restart_ask Reštartovať Neutrino?
+web.box.running V prevádzke
+web.box.shutdown Vypnúť
+web.box.shutdown_ask Vypnúť box?
+web.box.standby Pohotovostný režim
+web.box.storage Úložisko
+web.box.wait_ok Čakať na OK
+web.box.wake Prebudiť
+web.browser.access_device Prístup: {level} ako spárované zariadenie „{device}“
+web.browser.access_home Prístup: {level} z domácej siete
+web.browser.access_user Prístup: {level} ako {user}
+web.browser.ca Certifikát boxu
+web.browser.ca_hint Nainštalujte ho do telefónu, tabletu alebo počítača, aby boxu dôveroval bez varovania
+web.browser.title Tento prehliadač
+web.browser.unpair Zrušiť spárovanie
+web.browser.unpair_ask Zrušiť spárovanie tohto prehliadača? Ako diaľkový ovládač ho potom treba znova spárovať.
+web.cancel Zrušiť
+web.channels.no_epg Žiadne informácie o programe
+web.channels.none Žiadne kanály
+web.channels.record Nahrať tento program
+web.channels.stream Pozerať ako stream
+web.close Zavrieť
+web.continue Pokračovať
+web.copy Kopírovať
+web.delete Vymazať
+web.devices.last_used naposledy použité {day} {time}
+web.devices.none Nie je spárované žiadne zariadenie. Neutrino zobrazí kód na spárovanie v ponuke Sieť > Webový server (nhttpd) > Spárovať zariadenie.
+web.devices.remove_ask Odstrániť „{name}“?
+web.devices.title Spárované zariadenia
+web.done Hotovo
+web.edit Upraviť
+web.epg.next_day Nasledujúci deň
+web.epg.prev_day Predchádzajúci deň
+web.error.authentication_off Prihlásenie heslom je na tomto boxe vypnuté; domáca sieť má prístup bez neho.
+web.error.bad_code Kód je nesprávny alebo už neplatí. Zobrazte nový v Neutrine.
+web.error.box_in_standby Box je v pohotovostnom režime.
+web.error.busy Box neprijal prepnutie kanála.
+web.error.in_use Tam je už niečo pripojené.
+web.error.library_unavailable Mediatéky sa nedajú prehľadať.
+web.error.mount_failed Disk sa nepodarilo pripojiť.
+web.error.mounted Pred zmenou zdieľanie odpojte.
+web.error.needs_https Párovanie funguje iba cez HTTPS.
+web.error.no_certificate Box ešte nevytvoril svoj certifikát.
+web.error.no_current_event Sprievodca teraz pre tento kanál nič nemá.
+web.error.no_free_entry Všetky položky zdieľaní sú obsadené.
+web.error.no_other_drive Nahrávky idú na tento disk a nie je pripojený žiadny iný, ktorý by ich prevzal.
+web.error.no_password Pre webové rozhranie nie je nastavené heslo.
+web.error.no_remote_input Box odtiaľto neprijíma tlačidlá.
+web.error.no_running_channel Nebeží žiadny kanál.
+web.error.no_such_channel Tento kanál neexistuje.
+web.error.no_such_client Tento klient neexistuje.
+web.error.no_such_cover Nahrávka nemá obrázok.
+web.error.no_such_device Toto zariadenie neexistuje.
+web.error.no_such_drive Tento disk neexistuje.
+web.error.no_such_event Tento program v sprievodcovi nie je.
+web.error.no_such_recording Táto nahrávka neexistuje.
+web.error.no_such_series_rule Taký časovač seriálu neexistuje.
+web.error.no_such_share Toto zdieľanie neexistuje.
+web.error.no_such_timer Tento časovač neexistuje.
+web.error.not_deleted Nahrávku sa nepodarilo vymazať.
+web.error.not_paired Tento prehliadač nie je spárovaný.
+web.error.not_permitted Meno a heslo k sebe nepatria.
+web.error.not_started Príkaz sa nespustil.
+web.error.not_stored Box nedokázal zariadenie uložiť.
+web.error.playback_running Práve sa prehráva súbor alebo doplnok.
+web.error.recording_running Beží nahrávanie a pre tento kanál nie je voľný tuner.
+web.error.recording_without_duration Nahrávanie potrebuje koniec po začiatku.
+web.error.refused Neutrino to nepovolilo.
+web.error.screen_for_the_viewer V Neutrine je otvorená otázka, na ktorú sa dá odpovedať iba tam.
+web.error.screen_not_captured Snímka obrazovky sa už vytvára.
+web.error.series_rule_exists Táto relácia už má časovač seriálu.
+web.error.series_rule_not_created Časovač seriálu sa nepodarilo vytvoriť.
+web.error.timer_in_the_past Jednorazový časovač nemôže začať v minulosti.
+web.error.timer_list_unavailable Služba časovačov neodpovedá.
+web.error.timer_not_created Služba časovačov časovač neprijala.
+web.error.timer_not_removed Služba časovačov vymazanie neprijala.
+web.error.timer_without_channel Tento druh časovača potrebuje kanál.
+web.error.too_many_attempts Príliš veľa nesprávnych prihlásení. Skúste to neskôr.
+web.ext.missing Táto stránka neexistuje
+web.free_of {free} voľných z {total}
+web.https.off HTTPS je na tomto boxe vypnuté.
+web.https.switch Prepnúť na HTTPS
+web.key.audio Zvuk
+web.key.blue Modrá
+web.key.down Dole
+web.key.favorites Obľúbené
+web.key.forward Dopredu
+web.key.green Zelená
+web.key.help Pomocník
+web.key.home Exit
+web.key.info Info
+web.key.left Vľavo
+web.key.mute Stlmiť
+web.key.pagedown Kanál dole
+web.key.pageup Kanál hore
+web.key.playpause Prehrať/pauza
+web.key.power Zapnutie/vypnutie
+web.key.pvr Nahrávky
+web.key.radio Rádio
+web.key.record Nahrávať
+web.key.red Červená
+web.key.rewind Dozadu
+web.key.right Vpravo
+web.key.setup Menu
+web.key.stop Stop
+web.key.subtitle Titulky
+web.key.text Teletext
+web.key.up Hore
+web.key.volumedown Tichšie
+web.key.volumeup Hlasnejšie
+web.key.www Webové kanály
+web.key.yellow Žltá
+web.level.public verejný
+web.level.read čítanie
+web.level.system systém
+web.level.write ovládanie
+web.library.loading {title} sa načítava do nahrávok
+web.library.none V mediatékach sa nič nenašlo.
+web.loading Načítava sa ...
+web.mcp.address Adresa
+web.mcp.client_until {host} - do {day}
+web.mcp.clients Prihlásení klienti
+web.mcp.new_token Nový token
+web.mcp.new_token_ask Nový token ukončí starý; klienti, ktorí ho používajú, potrebujú nový.
+web.mcp.new_token_shown Nový token, zobrazený iba teraz:
+web.mcp.no_clients Nie je prihlásený žiadny klient.
+web.mcp.open Otvorené pre MCP klientov ako claude.ai
+web.mcp.public_address Verejná adresa
+web.mcp.public_hint Verejná adresa: kde sa klienti z internetu dostanú k boxu (tunel ako Tailscale Funnel). Všetko okrem MCP tam zostáva zatvorené.
+web.mcp.sign_out_all Odhlásiť všetkých
+web.mcp.sign_out_all_ask Odhlásiť všetkých klientov?
+web.mcp.sign_out_ask Odhlásiť „{name}“?
+web.mcp.title MCP server
+web.mcp.token Token
+web.mcp.token_copied Token skopírovaný
+web.minutes {n} min
+web.more Viac
+web.mounts.add_by_name Pridať podľa názvu
+web.mounts.add_mount Pridať a pripojiť
+web.mounts.add_share Pridať sieťové zdieľanie
+web.mounts.asking Pýtam sa servera ...
+web.mounts.at_boot Pripojí sa pri štarte
+web.mounts.automount Pripojiť pri štarte boxu
+web.mounts.by_desktop Pripojené desktopom
+web.mounts.change_share Zmeniť zdieľanie
+web.mounts.desktop_hint Disky a zdieľania pripája desktop (správca súborov alebo fstab). Po pripojení sa zobrazia tu a môžu prijímať nahrávky.
+web.mounts.drive_mounted Disk pripojený
+web.mounts.drive_unmounted Disk odpojený
+web.mounts.drive_unmounted_moved Disk odpojený, nahrávky idú opäť do {dir}
+web.mounts.drives Disky
+web.mounts.export Export
+web.mounts.find Hľadať zdieľania
+web.mounts.host_placeholder 192.168.178.1 alebo nas
+web.mounts.list_shares Zobraziť zdieľania
+web.mounts.manual Pripája sa ručne
+web.mounts.mount Pripojiť
+web.mounts.mount_at Pripojiť do
+web.mounts.mounted Pripojené
+web.mounts.mounted_lower pripojené
+web.mounts.network_shares Sieťové zdieľania
+web.mounts.nfs_exports NFS exporty
+web.mounts.no_drives Žiadne disky
+web.mounts.no_list Server neuvádza žiadne zdieľania
+web.mounts.no_servers Neodpovedal žiadny SMB ani NFS server
+web.mounts.no_shares Žiadne sieťové zdieľania
+web.mounts.no_shares_mounted Nie je pripojené žiadne sieťové zdieľanie
+web.mounts.not_mounted Nepripojené
+web.mounts.not_mounted_lower nepripojené
+web.mounts.options Možnosti
+web.mounts.record_here Nahrávať sem
+web.mounts.recordings_here Nahrávky idú sem
+web.mounts.remove_ask Odstrániť {share}?
+web.mounts.searching Prehľadávam sieť ...
+web.mounts.server Server
+web.mounts.servers Servery v sieti
+web.mounts.share Zdieľanie
+web.mounts.share_mounted Zdieľanie pripojené
+web.mounts.share_placeholder názov zdieľania
+web.mounts.share_removed Zdieľanie odstránené
+web.mounts.share_removed_moved Zdieľanie odstránené, nahrávky idú opäť do {dir}
+web.mounts.share_unmounted Zdieľanie odpojené
+web.mounts.share_unmounted_moved Zdieľanie odpojené, nahrávky idú opäť do {dir}
+web.mounts.sign_in_to Prihlásiť sa k {host}
+web.mounts.smb_shares SMB zdieľania
+web.mounts.type Typ
+web.mounts.type_nfs NFS (Linux, NAS)
+web.mounts.type_smb SMB (Windows, Fritz!Box, väčšina NAS)
+web.mounts.unchanged nezmenené
+web.mounts.unmount Odpojiť
+web.mounts.user Používateľ
+web.mpv.clipboard Spúšťa sa mpv - ak sa nič neotvorí, adresa je v schránke
+web.mpv.start Spúšťa sa mpv
+web.nav.box Box
+web.nav.channels Kanály
+web.nav.epg Programový sprievodca
+web.nav.guide EPG
+web.nav.mounts Disky
+web.nav.recordings Nahrávky
+web.nav.remote Ovládač
+web.nav.timers Časovače
+web.new_cert_ask Zariadenia, ktoré dôverujú terajšiemu certifikátu, musia dôverovať novému. Vytvoriť nový?
+web.no_https HTTPS nebeží. Zapnite ho, opustite stránku a uložte.
+web.off Webový server bol pri štarte vypnutý.
+web.ok OK
+web.pair.allow Neutrino zobrazuje kód {code}. Povoľte tam tento prehliadač voľbou „Áno“.
+web.pair.ask Opýtať sa Neutrina
+web.pair.how Neutrino zobrazí kód na naskenovanie v ponuke Sieť > Webový server (nhttpd) > Spárovať zariadenie. Alebo sa opýtajte Neutrina odtiaľto:
+web.pair.https Párovanie funguje cez HTTPS.
+web.pair.refused Neutrino to nepovolilo.
+web.pair.title Spárovať s Neutrinom
+web.phone.allow Neutrino zobrazuje kód {code}. Povoľte tam toto zariadenie voľbou „Áno“.
+web.phone.ask_again Opýtať sa znova
+web.phone.box_silent Box neodpovedá.
+web.phone.go_https Na HTTPS
+web.phone.no_access Toto zariadenie nemá prístup k boxu.
+web.phone.no_access_https Toto zariadenie nemá prístup k boxu. Spárujte ho cez HTTPS.
+web.phone.no_access_pair Toto zariadenie nemá prístup k boxu. Zobrazte kód v Neutrine (Sieť > Webový server (nhttpd) > Spárovať zariadenie) a naskenujte ho, alebo sa opýtajte Neutrina tu.
+web.phone.no_answer Žiadna odpoveď od boxu
+web.phone.not_paired Nespárované: {why}
+web.phone.paired Spárované
+web.phone.pairing_failed párovanie sa nepodarilo.
+web.phone.without_pairing Používať bez párovania
+web.record Nahrávať
+web.recordings.all_have_pictures Každá nahrávka má obrázok
+web.recordings.delete_ask Vymazať nahrávku „{title}“?
 web.recordings.delete_many_ask.few Vymazať {n} nahrávky ({size})?
 web.recordings.delete_many_ask.one Vymazať {n} nahrávku ({size})?
 web.recordings.delete_many_ask.other Vymazať {n} nahrávok ({size})?
+web.recordings.deleted Nahrávka vymazaná
 web.recordings.deleted_many.few {n} nahrávky vymazané
 web.recordings.deleted_many.one {n} nahrávka vymazaná
 web.recordings.deleted_many.other {n} nahrávok vymazaných
+web.recordings.episodes.few {n} epizódy
+web.recordings.episodes.one {n} epizóda
+web.recordings.episodes.other {n} epizód
+web.recordings.fetch Získať obrázky
+web.recordings.fetch_hint Získať obrázok pre každú nahrávku, ktorá ho nemá
+web.recordings.fetching.few Získavajú sa {n} obrázky
+web.recordings.fetching.one Získava sa {n} obrázok
+web.recordings.fetching.other Získava sa {n} obrázkov
+web.recordings.list Zoznam
+web.recordings.none Žiadne nahrávky
+web.recordings.now práve sa nahráva
+web.recordings.parts.few {n} nahrávky
+web.recordings.parts.one {n} nahrávka
+web.recordings.parts.other {n} nahrávok
+web.recordings.play_here Prehrať na tomto zariadení
+web.recordings.play_tv Prehrať na TV
+web.recordings.playing_tv Prehráva sa na TV: {title}
+web.recordings.rename_title Premenovať nahrávku
+web.recordings.renamed Premenované
+web.recordings.select Vybrať
+web.recordings.select_all Vybrať všetko
+web.recordings.view Zobrazenie
+web.recordings.wall Stena
+web.reload Obnoviť
+web.remote.full_interface Celé rozhranie
+web.remote.full_screen Celá obrazovka
+web.remote.keyboard Klávesnica: šípky, Enter = OK, Esc = Exit, 0-9, + / - hlasitosť, r g y b farebné tlačidlá. {link} vyplní celú obrazovku.
+web.remote.no_menu Na obrazovke nie je žiadne menu
+web.remote.only Iba ovládač
+web.remote.only_phone Iba ovládač
+web.remote.osd_hint OSD boxu sa tu zobrazí po stlačení tlačidla
+web.remote.page_title Ovládač - Neutrino
+web.remote.title Diaľkový ovládač
+web.remove Odstrániť
+web.rename Premenovať
+web.save Uložiť
+web.saved Uložené
+web.screenshot.saved Snímka obrazovky uložená
+web.screenshot.title Snímka obrazovky TV
+web.send Odoslať
+web.series.conflicts.few {n} epizódy vynechané, žiadny voľný tuner
+web.series.conflicts.one {n} epizóda vynechaná, žiadny voľný tuner
+web.series.conflicts.other {n} epizód vynechaných, žiadny voľný tuner
+web.series.delete Zmazať časovač seriálu
+web.series.delete_ask Zmazať časovač seriálu „{title}“ a časovače, ktoré nastavil?
+web.series.deleted Časovač seriálu zmazaný
+web.series.heading Časovače seriálov
+web.series.hint Nahrá všetky časti, ktoré EPG pozná; minulé prídu z mediaték
+web.series.missed.few {n} minulé časti sa hľadajú v mediatékach
+web.series.missed.one {n} minulá časť sa hľadá v mediatékach
+web.series.missed.other {n} minulých častí sa hľadá v mediatékach
+web.series.record_all Nahrať všetky epizódy
+web.series.set.few Časovač seriálu vytvorený, nastavené {n} časovače
+web.series.set.one Časovač seriálu vytvorený, nastavený {n} časovač
+web.series.set.other Časovač seriálu vytvorený, nastavených {n} časovačov
+web.series.tag seriál
+web.series.waiting.few {n} časovače čakajú
+web.series.waiting.one {n} časovač čaká
+web.series.waiting.other {n} časovačov čaká
+web.sign_out Odhlásiť
+web.signin.button Prihlásiť sa
+web.signin.has_access Tento prehliadač už má prístup ({level}). {link}
+web.signin.name Meno
+web.signin.off Prihlásenie heslom je na tomto boxe vypnuté; domáca sieť má prístup bez neho.
+web.signin.password Heslo
+web.signin.title Prihlásiť sa heslom
+web.stream Stream
+web.timer.conflict „{title}“ sa prekrýva s {other}. Box možno nedokáže nahrať oboje. Napriek tomu nastaviť časovač?
+web.timer.delete Vymazať časovač
+web.timer.delete_ask Vymazať časovač „{title}“?
+web.timer.deleted Časovač vymazaný: {title}
+web.timer.kind.exec_plugin Doplnok
+web.timer.kind.next_program Ďalší program
+web.timer.kind.record Nahrávanie
+web.timer.kind.remind Pripomenutie
+web.timer.kind.shutdown Vypnutie
+web.timer.kind.sleeptimer Časové vypnutie
+web.timer.kind.standby Pohotovostný režim
+web.timer.kind.zapto Prepnutie
+web.timer.recording_set Nahrávanie nastavené: {title}
+web.timer.set_anyway Napriek tomu nastaviť
+web.timer.stop Zastaviť nahrávanie
+web.timer.stop_ask Zastaviť nahrávanie „{title}“?
+web.timer.stopped Nahrávanie zastavené: {title}
+web.timers.none Žiadne časovače
+web.title Názov
+web.uptime.days {d} d {h} h
+web.uptime.hours {h} h {m} min
+web.wall.documentaries Dokumenty
+web.wall.movies Filmy
+web.wall.newest Najnovšie
+web.wall.other Ostatné
+web.wall.series Seriály
+web.yes Áno
+web.zap Prepnúť
+web.zapped Prepnuté na {name}
+webradio.head WebRádio
+webradio.xml Súbory WebRádia
+webradio.xml.auto Automatické načítanie WebRádio súborov
+webtv.box_tuners Zdieľať tunery s inými prijímačmi
+webtv.dns.blocker_suspected Hostiteľ streamu sa preložil na blokovaciu adresu:\n\nHostiteľ: %s\nAdresa: %s\n\nMôže to znamenať blokovač DNS ako Pi-hole, AdGuard Home alebo\nfilter v routeri.
+webtv.dns.diagnostics Diagnostika DNS
+webtv.dns.failed Vyhľadanie DNS zlyhalo pre:\n%s\n\nSkontrolujte prosím pripojenie na internet, nastavenia DNS alebo router.
+webtv.dns_hint Oznámi, keď webový kanál nehrá kvôli svojmu názvu
+webtv.head WebTV
+webtv.stream_restart_attempts Reštarty streamu po prerušení spojenia
+webtv.xml WebTV súbory
+webtv.xml.auto Automatické načítanie WebTV súborov
+widevine.enabled Widevine
+widevine.head Widevine CDM
+widevine.off Widevine je vypnutý (nastavenia prehrávača filmov).
+window.height Výška
+window.width Šírka
+window_size Veľkosť okna v %
+wizard.install_settings Chcete inštalovať kanály pre Astru 19.2°E?
+word.from z
+word.in v
+xmltv.xml XMLTV súbory
+youtube.enabled YouTube podpora (pre doplnky)
+zapit.scantype Vyhľadávanie kanálov
+zapit.scantype.all Všetky
+zapit.scantype.radio Len Rádio
+zapit.scantype.tv Len TV
+zapit.scantype.tvradio TV a Rádio
+zapitsetup.channelmode Východzí zoznam TV kanálov
+zapitsetup.channelmode_radio Východzí zoznam Rádio kanálov
+zapitsetup.head Nastavenie kanálu pri spustení
+zapitsetup.last_radio Rádiový kanál
+zapitsetup.last_tv Televízny kanál
+zapitsetup.last_use Posledný sledovaný kanál

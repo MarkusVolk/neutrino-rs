@@ -69,8 +69,13 @@ fn selected(s: &State) -> (String, String) {
 #[test]
 fn shelves_by_system_and_by_title() {
     let Some(mut s) = wall("games-shelves") else { return };
-    let by_system =
-        ["Played last: älter", "ARCADE: CPS: B1 C2 D3 E4", "ARCADE: Other: F5", "SNES: 1942 älter", "Programs: doom"];
+    let by_system = [
+        "gamewall.recent: älter",
+        "ARCADE: CPS: B1 C2 D3 E4",
+        "ARCADE: gamewall.other: F5",
+        "SNES: 1942 älter",
+        "gamewall.programs: doom",
+    ];
     assert_eq!(shelves(&s), by_system);
     s.act(Action::Command("yellow".into()));
     assert_eq!(shelves(&s), ["0-9: 1942", "B: B1", "C: C2", "D: D3 doom", "E: E4", "F: F5", "Ä: älter"]);
@@ -95,7 +100,7 @@ fn starts_a_game_and_comes_back_to_it() {
     let effects = s.program_ended(Some(0));
     let recent = ["arcade/C2 (World)", "snes/älter", "gone/x"].map(String::from).to_vec();
     assert_eq!(effects[0], Effect::SavePlayed(recent));
-    assert_eq!(shelves(&s)[0], "Played last: C2 älter");
+    assert_eq!(shelves(&s)[0], "gamewall.recent: C2 älter");
     assert_eq!(selected(&s), ("ARCADE: CPS".into(), "C2".into()));
     // a new one may have come
     let moment = s.moment;
@@ -119,9 +124,12 @@ fn starts_a_program() {
     assert!(matches!(effects.last(), Some(Effect::StartPlugin(found)) if found.stem == "doom"));
     s.start_program(&plugin("doom", DOOM));
     s.program_ended(None);
-    assert_eq!(selected(&s), ("Programs".into(), "doom".into()));
+    assert_eq!(selected(&s), ("gamewall.programs".into(), "doom".into()));
     let text = s.screen_text();
-    assert!(text.contains("--- Programs ---\n> 9. doom\n") && text.contains("green: Covers"), "{text}");
+    assert!(
+        text.contains("--- gamewall.programs ---\n> 9. doom\n") && text.contains("green: gamewall.covers"),
+        "{text}"
+    );
 }
 
 /// GUI-GAME-07

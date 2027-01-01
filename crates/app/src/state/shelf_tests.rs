@@ -336,7 +336,7 @@ fn what_a_radio_station_says() {
     text.lines.push_back("A song".into());
     s.set_radio_text(text);
     let (title, lines) = s.info().radio.unwrap();
-    assert!(title.ends_with("(Pop music)") && lines == ["A song"], "{title} {lines:?}");
+    assert!(title.ends_with("(radio.kind.10)") && lines == ["A song"], "{title} {lines:?}");
     s.settings.set(nn_config::table::RADIOTEXT_ENABLE, false);
     found(&mut s, AudioCodec::Mpeg);
     assert_eq!(s.radio_text_source(), None);

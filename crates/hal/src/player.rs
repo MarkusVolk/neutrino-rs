@@ -37,6 +37,10 @@ impl Cancel {
         self.cancelled.store(true, Ordering::SeqCst);
         unsafe { ffi::nn_player_abort(self.raw.0) }
     }
+
+    pub fn is_cancelled(&self) -> bool {
+        self.cancelled.load(Ordering::SeqCst)
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

@@ -1,6 +1,7 @@
 //! The thread that owns the player, as opening and jumping may wait for a drive or the network; and the search for
 //! films.
 
+use crate::media::{Track, expand};
 use nn_hal::{AudioTrack, Cancel, Chapter, Drm, Player, SubtitleTrack, Title};
 use nn_record::MovieInfo;
 use nn_record::cut::Way;
@@ -10,7 +11,7 @@ use std::cell::Cell;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::thread::JoinHandle;
 use std::time::Duration;
@@ -19,6 +20,8 @@ use std::time::Duration;
 const LOOK: Duration = Duration::from_millis(250);
 /// After so many looks it is asked what the film says about itself.
 const ABOUT: u8 = 4;
+/// How often it is asked whether a playlist is still wanted.
+const WANTED: Duration = Duration::from_millis(100);
 
 /// What to play.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -162,6 +165,8 @@ struct Worker {
     tell: Box<dyn Fn(News) + Send>,
     /// The number of the last film.
     film: u64,
+    /// The number of the last one that was opened, or could not be.
+    done: Arc<AtomicU64>,
     open: bool,
     last: Option<(Duration, Duration)>,
     /// What the film has said about itself, if that is wanted, and how many looks ago.
@@ -192,7 +197,10 @@ impl Worker {
                 }
             }
             match command {
-                Some(Command::Open(id, film, cancel)) => self.open(id, &film, &cancel),
+                Some(Command::Open(id, film, cancel)) => {
+                    self.open(id, &film, &cancel);
+                    self.done.store(id, Relaxed);
+                }
                 Some(Command::Order(order)) => self.carry_out(order),
                 None => {}
             }
@@ -205,7 +213,8 @@ impl Worker {
         (self.film, self.last) = (id, None);
         self.about = film.tells.then(|| (Vec::new(), ABOUT));
         let more = (film.headers.as_str(), film.sound.as_str());
-        if let Err(why) = self.player.open(&film.address, film.start, film.growing, more, film.drm.as_ref(), cancel) {
+        let address = if film.tells { stream(&film.address, cancel) } else { film.address.clone() };
+        if let Err(why) = self.player.open(&address, film.start, film.growing, more, film.drm.as_ref(), cancel) {
             println!("[film] {}: {why}", film.address);
             (self.tell)(News::Failed(id, why));
             return;
@@ -283,6 +292,27 @@ impl Worker {
     }
 }
 
+/// The player takes no playlists, and a station may have the address of one.
+fn stream(address: &str, cancel: &Cancel) -> String {
+    let track = Track { address: address.to_owned(), ..Track::default() };
+    if !track.is_remote() {
+        return track.address;
+    }
+    let (tell, found) = mpsc::channel();
+    let look = move || drop(tell.send(expand(track)));
+    if let Err(e) = std::thread::Builder::new().name("playlist".into()).spawn(look) {
+        eprintln!("[film] {address}: {e}");
+    }
+    while !cancel.is_cancelled() {
+        match found.recv_timeout(WANTED) {
+            Err(RecvTimeoutError::Timeout) => {}
+            // some are named like a playlist and are the stream itself
+            found => return found.ok().and_then(|mut found| found.pop()).map_or(address.to_owned(), |one| one.address),
+        }
+    }
+    address.to_owned()
+}
+
 fn keep(path: &Path, note: Note) -> io::Result<()> {
     let new =
         || MovieInfo { title: path.file_stem().unwrap_or_default().to_string_lossy().into(), ..Default::default() };
@@ -299,6 +329,9 @@ pub struct Films {
     thread: Option<JoinHandle<()>>,
     /// Ends the opening of the last film.
     cancel: Cancel,
+    /// The number of the last film, and of the last one the player is done with opening.
+    last: u64,
+    done: Arc<AtomicU64>,
 }
 
 impl Films {
@@ -306,15 +339,22 @@ impl Films {
     pub fn new(player: Player, charset: String, tell: impl Fn(News) + Send + 'static) -> io::Result<Self> {
         let (commands, inbox) = mpsc::channel();
         let cancel = player.cancel();
-        let worker = Worker { player, charset, tell: Box::new(tell), film: 0, open: false, last: None, about: None };
+        let (tell, done) = (Box::new(tell), Arc::<AtomicU64>::default());
+        let worker =
+            Worker { player, charset, tell, film: 0, done: done.clone(), open: false, last: None, about: None };
         let thread = std::thread::Builder::new().name("films".into()).spawn(move || worker.run(inbox))?;
-        Ok(Self { commands: Some(commands), thread: Some(thread), cancel })
+        Ok(Self { commands: Some(commands), thread: Some(thread), cancel, last: 0, done })
     }
 
     /// Live TV has to be stopped before a film is opened.
     pub fn order(&mut self, order: Order) {
         let command = match order {
             Order::Open(id, film) => {
+                // nobody waits any more for one that does not answer
+                if self.done.load(Relaxed) != self.last {
+                    self.cancel.cancel();
+                }
+                self.last = id;
                 self.cancel = self.cancel.another();
                 Command::Open(id, film, self.cancel.clone())
             }

@@ -5,8 +5,9 @@
 	if (location.host != 'de.container.enhanced.live' || window.top !== window)
 		return;
 
-	var LANE = 12;
+	var LANE = 12, SEARCH_MS = 6000;
 	var title = '';
+	var searching = 0, before = null;
 
 	function press(code) {
 		var e = new Event('keydown', { bubbles: true, cancelable: true });
@@ -56,6 +57,13 @@
 		}, 300);
 	}
 
+	/* what the page has below its menu */
+	function offer() {
+		return [].map.call(document.querySelectorAll('#mainContainer .focusable[data-path]:not(.nav-item)'), function (el) {
+			return el.getAttribute('data-path');
+		});
+	}
+
 	function playing() {
 		return !!document.getElementById('hyoga-videoplayer');
 	}
@@ -96,7 +104,7 @@
 				if (!label)
 					continue;
 				out.push({ title: label, el: el, kind: action == 'player' ? 'video' : menu ? '' : 'page',
-					group: menu ? 'Menu' : lane ? text(lane, 'h2').replace(/:$/, '') : '' });
+					group: menu ? 'Menu' : lane ? text(lane, 'h2').replace(/:$/, '') : 'Found' });
 			}
 			return out;
 		},
@@ -107,19 +115,39 @@
 		busy: function () {
 			if (!document.getElementById('mainContainer'))
 				return location.hash == '#library';
+			/* the page of the search has suggestions until the answer is there */
+			if (Date.now() < searching && (!before || offer().every(function (path) { return before.indexOf(path) >= 0; })))
+				return true;
+			searching = 0;
 			return !playing() && !document.querySelector('#mainContainer .focusable:not(.nav-item)');
 		},
 		search: function (words) {
-			var old = document.getElementById('search-input'), tries = 0;
+			var tries = 0, self = this;
+			if (!document.getElementById('mainContainer'))
+				throw 'the library is not open yet';
+			searching = Date.now() + SEARCH_MS;
+			before = null;
+			/* the page of the search keeps the words of the last one until it is left */
+			if (document.getElementById('search-input')) {
+				enter(document.querySelector('.nav-item[data-action]:not([data-path="search"])'));
+				(function away() {
+					if (!document.getElementById('search-input') && document.querySelector('#mainContainer .focusable:not(.nav-item)'))
+						self.search(words);
+					else if (tries++ < 50)
+						setTimeout(away, 100);
+				})();
+				return;
+			}
 			enter(document.querySelector('.nav-item[data-path="search"]'));
 			/* the keys take one press in a while: the first gets the whole text */
 			(function type() {
 				var key = document.getElementById('key-a');
-				if (key && (tries > 20 || document.getElementById('search-input') !== old)) {
+				if (key) {
 					setTimeout(function () {
 						var letter = key.getAttribute('data-query');
 						key.setAttribute('data-query', words.trim().toLowerCase());
 						window.SpatialNavigation.focus('#key-a');
+						before = offer();
 						press(13);
 						key.setAttribute('data-query', letter);
 					}, 800);

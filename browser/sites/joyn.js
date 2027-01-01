@@ -110,7 +110,7 @@
 		if (el.getAttribute('data-skeleton') == 'true' || /^\$\$|^bookmark-button|^search-input$/.test(id))
 			return null;
 		if (/^(top-)?navigation-item-/.test(id))
-			return { title: text.join(' '), group: 'Sections' };
+			return { title: text.join(' '), group: 'Menu' };
 		if (id == 'play-button')
 			return { title: text.join(' '), kind: 'play', group: 'This title' };
 		var asset = el.getAttribute('data-test-assetid') || id.substr(id.lastIndexOf('-') + 1);
@@ -158,8 +158,10 @@
 			e.element.click();
 		},
 		busy: function () {
-			return !playing && (asking > 0 || !document.querySelector('[data-focus-focusable-item]') ||
-				!!document.querySelector('[data-lane-type][data-loading="true"]'));
+			/* lanes further down are asked for once the viewer gets there */
+			return !playing && (!document.querySelector('[data-focus-focusable-item]') ||
+				!!document.querySelector('[data-lane-type][data-loading="true"]') &&
+				!document.querySelector('[data-lane-type]:not([data-loading="true"])') || asking > 0);
 		},
 		search: function (text) {
 			location.hash = '#/search/' + encodeURIComponent(btoa(unescape(encodeURIComponent(text))));

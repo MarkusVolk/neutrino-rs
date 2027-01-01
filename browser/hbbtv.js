@@ -877,9 +877,18 @@
 	 * choose from without keys: window.__neutrinoSite = { entries: function ()
 	 * giving [{ title, kind, group }], open: function (entry), and where the
 	 * site can, search: function (text) and busy: function () telling that
-	 * entries are on their way. */
-	var ENTRIES = 150;
-	var entries = [];
+	 * entries are on their way. The group Menu is there on every page, so for
+	 * a while after a choice the rest is still awaited. */
+	var ENTRIES = 150, PATIENCE = 6000;
+	var entries = [], chosen = Date.now();
+
+	window.addEventListener('keydown', function () {
+		chosen = Date.now();
+	}, true);
+
+	function onlyMenu(all) {
+		return all.length > 0 && all.every(function (e) { return e.group == 'Menu'; });
+	}
 
 	function entryName(e, n) {
 		return n + '. ' + e.title + (e.kind ? ' (' + e.kind + ')' : '');
@@ -889,7 +898,7 @@
 		var site = window.__neutrinoSite, all = [];
 		try {
 			all = site.entries() || [];
-			if (out && site.busy && site.busy())
+			if (out && (site.busy && site.busy() || onlyMenu(all) && Date.now() - chosen < PATIENCE))
 				out.push('Entries are loading.');
 		} catch (e) {
 		}
@@ -936,6 +945,7 @@
 			return '"' + answer + '" fits several, take a number: ' + found.slice(0, 10).map(function (i) {
 				return entryName(entries[i], i + 1) + (entries[i].group ? ' in ' + entries[i].group : '');
 			}).join(', ');
+		chosen = Date.now();
 		try {
 			site.open(entries[found[0]]);
 		} catch (e) {
@@ -948,6 +958,7 @@
 		var site = window.__neutrinoSite;
 		if (!site || !site.search)
 			return 'this page takes no text; its own search works with the keys of tv_key';
+		chosen = Date.now();
 		try {
 			site.search(String(text));
 		} catch (e) {
@@ -1007,6 +1018,8 @@
 			body = body.substr(0, most) + ' ...';
 		if (body)
 			out.push('Text:\n' + body);
+		else if (!entries.length)
+			out.push('The page shows no text; one that waits unseen over the programme opens with the red key.');
 		/* and what the application shows in frames */
 		for (var f = 0; f < window.frames.length; f++) {
 			try {

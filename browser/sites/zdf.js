@@ -116,6 +116,9 @@
 		},
 		search: function (text) {
 			var menu = object('mainmenu');
+			if (loader().isPlayingVideo())
+				throw 'a video plays, back ends it';
+			found = [];
 			if (loader().getCurrentScene().pageId == SEARCH) {
 				object('srchtxt').setText(text, { suggestion: true });
 				object('srchtxt').confirm();

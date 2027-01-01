@@ -74,7 +74,8 @@
 			app.setVirtParams = highlighted;
 		},
 		busy: function () {
-			return !window.page_list;
+			/* the bars before the application name nothing */
+			return location.pathname.indexOf('/hbbtvapp/') == 0 && !window.page_list;
 		}
 	};
 })();

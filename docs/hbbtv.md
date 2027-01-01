@@ -11,4 +11,9 @@ some channels, which names their videos and lets a client in the network choose.
 
 On a box the browser takes the remote for itself, in a window the keys go through the program. Videos play in the player for films, without its bar; live TV returns when they end.
 
+Scripts of `sites` for clients (`__neutrinoSite`, described in `hbbtv.js`): the menu of an application is the group `Menu`. While a page
+names nothing but that, the answer waits a few seconds, so a script says `busy` only for what it alone knows. A script that finds
+nothing leaves the page to its text and the keys. Tried on the SF8008 on 2027-01-01: ARD, ZDF, 3sat, arte, ORF ON, Play SRF, Joyn,
+TELE 5 and SPORT1; what OK opens there, what plays, and the search where there is one (not in Play SRF and SPORT1).
+
 Missing: the title of the page on external displays.

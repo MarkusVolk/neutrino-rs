@@ -46,7 +46,20 @@ impl State {
             && !self.is_in_standby()
     }
 
-    pub(super) fn pip(&self) -> Option<ChannelId> {
+    /// For a client. Why not, if it cannot be.
+    pub fn pip_from_outside(&mut self, channel: Option<ChannelId>) -> Result<Vec<Effect>, String> {
+        self.may_answer()?;
+        match channel {
+            None if self.pip.is_none() => Err("there is no small picture".into()),
+            Some(_) if !self.pip_fits() => Err("a small picture goes with live TV of a tuner only".into()),
+            Some(id) if self.is_web(id) || self.lists.channel(id).is_none_or(|channel| channel.is_radio()) => {
+                Err("a small picture is there for TV channels of a tuner only".into())
+            }
+            channel => Ok(self.set_pip(channel)),
+        }
+    }
+
+    pub fn pip(&self) -> Option<ChannelId> {
         self.pip
     }
 

@@ -95,7 +95,7 @@ Not to be confused with pairing: that gives a browser access to the web interfac
 
 ### tools/list
 
-`tools`: [{`name`, `description`, `inputSchema`}], 27 tools, all in one answer, no cursor (mcp:281-296). The table is fixed at build time (tools:78-305).
+`tools`: [{`name`, `description`, `inputSchema`, `annotations`}], 28 tools, all in one answer, no cursor (mcp:281-296). The table is fixed at build time (tools:78-305). New in neutrino-rs: `annotations.readOnlyHint` is true for those of the level read, and tv_library is the 28th tool.
 
 ### tools/call
 
@@ -132,17 +132,19 @@ Level read. At most 100 lines `number  name`, then `... N more` (74, 575-604). `
 
 ### tv_zap
 
-Switch to a channel of the mode the box is in.
+Switch to a channel. A number is one of the mode that is on, TV or radio, unless radio says which. radio without a channel changes the mode only. pip true shows the channel, by itself the one that is on, as a small picture beside live TV, false closes that.
+
+New in neutrino-rs: `radio` and `pip`, and `channel` may be left out with them. A small picture is watched for 3 s; one that is gone by then is an error.
 
 Level write. **Waits** until zapit has reported the zap; a later zap ends the earlier one with "another zap followed" (1862-1890). A channel is found by number (up to 5 digits), by hex id (8 digits or more), by name, else by the shortest name that contains the text; first in the mode's list, then in all (427-483). Refused in standby, for a channel of the other mode, and when no tuner is free for it (607-639). Stops a playback (632). Entry: tools:97-103.
 
 ```json
-{"type": "object", "properties": {"channel": {"type": "string", "description": "channel name or number"}}, "required": ["channel"]}
+{"type": "object", "properties": {"channel": {"type": "string", "description": "channel name or number"}, "radio": {"type": "boolean", "description": "radio, or TV if false"}, "pip": {"type": "boolean", "description": "picture in picture"}}}
 ```
 
 ### tv_epg
 
-The programme guide of one channel, from now or from a time on.
+The programme guide of one channel, from now or from a time on. It goes back up to a week; tv_library has what is over.
 
 Level read. `limit` default 15, 1 to 40 (75, 652-653). `details` adds the short text and up to 600 bytes of the long one (510). A wrong `from` is an error (647-651). Entry: tools:104-112.
 
@@ -152,17 +154,31 @@ Level read. `limit` default 15, 1 to 40 (75, 652-653). `details` adds the short 
 
 ### tv_epg_search
 
-Search the programme guide of all channels for a word in title or description.
+Search the programme guide of all channels for a word in title or description; those with it in the title come first. past searches what is over, the last first.
+
+New in neutrino-rs: `past`; titles come before descriptions, and a programme many channels show is one line.
 
 Level read. `limit` default 20, 1 to 40 (681-682). Searches title and description, only channels of the current mode, only programmes that have not ended (673-707). Entry: tools:113-120.
 
 ```json
-{"type": "object", "properties": {"query": {"type": "string"}, "limit": {"type": "integer"}}, "required": ["query"]}
+{"type": "object", "properties": {"query": {"type": "string"}, "limit": {"type": "integer"}, "past": {"type": "boolean"}}, "required": ["query"]}
+```
+
+### tv_library
+
+Look for a programme of the guide in the media libraries of its broadcaster: what is over, is on, and often what is still to come. Without action it lists what is there. play shows it on the TV, record brings it to the recordings. Without choice that is done only if it is clear which one is meant.
+
+New in neutrino-rs. Level write. Asks the index the web interface asks, which takes a second or two. `play` is refused while something plays and waits for the screen; `record` needs a programme that cannot be taken for another edition, or `choice`. Not for radio.
+
+```json
+{"type": "object", "properties": {"channel": {"type": "string", "description": "channel name or number, default is the channel that is on"}, "start": {"type": "string", "description": "a time within the programme, YYYY-MM-DD HH:MM, default is now"}, "action": {"type": "string", "enum": ["play", "record"]}, "choice": {"type": "string", "description": "number or title from the list"}}}
 ```
 
 ### tv_timers
 
-List the timers: recordings and channel switches that are planned.
+List the timers: recordings and channel switches that are planned. Load is a film on its way from a media library, or a station of the internet that is recorded.
+
+New in neutrino-rs: lines that begin with `Load`, for films from a media library and stations that are recorded.
 
 Level read. All timers, one line each: id, kind, times, channel, title (724-747). Entry: tools:121-125.
 
@@ -172,7 +188,9 @@ Level read. All timers, one line each: id, kind, times, channel, title (724-747)
 
 ### tv_timer_add
 
-Plan a recording or a switch to a channel. Give channel and start from the programme guide, or a title to take the next programme with that title, or neither for the programme that is on now.
+Plan a recording or a switch to a channel. Give channel and start from the programme guide, or a title to take the next programme with that title, or neither for the programme that is on now. What is over is in tv_library. record with nothing else records the station when internet radio is on, until it is removed.
+
+New in neutrino-rs: a station of the internet is recorded at once. What is over is refused with a hint to tv_library.
 
 Level write. With `title` and without `start` it takes the next programme with that title, one that is called just that first (794-827); with `start` the programme that starts in that minute lends its title and end (847-861); with neither the programme that is on (833-846). Errors: `kind`, times, nothing found, no guide data, conflict with another recording (874-878), a switch in the past (891-895). Entry: tools:126-137.
 
@@ -182,12 +200,14 @@ Level write. With `title` and without `start` it takes the next programme with t
 
 ### tv_timer_remove
 
-Remove a timer by its id from tv_timers.
+Remove a timer by its id from tv_timers, or end a Load by its number there.
+
+New in neutrino-rs: `load`.
 
 Level write. An unknown id is an error (990-1005). Entry: tools:138-142.
 
 ```json
-{"type": "object", "properties": {"id": {"type": "integer"}}, "required": ["id"]}
+{"type": "object", "properties": {"id": {"type": "integer"}, "load": {"type": "integer", "description": "number of a Load, instead of id"}}}
 ```
 
 ### tv_series_timers
@@ -232,27 +252,33 @@ Level write. `percent` is clamped to 0-100; one of both arguments is needed (100
 
 ### tv_standby
 
-Put the box into standby.
+Put the box into standby, or wake it with on false.
+
+New in neutrino-rs: `on`.
 
 Level write. Only into standby, no way back (1647-1652). Entry: tools:170-174.
 
 ```json
-{"type": "object", "properties": {}}
+{"type": "object", "properties": {"on": {"type": "boolean", "description": "default is true"}}}
 ```
 
 ### tv_plugins
 
-List the plugins of the box: games, tools and scripts, with their description.
+List the plugins of the box: media libraries (media), games, tools and scripts, with their description. Games are names only unless query or kind narrows the list.
+
+New in neutrino-rs: `query`, `kind` and the kind `media`; without them the games are one line of names.
 
 Level read. Hidden and disabled plugins are left out (1043-1046, 1335-1350). Entry: tools:175-179.
 
 ```json
-{"type": "object", "properties": {}}
+{"type": "object", "properties": {"query": {"type": "string", "description": "part of name or description"}, "kind": {"type": "string", "enum": ["media", "game", "tool", "script", "lua"]}}}
 ```
 
 ### tv_plugin_start
 
-Start a plugin by its name from tv_plugins. A game takes the screen until it is left.
+Start a plugin by its name from tv_plugins. A game takes the screen until it is left. A media library opens as an HbbTV page and answers with its entries.
+
+New in neutrino-rs: where it opens a page, the answer waits for that.
 
 Level write. **Waits** for the screen it left; a page may take 18 s (1715, 1931-1932). By name or file name, else the shortest name that contains the text (1353-1378). Refused in standby (1384-1388). Entry: tools:180-186.
 
@@ -344,22 +370,26 @@ Level read. The picture is an `image` content, JPEG, base64 (mcp 326-345). Not f
 
 Choose an entry of the open menu, or of the open page where tv_screen lists entries, by its number or its name, like moving there and pressing OK, or answer the open message box: yes, no, ok, cancel or back.
 
+New in neutrino-rs: `on`, and one client at a time, as with tv_key.
+
 New in neutrino-rs: in a list the choice `options` opens the menu of the marked entry, as holding OK does; tv_key cannot hold a key.
 
 Level write. **Waits** for the screen it left (1929-1930). A number or a name; the exact name wins, else the only one that contains the text; more than one is an error (src/gui/widget/remote_ui.cpp:86-109). Entry: tools:252-260.
 
 ```json
-{"type": "object", "properties": {"choice": {"type": "string", "description": "number or name of the entry, or the answer"}}, "required": ["choice"]}
+{"type": "object", "properties": {"choice": {"type": "string", "description": "number or name of the entry, or the answer"}, "on": {"type": "string", "description": "a part of the first line tv_screen shows; nothing is done when the screen is another one"}}, "required": ["choice"]}
 ```
 
 ### tv_input
 
-Type a text into the open text input, such as a search, and confirm it.
+Type a text into the open text input, or into the search of an open page that has one, and confirm it.
+
+New in neutrino-rs: `on`, and one client at a time, as with tv_key.
 
 Level write. **Waits** for the screen it left (1929-1930). Limits: section 6. Entry: tools:261-267.
 
 ```json
-{"type": "object", "properties": {"text": {"type": "string"}}, "required": ["text"]}
+{"type": "object", "properties": {"text": {"type": "string"}, "on": {"type": "string", "description": "a part of the first line tv_screen shows; nothing is done when the screen is another one"}}, "required": ["text"]}
 ```
 
 ### tv_menu
@@ -382,7 +412,7 @@ Level write. **Waits** until every press is handled, then up to 5 s for an HbbTV
 {"type": "object", "properties": {"key": {"type": "string"}, "times": {"type": "integer", "minimum": 1, "maximum": 20}, "on": {"type": "string", "description": "a part of the first line tv_screen shows; the key is not pressed when the screen is another one"}}, "required": ["key"]}
 ```
 
-There is no tool to delete a recording, to wake the box, to read a setting's secret or to answer a viewer-only question.
+There is no tool to delete a recording, to read a setting's secret or to answer a viewer-only question.
 
 ## 5. Walks through the menus (tv_menu)
 

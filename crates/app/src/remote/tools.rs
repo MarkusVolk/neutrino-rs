@@ -11,13 +11,14 @@ use nn_dvb::ChannelId;
 use nn_dvb::lists::Channel;
 use nn_epg::{Entry, Field, Search};
 use nn_record::library;
-use nn_script::Kind;
+use nn_script::{Integration, Kind};
 use nn_timer::{Action, NewTimer, NoRule, Programme, Rule, Target, series_name};
 use nn_web::recordings::{self, Recording};
-use nn_web::tv::{Assistant, AssistantSettings, Live, Recordings, Timers};
+use nn_web::tv::{Assistant, AssistantSettings, Live, Mode, Recordings, Timers};
 use serde_json::{Map, Value};
 use std::cmp::Reverse;
-use std::sync::TryLockError;
+use std::collections::HashMap;
+use std::sync::{MutexGuard, TryLockError};
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
@@ -38,8 +39,14 @@ const PAGE_PATIENCE: Duration = Duration::from_secs(1);
 const PAGE_LOOK: Duration = Duration::from_millis(150);
 const PAGE_QUIET: Duration = Duration::from_millis(600);
 const PAGE_RESTLESS: Duration = Duration::from_secs(1);
+/// How long a page that has loaded may take to its first word; some wait unseen for a key.
+const PAGE_SILENT: Duration = Duration::from_secs(6);
 /// How long a channel may take to tell of its applications.
 const APPS_TIME: Duration = Duration::from_secs(5);
+/// How long the small picture is watched until it counts as there.
+const PIP_TIME: Duration = Duration::from_secs(3);
+/// Channels named for one programme.
+const MOST_NAMES: usize = 3;
 
 const KEYS: &[(&str, u16)] = &[
     ("ok", 352),
@@ -86,6 +93,19 @@ const KEYS: &[(&str, u16)] = &[
     ("help", 138),
     ("favorites", 364),
 ];
+
+/// What tv_plugins tells apart.
+const KINDS: [&str; 5] = ["game", "tool", "script", "media", "lua"];
+
+fn kind_of(plugin: &Found) -> &'static str {
+    match (plugin.about.kind, plugin.about.integration) {
+        (Kind::Game, _) => "game",
+        (_, Integration::Multimedia) => "media",
+        (Kind::Tool, _) => "tool",
+        (Kind::Script, _) => "script",
+        (Kind::Lua | Kind::Disabled, _) => "lua",
+    }
+}
 
 /// Ok is what was done, Err why it was not.
 pub(super) type Told = Result<String, String>;
@@ -142,7 +162,7 @@ fn moment(text: &str) -> Option<i64> {
 }
 
 /// The time a client gave, if it gave one.
-fn time(input: &Map<String, Value>, name: &str) -> Result<Option<i64>, String> {
+pub(super) fn time(input: &Map<String, Value>, name: &str) -> Result<Option<i64>, String> {
     let text = text(input, name);
     if text.is_empty() {
         return Ok(None);
@@ -213,18 +233,19 @@ impl Assistant for Remote {
                 None => self.know(|state| state.screen_text())?,
             },
             "tv_channels" => Ok(self.list_channels(input)),
-            "tv_zap" => self.zap_and_wait(text(input, "channel"), end)?,
+            "tv_zap" => self.zap(input, end)?,
             "tv_epg" => self.epg(input),
             "tv_epg_search" => self.search_epg(input),
             "tv_timers" => Ok(self.list_timers()),
             "tv_timer_add" => self.timer_add(input),
             "tv_timer_remove" => self.timer_remove(input),
             "tv_volume" => self.change_volume(input),
-            "tv_plugins" => self.list_plugins(),
+            "tv_plugins" => self.list_plugins(input),
             "tv_plugin_start" => {
                 let begun = self.begin_plugin(text(input, "name"));
-                begun.map(|said| self.with_screen(&said, end))
+                begun.map(|said| self.with_page(&said, end))
             }
+            "tv_library" => self.media_library(input, end)?,
             "tv_recordings" => self.list_recordings(input),
             "tv_recording_play" => self.play_recording(input),
             "tv_recording_rename" => self.rename_recording(input),
@@ -233,14 +254,22 @@ impl Assistant for Remote {
                     Some(Value::Number(number)) => number.to_string(),
                     _ => text(input, "choice").to_owned(),
                 };
-                self.answer(end, move |state| state.select(&choice))?
+                self.answer(input, end, move |state| state.select(&choice))?
             }
             "tv_input" => {
                 // blanks may be meant
                 let text = input.get("text").and_then(Value::as_str).unwrap_or_default().to_owned();
-                self.answer(end, move |state| state.input(&text))?
+                self.answer(input, end, move |state| state.input(&text))?
             }
             "tv_key" => self.press_keys(input, end)?,
+            "tv_standby" if flag(input, "on") == Some(false) => {
+                if self.mode() == Mode::Standby {
+                    Live::standby(self, false, true);
+                    Ok("the box wakes up".into())
+                } else {
+                    Err("the box is not in standby".into())
+                }
+            }
             "tv_standby" => {
                 Live::standby(self, true, true);
                 Ok(self.fixed.texts.get("assistant.tool_standby").to_owned())
@@ -261,6 +290,13 @@ impl Assistant for Remote {
     }
 }
 
+/// Whether the first line of the screen has the text in it.
+fn is_on(state: &State, on: &str) -> Result<(), String> {
+    let text = state.screen_text();
+    let is_it = text.lines().next().unwrap_or_default().to_lowercase().contains(on);
+    if is_it { Ok(()) } else { Err(format!("not pressed, the screen is another one\n\n{text}")) }
+}
+
 /// When the main loop does not get to it.
 pub(super) fn late() -> String {
     "the box did not get to the tool in time".into()
@@ -279,7 +315,12 @@ impl Remote {
     // --- channels ---
 
     /// By number, id or name; without all of these the one that is on.
-    fn channel(&self, what: &str) -> Result<Channel, String> {
+    pub(super) fn channel(&self, what: &str) -> Result<Channel, String> {
+        self.channel_in(what, None)
+    }
+
+    /// A number is one of TV or radio, by itself of what is on.
+    fn channel_in(&self, what: &str, radio: Option<bool>) -> Result<Channel, String> {
         let known = self.known();
         if what.is_empty() {
             let current = self.ask(|host| host.state().current()).flatten();
@@ -287,7 +328,7 @@ impl Remote {
             return current.cloned().ok_or_else(|| self.say("assistant.tool_no_channel_on").to_owned());
         }
         known
-            .find(what, self.is_radio())
+            .find(what, radio.unwrap_or_else(|| self.is_radio()))
             .cloned()
             .ok_or_else(|| format!("{} \"{what}\"", self.say("assistant.tool_no_channel")))
     }
@@ -311,11 +352,23 @@ impl Remote {
         out
     }
 
-    fn zap_and_wait(&self, what: &str, end: Instant) -> Result<Told, String> {
-        if what.is_empty() {
-            return Ok(Err("channel is needed".into()));
+    fn zap(&self, input: &Map<String, Value>, end: Instant) -> Result<Told, String> {
+        let (what, radio) = (text(input, "channel"), flag(input, "radio"));
+        if let Some(on) = flag(input, "pip") {
+            return self.small_picture(what, on, end);
         }
-        let channel = match self.channel(what) {
+        if what.is_empty() {
+            let Some(radio) = radio else { return Ok(Err("channel is needed".into())) };
+            let is_it = self.act(move |state| {
+                let effects = state.set_radio(radio);
+                (state.is_radio() == radio, effects)
+            });
+            return Ok(match is_it.ok_or_else(late)? {
+                true => Ok(self.with_screen("switched", end)),
+                false => Err(self.say("assistant.tool_no_channels").into()),
+            });
+        }
+        let channel = match self.channel_in(what, radio) {
             Ok(channel) => channel,
             Err(why) => return Ok(Err(why)),
         };
@@ -352,6 +405,32 @@ impl Remote {
         Ok(said.map(with_status).map_err(with_status))
     }
 
+    /// Opens the small picture, by itself with the channel that is on, or closes it.
+    fn small_picture(&self, what: &str, on: bool, end: Instant) -> Result<Told, String> {
+        let channel = match on.then(|| self.channel(what)).transpose() {
+            Ok(channel) => channel,
+            Err(why) => return Ok(Err(why)),
+        };
+        let id = channel.as_ref().map(|channel| channel.id);
+        let done = self.act(move |state| match state.pip_from_outside(id) {
+            Ok(effects) => (Ok(()), effects),
+            Err(why) => (Err(why), Vec::new()),
+        });
+        if let Err(why) = done.ok_or_else(late)? {
+            return Ok(Err(why));
+        }
+        let Some(channel) = channel else { return Ok(Ok("the small picture is closed".into())) };
+        // without a tuner for it, it is gone soon
+        let end = end.min(Instant::now() + PIP_TIME);
+        while Instant::now() < end {
+            sleep(LOOK);
+            if self.ask(|host| host.state().pip()).ok_or_else(late)?.is_none() {
+                return Ok(Err(self.with_screen("the small picture did not come", end)));
+            }
+        }
+        Ok(Ok(format!("{} is the small picture", channel.display_name())))
+    }
+
     // --- the guide ---
 
     fn epg(&self, input: &Map<String, Value>) -> Told {
@@ -379,15 +458,15 @@ impl Remote {
         Ok(out)
     }
 
-    /// What is not over yet, with the channel to watch it on, the next first.
-    fn coming(&self, words: &str, field: Field) -> Vec<(ChannelId, Entry)> {
+    /// What is not over yet, or is, with the channel it is on, by time.
+    fn programmes(&self, words: &str, field: Field, past: bool) -> Vec<(ChannelId, Entry)> {
         let guide = &self.fixed.programmes;
         let known = self.known().by_guide();
         let found = guide.store.read().search(&Search::new(words, field), None, &guide.languages);
         let now = nn_hal::now();
         let place = |entry: Entry| {
             let channel = known.get(&entry.id.channel()).copied()?;
-            (entry.end() > now).then_some((channel, entry))
+            ((entry.end() <= now) == past).then_some((channel, entry))
         };
         found.into_iter().filter_map(place).collect()
     }
@@ -397,12 +476,45 @@ impl Remote {
         if query.is_empty() {
             return Err("query is empty".into());
         }
-        let found = self.coming(query, Field::All);
-        if found.is_empty() {
+        let past = flag(input, "past") == Some(true);
+        let mut found = self.programmes(query, Field::All, past);
+        if past {
+            found.reverse();
+        }
+        // one that many channels show is one line
+        let known = self.known();
+        let mut lines: Vec<(Entry, Vec<&Channel>)> = Vec::new();
+        let mut places = HashMap::new();
+        for (channel, entry) in found {
+            let Some(channel) = known.channels.get(channel) else { continue };
+            let at = *places.entry((entry.start, entry.end(), entry.title.clone())).or_insert(lines.len());
+            match lines.get_mut(at) {
+                Some((_, channels)) => channels.push(channel),
+                None => lines.push((entry, vec![channel])),
+            }
+        }
+        let wanted = query.to_lowercase();
+        lines.sort_by_key(|(entry, _)| !entry.title.to_lowercase().contains(&wanted));
+        if lines.is_empty() {
             return Ok(self.say("assistant.tool_nothing_found").into());
         }
-        let lines = found.iter().take(limit(input, 20));
-        Ok(lines.map(|(channel, entry)| format!("{}: {}\n", self.known().name(*channel), line(entry))).collect())
+        let most = limit(input, 20);
+        let mut out = String::new();
+        for (entry, channels) in lines.iter_mut().take(most) {
+            channels.sort_by_key(|channel| channel.number);
+            let mut names: Vec<_> = channels.iter().map(|channel| channel.display_name()).collect();
+            // the tuner and the internet may have the same one
+            names.dedup();
+            out.push_str(&names[..names.len().min(MOST_NAMES)].join(", "));
+            if names.len() > MOST_NAMES {
+                out.push_str(&format!(" and {} more", names.len() - MOST_NAMES));
+            }
+            out.push_str(&format!(": {}\n", line(entry)));
+        }
+        if lines.len() > most {
+            out.push_str(&format!("... {} more; limit shows up to {MOST_EVENTS}\n", lines.len() - most));
+        }
+        Ok(out)
     }
 
     // --- timers ---
@@ -410,7 +522,8 @@ impl Remote {
     fn list_timers(&self) -> String {
         let mut timers = self.timers();
         timers.sort_by_key(|timer| timer.alarm);
-        if timers.is_empty() {
+        let loads = self.ask(|host| host.state().loads()).unwrap_or_default();
+        if timers.is_empty() && loads.is_empty() {
             return self.say("assistant.tool_no_timers").into();
         }
         let line = |timer: &nn_timer::Timer| {
@@ -426,7 +539,8 @@ impl Remote {
             }
             line + "\n"
         };
-        timers.iter().map(line).collect()
+        let loads = loads.iter().map(|(id, name)| format!("Load {id}:  {name}\n"));
+        timers.iter().map(line).chain(loads).collect()
     }
 
     fn kind(&self, action: &Action) -> &str {
@@ -454,7 +568,7 @@ impl Remote {
         let title = text(input, "title");
         if start.is_none() && !title.is_empty() {
             let now = nn_hal::now();
-            let mut found = self.coming(title, Field::Title);
+            let mut found = self.programmes(title, Field::Title, false);
             // a recording may begin late, a switch may not
             found.retain(|(_, entry)| record || entry.start > now);
             let wanted = title.to_lowercase();
@@ -481,11 +595,22 @@ impl Remote {
             _ => return Err("kind: record or zap".into()),
         };
         let stop = time(input, "stop")?;
+        let is_plain = ["channel", "start", "stop", "title"].iter().all(|name| text(input, name).is_empty());
+        if record && is_plain && matches!(self.mode(), Mode::WebTv | Mode::WebRadio) {
+            let begun = self.act(|state| state.record_current(true)).ok_or_else(late)?;
+            return match begun {
+                true => Ok("the station is being recorded; tv_timers lists it".into()),
+                false => Err("this channel of the internet cannot be recorded".into()),
+            };
+        }
         let (channel, mut programme) = self.wanted(input, record)?;
         programme.stop = stop.unwrap_or(programme.stop);
         let now = nn_hal::now();
         let new = if record {
-            if programme.stop <= programme.start.max(now) {
+            if programme.stop > 0 && programme.stop <= now {
+                return Err("that is over; tv_library looks whether a media library has it".into());
+            }
+            if programme.stop <= programme.start {
                 return Err(self.say("assistant.tool_record_times").into());
             }
             NewTimer::recording(channel, &programme, now)
@@ -515,7 +640,18 @@ impl Remote {
     }
 
     fn timer_remove(&self, input: &Map<String, Value>) -> Told {
-        let id = number(input, "id").and_then(|id| u32::try_from(id).ok()).ok_or("id is needed")?;
+        let id = |name| number(input, name).and_then(|id| u32::try_from(id).ok());
+        if let Some(load) = id("load") {
+            let ended = self.act(move |state| {
+                let effects = state.end_load(load);
+                (effects.is_some(), effects.unwrap_or_default())
+            });
+            return match ended.ok_or_else(late)? {
+                true => Ok(format!("Load {load} is ended")),
+                false => Err(format!("there is no Load {load}; tv_timers lists them")),
+            };
+        }
+        let id = id("id").ok_or("id or load is needed")?;
         match self.remove_timer(id) {
             true => Ok(format!("Timer {id} {}", self.say("assistant.tool_removed"))),
             false => Err(format!("{} {id}", self.say("assistant.tool_no_timer"))),
@@ -549,7 +685,7 @@ impl Remote {
         let name = text(input, "channel");
         let channel = if name.is_empty() {
             let wanted = series_name(title).to_lowercase();
-            let found = self.coming(series_name(title), Field::Title);
+            let found = self.programmes(series_name(title), Field::Title, false);
             let same = |(_, entry): &&(ChannelId, Entry)| series_name(&entry.title).to_lowercase() == wanted;
             found.iter().find(same).ok_or(self.say("assistant.tool_nothing_found"))?.0
         } else {
@@ -597,22 +733,37 @@ impl Remote {
 
     // --- plugins ---
 
-    fn list_plugins(&self) -> Told {
+    /// Without a wish the games are names only, as there may be many.
+    fn list_plugins(&self, input: &Map<String, Value>) -> Told {
         let plugins = self.ask(|host| host.state().open_plugins()).ok_or_else(late)?;
         if plugins.is_empty() {
             return Ok(self.say("assistant.tool_no_plugins").into());
         }
-        let line = |plugin: &Found| {
-            let kind = match plugin.about.kind {
-                Kind::Game => "game",
-                Kind::Tool => "tool",
-                Kind::Script => "script",
-                Kind::Lua | Kind::Disabled => "lua",
-            };
-            let (name, about) = (&plugin.about.name, &plugin.about.description);
+        let (query, wanted) = (text(input, "query").to_lowercase(), text(input, "kind").to_lowercase());
+        if !wanted.is_empty() && !KINDS.contains(&wanted.as_str()) {
+            return Err(format!("kind: {}", KINDS.join(", ")));
+        }
+        let fits = |plugin: &&Found| {
+            (wanted.is_empty() || kind_of(plugin) == wanted)
+                && (plugin.about.name.to_lowercase().contains(&query)
+                    || plugin.about.description.to_lowercase().contains(&query))
+        };
+        let is_short = query.is_empty() && wanted.is_empty();
+        let (games, others): (Vec<&Found>, Vec<&Found>) =
+            plugins.iter().filter(fits).partition(|plugin| is_short && plugin.about.kind == Kind::Game);
+        if games.is_empty() && others.is_empty() {
+            return Ok(self.say("assistant.tool_nothing_found").into());
+        }
+        let line = |plugin: &&Found| {
+            let (name, kind, about) = (&plugin.about.name, kind_of(plugin), &plugin.about.description);
             if about.is_empty() { format!("{name} ({kind})\n") } else { format!("{name} ({kind}): {about}\n") }
         };
-        Ok(plugins.iter().map(line).collect())
+        let mut out: String = others.iter().map(line).collect();
+        if !games.is_empty() {
+            let names: Vec<_> = games.iter().map(|plugin| plugin.about.name.as_str()).collect();
+            out.push_str(&format!("{} games: {}\n", names.len(), names.join("; ")));
+        }
+        Ok(out)
     }
 
     /// By its name or that of its file, or the shortest name with the text in it.
@@ -726,7 +877,7 @@ impl Remote {
     }
 
     /// What was done, and the screen it left. A plugin gets a moment to go on.
-    fn with_screen(&self, said: &str, end: Instant) -> String {
+    pub(super) fn with_screen(&self, said: &str, end: Instant) -> String {
         if let Some(text) = self.settled_page(end.min(Instant::now() + PAGE_TIME)) {
             return format!("{said}\n\n{text}");
         }
@@ -742,12 +893,48 @@ impl Remote {
         }
     }
 
+    /// The same for a plugin, which may open a page; that takes longer.
+    fn with_page(&self, said: &str, end: Instant) -> String {
+        let end = end.min(Instant::now() + PAGE_OPEN_TIME);
+        while Instant::now() < end {
+            match self.ask(|host| (host.state().has_page(), host.state().is_settled())) {
+                Some((true, _)) => match self.settled_page(end) {
+                    Some(text) => return format!("{said}\n\n{text}"),
+                    None => break,
+                },
+                Some((false, false)) => sleep(LOOK),
+                _ => break,
+            }
+        }
+        self.with_screen(said, end)
+    }
+
+    /// One client at a time operates what is on the screen.
+    fn alone(&self) -> Result<MutexGuard<'_, ()>, String> {
+        match self.pressing.try_lock() {
+            Ok(one) => Ok(one),
+            Err(TryLockError::Poisoned(one)) => Ok(one.into_inner()),
+            Err(TryLockError::WouldBlock) => Err("another client presses keys".into()),
+        }
+    }
+
     fn answer(
         &self,
+        input: &Map<String, Value>,
         end: Instant,
         answer: impl FnOnce(&mut State) -> Result<Vec<Effect>, String> + Send + 'static,
     ) -> Result<Told, String> {
-        let done = self.act(|state| {
+        let _one = match self.alone() {
+            Ok(one) => one,
+            Err(why) => return Ok(Err(why)),
+        };
+        let on = text(input, "on").to_lowercase();
+        let done = self.act(move |state| {
+            if !state.is_for_viewer()
+                && let Err(why) = is_on(state, &on)
+            {
+                return (Err(why), Vec::new());
+            }
             let before = state.page_answers();
             match answer(state) {
                 Ok(effects) => {
@@ -801,7 +988,7 @@ impl Remote {
 
     /// What the application shows once it holds still. What a key began may show late, so a page that did not change
     /// gets a moment before that counts as its answer; one that never holds still, with a clock or a ticker, gets a
-    /// second, and one without a word yet all of the time.
+    /// second, one without a word yet longer, and one that says it loads all of the time.
     fn settled_page(&self, end: Instant) -> Option<String> {
         let mut last: Option<String> = None;
         let mut calm = None;
@@ -821,7 +1008,8 @@ impl Remote {
             let text = self.page_screen()?;
             let is_same = last.as_ref() == Some(&text);
             has_changed |= last.is_some() && !is_same;
-            let is_blank = !plays && !text.contains("\nText:\n") || text.contains("\nEntries are loading.\n");
+            let is_blank = !plays && !text.contains("\nText:\n") && calm < PAGE_SILENT
+                || text.contains("\nEntries are loading.\n");
             let is_still = if is_same { has_changed || calm >= PAGE_QUIET } else { calm >= PAGE_RESTLESS };
             if is_late || is_still && !is_blank {
                 return Some(text);
@@ -877,6 +1065,10 @@ impl Remote {
         let visible = flag(input, "visible").unwrap_or(here || set.is_none());
         let leave = flag(input, "leave").unwrap_or(set.is_some());
         let walk = Walk { path, set, leave, here, visible };
+        let _one = match self.alone() {
+            Ok(one) => one,
+            Err(why) => return Ok(Err(why)),
+        };
         let said = self.act(move |state| state.walk(&walk)).ok_or_else(late)?;
         if !visible {
             return Ok(said);
@@ -890,9 +1082,9 @@ impl Remote {
         let Some(&(_, code)) = KEYS.iter().find(|(known, _)| *known == name) else {
             return Ok(Err(format!("no key \"{name}\"")));
         };
-        let _one = match self.pressing.try_lock() {
-            Err(TryLockError::WouldBlock) => return Ok(Err("another client presses keys".into())),
-            one => one,
+        let _one = match self.alone() {
+            Ok(one) => one,
+            Err(why) => return Ok(Err(why)),
         };
         // an application has a key for it
         let code_in = move |state: &State| if name == "back" && state.has_page() { BACK } else { code };
@@ -907,9 +1099,8 @@ impl Remote {
             if !state.knows_key(code) {
                 return (Err("this version does nothing with that key yet".into()), Vec::new());
             }
-            let text = state.screen_text();
-            if !text.lines().next().unwrap_or_default().to_lowercase().contains(&on) {
-                return (Err(format!("not pressed, the screen is another one\n\n{text}")), Vec::new());
+            if let Err(why) = is_on(state, &on) {
+                return (Err(why), Vec::new());
             }
             let code = code_in(state);
             let before = (state.window_key(), state.viewer_presses());

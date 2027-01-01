@@ -110,8 +110,8 @@ fn with_initialize() {
     }
     let list = ask(&test, "tools/list", Value::Null);
     let list = list["result"]["tools"].as_array().unwrap();
-    assert_eq!(list.len(), 27);
-    assert!(list.iter().all(|tool| tool.as_object().unwrap().len() == 3 && tool["inputSchema"]["type"] == "object"));
+    assert_eq!(list.len(), 28);
+    assert!(list.iter().all(|tool| tool.as_object().unwrap().len() == 4 && tool["inputSchema"]["type"] == "object"));
     assert_eq!(ask(&test, "server/discover", Value::Null)["error"]["code"], -32601);
 }
 
@@ -529,7 +529,7 @@ fn tools_in_the_api() {
     let list = body(&test.get("/api/v1/tools"));
     let list = list.as_array().unwrap();
     let count = |level: &str| list.iter().filter(|tool| tool["level"] == level).count();
-    assert_eq!((count("read"), count("write"), count("system")), (11, 15, 1));
+    assert_eq!((count("read"), count("write"), count("system")), (11, 16, 1));
     let ask = |name: &str, content: &str, fill: Option<char>| {
         let mut request = request("POST", &format!("/api/v1/tools/{name}")).content(content);
         if let Some(fill) = fill {

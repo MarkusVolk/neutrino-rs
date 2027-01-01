@@ -1,7 +1,6 @@
 //! Timers and recordings for clients.
 
 use super::{Remote, lock};
-use crate::online::Hit;
 use crate::state::State;
 use nn_config::table;
 use nn_dvb::ChannelId;
@@ -10,7 +9,7 @@ use nn_record::{MovieInfo, library};
 use nn_timer::{Change, NewTimer, NoRule, Rule, Target, Timer, Tracks};
 use nn_web::tv::{Offer, Recordings, Timers};
 use std::path::{Path, PathBuf};
-use std::time::{Duration, SystemTime};
+use std::time::SystemTime;
 
 impl Timers for Remote {
     fn timers(&self) -> Vec<Timer> {
@@ -134,13 +133,7 @@ impl Recordings for Remote {
     }
 
     fn load(&self, channel: ChannelId, entry: &Entry, offer: &Offer, is_sure: bool) -> bool {
-        let hit = Hit {
-            title: offer.title.clone(),
-            about: offer.about.clone(),
-            address: offer.address.clone(),
-            length: Duration::from_secs(offer.duration),
-            ..Hit::default()
-        };
+        let hit = super::hit_of(offer);
         let entry = entry.clone();
         let load = move |state: &mut State| {
             let effects = state.load_online(channel, &entry, &hit, is_sure);

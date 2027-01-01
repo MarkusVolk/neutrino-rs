@@ -4,6 +4,7 @@
 mod bouquets;
 mod casts;
 mod drives;
+mod library;
 mod lists;
 mod media;
 pub mod picture;
@@ -60,6 +61,16 @@ pub trait Host {
     /// Reads the channel lists again. False if they cannot be read; then the old ones stay.
     fn reload_lists(&mut self) -> bool;
     fn reception(&self) -> Reception;
+}
+
+fn hit_of(offer: &Offer) -> online::Hit {
+    online::Hit {
+        title: offer.title.clone(),
+        about: offer.about.clone(),
+        address: offer.address.clone(),
+        length: Duration::from_secs(offer.duration),
+        ..online::Hit::default()
+    }
 }
 
 /// Something for the main loop to do.

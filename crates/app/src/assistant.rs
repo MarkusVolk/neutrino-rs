@@ -214,7 +214,8 @@ impl Tv for Remote {
         if OF_THE_SCREEN.contains(&tool) {
             return (false, "this tool is not for the assistant on the box".into());
         }
-        let made_room = SHOWS.contains(&tool) && self.leave_assistant();
+        let shows = SHOWS.contains(&tool) || tool == "tv_library" && input.get("action").is_some_and(|a| a == "play");
+        let made_room = shows && self.leave_assistant();
         let (is_good, text) = self.run_tool(tool, input, TOOL_TIME).unwrap_or_else(|why| (false, why));
         if made_room && !is_good {
             self.return_to_assistant();

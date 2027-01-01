@@ -39,11 +39,14 @@ const INSTRUCTIONS: &str = "The tools operate a Neutrino set-top box: what is on
     Somebody may be watching: a key does what the screen makes of it, so give tv_key the \
     screen it is meant for with on, a part of the first line tv_screen shows (live, a \
     menu's title, HbbTV). Prefer tv_menu, tv_select and tv_zap to keys. \
-    HbbTV: tv_hbbtv opens the application and answers with its page, tv_key operates it, \
+    What is over in the guide, tv_library plays or records from the media library of the broadcaster. \
+    HbbTV: tv_hbbtv opens the application of the channel that is on, tv_plugin_start a media library \
+    of any broadcaster (tv_plugins, kind media); each answers with its page, tv_key operates it, \
     tv_hbbtv with close ends it. A page may fill in after the answer; tv_screen with wait \
-    answers when the screen has changed. Where a page lists entries, as the media library \
-    Joyn does, open them with tv_select instead of keys. tv_screenshot shows what words \
-    do not. \
+    answers when the screen has changed. Where a page lists entries, \
+    open them with tv_select and search with tv_input instead of keys. \
+    Consent to cookies or measuring is the viewer's: tell the user, and press it only if they say so. \
+    tv_screenshot shows what words do not. \
     A question for the viewer at the TV, such as a pairing code, can neither be read nor \
     answered; tell the user to answer it there.";
 
@@ -192,10 +195,14 @@ fn call(site: &Site, request: &Request, message: &Value) -> Result<Value, Failur
             "instructions": INSTRUCTIONS,
         }),
         ("tools/list", _) => {
-            let tools = site
-                .tools
-                .iter()
-                .map(|tool| value!({"name": tool.name, "description": tool.description, "inputSchema": tool.schema}));
+            let tools = site.tools.iter().map(|tool| {
+                value!({
+                    "name": tool.name,
+                    "description": tool.description,
+                    "inputSchema": tool.schema,
+                    "annotations": {"readOnlyHint": tool.level == Level::Read},
+                })
+            });
             value!({"tools": tools.collect::<Vec<_>>()})
         }
         ("tools/call", _) => call_tool(site, params)?,

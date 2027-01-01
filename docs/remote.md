@@ -13,6 +13,9 @@
 - While a question for the viewer is on the screen, or one whether a film is to be deleted, clients get neither the
   text nor a picture, and tools do nothing. Keys are refused only while a question gives access.
 - Clients press the keys of a classic remote, also where the viewer has a smaller one.
+- The tools (`remote/tools.rs`, `remote/library.rs`, described in `crates/web/src/mcp/tools.json`) are one table for MCP,
+  `/api/v1/tools`, neutrino-cli and the assistant. Each request of a model carries all of it, so a new function becomes an
+  argument of a tool there is before it becomes a tool. Lists say how much they leave out.
 - `--no-web` leaves the servers off. If they cannot start, that is a line in the log.
 
 ## What the program cannot do yet

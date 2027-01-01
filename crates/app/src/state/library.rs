@@ -95,6 +95,25 @@ impl State {
         self.start_reel(vec![track], 0)
     }
 
+    /// For a client; None while something else plays.
+    pub fn play_from_library(&mut self, hit: &Hit) -> Option<Vec<Effect>> {
+        (!self.is_playing() && !self.is_for_viewer()).then(|| self.play_online(hit))
+    }
+
+    /// The films that are loaded, and the stations that are recorded, with their numbers.
+    pub fn loads(&self) -> Vec<(u32, String)> {
+        let films = self.media.loading.iter().map(|one| (one.id, one.title.clone()));
+        films.chain(self.media.taping.iter().map(|one| (one.id, one.name.clone()))).collect()
+    }
+
+    /// None if there is none with this number.
+    pub fn end_load(&mut self, id: u32) -> Option<Vec<Effect>> {
+        let Some(one) = self.media.loading.iter().find(|one| one.id == id) else {
+            return Some(self.stop_station(id)).filter(|effects| !effects.is_empty());
+        };
+        Some(self.drop_load(one.channel, one.start))
+    }
+
     // --- among the recordings ---
 
     pub(super) fn is_loading(&self, channel: ChannelId, entry: &Entry) -> bool {
@@ -103,11 +122,15 @@ impl State {
 
     /// Looks for a programme, to have it among the recordings, or no longer wants it.
     pub(super) fn toggle_load(&mut self, channel: ChannelId, entry: Entry) -> Vec<Effect> {
-        let mut effects = self.stop_load(channel, entry.start);
-        if effects.is_empty() {
+        if !self.is_loading(channel, &entry) {
             return self.look_online(Aim::Keep(channel, entry));
         }
-        self.settle_missed(channel, entry.start);
+        self.drop_load(channel, entry.start)
+    }
+
+    fn drop_load(&mut self, channel: ChannelId, start: i64) -> Vec<Effect> {
+        let mut effects = self.stop_load(channel, start);
+        self.settle_missed(channel, start);
         self.timers_changed();
         effects.extend(self.say_shortly("online.stopped", ""));
         effects

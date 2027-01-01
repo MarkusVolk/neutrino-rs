@@ -284,6 +284,32 @@ fn channels_and_guide_in_words() {
     let found = b.good("tv_epg_search", json!({"query": "hill"}));
     assert!(found.starts_with("Three: ") && found.lines().count() == 1, "{found}");
     assert_eq!(b.bad("tv_epg_search", json!({})), "query is empty");
+    assert!(!b.good("tv_epg_search", json!({"query": "hill", "past": true})).contains("Hill"));
+}
+
+#[test]
+fn media_libraries_need_a_programme() {
+    let Some(b) = bench("library") else { return };
+    assert!(b.bad("tv_library", json!({"channel": "three", "action": "delete"})).starts_with("action: "));
+    assert!(b.bad("tv_library", json!({"channel": "three", "start": "2001-01-01 10:00"})).contains("no programme"));
+    assert!(b.bad("tv_library", json!({"channel": "one"})).contains("no programme"));
+    b.recording("Walk");
+    b.good("tv_recording_play", json!({"recording": "1"}));
+    assert!(b.bad("tv_library", json!({"channel": "three", "action": "play"})).contains("plays something already"));
+}
+
+#[test]
+fn the_mode_and_the_small_picture() {
+    let Some(b) = bench("mode") else { return };
+    b.bad("tv_zap", json!({"radio": true}));
+    assert!(b.good("tv_zap", json!({"radio": false})).starts_with("switched"));
+    assert!(b.bad("tv_zap", json!({"pip": false})).contains("no small picture"));
+    assert!(b.bad("tv_zap", json!({"pip": true})).contains("live TV of a tuner only"));
+    b.remote.ask(|host| host.state().set_can_pip(true));
+    assert!(b.good("tv_zap", json!({"pip": true, "channel": "three"})).starts_with("Three"));
+    assert!(b.did("Pip(Some("));
+    b.good("tv_zap", json!({"pip": false}));
+    assert!(b.did("Pip(None)"));
 }
 
 #[test]
@@ -329,6 +355,9 @@ fn timers_by_title_and_time() {
     b.bad("tv_timer_add", json!({"kind": "record", "channel": "One", "start": start}));
     b.bad("tv_timer_add", json!({"kind": "zap", "channel": "Three", "start": "2001-01-01 10:00"}));
     b.bad("tv_timer_add", json!({"kind": "other"}));
+    let over = json!({"kind": "record", "channel": "Three", "start": "2001-01-01 10:00", "stop": "2001-01-01 11:00"});
+    assert!(b.bad("tv_timer_add", over).contains("tv_library"));
+    assert!(b.bad("tv_timer_remove", json!({"load": 1})).contains("no Load 1"));
     assert_eq!(b.remote.timers().len(), 1);
 }
 
@@ -370,7 +399,8 @@ fn keys_and_choices() {
     let said = b.good("tv_key", json!({"key": "exit", "times": 3}));
     assert!(said.starts_with("pressed 1 of 3 times, then the screen changed"), "{said}");
     b.good("tv_key", json!({"key": "ok"}));
-    assert!(b.good("tv_select", json!({"choice": "Three"})).starts_with("done\n\n"));
+    assert!(b.bad("tv_select", json!({"choice": "Three", "on": "Menu: "})).starts_with("not pressed"));
+    assert!(b.good("tv_select", json!({"choice": "Three", "on": "list"})).starts_with("done\n\n"));
     assert_eq!(b.remote.current(), Some(b.remote.known().watchable[1]));
     b.bad("tv_input", json!({"text": "a"}));
     assert_eq!(b.bad("tv_key", json!({"key": "power"})), "no key \"power\"");
@@ -380,6 +410,10 @@ fn keys_and_choices() {
     for tool in ["tv_media", "tv_media_play", "tv_nothing"] {
         b.bad(tool, json!({}));
     }
+    assert!(b.bad("tv_standby", json!({"on": false})).contains("not in standby"));
+    b.good("tv_standby", json!({}));
+    b.good("tv_standby", json!({"on": false}));
+    assert!(b.remote.mode() == Mode::Tv);
     b.good("tv_standby", json!({}));
     assert_eq!(b.good("tv_screen", json!({})), "the box is in standby\n");
     assert_eq!(b.bad("tv_select", json!({"choice": "1"})), "the box is in standby");

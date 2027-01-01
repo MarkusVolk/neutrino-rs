@@ -29,24 +29,29 @@
   {
     "name": "tv_zap",
     "level": "write",
-    "description": "Switch to a channel of the mode the box is in.",
+    "description": "Switch to a channel. A number is one of the mode that is on, TV or radio, unless radio says which. radio without a channel changes the mode only. pip true shows the channel, by itself the one that is on, as a small picture beside live TV, false closes that.",
     "schema": {
       "type": "object",
       "properties": {
         "channel": {
           "type": "string",
           "description": "channel name or number"
+        },
+        "radio": {
+          "type": "boolean",
+          "description": "radio, or TV if false"
+        },
+        "pip": {
+          "type": "boolean",
+          "description": "picture in picture"
         }
-      },
-      "required": [
-        "channel"
-      ]
+      }
     }
   },
   {
     "name": "tv_epg",
     "level": "read",
-    "description": "The programme guide of one channel, from now or from a time on.",
+    "description": "The programme guide of one channel, from now or from a time on. It goes back up to a week; tv_library has what is over.",
     "schema": {
       "type": "object",
       "properties": {
@@ -71,7 +76,7 @@
   {
     "name": "tv_epg_search",
     "level": "read",
-    "description": "Search the programme guide of all channels for a word in title or description.",
+    "description": "Search the programme guide of all channels for a word in title or description; those with it in the title come first. past searches what is over, the last first.",
     "schema": {
       "type": "object",
       "properties": {
@@ -80,6 +85,9 @@
         },
         "limit": {
           "type": "integer"
+        },
+        "past": {
+          "type": "boolean"
         }
       },
       "required": [
@@ -88,9 +96,38 @@
     }
   },
   {
+    "name": "tv_library",
+    "level": "write",
+    "description": "Look for a programme of the guide in the media libraries of its broadcaster: what is over, is on, and often what is still to come. Without action it lists what is there. play shows it on the TV, record brings it to the recordings. Without choice that is done only if it is clear which one is meant.",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "channel": {
+          "type": "string",
+          "description": "channel name or number, default is the channel that is on"
+        },
+        "start": {
+          "type": "string",
+          "description": "a time within the programme, YYYY-MM-DD HH:MM, default is now"
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "play",
+            "record"
+          ]
+        },
+        "choice": {
+          "type": "string",
+          "description": "number or title from the list"
+        }
+      }
+    }
+  },
+  {
     "name": "tv_timers",
     "level": "read",
-    "description": "List the timers: recordings and channel switches that are planned.",
+    "description": "List the timers: recordings and channel switches that are planned. Load is a film on its way from a media library, or a station of the internet that is recorded.",
     "schema": {
       "type": "object",
       "properties": {}
@@ -99,7 +136,7 @@
   {
     "name": "tv_timer_add",
     "level": "write",
-    "description": "Plan a recording or a switch to a channel. Give channel and start from the programme guide, or a title to take the next programme with that title, or neither for the programme that is on now.",
+    "description": "Plan a recording or a switch to a channel. Give channel and start from the programme guide, or a title to take the next programme with that title, or neither for the programme that is on now. What is over is in tv_library. record with nothing else records the station when internet radio is on, until it is removed.",
     "schema": {
       "type": "object",
       "properties": {
@@ -135,17 +172,18 @@
   {
     "name": "tv_timer_remove",
     "level": "write",
-    "description": "Remove a timer by its id from tv_timers.",
+    "description": "Remove a timer by its id from tv_timers, or end a Load by its number there.",
     "schema": {
       "type": "object",
       "properties": {
         "id": {
           "type": "integer"
+        },
+        "load": {
+          "type": "integer",
+          "description": "number of a Load, instead of id"
         }
-      },
-      "required": [
-        "id"
-      ]
+      }
     }
   },
   {
@@ -215,25 +253,45 @@
   {
     "name": "tv_standby",
     "level": "write",
-    "description": "Put the box into standby.",
+    "description": "Put the box into standby, or wake it with on false.",
     "schema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "on": {
+          "type": "boolean",
+          "description": "default is true"
+        }
+      }
     }
   },
   {
     "name": "tv_plugins",
     "level": "read",
-    "description": "List the plugins of the box: games, tools and scripts, with their description.",
+    "description": "List the plugins of the box: media libraries (media), games, tools and scripts, with their description. Games are names only unless query or kind narrows the list.",
     "schema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "part of name or description"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "media",
+            "game",
+            "tool",
+            "script",
+            "lua"
+          ]
+        }
+      }
     }
   },
   {
     "name": "tv_plugin_start",
     "level": "write",
-    "description": "Start a plugin by its name from tv_plugins. A game takes the screen until it is left.",
+    "description": "Start a plugin by its name from tv_plugins. A game takes the screen until it is left. A media library opens as an HbbTV page and answers with its entries.",
     "schema": {
       "type": "object",
       "properties": {
@@ -404,6 +462,10 @@
         "choice": {
           "type": "string",
           "description": "number or name of the entry, or the answer"
+        },
+        "on": {
+          "type": "string",
+          "description": "a part of the first line tv_screen shows; nothing is done when the screen is another one"
         }
       },
       "required": [
@@ -414,12 +476,16 @@
   {
     "name": "tv_input",
     "level": "write",
-    "description": "Type a text into the open text input, such as a search, and confirm it.",
+    "description": "Type a text into the open text input, or into the search of an open page that has one, and confirm it.",
     "schema": {
       "type": "object",
       "properties": {
         "text": {
           "type": "string"
+        },
+        "on": {
+          "type": "string",
+          "description": "a part of the first line tv_screen shows; nothing is done when the screen is another one"
         }
       },
       "required": [

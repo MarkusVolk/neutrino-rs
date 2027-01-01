@@ -731,7 +731,7 @@ dependencies = [
 
 [[package]]
 name = "neutrino-rs"
-version = "0.0.1"
+version = "2027.1.1"
 dependencies = [
  "jpeg-encoder",
  "nn-assistant",
@@ -765,14 +765,14 @@ dependencies = [
 
 [[package]]
 name = "nn-assistant"
-version = "0.0.1"
+version = "2027.1.1"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
 name = "nn-boot"
-version = "0.0.1"
+version = "2027.1.1"
 dependencies = [
  "jpeg-encoder",
  "nn-pictures",
@@ -781,14 +781,14 @@ dependencies = [
 
 [[package]]
 name = "nn-config"
-version = "0.0.1"
+version = "2027.1.1"
 dependencies = [
  "rustix",
 ]
 
 [[package]]
 name = "nn-covers"
-version = "0.0.1"
+version = "2027.1.1"
 dependencies = [
  "nn-record",
  "serde_json",
@@ -796,7 +796,7 @@ dependencies = [
 
 [[package]]
 name = "nn-drives"
-version = "0.0.1"
+version = "2027.1.1"
 dependencies = [
  "libc",
  "serde_json",
@@ -804,7 +804,7 @@ dependencies = [
 
 [[package]]
 name = "nn-dvb"
-version = "0.0.1"
+version = "2027.1.1"
 dependencies = [
  "md5",
  "nn-config",
@@ -814,7 +814,7 @@ dependencies = [
 
 [[package]]
 name = "nn-epg"
-version = "0.0.1"
+version = "2027.1.1"
 dependencies = [
  "flate2",
  "nn-config",
@@ -826,14 +826,14 @@ dependencies = [
 
 [[package]]
 name = "nn-games"
-version = "0.0.1"
+version = "2027.1.1"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
 name = "nn-hal"
-version = "0.0.1"
+version = "2027.1.1"
 dependencies = [
  "cc",
  "libc",
@@ -842,11 +842,11 @@ dependencies = [
 
 [[package]]
 name = "nn-locale"
-version = "0.0.1"
+version = "2027.1.1"
 
 [[package]]
 name = "nn-net"
-version = "0.0.1"
+version = "2027.1.1"
 dependencies = [
  "dbus",
  "libc",
@@ -855,7 +855,7 @@ dependencies = [
 
 [[package]]
 name = "nn-pictures"
-version = "0.0.1"
+version = "2027.1.1"
 dependencies = [
  "gif",
  "image-webp",
@@ -866,7 +866,7 @@ dependencies = [
 
 [[package]]
 name = "nn-record"
-version = "0.0.1"
+version = "2027.1.1"
 dependencies = [
  "nn-config",
  "nn-dvb",
@@ -875,7 +875,7 @@ dependencies = [
 
 [[package]]
 name = "nn-scan"
-version = "0.0.1"
+version = "2027.1.1"
 dependencies = [
  "nn-config",
  "nn-dvb",
@@ -884,7 +884,7 @@ dependencies = [
 
 [[package]]
 name = "nn-script"
-version = "0.0.1"
+version = "2027.1.1"
 dependencies = [
  "mlua",
  "nn-config",
@@ -893,7 +893,7 @@ dependencies = [
 
 [[package]]
 name = "nn-secrets"
-version = "0.0.1"
+version = "2027.1.1"
 dependencies = [
  "aes-gcm",
  "base64",
@@ -903,14 +903,14 @@ dependencies = [
 
 [[package]]
 name = "nn-speech"
-version = "0.0.1"
+version = "2027.1.1"
 dependencies = [
  "libc",
 ]
 
 [[package]]
 name = "nn-splash"
-version = "0.0.1"
+version = "2027.1.1"
 dependencies = [
  "cc",
  "nn-boot",
@@ -921,7 +921,7 @@ dependencies = [
 
 [[package]]
 name = "nn-terminal"
-version = "0.0.1"
+version = "2027.1.1"
 dependencies = [
  "alacritty_terminal",
  "libc",
@@ -930,14 +930,14 @@ dependencies = [
 
 [[package]]
 name = "nn-text"
-version = "0.0.1"
+version = "2027.1.1"
 dependencies = [
  "nn-config",
 ]
 
 [[package]]
 name = "nn-timer"
-version = "0.0.1"
+version = "2027.1.1"
 dependencies = [
  "nn-config",
  "nn-dvb",
@@ -947,7 +947,7 @@ dependencies = [
 
 [[package]]
 name = "nn-ui"
-version = "0.0.1"
+version = "2027.1.1"
 dependencies = [
  "png",
  "qrcodegen",
@@ -956,7 +956,7 @@ dependencies = [
 
 [[package]]
 name = "nn-web"
-version = "0.0.1"
+version = "2027.1.1"
 dependencies = [
  "aes-gcm",
  "base64",

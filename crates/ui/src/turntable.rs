@@ -30,6 +30,10 @@ const SHINE: usize = 260;
 /// The field for the writing on a label: its upper edge and its rows, in hundredths of the radius.
 const FIELD: (i32, i32) = (-64, 18);
 
+/// A logo on a label stands above the hole: its lower edge, and how far from the middle its corners may be, in hundredths
+/// of the radius.
+const LOGO: (f32, f32) = (14.0, 88.0);
+
 /// How many pictures make a turn, and how long each one stays: about 33 turns a minute.
 const STEPS: usize = 88;
 pub const STEP: Duration = Duration::from_millis(20);
@@ -174,6 +178,47 @@ fn label_at(label: &Image, step: usize, (hole, outer): (f32, f32)) -> Image {
         u32::from_be_bytes([(f32::from(a) * cover) as u8, r, g, b])
     });
     Image::new(side as usize, side as usize, pixels.collect())
+}
+
+/// The middle of a picture, `side` large.
+fn square_of(image: &Image, side: i32) -> Image {
+    let square = image.width().min(image.height());
+    let (left, top) = ((image.width() - square) / 2, (image.height() - square) / 2);
+    let pixels = (top..top + square).flat_map(|y| &image.line(y)[left as usize..(left + square) as usize]);
+    Image::new(square as usize, square as usize, pixels.copied().collect()).scaled(side as usize, side as usize)
+}
+
+/// Too wide or too high for a cover.
+fn is_logo(image: &Image) -> bool {
+    let (w, h) = (image.width(), image.height());
+    w.max(h) * 4 > w.min(h) * 5
+}
+
+/// All of a logo on a label with this radius.
+fn with_logo(label: &Image, logo: &Image, radius: f32) -> Image {
+    let side = label.width();
+    let mut pixels = label.pixels().to_vec();
+    // without what is clear around it
+    let is_seen = |x: i32, y: i32| logo.line(y)[x as usize] >> 24 > 16;
+    let (w, h) = (logo.width(), logo.height());
+    let mut rows = (0..h).filter(|&y| (0..w).any(|x| is_seen(x, y)));
+    let mut columns = (0..w).filter(|&x| (0..h).any(|y| is_seen(x, y)));
+    let (Some(top), Some(left)) = (rows.next(), columns.next()) else { return label.clone() };
+    let (bottom, right) = (rows.next_back().unwrap_or(top) + 1, columns.next_back().unwrap_or(left) + 1);
+    let seen = (top..bottom).flat_map(|y| &logo.line(y)[left as usize..right as usize]);
+    let seen = Image::new((right - left) as usize, (bottom - top) as usize, seen.copied().collect());
+    let (low, far) = (LOGO.0 * radius / 100.0, LOGO.1 * radius / 100.0);
+    let wide = seen.width() as f32 / seen.height() as f32;
+    let fits = |h: &i32| (*h as f32 * wide / 2.0).hypot(low + *h as f32) <= far;
+    let h = (1..side).take_while(fits).last().unwrap_or(1);
+    let w = ((h as f32 * wide) as i32).max(1);
+    let (x, y) = ((side - w) / 2, side / 2 - low as i32 - h);
+    Canvas::new(&mut pixels, side as usize, side as usize, side as usize).blit(
+        &seen.scaled(w as usize, h as usize),
+        x,
+        y,
+    );
+    Image::new(side as usize, side as usize, pixels)
 }
 
 /// The arm turned about `pivot`, only as much of it as there is on the screen.
@@ -363,12 +408,19 @@ impl Turntable {
             }
         });
         if let Some(Some((path, image))) = found {
-            let square = image.width().min(image.height());
-            let (left, top) = ((image.width() - square) / 2, (image.height() - square) / 2);
-            let pixels = (top..top + square).flat_map(|y| &image.line(y)[left as usize..(left + square) as usize]);
-            let square = Image::new(square as usize, square as usize, pixels.copied().collect());
-            self.label = Some((path, square.scaled(side as usize, side as usize)));
-            self.printed = None;
+            let label = if path != own && is_logo(&image) {
+                match self.skin.pictures.get(&own, (2 * side, 2 * side)) {
+                    Known::There(label) => Some(with_logo(&square_of(&label, side), &image, self.px(LABEL))),
+                    Known::Not => None,
+                    Known::Unreadable => Some(square_of(&image, side)),
+                }
+            } else {
+                Some(square_of(&image, side))
+            };
+            if let Some(label) = label {
+                self.label = Some((path, label));
+                self.printed = None;
+            }
         }
         if self.printed.is_none() && self.label.is_some() {
             self.printed = self.print();
@@ -669,6 +721,30 @@ mod tests {
             }
         }
         assert!(table.label.is_some_and(|(path, _)| path.ends_with("turntable_label.png")));
+    }
+
+    #[test]
+    fn a_logo_is_whole_on_the_label() {
+        let (side, radius) = (200, 98.0);
+        let label = Image::new(side, side, vec![0xff00_0000; side * side]);
+        for (w, h) in [(300, 60), (300, 150), (60, 200)] {
+            // clear at its edges
+            let inside = |i: usize| (20..w - 20).contains(&(i % w)) && (20..h - 20).contains(&(i / w));
+            let logo = Image::new(w, h, (0..w * h).map(|i| if inside(i) { !0 } else { 0 }).collect());
+            assert!(is_logo(&logo));
+            let image = with_logo(&label, &logo, radius);
+            let lit: Vec<_> = (0..side * side).filter(|&i| image.pixels()[i] == !0).collect();
+            let (left, right) =
+                (lit.iter().map(|i| i % side).min().unwrap(), lit.iter().map(|i| i % side).max().unwrap());
+            let (top, bottom) = (lit[0] / side, lit[lit.len() - 1] / side);
+            let wide = (right + 1 - left) as f32 / (bottom + 1 - top) as f32;
+            assert!((wide * (h - 40) as f32 / (w - 40) as f32 - 1.0).abs() < 0.1, "{w} {h}: {wide}");
+            assert!(
+                bottom < 90
+                    && lit.iter().all(|i| (i % side).abs_diff(100).pow(2) + (i / side).abs_diff(100).pow(2) < 92 * 92)
+            );
+        }
+        assert!(!is_logo(&Image::new(100, 90, vec![0; 9000])));
     }
 
     #[test]

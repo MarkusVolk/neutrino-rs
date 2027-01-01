@@ -3,4 +3,4 @@
 cd "$(dirname "$0")/.." || exit 1
 . ./env.sh host || exit 1
 cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings &&
-	cargo test --workspace && tools/hal-test
+	tools/texts --check && cargo test --workspace && tools/hal-test

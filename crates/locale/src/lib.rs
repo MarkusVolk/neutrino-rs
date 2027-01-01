@@ -1,6 +1,9 @@
 //! The texts of the program in every language it speaks (docs/config.md).
 #![deny(unsafe_code)]
 
+mod languages;
+
+pub use languages::{LANGUAGES, Language};
 use std::collections::{BTreeSet, HashMap};
 use std::fmt::Display;
 use std::io;
@@ -8,12 +11,19 @@ use std::path::Path;
 
 const FALLBACK: &str = "english";
 
-const BUILT_IN: &[(&str, &str)] = &[
-    ("deutsch", include_str!("../texts/deutsch.locale")),
-    ("english", include_str!("../texts/english.locale")),
-    ("nederlands", include_str!("../texts/nederlands.locale")),
-    ("slovak", include_str!("../texts/slovak.locale")),
-];
+/// Of each of the `LANGUAGES`, made by build.rs: a `key text` per line.
+const BUILT_IN: [&str; LANGUAGES.len()] = include!(concat!(env!("OUT_DIR"), "/texts.rs"));
+
+/// What is built in of a language.
+fn built_in(name: &str) -> Option<&'static str> {
+    LANGUAGES.iter().zip(BUILT_IN).find(|(language, _)| language.name == name).map(|(_, texts)| texts)
+}
+
+/// The language whose name is this, or has more behind a hyphen.
+pub fn language(name: &str) -> Option<&'static Language> {
+    let name = name.split('-').next().unwrap_or(name);
+    LANGUAGES.iter().find(|language| language.name == name)
+}
 
 /// The texts in one language; what it lacks is English.
 #[derive(Clone, Debug, Default)]
@@ -42,7 +52,7 @@ impl Texts {
 
     /// For tests: every text is its key, and one that has none is a panic.
     pub fn keys(language: &str) -> Self {
-        let (_, file) = BUILT_IN[1];
+        let file = built_in(FALLBACK).unwrap_or_default();
         let keys = file.lines().filter_map(|line| line.split_once(' ')).collect();
         Self { language: language.to_owned(), texts: HashMap::new(), keys }
     }
@@ -85,13 +95,10 @@ impl Texts {
     }
 }
 
-/// Which form of a word goes with the number, by the names of Unicode, which a browser uses, too.
-fn form(language: &str, n: usize) -> &'static str {
-    match (language, n) {
-        (_, 1) => "one",
-        ("slovak", 2..=4) => "few",
-        _ => "other",
-    }
+/// Which form of a word goes with the number.
+fn form(name: &str, n: usize) -> &'static str {
+    let Some(language) = language(name) else { return if n == 1 { "one" } else { "other" } };
+    language.forms[(language.form)(n)]
 }
 
 /// What stands in braces.
@@ -118,7 +125,7 @@ pub fn languages(own: &Path) -> Vec<String> {
     let files = own.read_dir().into_iter().flatten().flatten();
     let mut names: Vec<_> =
         files.filter_map(|f| Some(f.file_name().to_str()?.strip_suffix(".locale")?.to_owned())).collect();
-    names.extend(BUILT_IN.iter().map(|(name, _)| (*name).to_owned()));
+    names.extend(LANGUAGES.iter().map(|language| language.name.to_owned()));
     names.sort();
     names.dedup();
     names
@@ -138,11 +145,11 @@ fn add(own: &Path, language: &str, texts: &mut HashMap<String, String>) -> io::R
         Err(e) if e.kind() == io::ErrorKind::NotFound => None,
         file => Some(file?),
     };
-    let built_in = BUILT_IN.iter().find(|(name, _)| *name == language);
+    let built_in = built_in(language);
     if let Some(file) = &file {
         read(&String::from_utf8_lossy(file), texts);
     }
-    if let Some((_, file)) = built_in {
+    if let Some(file) = built_in {
         read(file, texts);
     }
     Ok(file.is_some() || built_in.is_some())
@@ -258,13 +265,14 @@ mod tests {
 
     #[test]
     fn every_language_has_every_text() {
-        let english = texts(BUILT_IN[1].1);
+        let english = texts(built_in(FALLBACK).unwrap());
         let known = keys(&english);
-        for (language, file) in BUILT_IN {
+        for (Language { name: language, forms, .. }, file) in LANGUAGES.iter().zip(BUILT_IN) {
             let all = texts(file);
             let own = keys(&all);
             assert!(own.keys().eq(known.keys()), "{language}");
-            let forms: BTreeSet<_> = (0..200).map(|n| form(language, n)).collect();
+            let forms: BTreeSet<_> = forms.iter().copied().collect();
+            assert_eq!((0..200).map(|n| form(language, n)).collect::<BTreeSet<_>>(), forms, "{language}");
             for (key, has) in own.iter().filter(|(_, has)| !has.is_empty()) {
                 assert_eq!(*has, forms, "{language}: {key}");
             }
@@ -296,7 +304,7 @@ mod tests {
 
     #[test]
     fn what_the_program_names_has_a_text() {
-        let known = texts(BUILT_IN[1].1);
+        let known = texts(built_in(FALLBACK).unwrap());
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let mut files = Vec::new();
         sources(&root.join("crates"), &mut files);

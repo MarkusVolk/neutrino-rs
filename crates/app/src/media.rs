@@ -431,12 +431,7 @@ pub fn read_stations(source: &Source) -> io::Result<Vec<Track>> {
     let mut found = match source {
         Source::File(path) => stations(&text_of(&std::fs::read(path)?)),
         Source::Directory(locale) => {
-            let language = match locale.split('-').next().unwrap_or_default() {
-                "deutsch" => "german",
-                "nederlands" => "dutch",
-                "slovak" => "slovak",
-                _ => "english",
-            };
+            let language = nn_locale::language(locale).map_or("english", |language| language.english);
             let address = format!("{DIRECTORY}&language={language}");
             listed_or_kept(&address, load(&address, 30), Cache::open(Path::new(KEPT)).as_ref())?
         }

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="300" height="100" viewBox="0 0 300 100">
+  <g transform="matrix(0.59900 0 0 0.59900 19.783 20.050)">
+    <g transform="matrix(1.086957 0 0 1.086957 0.0000 0.0000)"><g id="f5_g51">
+    <g id="f5_DMF_3_-_Weiss">
+      <g id="f5_DMF_3_-_On-Air_-_DMF_und_Quadrat_100_Prozent">
+        <g id="f5_DMF_-_original_EPS_vector2" data-name="DMF_-_original_EPS_vector" data-vc-explicit-id="f5_true">
+          <polygon id="f5_path49" class="st2" points="223.5,0 300.6,0 293.5,26.3 247.2,26.3 244,38 287,38 280.6,61.9 237.6,61.9 229.5,92 198.8,92" fill="#026eb6"/>
+          <path id="f5_path50" class="st2" d="M183.9 0 L155.4 32.3 L144.4 0 L114 0 L107 26.2 C107.933 30.067 108.4 34.267 108.4 38.8 C108.4 53.3 103.2 66.5 93.3 77.1 L89.3 92 L119.4 92 L131.6 46.4 L144 79.1 L144.5 79.1 L174.5 46.4 L162.3 92 L192.9 92 L217.7 0 Z" fill="#026eb6"/>
+          <polygon id="f5_polygon50" class="st2" points="29.7,92 54.6,0 24.8,0 0,92" fill="#026eb6"/>
+          <path id="f5_path51" class="st2" d="M103.4 38.8 C103.4 27.4 100.1 18.5 93.4 11.8 C86.8 5.2 76.4 0.5 60.2 0 L52.9 26.8 L53.6 26.8 C61.5 26.8 65.4 28.5 68.6 31.7 C70.9 34 72.1 37.4 72.1 42 C72.1 46.6 69.5 53.5 65.4 57.6 C60.3 62.7 52.9 65.2 43.6 65.2 L42.5 65.2 L35.3 92 L40 92 C61.5 92 77.2 86.1 88.3 75.1 C98.3 65.1 103.4 52.6 103.4 38.8" fill="#026eb6"/>
+        </g>
+        <rect id="f5_On-Air_Quadrat_3_-_100_Prozent_Weiss_transparente_Ziffer-6" class="st1" x="308" y="0" width="92" height="92" fill="#ffffff" fill-rule="evenodd"/>
+        <path id="f5_On-Air_Quadrat_3_-_100_Prozent_Weiss_transparente_Ziffer" class="st1" d="M308 0 L400 0 L400 92 L308 92 Z M327.5 69.8 L338.2 59.5 C343 65.1 348 68 355.3 68 C362.6 68 365.3 64.7 365.3 59.4 L365.3 59.2 C365.3 53.5 360.2 50.2 351.4 50.2 L345 50.2 L342.5 40.3 L359.4 23.3 L331.6 23.3 L331.6 10 L379.4 10 L379.4 21.7 L361.5 38.8 C371.1 40.4 380.6 45.4 380.6 58.6 L380.6 58.8 C380.6 72.2 370.8 82 355.1 82 C339.4 82 333.5 77 327.5 69.8" fill="#2d61d2" fill-rule="evenodd"/>
+      </g>
+    </g>
+  </g></g>
+  </g>
+</svg>

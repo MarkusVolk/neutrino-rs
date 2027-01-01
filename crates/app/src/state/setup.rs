@@ -1,7 +1,6 @@
 //! Pages of settings that are not in neutrino.conf. What is on them is made anew after each change.
 
 use super::manage::What;
-use super::menus::HEAD;
 use super::quick::Order;
 use super::{Content, Effect, State};
 use nn_config::lists::Sources;
@@ -115,6 +114,7 @@ pub(crate) enum Takes {
 #[derive(Clone, Debug)]
 pub(crate) enum Does {
     Nothing,
+    Leave,
     Open(Form),
     Value(Place, Takes),
     Write(Words),
@@ -244,9 +244,8 @@ impl State {
     }
 
     fn form_lines(&self, form: Form) -> (Vec<MenuItem>, Vec<Does>) {
-        let back = MenuItem { name: self.text("menu.back").to_owned(), ..MenuItem::back() };
-        let head = [(back, Does::Nothing), (MenuItem::separator(), Does::Nothing)];
-        head.into_iter().chain(self.lines_of(form)).unzip()
+        let way_on = self.way_on().into_iter().flatten().map(|item| (item, Does::Leave));
+        self.lines_of(form).into_iter().chain(way_on).unzip()
     }
 
     fn form_title(&self, form: Form) -> String {
@@ -323,7 +322,7 @@ impl State {
 
     pub(super) fn show_form(&mut self, form: impl Into<Form>) -> Vec<Effect> {
         let form = form.into();
-        let content = self.form(form, HEAD);
+        let content = self.form(form, 0);
         self.push(content)
     }
 
@@ -331,7 +330,7 @@ impl State {
     pub(super) fn renew_forms(&mut self, all: bool) {
         for at in 0..self.layers.len() {
             let Content::Form { screen, form, .. } = &self.layers[at].content else { continue };
-            let (form, count, selected) = (*form, screen.items().len(), screen.selected().unwrap_or(HEAD));
+            let (form, count, selected) = (*form, screen.items().len(), screen.selected().unwrap_or(0));
             let (items, lines) = self.form_lines(form);
             let switched = self.with_switches(items);
             if all || switched.len() != count {
@@ -351,10 +350,11 @@ impl State {
     }
 
     pub(super) fn choose_on_form(&mut self, index: usize) -> Vec<Effect> {
-        let Some((name, does)) = self.form_line(index).filter(|_| index >= HEAD) else { return self.pop() };
+        let Some((name, does)) = self.form_line(index) else { return Vec::new() };
         let (name, does) = (name.to_owned(), does.clone());
         match does {
             Does::Nothing => Vec::new(),
+            Does::Leave => self.leave(),
             Does::Open(form) => self.show_form(form),
             Does::Do(order) => self.obey(order, index),
             Does::Write(words) => self.write(words),
@@ -387,7 +387,7 @@ impl State {
                 next.map(|number| self.put(place, number)).unwrap_or_default()
             }
             _ if by > 0 => self.choose_on_form(index),
-            _ => Vec::new(),
+            _ => self.leave_by_left(),
         }
     }
 

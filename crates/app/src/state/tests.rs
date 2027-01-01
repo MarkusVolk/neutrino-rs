@@ -434,10 +434,8 @@ fn context_lists_the_plugins() {
     assert_eq!(s.act(Action::Down), [Effect::Draw]);
     assert_eq!(s.act(Action::Confirm), [Effect::Clear, Effect::StartPlugin(Box::new(plugin("b", "type=4")))]);
     s.kept.clear();
-    // the way back is an entry, too
     open(&mut s);
-    s.act(Action::Up);
-    assert_eq!(s.act(Action::Confirm), [Effect::Clear]);
+    assert_eq!(s.act(Action::Left), [Effect::Clear]);
     open(&mut s);
     assert_eq!(s.act(Action::Back), [Effect::Clear]);
     s.set_plugins(Vec::new());
@@ -479,6 +477,7 @@ fn channels_seen_last() {
     quick(&mut s, Order::History);
     // nothing yet
     assert_eq!(s.act(Action::Confirm), [Effect::Draw]);
+    assert_eq!(s.act(Action::Left), [Effect::Draw]);
     s.act(Action::Back);
     s.history.keep();
     s.act(Action::Up);

@@ -180,7 +180,6 @@ margin.top Rand boven
 margin.right Rand rechts
 margin.bottom Rand onder
 sleeptimerbox.programme einde van het programma
-menu.hint_menu_left_exit De toets naar links verlaat een menu
 bindings.options Opties, snelmenu
 bindings.held ingehouden
 bindings.hint Kies met OK een toets hiervoor. Een toets heeft één functie, de laatst gekozen.

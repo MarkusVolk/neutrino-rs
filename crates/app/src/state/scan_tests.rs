@@ -1,4 +1,3 @@
-use super::menus::HEAD;
 use super::scan::ScanOrder;
 use super::setup::{Does, menu_of, menu_of_mut};
 use super::tests::state;
@@ -146,7 +145,7 @@ fn several_satellites() {
     choose(&mut s, "satsetup.auto_scan_all");
     assert!(!mark(&mut s, START), "nothing is chosen yet");
     choose(&mut s, "satsetup.select_sat");
-    assert_eq!(menu_of(s.top().unwrap()).unwrap().items().len(), HEAD + 2);
+    assert_eq!(menu_of(s.top().unwrap()).unwrap().items().len(), 2);
     choose(&mut s, "West");
     assert_eq!((value(&s, "West").as_str(), value(&s, "East").as_str()), ("options.on", "options.off"));
     s.act(Action::Back);
@@ -310,7 +309,7 @@ fn clients_set_values_by_name() {
     assert_eq!(s.walk(&walk(&path, Some("22000"))).0.unwrap(), "extra.tp_rate = 22000");
     assert!(s.walk(&walk(&path, Some("fast"))).0.unwrap_err().contains("0 to 99999999"));
     assert!(s.walk(&walk(&path[..3], None)).0.unwrap().contains("extra.tp_pol: extra.tp_pol_h, extra.tp_pol_v"));
-    assert!(matches!(s.form_line(HEAD).unwrap().1, Does::Value(..)));
+    assert!(matches!(s.form_line(0).unwrap().1, Does::Value(..)));
     // the same with nothing to be seen
     s.act(Action::MainMenu);
     let unseen = |path: &[&str], set| Walk { visible: false, ..walk(path, set) };

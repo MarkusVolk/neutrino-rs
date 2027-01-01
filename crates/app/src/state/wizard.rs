@@ -29,6 +29,11 @@ impl State {
         vec![Effect::SaveSettings]
     }
 
+    /// Ends its pages, for somebody who does not know the keys yet.
+    pub(super) fn way_on(&self) -> Option<[MenuItem; 2]> {
+        self.has_wizard().then(|| [MenuItem::separator(), MenuItem::entry(self.text("menu.next"))])
+    }
+
     /// Opens the next page once the one before is closed.
     pub(super) fn run_wizard(&mut self) -> Vec<Effect> {
         let mut effects = Vec::new();

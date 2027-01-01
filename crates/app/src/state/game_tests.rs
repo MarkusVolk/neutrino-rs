@@ -167,7 +167,7 @@ fn without_any_game() {
     let Some(mut s) = wall("games-none") else { return };
     s.games_found(Library::default());
     let Some(Content::Choice { screen: list, .. }) = s.top() else { panic!("no list") };
-    assert_eq!(list.items()[2].name, "doom");
+    assert_eq!(list.items()[0].name, "doom");
     s.act(Action::Back);
     s.set_plugins(Vec::new());
     s.obey(Order::Games, 0);

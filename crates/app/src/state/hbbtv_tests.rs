@@ -80,7 +80,7 @@ fn the_quick_menu_lists_them() {
     let Some(mut s) = with_apps("quick") else { return };
     s.show_apps();
     let Some(Content::Choice { screen, .. }) = s.top() else { panic!("no menu") };
-    let names: Vec<_> = screen.items().iter().skip(2).map(|item| item.name.as_str()).collect();
+    let names: Vec<_> = screen.items().iter().map(|item| item.name.as_str()).collect();
     assert_eq!(names, ["Text", "Start"]);
     let effects = s.act(Action::Digit(1));
     let opened = effects.iter().find_map(|e| match e {

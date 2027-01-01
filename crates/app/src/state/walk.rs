@@ -1,6 +1,5 @@
 //! Walks through the menus by the names of the entries, for clients (docs/contracts/mcp.md, 5).
 
-use super::menus::HEAD;
 use super::pages::{Entry, Value};
 use super::quick::Order;
 use super::remote::{STANDBY, VIEWER_ONLY, find};
@@ -138,7 +137,7 @@ impl State {
         if !screen.choose(at) {
             return Err(format!("the entry \"{name}\" cannot be chosen"));
         }
-        Ok(at.checked_sub(HEAD).and_then(|_| self.page_entry(at)))
+        Ok(self.page_entry(at))
     }
 
     /// The entry gone to leads to more settings.

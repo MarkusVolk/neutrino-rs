@@ -180,7 +180,6 @@ margin.top Rand oben
 margin.right Rand rechts
 margin.bottom Rand unten
 sleeptimerbox.programme Ende der Sendung
-menu.hint_menu_left_exit Die Taste nach links verlässt ein Menü
 bindings.options Optionen, Schnellmenü
 bindings.held gehalten
 bindings.hint Mit OK eine Taste dafür wählen. Eine Taste hat eine Funktion, die zuletzt gewählte.

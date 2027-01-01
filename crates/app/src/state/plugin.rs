@@ -73,19 +73,14 @@ fn shortcut(key: Key) -> Option<Shortcut> {
 }
 
 fn menu_item(item: &nn_script::Item) -> MenuItem {
-    let kind = match &item.kind {
-        ItemKind::Back => MenuItemKind::Back,
-        ItemKind::Separator => MenuItemKind::Separator,
-        ItemKind::Forwarder | ItemKind::Keyboard | ItemKind::Chooser(_) => MenuItemKind::Entry,
-    };
+    let is_line = item.kind == ItemKind::Separator;
     let longest = match &item.kind {
         ItemKind::Chooser(options) => options.iter().max_by_key(|option| option.chars().count()).cloned(),
         _ => None,
     };
-    let unnamed_back = kind == MenuItemKind::Back && item.name.is_empty();
     MenuItem {
-        kind,
-        name: if unnamed_back { MenuItem::back().name } else { item.name.clone() },
+        kind: if is_line { MenuItemKind::Separator } else { MenuItemKind::Entry },
+        name: item.name.clone(),
         value: item.value.clone(),
         hint: item.hint.clone(),
         picture: String::new(),
@@ -210,10 +205,10 @@ impl State {
     }
 
     pub(super) fn press_menu_key(&mut self, key: Key) -> Vec<Effect> {
-        let Some(Content::Menu { keys, screen, .. }) = self.layers.last().map(|layer| &layer.content) else {
+        let Some(Content::Menu { keys, screen, places, .. }) = self.layers.last().map(|layer| &layer.content) else {
             return Vec::new();
         };
-        let selected = screen.selected();
+        let selected = screen.selected().map(|at| places[at]);
         let answer = match keys.iter().find(|(known, _)| *known == key) {
             Some((_, Answer::Key(key, _))) => Answer::Key(*key, selected),
             Some((_, answer)) => answer.clone(),
@@ -252,18 +247,24 @@ impl State {
             Shortcut::Colour(colour) => Some((colour, text.clone())),
             Shortcut::Digit(_) => None,
         });
-        // at first something else than the way back
-        let first = || menu.items.iter().position(|item| item.selectable() && item.kind != ItemKind::Back);
-        let selected = menu.selected.or_else(first).unwrap_or(0);
+        // Left and Back are the way back, so neither that item is shown nor a line that only parts it from the others
+        let mut places: Vec<usize> = Vec::new();
+        for (at, item) in menu.items.iter().enumerate() {
+            let is_needless = item.kind == ItemKind::Separator && item.name.is_empty() && places.is_empty();
+            if item.kind != ItemKind::Back && !is_needless {
+                places.push(at);
+            }
+        }
+        let selected = menu.selected.map_or(0, |selected| places.partition_point(|at| *at < selected));
         let data = MenuData {
             foot: foot.collect(),
-            items: self.with_switches(menu.items.iter().map(menu_item).collect()),
+            items: self.with_switches(places.iter().map(|at| menu_item(&menu.items[*at])).collect()),
             title: menu.title,
             icon: menu.icon,
             selected,
         };
         let screen = MenuScreen::new(self.skin.clone(), self.profile.clone(), self.size, data);
-        self.show(Content::Menu { id: menu.id, screen, face, keys, labels });
+        self.show(Content::Menu { id: menu.id, screen, places, face, keys, labels });
     }
 
     pub fn close_menu(&mut self, id: u32) {

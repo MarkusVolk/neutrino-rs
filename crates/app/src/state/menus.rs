@@ -10,9 +10,6 @@ use nn_config::{Kind, table};
 use nn_dvb::tracks::Wishes;
 use nn_ui::{InputScreen, MenuItem, MenuScreen, Shortcut};
 
-/// Above the entries: the way back and a line.
-pub(super) const HEAD: usize = 2;
-
 /// Instead of a language, as the old program has it.
 const NONE: &str = "none";
 
@@ -55,7 +52,7 @@ impl State {
     }
 
     pub(super) fn show_page(&mut self, page: &'static Page) -> Vec<Effect> {
-        let screen = self.page_screen(page, HEAD);
+        let screen = self.page_screen(page, 0);
         self.push(Content::Page { screen, page })
     }
 
@@ -64,13 +61,11 @@ impl State {
     }
 
     fn page_items(&self, page: &Page) -> Vec<MenuItem> {
-        let mut items = vec![MenuItem::back(), MenuItem::separator()];
-        items[0].name = self.text("menu.back").to_owned();
-        items.extend(self.lines(page).into_iter().map(|line| match line {
+        let lines = self.lines(page).into_iter().map(|line| match line {
             Line::Own(entry) => self.page_item(entry),
             Line::Plugin(plugin) => super::quick::plugin_item(plugin),
-        }));
-        items
+        });
+        lines.chain(self.way_on().into_iter().flatten()).collect()
     }
 
     /// What is on the page now. The plugins that want to be there follow what is ours.
@@ -223,7 +218,7 @@ impl State {
 
     pub(super) fn page_entry(&self, index: usize) -> Option<&'static Entry> {
         let Content::Page { page, .. } = &self.layers.last()?.content else { return None };
-        match self.lines(page).get(index.checked_sub(HEAD)?)? {
+        match self.lines(page).get(index)? {
             Line::Own(entry) => Some(entry),
             Line::Plugin(_) => None,
         }
@@ -231,7 +226,7 @@ impl State {
 
     fn plugin_on_page(&self, index: usize) -> Option<String> {
         let Content::Page { page, .. } = &self.layers.last()?.content else { return None };
-        match self.lines(page).get(index.checked_sub(HEAD)?)? {
+        match self.lines(page).get(index)? {
             Line::Own(_) => None,
             Line::Plugin(plugin) => Some(plugin.stem.clone()),
         }
@@ -393,14 +388,12 @@ impl State {
         let Some(index) = screen.selected() else { return Vec::new() };
         let Some(Entry::Value(value)) = self.page_entry(index) else {
             // Right goes where OK goes
-            return match by > 0 {
-                true => self.choose_on_page(index),
-                false if self.settings.get(table::MENU_LEFT_EXIT) => self.pop(),
-                false => Vec::new(),
-            };
+            return if by > 0 { self.choose_on_page(index) } else { self.leave_by_left() };
         };
         let setting = value.setting;
-        let Some(number) = self.settings.number_of(setting) else { return Vec::new() };
+        let Some(number) = self.settings.number_of(setting) else {
+            return if by > 0 { Vec::new() } else { self.leave_by_left() };
+        };
         let by = by * value.step;
         let next = match setting.kind {
             Kind::Int { min, max, .. } if stops => (number + by).clamp(min, max),
@@ -517,6 +510,11 @@ impl State {
     }
 
     // --- leaving ---
+
+    /// Left where it changes nothing. A key that is held would leave everything.
+    pub(super) fn leave_by_left(&mut self) -> Vec<Effect> {
+        if self.repeats { Vec::new() } else { self.leave() }
+    }
 
     /// The menus that are on top, which are gone from the screen then.
     pub(super) fn take_menus(&mut self) -> Vec<Layer> {

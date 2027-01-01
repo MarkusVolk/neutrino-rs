@@ -46,3 +46,14 @@ fn the_menu_key_ends_it() {
     s.tick(NOW);
     assert!(s.layers.is_empty() && !s.has_wizard());
 }
+
+/// Somebody who knows no key yet finds the next page with OK.
+#[test]
+fn the_last_entry_leads_on() {
+    let Some(mut s) = begun("wizard-on") else { return };
+    let first = title(&s);
+    s.act(Action::Up);
+    s.act(Action::Confirm);
+    s.tick(NOW);
+    assert!(s.has_wizard() && title(&s) != first);
+}

@@ -21,10 +21,10 @@ fn press(s: &mut State, colour: &str) -> Vec<Effect> {
     s.act(Action::Command(colour.into()))
 }
 
-/// The orders of the menu on the screen, without the two entries that lead back.
+/// The orders of the menu on the screen.
 fn orders(s: &State) -> Vec<Option<Order>> {
     match s.top() {
-        Some(Content::Choice { orders, .. }) => orders[2..].to_vec(),
+        Some(Content::Choice { orders, .. }) => orders.clone(),
         _ => panic!("no menu"),
     }
 }

@@ -14,7 +14,7 @@ fn volume_page(name: &str) -> Option<(State, Dir)> {
     choose(&mut s, "mainsettings.network");
     assert!(matches!(job(choose(&mut s, "networkmenu.mount")), VolumeJob::Look));
     s.network_news(News::Mounts(Vec::new()));
-    s.select("3").unwrap();
+    s.select("1").unwrap();
     Some((s, dir))
 }
 

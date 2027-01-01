@@ -66,7 +66,6 @@ fn everything_is_in_the_menu() {
     // the last entry
     b.state.act(Action::Context);
     b.state.act(Action::Up);
-    b.state.act(Action::Up);
     let effects = b.state.act(Action::Confirm);
     assert!(effects.contains(&Effect::AbortPlugin) && b.state.is_bare());
 }

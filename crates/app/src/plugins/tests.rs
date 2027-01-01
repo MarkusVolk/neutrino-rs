@@ -389,7 +389,7 @@ fn mediathekviewweb_runs_unmodified() {
     b.wait("menu ZDF - Newest");
     let first = |b: &Bench| {
         let Some(Content::Menu { screen, .. }) = b.state.top() else { panic!("no menu but {}", b.top()) };
-        screen.items()[2].name.clone()
+        screen.items()[0].name.clone()
     };
     assert_eq!(first(&b), "Show: New");
 

@@ -368,7 +368,7 @@ fn channels_of_the_transponder() {
     let Some(mut s) = with_bouquets("same-transponder") else { return };
     s.command("transponder");
     let Some(Content::Choice { screen, .. }) = s.top() else { panic!("no list") };
-    let names: Vec<_> = screen.items().iter().skip(2).map(|item| item.name.as_str()).collect();
+    let names: Vec<_> = screen.items().iter().map(|item| item.name.as_str()).collect();
     assert_eq!(names, ["Three", "One HD", "Two", "Fresh"]);
 }
 

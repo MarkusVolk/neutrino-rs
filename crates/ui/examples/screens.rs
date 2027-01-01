@@ -21,8 +21,6 @@ fn items(games: usize) -> Vec<MenuItem> {
         ..MenuItem::entry(name)
     };
     let mut items = vec![
-        MenuItem::back(),
-        MenuItem::separator(),
         entry("Find computer", Colour::Blue, "Looks for computers with Sunshine in the home network"),
         MenuItem {
             value: "192.0.2.9".into(),

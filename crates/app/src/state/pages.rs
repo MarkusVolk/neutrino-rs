@@ -759,7 +759,6 @@ static MENUS: Page = Page {
         Entry::Value(value(table::MENU_POS.info(), "menu.hint_menu_pos")),
         Entry::Value(value(table::SHOW_MENU_HINTS.info(), "menu.hint_menu_hints")),
         Entry::Value(value(table::MENU_NUMBERS.info(), "menu.hint_menu_numbers")),
-        Entry::Value(value(table::MENU_LEFT_EXIT.info(), "menu.hint_menu_left_exit")),
         Entry::Line,
         Entry::Value(value(table::SPEECH_ENABLED.info(), "menu.hint_speech")),
         Entry::Value(Value {

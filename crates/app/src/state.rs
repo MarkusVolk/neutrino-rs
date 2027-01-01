@@ -381,6 +381,8 @@ pub(crate) enum Content {
     Menu {
         id: u32,
         screen: MenuScreen,
+        /// Where the plugin has the items that are shown.
+        places: Vec<usize>,
         face: String,
         /// What else can be pressed, and what is said about it.
         keys: Vec<(Key, Answer)>,
@@ -1062,6 +1064,9 @@ impl State {
                 (Content::Events(_) | Content::About(_), Action::Right) => self.turn_page(1),
                 (Content::Page { .. }, Action::Left) => self.step_value(-1),
                 (Content::Page { .. }, Action::Right) => self.step_value(1),
+                (Content::Choice { .. } | Content::Menu { .. } | Content::Facts(_), Action::Left) => {
+                    self.leave_by_left()
+                }
                 (Content::Form { .. }, Action::Left) => self.step_form(-1),
                 (Content::Form { .. }, Action::Right) => self.step_form(1),
                 (Content::Edit { .. }, Action::Left) => self.turn_bouquet(-1),
@@ -1236,7 +1241,10 @@ impl State {
             Content::Pictures(_) => self.show_photo(index, false),
             Content::Reel(_) => self.play_from_reel(index),
             // it stays until the plugin closes it, as its action may take some time
-            Content::Menu { .. } => self.answer(Answer::Item(index), true),
+            Content::Menu { places, .. } => {
+                let item = places[index];
+                self.answer(Answer::Item(item), true)
+            }
             Content::Message { buttons, .. } => self.answer(Answer::Button(buttons[index]), false),
             Content::Input(input) => self.answer(Answer::Text(input.text()), false),
             Content::Discard(_) => {

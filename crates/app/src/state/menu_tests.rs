@@ -57,9 +57,11 @@ fn back_leaves_one_page_and_the_menu_key_all() {
     let Some(mut s) = open("menu-back", &[SETTINGS, "mainsettings.audio"]) else { return };
     assert_eq!(s.layers.len(), 3);
     assert_eq!(s.act(Action::Back), [Effect::Draw]);
-    // the first entry does the same
-    let back = place(&s, "menu.back");
-    s.choose(back);
+    // Left does the same, but not while it is held
+    s.set_repeats(true);
+    assert_eq!(s.act(Action::Left), []);
+    s.set_repeats(false);
+    assert_eq!(s.act(Action::Left), [Effect::Draw]);
     assert!(matches!(s.top(), Some(Content::Page { page, .. }) if std::ptr::eq(*page, &MAIN)));
     assert_eq!(s.act(Action::Back), [Effect::Clear, Effect::SaveSettings]);
 
@@ -109,7 +111,7 @@ fn a_choice_opens_a_list_above_its_page() {
     let sides = "keybindingmenu.mode_left_right_key_tv";
     let Some(mut s) = open("menu-choice", &[SETTINGS, "mainsettings.keybinding"]) else { return };
     choose(&mut s, sides);
-    assert_eq!(screen(&s).selected(), Some(3));
+    assert_eq!(screen(&s).selected(), Some(1));
     s.act(Action::Up);
     s.act(Action::Confirm);
     assert!(matches!(s.top(), Some(Content::Page { .. })));
@@ -153,7 +155,7 @@ fn a_language_is_chosen_from_those_there_are() {
     let Some(mut s) = open("menu-language", &[SETTINGS, "mainsettings.language"]) else { return };
     s.set_languages(vec!["deutsch".into(), "english".into()]);
     choose(&mut s, "languagesetup.osd");
-    assert_eq!(screen(&s).selected(), Some(3));
+    assert_eq!(screen(&s).selected(), Some(1));
     s.act(Action::Up);
     let effects = s.act(Action::Confirm);
     assert!(effects.contains(&Effect::Setting("language".into())), "{effects:?}");
@@ -171,7 +173,7 @@ fn a_language_is_chosen_from_those_there_are() {
 fn every_page_opens_and_names_its_values() {
     let Some(mut s) = open("menu-all", &[SETTINGS]) else { return };
     let pages: Vec<_> =
-        screen(&s).items()[2..].iter().filter(|i| i.kind == MenuItemKind::Entry && !i.disabled).cloned().collect();
+        screen(&s).items().iter().filter(|i| i.kind == MenuItemKind::Entry && !i.disabled).cloned().collect();
     assert!(pages.len() > 7);
     for page in pages {
         choose(&mut s, &page.name);
@@ -212,10 +214,10 @@ fn looking_for_a_programme() {
         screen.items().iter().map(|item| (item.value.clone(), item.disabled)).collect::<Vec<_>>()
     };
     // the channel that is on has no guide, so there is no title to begin with
-    assert_eq!(page(&s)[2], (String::new(), true));
+    assert_eq!(page(&s)[0], (String::new(), true));
     s.write(super::setup::Words::Find);
     s.take_words(super::setup::Words::Find, " news ".into());
-    assert!(page(&s)[3].0 == "news" && !page(&s)[2].1);
+    assert!(page(&s)[1].0 == "news" && !page(&s)[0].1);
     let found = |s: &mut State| {
         s.obey(Order::Find(FindOrder::Start), 0);
         let Some(Content::Events(events)) = s.top() else { panic!("no list") };
@@ -240,8 +242,7 @@ fn looking_for_a_programme() {
 #[test]
 fn coloured_keys_of_the_main_menu() {
     let Some(mut s) = open("menu-colours", &[]) else { return };
-    let keys: Vec<_> =
-        screen(&s).items()[2..].iter().filter_map(|item| Some((item.name.as_str(), item.key?))).collect();
+    let keys: Vec<_> = screen(&s).items().iter().filter_map(|item| Some((item.name.as_str(), item.key?))).collect();
     let own = [
         ("mainmenu.tvradio_switch", Colour::Red),
         ("moviebrowser.head", Colour::Green),

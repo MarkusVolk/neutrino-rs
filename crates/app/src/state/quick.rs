@@ -258,14 +258,9 @@ impl State {
         entries: Vec<(MenuItem, Option<Order>)>,
         selected: usize,
     ) -> Vec<Effect> {
-        let mut items = vec![MenuItem::back(), MenuItem::separator()];
-        let mut orders = vec![None, None];
-        for (item, order) in entries {
-            items.push(MenuItem { disabled: order.is_none(), ..item });
-            orders.push(order);
-        }
-        items[0].name = self.text("menu.back").to_owned();
-        let screen = self.menu(title, "", items, selected + 2);
+        let item = |(item, order): (MenuItem, Option<Order>)| (MenuItem { disabled: order.is_none(), ..item }, order);
+        let (items, orders) = entries.into_iter().map(item).unzip();
+        let screen = self.menu(title, "", items, selected);
         self.push(Content::Choice { screen, orders })
     }
 
@@ -556,7 +551,7 @@ impl State {
             Order::Apps => self.show_apps(),
             Order::App(app) => self.open_app(app),
             // the first two entries lead back
-            Order::Page(action) => self.act_on_page(action, index.saturating_sub(2)),
+            Order::Page(action) => self.act_on_page(action, index),
             Order::Search => self.ask_search(),
             Order::Favourite => self.current().map(Effect::AddFavourite).into_iter().collect(),
             Order::Media(order) => self.media_order(order),

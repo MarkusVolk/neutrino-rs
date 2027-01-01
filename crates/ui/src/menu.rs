@@ -8,8 +8,6 @@ use std::rc::Rc;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum MenuItemKind {
-    /// Leaves the menu; for the caller it is an item like others.
-    Back,
     /// A line, with the name in it if there is one.
     Separator,
     #[default]
@@ -42,10 +40,6 @@ pub struct MenuItem {
 }
 
 impl MenuItem {
-    pub fn back() -> Self {
-        Self { kind: MenuItemKind::Back, name: "Back".into(), ..Self::default() }
-    }
-
     pub fn separator() -> Self {
         Self { kind: MenuItemKind::Separator, ..Self::default() }
     }
@@ -339,7 +333,6 @@ impl MenuScreen {
     /// The key of the item as far as the device has it, else OK on the selected one.
     fn icon(&self, item: &MenuItem, selected: bool) -> Option<Rc<Image>> {
         let name = match item.key {
-            _ if item.kind == MenuItemKind::Back => "left".to_owned(),
             Some(Shortcut::Colour(c)) if self.profile.has_colours => colour_icon(c).to_owned(),
             Some(Shortcut::Digit(d)) if self.profile.has_digits => d.to_string(),
             _ if selected => "ok".to_owned(),
@@ -530,7 +523,9 @@ mod tests {
     use crate::testing::{Stage, skins};
 
     fn items(n: usize) -> Vec<MenuItem> {
-        let mut items = vec![MenuItem::back(), MenuItem::separator()];
+        // one that has a key of its own, so that it takes no number
+        let first = MenuItem { key: Some(Shortcut::Colour(Colour::Yellow)), ..MenuItem::entry("First") };
+        let mut items = vec![first, MenuItem::separator()];
         items.extend((0..n).map(|i| MenuItem {
             value: if i % 3 == 0 { format!("value {i}") } else { String::new() },
             hint: if i % 2 == 0 { "What it does. ".repeat(i) } else { String::new() },

@@ -180,7 +180,6 @@ margin.top Horný okraj
 margin.right Pravý okraj
 margin.bottom Dolný okraj
 sleeptimerbox.programme koniec programu
-menu.hint_menu_left_exit Tlačidlo doľava opustí menu
 bindings.options Možnosti, rýchle menu
 bindings.held podržané
 bindings.hint Tlačidlom OK vyberte tlačidlo pre túto funkciu. Tlačidlo má jednu funkciu, naposledy zvolenú.

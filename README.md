@@ -17,3 +17,6 @@ Settings are in the format of the old program and are taken over at the first st
   the web server and the settings of the first start.
 - `docs/*.md` say how the parts work and where they differ from the old program; `docs/more.md` has the small ones.
 - `docs/contracts` are the formats and protocols others rely on, `docs/checklist` what the old program does.
+
+Copyright (C) 2026-2027 Markus Volk. Free software under the GNU General Public License, version 2 (`COPYING`); the
+texts, icons and themes come from Neutrino and belong to their authors, `docs/logos.md` names those of the logos.

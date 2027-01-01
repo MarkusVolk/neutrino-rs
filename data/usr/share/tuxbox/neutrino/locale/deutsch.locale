@@ -1873,7 +1873,7 @@ menu.hint_scan_fastprov Wählen Sie einen Anbieter (Provider) für den Suchlauf
 menu.hint_scan_fasttype Wählen Sie das Sendeformat
 menu.hint_scan_fastupdate Aktivieren/Deaktivieren Fastscan Auto-Update
 menu.hint_scan_fec Wählen Sie eine Transponder-FEC
-menu.hint_scan_felink Select tuner to link tuner to
+menu.hint_scan_felink Tuner auswählen, mit dem dieser verbunden wird
 menu.hint_scan_femode Wählen Sie den Verbindungstyp für den zweiten Tuner
 menu.hint_scan_fenosame Für zwei gleiche CI Module:\nGleichen Tuner nur nutzen bei gleicher Service-ID
 menu.hint_scan_feretries Wiederholungen bei fehlgeschlagenem Tuning

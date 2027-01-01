@@ -2409,7 +2409,7 @@ msgstr "Hledaný text"
 
 #: crates/config/src/table.rs
 msgctxt "eventfinder.max_history"
-msgid "Max results to fetch"
+msgid "Max. earlier searches"
 msgstr "Max. počet položek historie"
 
 #: crates/app/src/state/finder.rs
@@ -2420,12 +2420,12 @@ msgstr "Hledat"
 
 #: crates/app/src/state/finder.rs
 msgctxt "eventfinder.search_within_epg"
-msgid "Search within"
+msgid "Search in channels"
 msgstr "Hledat v kanálech"
 
 #: crates/app/src/state/finder.rs
 msgctxt "eventfinder.search_within_list"
-msgid "Search within"
+msgid "Search in text"
 msgstr "Hledat v textu"
 
 #: crates/app/src/state/finder.rs
@@ -2611,8 +2611,8 @@ msgstr "Formát obrazu"
 
 #: crates/app/src/state/bindings.rs
 msgctxt "extra.key_next43mode"
-msgid "Next aspect ratio"
-msgstr "Další poměr stran"
+msgid "Next 4:3 mode"
+msgstr "Další režim 4:3"
 
 #: crates/app/src/state/bindings.rs
 msgctxt "extra.key_record"
@@ -2756,12 +2756,12 @@ msgstr "Spouštět do pohotovostního režimu"
 
 #: crates/config/src/table.rs
 msgctxt "extra.timeshift_auto"
-msgid "Automatic recording"
+msgid "Start timeshift automatically"
 msgstr "Automatický start timeshiftu"
 
 #: crates/config/src/table.rs
 msgctxt "extra.timeshift_pause"
-msgid "Paused recording"
+msgid "Start playback paused"
 msgstr "Začínat přehrávání pauzou"
 
 #: crates/app/src/state/scan.rs
@@ -2986,7 +2986,7 @@ msgstr "auto"
 
 #: crates/app/src/state/scan.rs
 msgctxt "extra.tp_plc"
-msgid "PLM Code"
+msgid "PLS Code"
 msgstr "Kód PLS"
 
 #: crates/app/src/state/scan.rs
@@ -3136,12 +3136,12 @@ msgstr "Časový limit ladění"
 
 #: crates/app/src/state/tuners.rs
 msgctxt "extra.zapit_hvoltage"
-msgid "18V for rotor moving"
+msgid "18 V while the motor turns"
 msgstr "18 V při otáčení antény"
 
 #: crates/app/src/state/tuners.rs
 msgctxt "extra.zapit_motor_speed"
-msgid "Motor moving speed"
+msgid "Motor speed"
 msgstr "Rychlost motoru"
 
 #: crates/app/src/state/scan.rs
@@ -3937,7 +3937,7 @@ msgstr "Další informace radiotextu"
 
 #: crates/app/src/state/games.rs
 msgctxt "gamewall.covers"
-msgid "Covers"
+msgid "Fetch covers"
 msgstr "Stáhnout obaly"
 
 #: crates/app/src/state/games.rs
@@ -4045,7 +4045,7 @@ msgid "Format device"
 msgstr "Formátovat disk"
 
 msgctxt "hdd_format_failed"
-msgid "Formating failed! Make sure device not in use, reboot and try again"
+msgid "Formatting failed! Make sure the drive is not in use, reboot and try again"
 msgstr "Formátování se nezdařilo! Ujistěte se, že se disk nepoužívá, restartujte přijímač a zkuste to znovu"
 
 msgctxt "hdd_format_warn"
@@ -4125,7 +4125,7 @@ msgid "Unmount"
 msgstr "Odpojit"
 
 msgctxt "hdd_umount_warn"
-msgid "Unmount device"
+msgid "A recording is using the drive."
 msgstr "Disk používá probíhající nahrávání."
 
 msgctxt "hdd_umounted"
@@ -4472,7 +4472,7 @@ msgid "Brightness in standby"
 msgstr "Jas v pohotovostním režimu"
 
 msgctxt "lcd4l_convert"
-msgid "Convert umlauts"
+msgid "Convert special characters"
 msgstr "Převádět znaky s diakritikou"
 
 msgctxt "lcd4l_display_type"
@@ -4858,8 +4858,8 @@ msgstr "ne"
 
 #: crates/app/src/state/reel.rs
 msgctxt "media.repeat_one"
-msgid "this one"
-msgstr "tuto skladbu"
+msgid "this file"
+msgstr "tento soubor"
 
 #: crates/app/src/state/gallery.rs
 msgctxt "media.unreadable"
@@ -4868,7 +4868,7 @@ msgstr "Tuto fotografii nelze zobrazit"
 
 #: crates/app/src/state/ad_zap.rs
 msgctxt "menu.hint_adzap"
-msgid "AdZap will switch back to the current channel when the selected time is up"
+msgid "AdZap will switch back to the original channel when the selected time is up"
 msgstr "Po nastavené době AdZap přepne zpět na původní kanál"
 
 #: crates/app/src/state/ad_zap.rs
@@ -4923,7 +4923,7 @@ msgstr "Jak důkladně Claude přemýšlí, než odpoví. Při nízké důkladno
 
 #: crates/app/src/state/pages.rs
 msgctxt "menu.hint_assistant_enabled"
-msgid "Offer the assistant in the multimedia menu: a language model that answers and operates the box, or its built-in commands"
+msgid "Offer the assistant in the multimedia menu: a language model or the built-in commands"
 msgstr "Zobrazovat asistenta v nabídce Multimédia: jazykový model nebo vestavěné příkazy"
 
 #: crates/app/src/state/pages.rs
@@ -4984,11 +4984,11 @@ msgstr "Server pro rozpoznávání řeči a mikrofon"
 #: crates/app/src/state/pages.rs
 msgctxt "menu.hint_audio"
 msgid ""
-"Audio output, DD\n"
-"SRS True volume options"
+"Audio output, Dolby Digital,\n"
+"volume options"
 msgstr ""
-"Výstup zvuku, Dolby Digital\n"
-"možnosti SRS True Volume"
+"Výstup zvuku, Dolby Digital,\n"
+"možnosti hlasitosti"
 
 #: crates/app/src/state/pages.rs
 msgctxt "menu.hint_audio_adjust_vol_ac3"
@@ -5051,16 +5051,16 @@ msgstr "Výchozí adresář přehrávače hudby"
 #: crates/app/src/state/pages.rs
 msgctxt "menu.hint_audioplayer_follow"
 msgid ""
-"Move playlist selected pointer\n"
-"to current playing song"
+"The marker in the playlist\n"
+"follows the current track"
 msgstr ""
 "Posouvat označení v seznamu\n"
 "na přehrávanou skladbu"
 
 #: crates/app/src/state/pages.rs
 msgctxt "menu.hint_audioplayer_order"
-msgid "Change playlist sort order"
-msgstr "Změnit pořadí v seznamu skladeb"
+msgid "Show artist or title first in the playlist"
+msgstr "V seznamu skladeb zobrazit nejprve interpreta nebo název"
 
 #: crates/app/src/state/pages.rs
 msgctxt "menu.hint_audioplayer_radio_glow"
@@ -5134,7 +5134,7 @@ msgstr "Co otevře OK při sledování televize"
 
 #: crates/app/src/state/pages.rs
 msgctxt "menu.hint_cec_mode"
-msgid "CEC mode"
+msgid "How the box introduces itself to the TV: as a receiver or a recorder"
 msgstr "Zvolit, jak se přijímač hlásí televizi: jako přijímač, nebo rekordér"
 
 #: crates/app/src/state/pages.rs
@@ -5144,12 +5144,12 @@ msgstr "Pohotovostní režim, když televize změní vstup nebo se vypne"
 
 #: crates/app/src/state/pages.rs
 msgctxt "menu.hint_cec_standby"
-msgid "CEC standby"
+msgid "Switch the TV off together with the box"
 msgstr "Vypínat televizi spolu s přijímačem"
 
 #: crates/app/src/state/pages.rs
 msgctxt "menu.hint_cec_view_on"
-msgid "CEC view ON"
+msgid "Switch the TV on together with the box"
 msgstr "Zapínat televizi přes CEC"
 
 #: crates/app/src/state/pages.rs
@@ -5272,8 +5272,8 @@ msgstr "Změnit barvu popisů pořadů v seznamu kanálů"
 
 #: crates/app/src/state/pages.rs
 msgctxt "menu.hint_color_gradient"
-msgid "Switches color gradients for various menu items on/off"
-msgstr "Zapnout/vypnout barevné přechody různých prvků nabídek"
+msgid "Choose the color gradient of this part of the menus"
+msgstr "Zvolit barevný přechod pro tuto část nabídek"
 
 #: crates/app/src/state/pages.rs
 msgctxt "menu.hint_colored_events"
@@ -5351,11 +5351,11 @@ msgstr "Změnit velikosti písma okna EPG"
 #: crates/app/src/state/pages.rs
 msgctxt "menu.hint_epg_max_events"
 msgid ""
-"Maximum events to cache. After reaching limit\n"
-"EPG cache will remove future events"
+"Maximum number of saved programmes. Above it\n"
+"the ended ones go first, then the farthest ahead"
 msgstr ""
-"Kolik pořadů nejvýše ukládat.\n"
-"Po překročení se odstraní ty nejvzdálenější"
+"Kolik pořadů nejvýše ukládat. Po překročení se odstraní\n"
+"nejprve skončené, potom nejvzdálenější"
 
 #: crates/app/src/state/pages.rs
 msgctxt "menu.hint_epg_old_events"
@@ -5368,12 +5368,12 @@ msgstr ""
 
 #: crates/app/src/state/pages.rs
 msgctxt "menu.hint_epg_read"
-msgid "Read saved EPG data after boot from an external device"
+msgid "After boot, read saved EPG data from an external device"
 msgstr "Po startu načítat EPG uložené na externím úložišti"
 
 #: crates/app/src/state/pages.rs
 msgctxt "menu.hint_epg_read_frequently"
-msgid "Read cached EPG data in frequently intervals from an external device"
+msgid "Regularly read saved EPG data from an external device"
 msgstr "Pravidelně načítat EPG uložené na externím úložišti"
 
 #: crates/app/src/state/pages.rs
@@ -5628,7 +5628,7 @@ msgstr "Nastavit adresář log kanálů."
 
 #: crates/app/src/state/pages.rs
 msgctxt "menu.hint_infobar_on_epg"
-msgid "Show infobar on current EPG event change"
+msgid "Show the infobar when a new programme starts"
 msgstr "Zobrazit infopanel při změně pořadu"
 
 #: crates/app/src/state/pages.rs
@@ -5761,7 +5761,7 @@ msgstr "Nastavit jas externího displeje v pohotovostním režimu"
 
 #: crates/app/src/state/display.rs
 msgctxt "menu.hint_lcd4l_convert"
-msgid "Convert umlauts for the built-in LCD4Linux font"
+msgid "Convert special characters for the built-in LCD4Linux font"
 msgstr "Převádět znaky s diakritikou pro vestavěné písmo LCD4Linux"
 
 #: crates/app/src/state/display.rs
@@ -5935,8 +5935,8 @@ msgstr ""
 
 #: crates/app/src/state/pages.rs
 msgctxt "menu.hint_misc_general"
-msgid "Standby-, teletext- and debuglevel-settings"
-msgstr "Nastavení pohotovostního režimu, teletextu a ladění"
+msgid "General settings, standby"
+msgstr "Obecná nastavení, pohotovostní režim"
 
 #: crates/app/src/state/pages.rs
 msgctxt "menu.hint_misc_zapit"
@@ -6167,14 +6167,14 @@ msgstr "Prohlížet fotografie"
 
 #: crates/app/src/state/pages.rs
 msgctxt "menu.hint_poweroff_menu"
-msgid "Opens a submenu with power options: shutdown, standby, reboot, sleeptimer, energy settings and plugins."
+msgid "Shutdown, standby, reboot and sleeptimer"
 msgstr "Vypnutí, pohotovostní režim, restart a časovač vypnutí"
 
 #: crates/app/src/state/menus.rs
 msgctxt "menu.hint_pref_lang"
 msgid ""
 "Select preferred audio and EPG language\n"
-"select 'none' to disable"
+"'Off' disables the choice"
 msgstr ""
 "Zvolit upřednostněný jazyk zvuku a EPG\n"
 "„ne“ vypíná"
@@ -6183,7 +6183,7 @@ msgstr ""
 msgctxt "menu.hint_pref_subs"
 msgid ""
 "Select preferred subtitle language\n"
-"select 'none' to disable"
+"'Off' disables the choice"
 msgstr ""
 "Zvolit upřednostněný jazyk titulků\n"
 "„ne“ vypíná"
@@ -6449,13 +6449,13 @@ msgstr "Uložit nastavení do souboru neutrino.conf"
 
 #: crates/app/src/state/scan.rs
 msgctxt "menu.hint_scan_auto"
-msgid "Auto-scan selected provider"
-msgstr "Automatické hledání u zvoleného poskytovatele"
+msgid "Scan the chosen satellite or network"
+msgstr "Automatické hledání na zvoleném satelitu nebo ve zvolené síti"
 
 #: crates/app/src/state/scan.rs
 msgctxt "menu.hint_scan_autoall"
-msgid "Scan several selected providers at once"
-msgstr "Hledání u více poskytovatelů najednou"
+msgid "Scan several satellites or networks at once"
+msgstr "Hledání na více satelitech nebo ve více sítích najednou"
 
 #: crates/app/src/state/scan.rs
 msgctxt "menu.hint_scan_autoall_select"
@@ -6465,11 +6465,11 @@ msgstr "Přidat vybrané satelity k hledání"
 #: crates/app/src/state/scan.rs
 msgctxt "menu.hint_scan_bouquet"
 msgid ""
-"Update: add to current bouquets, erase:\n"
-"remove old bouquets, leave: dont add or change"
+"update: add to the current bouquets, erase old:\n"
+"remove the old ones, leave current: change nothing"
 msgstr ""
 "aktualizovat: přidat ke stávajícím buketům, smazat staré:\n"
-"odstranit staré bukety, ponechat: nic neměnit"
+"odstranit staré bukety, ponechat stávající: nic neměnit"
 
 #: crates/app/src/state/scan.rs
 msgctxt "menu.hint_scan_bouquet_writenames"
@@ -6502,7 +6502,7 @@ msgstr ""
 #: crates/app/src/state/tuners.rs
 msgctxt "menu.hint_scan_commited"
 msgid ""
-"Select commited input for\n"
+"Select committed input for\n"
 "this satellite"
 msgstr ""
 "Zvolit vstup „committed“\n"
@@ -6742,7 +6742,7 @@ msgstr "Zvolit satelit k prohledání"
 
 #: crates/app/src/state/scan.rs
 msgctxt "menu.hint_scan_satenable"
-msgid "Enable satellite for this frontend"
+msgid "Include this satellite in the scan"
 msgstr "Zahrnout tento satelit do hledání"
 
 #: crates/app/src/state/dish.rs
@@ -6792,7 +6792,7 @@ msgstr "Zvolit režim vysílání tohoto pozemního kanálu"
 #: crates/app/src/state/tuners.rs
 msgctxt "menu.hint_scan_uncommited"
 msgid ""
-"Select uncommited input for\n"
+"Select uncommitted input for\n"
 "this satellite"
 msgstr ""
 "Zvolit vstup „uncommitted“\n"
@@ -7001,7 +7001,7 @@ msgstr "Hledat aktualizace online, stáhnout a nainstalovat"
 
 #: crates/app/src/state/pages.rs
 msgctxt "menu.hint_softupdate_check_local"
-msgid "Select and flash firmware from local file"
+msgid "Choose an image file and install it"
 msgstr "Zvolit a nainstalovat image z místního souboru"
 
 #: crates/app/src/state/pages.rs
@@ -7516,7 +7516,7 @@ msgstr "Satelit na infopanelu"
 
 #: crates/config/src/table.rs
 msgctxt "miscsettings.infobar_show"
-msgid "Show info on EPG change"
+msgid "Show at programme change"
 msgstr "Zobrazit při změně pořadu"
 
 #: crates/config/src/table.rs
@@ -8786,7 +8786,7 @@ msgstr "Nenalezeno žádné síťové rozhraní!"
 
 #: crates/config/src/table.rs
 msgctxt "networkmenu.ntpenable"
-msgid "Syncronisation via"
+msgid "Synchronize time via"
 msgstr "Synchronizace přes"
 
 #: crates/config/src/table.rs
@@ -9559,7 +9559,7 @@ msgstr "Nahrávání se nezdařilo!"
 #: crates/app/src/state/marked.rs
 #: crates/app/src/state/timers.rs
 msgctxt "recording.is_running"
-msgid "This channel already recording. Start new record?"
+msgid "This channel is already being recorded. Start a new recording?"
 msgstr "Tento kanál se už nahrává. Spustit další nahrávání?"
 
 #: crates/config/src/table.rs
@@ -9808,7 +9808,7 @@ msgstr "Automatické hledání: {source}"
 
 #: crates/app/src/state/scan.rs
 msgctxt "satsetup.auto_scan_all"
-msgid "Auto-Scan multiple Satellites"
+msgid "Automatic scan of several satellites"
 msgstr "Hledání na více satelitech"
 
 #: crates/app/src/state/scan.rs
@@ -9823,7 +9823,7 @@ msgstr "ID sítě"
 
 #: crates/app/src/state/tuners.rs
 msgctxt "satsetup.comm_input"
-msgid "Commited input"
+msgid "Committed input"
 msgstr "Vstup „committed“"
 
 #: crates/app/src/state/tuners.rs
@@ -9996,7 +9996,7 @@ msgstr "Vybrat satelity"
 
 #: crates/app/src/state/tuners.rs
 msgctxt "satsetup.uncomm_input"
-msgid "Uncommited input"
+msgid "Uncommitted input"
 msgstr "Vstup „uncommitted“"
 
 #: crates/app/src/state/tuners.rs
@@ -10554,7 +10554,7 @@ msgstr "Položky nabídek"
 
 #: crates/app/src/state/power.rs
 msgctxt "shutdown.recording_query"
-msgid "You really want to to stop record ?"
+msgid "A recording is running. Shut down anyway?"
 msgstr "Probíhá nahrávání. Přesto ukončit?"
 
 #: crates/app/src/state/power.rs
@@ -11005,7 +11005,6 @@ msgctxt "timeline.zap"
 msgid "Go to channel"
 msgstr "Přejít na kanál"
 
-#: crates/app/src/remote/tools.rs
 #: crates/app/src/state/timer_page.rs
 msgctxt "timer.series"
 msgid "Series timers"
@@ -11038,6 +11037,12 @@ msgstr "Časovač seriálu vytvořen:"
 msgctxt "timer.series.none"
 msgid "No series timers"
 msgstr "Žádné časovače seriálů"
+
+#: crates/app/src/remote/tools.rs
+#: crates/app/src/state/timer_page.rs
+msgctxt "timer.series.single"
+msgid "Series timer"
+msgstr "Časovač seriálu"
 
 #: crates/app/src/state/series.rs
 #: crates/app/src/state/timer_page.rs
@@ -11220,7 +11225,7 @@ msgstr "St"
 
 #: crates/app/src/state/timer_page.rs
 msgctxt "timerlist.repeat.weekdays"
-msgid "On weekdays"
+msgid "On chosen days"
 msgstr "ve vybrané dny"
 
 #: crates/app/src/state/timer_page.rs
@@ -11777,12 +11782,12 @@ msgstr "Pohotovostní režim při změně vstupu"
 
 #: crates/config/src/table.rs
 msgctxt "videomenu.hdmi_cec_standby"
-msgid "Enable CEC standby"
+msgid "Switch the TV off via CEC"
 msgstr "Vypínat televizi přes CEC"
 
 #: crates/config/src/table.rs
 msgctxt "videomenu.hdmi_cec_view_on"
-msgid "Enable CEC View on"
+msgid "Switch the TV on via CEC"
 msgstr "Zapínat televizi přes CEC"
 
 #: crates/config/src/table.rs
@@ -13677,5 +13682,5 @@ msgstr "Kanál TV"
 
 #: crates/config/src/table.rs
 msgctxt "zapitsetup.last_use"
-msgid "From last Channel"
+msgid "Last used channel"
 msgstr "Naposledy použitý kanál"

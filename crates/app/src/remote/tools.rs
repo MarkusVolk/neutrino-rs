@@ -660,7 +660,8 @@ impl Remote {
 
     fn series_line(&self, rule: &Rule) -> String {
         let (title, channel) = (&rule.title, self.known().name(rule.channel));
-        let mut line = format!("{} {}:  {title}  {channel}  Timer: {}", self.say("timer.series"), rule.id, rule.timers);
+        let mut line =
+            format!("{} {}:  {title}  {channel}  Timer: {}", self.say("timer.series.single"), rule.id, rule.timers);
         if rule.conflicts > 0 {
             line.push_str("  ");
             line.push_str(&self.fixed.texts.with("timer.series.conflicts", &[("count", &rule.conflicts)]));
@@ -705,7 +706,7 @@ impl Remote {
     fn series_remove(&self, input: &Map<String, Value>) -> Told {
         let id = text(input, "id");
         match self.remove_series(id) {
-            true => Ok(format!("{} {id} {}", self.say("timer.series"), self.say("assistant.tool_removed"))),
+            true => Ok(format!("{} {id} {}", self.say("timer.series.single"), self.say("assistant.tool_removed"))),
             false => Err("no series timer with that id; tv_series_timers lists them".into()),
         }
     }

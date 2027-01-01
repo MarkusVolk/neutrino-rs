@@ -311,7 +311,7 @@ impl State {
         let has_timer = |rule: &Rule| self.all_timers().filter_map(|t| self.rule_of(t)).any(|of| of.id == rule.id);
         for rule in self.series_rules().iter().filter(|rule| !has_timer(rule)) {
             let channel = self.lists.channel(rule.channel).map_or("", |channel| channel.display_name());
-            let kind = self.text("timer.series");
+            let kind = self.text("timer.series.single");
             let value = format!("{kind}: {channel}, {}", self.text("timer.series.waiting"));
             lines.push((
                 MenuItem { value, ..MenuItem::entry(&rule.title) },

@@ -2380,7 +2380,7 @@ msgstr ""
 
 #: crates/config/src/table.rs
 msgctxt "eventfinder.max_history"
-msgid "Max results to fetch"
+msgid "Max. earlier searches"
 msgstr ""
 
 #: crates/app/src/state/finder.rs
@@ -2391,12 +2391,12 @@ msgstr ""
 
 #: crates/app/src/state/finder.rs
 msgctxt "eventfinder.search_within_epg"
-msgid "Search within"
+msgid "Search in channels"
 msgstr ""
 
 #: crates/app/src/state/finder.rs
 msgctxt "eventfinder.search_within_list"
-msgid "Search within"
+msgid "Search in text"
 msgstr ""
 
 #: crates/app/src/state/finder.rs
@@ -2582,7 +2582,7 @@ msgstr ""
 
 #: crates/app/src/state/bindings.rs
 msgctxt "extra.key_next43mode"
-msgid "Next aspect ratio"
+msgid "Next 4:3 mode"
 msgstr ""
 
 #: crates/app/src/state/bindings.rs
@@ -2727,12 +2727,12 @@ msgstr ""
 
 #: crates/config/src/table.rs
 msgctxt "extra.timeshift_auto"
-msgid "Automatic recording"
+msgid "Start timeshift automatically"
 msgstr ""
 
 #: crates/config/src/table.rs
 msgctxt "extra.timeshift_pause"
-msgid "Paused recording"
+msgid "Start playback paused"
 msgstr ""
 
 #: crates/app/src/state/scan.rs
@@ -2957,7 +2957,7 @@ msgstr ""
 
 #: crates/app/src/state/scan.rs
 msgctxt "extra.tp_plc"
-msgid "PLM Code"
+msgid "PLS Code"
 msgstr ""
 
 #: crates/app/src/state/scan.rs
@@ -3107,12 +3107,12 @@ msgstr ""
 
 #: crates/app/src/state/tuners.rs
 msgctxt "extra.zapit_hvoltage"
-msgid "18V for rotor moving"
+msgid "18 V while the motor turns"
 msgstr ""
 
 #: crates/app/src/state/tuners.rs
 msgctxt "extra.zapit_motor_speed"
-msgid "Motor moving speed"
+msgid "Motor speed"
 msgstr ""
 
 #: crates/app/src/state/scan.rs
@@ -3890,7 +3890,7 @@ msgstr ""
 
 #: crates/app/src/state/games.rs
 msgctxt "gamewall.covers"
-msgid "Covers"
+msgid "Fetch covers"
 msgstr ""
 
 #: crates/app/src/state/games.rs
@@ -3998,7 +3998,7 @@ msgid "Format device"
 msgstr ""
 
 msgctxt "hdd_format_failed"
-msgid "Formating failed! Make sure device not in use, reboot and try again"
+msgid "Formatting failed! Make sure the drive is not in use, reboot and try again"
 msgstr ""
 
 msgctxt "hdd_format_warn"
@@ -4078,7 +4078,7 @@ msgid "Unmount"
 msgstr ""
 
 msgctxt "hdd_umount_warn"
-msgid "Unmount device"
+msgid "A recording is using the drive."
 msgstr ""
 
 msgctxt "hdd_umounted"
@@ -4423,7 +4423,7 @@ msgid "Brightness in standby"
 msgstr ""
 
 msgctxt "lcd4l_convert"
-msgid "Convert umlauts"
+msgid "Convert special characters"
 msgstr ""
 
 msgctxt "lcd4l_display_type"
@@ -4807,7 +4807,7 @@ msgstr ""
 
 #: crates/app/src/state/reel.rs
 msgctxt "media.repeat_one"
-msgid "this one"
+msgid "this file"
 msgstr ""
 
 #: crates/app/src/state/gallery.rs
@@ -4817,7 +4817,7 @@ msgstr ""
 
 #: crates/app/src/state/ad_zap.rs
 msgctxt "menu.hint_adzap"
-msgid "AdZap will switch back to the current channel when the selected time is up"
+msgid "AdZap will switch back to the original channel when the selected time is up"
 msgstr ""
 
 #: crates/app/src/state/ad_zap.rs
@@ -4872,7 +4872,7 @@ msgstr ""
 
 #: crates/app/src/state/pages.rs
 msgctxt "menu.hint_assistant_enabled"
-msgid "Offer the assistant in the multimedia menu: a language model that answers and operates the box, or its built-in commands"
+msgid "Offer the assistant in the multimedia menu: a language model or the built-in commands"
 msgstr ""
 
 #: crates/app/src/state/pages.rs
@@ -4933,8 +4933,8 @@ msgstr ""
 #: crates/app/src/state/pages.rs
 msgctxt "menu.hint_audio"
 msgid ""
-"Audio output, DD\n"
-"SRS True volume options"
+"Audio output, Dolby Digital,\n"
+"volume options"
 msgstr ""
 
 #: crates/app/src/state/pages.rs
@@ -4994,13 +4994,13 @@ msgstr ""
 #: crates/app/src/state/pages.rs
 msgctxt "menu.hint_audioplayer_follow"
 msgid ""
-"Move playlist selected pointer\n"
-"to current playing song"
+"The marker in the playlist\n"
+"follows the current track"
 msgstr ""
 
 #: crates/app/src/state/pages.rs
 msgctxt "menu.hint_audioplayer_order"
-msgid "Change playlist sort order"
+msgid "Show artist or title first in the playlist"
 msgstr ""
 
 #: crates/app/src/state/pages.rs
@@ -5075,7 +5075,7 @@ msgstr ""
 
 #: crates/app/src/state/pages.rs
 msgctxt "menu.hint_cec_mode"
-msgid "CEC mode"
+msgid "How the box introduces itself to the TV: as a receiver or a recorder"
 msgstr ""
 
 #: crates/app/src/state/pages.rs
@@ -5085,12 +5085,12 @@ msgstr ""
 
 #: crates/app/src/state/pages.rs
 msgctxt "menu.hint_cec_standby"
-msgid "CEC standby"
+msgid "Switch the TV off together with the box"
 msgstr ""
 
 #: crates/app/src/state/pages.rs
 msgctxt "menu.hint_cec_view_on"
-msgid "CEC view ON"
+msgid "Switch the TV on together with the box"
 msgstr ""
 
 #: crates/app/src/state/pages.rs
@@ -5209,7 +5209,7 @@ msgstr ""
 
 #: crates/app/src/state/pages.rs
 msgctxt "menu.hint_color_gradient"
-msgid "Switches color gradients for various menu items on/off"
+msgid "Choose the color gradient of this part of the menus"
 msgstr ""
 
 #: crates/app/src/state/pages.rs
@@ -5284,8 +5284,8 @@ msgstr ""
 #: crates/app/src/state/pages.rs
 msgctxt "menu.hint_epg_max_events"
 msgid ""
-"Maximum events to cache. After reaching limit\n"
-"EPG cache will remove future events"
+"Maximum number of saved programmes. Above it\n"
+"the ended ones go first, then the farthest ahead"
 msgstr ""
 
 #: crates/app/src/state/pages.rs
@@ -5297,12 +5297,12 @@ msgstr ""
 
 #: crates/app/src/state/pages.rs
 msgctxt "menu.hint_epg_read"
-msgid "Read saved EPG data after boot from an external device"
+msgid "After boot, read saved EPG data from an external device"
 msgstr ""
 
 #: crates/app/src/state/pages.rs
 msgctxt "menu.hint_epg_read_frequently"
-msgid "Read cached EPG data in frequently intervals from an external device"
+msgid "Regularly read saved EPG data from an external device"
 msgstr ""
 
 #: crates/app/src/state/pages.rs
@@ -5547,7 +5547,7 @@ msgstr ""
 
 #: crates/app/src/state/pages.rs
 msgctxt "menu.hint_infobar_on_epg"
-msgid "Show infobar on current EPG event change"
+msgid "Show the infobar when a new programme starts"
 msgstr ""
 
 #: crates/app/src/state/pages.rs
@@ -5666,7 +5666,7 @@ msgstr ""
 
 #: crates/app/src/state/display.rs
 msgctxt "menu.hint_lcd4l_convert"
-msgid "Convert umlauts for the built-in LCD4Linux font"
+msgid "Convert special characters for the built-in LCD4Linux font"
 msgstr ""
 
 #: crates/app/src/state/display.rs
@@ -5818,7 +5818,7 @@ msgstr ""
 
 #: crates/app/src/state/pages.rs
 msgctxt "menu.hint_misc_general"
-msgid "Standby-, teletext- and debuglevel-settings"
+msgid "General settings, standby"
 msgstr ""
 
 #: crates/app/src/state/pages.rs
@@ -6034,21 +6034,21 @@ msgstr ""
 
 #: crates/app/src/state/pages.rs
 msgctxt "menu.hint_poweroff_menu"
-msgid "Opens a submenu with power options: shutdown, standby, reboot, sleeptimer, energy settings and plugins."
+msgid "Shutdown, standby, reboot and sleeptimer"
 msgstr ""
 
 #: crates/app/src/state/menus.rs
 msgctxt "menu.hint_pref_lang"
 msgid ""
 "Select preferred audio and EPG language\n"
-"select 'none' to disable"
+"'Off' disables the choice"
 msgstr ""
 
 #: crates/app/src/state/menus.rs
 msgctxt "menu.hint_pref_subs"
 msgid ""
 "Select preferred subtitle language\n"
-"select 'none' to disable"
+"'Off' disables the choice"
 msgstr ""
 
 #: crates/app/src/state/pages.rs
@@ -6290,12 +6290,12 @@ msgstr ""
 
 #: crates/app/src/state/scan.rs
 msgctxt "menu.hint_scan_auto"
-msgid "Auto-scan selected provider"
+msgid "Scan the chosen satellite or network"
 msgstr ""
 
 #: crates/app/src/state/scan.rs
 msgctxt "menu.hint_scan_autoall"
-msgid "Scan several selected providers at once"
+msgid "Scan several satellites or networks at once"
 msgstr ""
 
 #: crates/app/src/state/scan.rs
@@ -6306,8 +6306,8 @@ msgstr ""
 #: crates/app/src/state/scan.rs
 msgctxt "menu.hint_scan_bouquet"
 msgid ""
-"Update: add to current bouquets, erase:\n"
-"remove old bouquets, leave: dont add or change"
+"update: add to the current bouquets, erase old:\n"
+"remove the old ones, leave current: change nothing"
 msgstr ""
 
 #: crates/app/src/state/scan.rs
@@ -6337,7 +6337,7 @@ msgstr ""
 #: crates/app/src/state/tuners.rs
 msgctxt "menu.hint_scan_commited"
 msgid ""
-"Select commited input for\n"
+"Select committed input for\n"
 "this satellite"
 msgstr ""
 
@@ -6559,7 +6559,7 @@ msgstr ""
 
 #: crates/app/src/state/scan.rs
 msgctxt "menu.hint_scan_satenable"
-msgid "Enable satellite for this frontend"
+msgid "Include this satellite in the scan"
 msgstr ""
 
 #: crates/app/src/state/dish.rs
@@ -6607,7 +6607,7 @@ msgstr ""
 #: crates/app/src/state/tuners.rs
 msgctxt "menu.hint_scan_uncommited"
 msgid ""
-"Select uncommited input for\n"
+"Select uncommitted input for\n"
 "this satellite"
 msgstr ""
 
@@ -6796,7 +6796,7 @@ msgstr ""
 
 #: crates/app/src/state/pages.rs
 msgctxt "menu.hint_softupdate_check_local"
-msgid "Select and flash firmware from local file"
+msgid "Choose an image file and install it"
 msgstr ""
 
 #: crates/app/src/state/pages.rs
@@ -7301,7 +7301,7 @@ msgstr ""
 
 #: crates/config/src/table.rs
 msgctxt "miscsettings.infobar_show"
-msgid "Show info on EPG change"
+msgid "Show at programme change"
 msgstr ""
 
 #: crates/config/src/table.rs
@@ -8565,7 +8565,7 @@ msgstr ""
 
 #: crates/config/src/table.rs
 msgctxt "networkmenu.ntpenable"
-msgid "Syncronisation via"
+msgid "Synchronize time via"
 msgstr ""
 
 #: crates/config/src/table.rs
@@ -9334,7 +9334,7 @@ msgstr ""
 #: crates/app/src/state/marked.rs
 #: crates/app/src/state/timers.rs
 msgctxt "recording.is_running"
-msgid "This channel already recording. Start new record?"
+msgid "This channel is already being recorded. Start a new recording?"
 msgstr ""
 
 #: crates/config/src/table.rs
@@ -9580,7 +9580,7 @@ msgstr ""
 
 #: crates/app/src/state/scan.rs
 msgctxt "satsetup.auto_scan_all"
-msgid "Auto-Scan multiple Satellites"
+msgid "Automatic scan of several satellites"
 msgstr ""
 
 #: crates/app/src/state/scan.rs
@@ -9595,7 +9595,7 @@ msgstr ""
 
 #: crates/app/src/state/tuners.rs
 msgctxt "satsetup.comm_input"
-msgid "Commited input"
+msgid "Committed input"
 msgstr ""
 
 #: crates/app/src/state/tuners.rs
@@ -9768,7 +9768,7 @@ msgstr ""
 
 #: crates/app/src/state/tuners.rs
 msgctxt "satsetup.uncomm_input"
-msgid "Uncommited input"
+msgid "Uncommitted input"
 msgstr ""
 
 #: crates/app/src/state/tuners.rs
@@ -10318,7 +10318,7 @@ msgstr ""
 
 #: crates/app/src/state/power.rs
 msgctxt "shutdown.recording_query"
-msgid "You really want to to stop record ?"
+msgid "A recording is running. Shut down anyway?"
 msgstr ""
 
 #: crates/app/src/state/power.rs
@@ -10765,7 +10765,6 @@ msgctxt "timeline.zap"
 msgid "Go to channel"
 msgstr ""
 
-#: crates/app/src/remote/tools.rs
 #: crates/app/src/state/timer_page.rs
 msgctxt "timer.series"
 msgid "Series timers"
@@ -10797,6 +10796,12 @@ msgstr ""
 #: crates/app/src/state/series.rs
 msgctxt "timer.series.none"
 msgid "No series timers"
+msgstr ""
+
+#: crates/app/src/remote/tools.rs
+#: crates/app/src/state/timer_page.rs
+msgctxt "timer.series.single"
+msgid "Series timer"
 msgstr ""
 
 #: crates/app/src/state/series.rs
@@ -10978,7 +10983,7 @@ msgstr ""
 
 #: crates/app/src/state/timer_page.rs
 msgctxt "timerlist.repeat.weekdays"
-msgid "On weekdays"
+msgid "On chosen days"
 msgstr ""
 
 #: crates/app/src/state/timer_page.rs
@@ -11529,12 +11534,12 @@ msgstr ""
 
 #: crates/config/src/table.rs
 msgctxt "videomenu.hdmi_cec_standby"
-msgid "Enable CEC standby"
+msgid "Switch the TV off via CEC"
 msgstr ""
 
 #: crates/config/src/table.rs
 msgctxt "videomenu.hdmi_cec_view_on"
-msgid "Enable CEC View on"
+msgid "Switch the TV on via CEC"
 msgstr ""
 
 #: crates/config/src/table.rs
@@ -13409,5 +13414,5 @@ msgstr ""
 
 #: crates/config/src/table.rs
 msgctxt "zapitsetup.last_use"
-msgid "From last Channel"
+msgid "Last used channel"
 msgstr ""

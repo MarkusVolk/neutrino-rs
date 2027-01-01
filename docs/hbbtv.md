@@ -20,4 +20,7 @@ La7 has no names for clients yet. Its script gets the license of a film, starts 
 leads there (`#la7play`). Tried on the SF8008 from Germany on 2027-01-01. Rai and Mediaset have no entry: Rai did not get past its
 start page, and Mediaset knows PlayReady and Marlin only.
 
+iVysílání of the Czech ČT needs no script, and has no names for clients either. Tried on the SF8008 from Germany on 2027-01-01,
+with skipping. Nova has no entry: its archive is a programme guide that leads to a paid service.
+
 Missing: the title of the page on external displays.

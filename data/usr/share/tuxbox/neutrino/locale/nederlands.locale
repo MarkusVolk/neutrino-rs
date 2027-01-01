@@ -241,8 +241,8 @@ audiomenu.volume_start Startvolume
 audiomenu.volume_step Volume stap
 audioplayer.add Toevoegen
 audioplayer.add_fav Lokale radio-favorieten
-audioplayer.add_ic Icecast
 audioplayer.add_loc Lokale radiolijst
+audioplayer.add_rb radio-browser.info
 audioplayer.add_sc Shoutcast
 audioplayer.artist_title Artiest, Titel
 audioplayer.building_search_index Zoek-index opbouwen

@@ -591,7 +591,7 @@ impl State {
         let lists = [
             ("audioplayer.add_fav", own("radio-favorites.xml")),
             ("audioplayer.add_loc", own("radio-stations.xml")),
-            ("audioplayer.add_ic", Some(Source::Icecast)),
+            ("audioplayer.add_rb", Some(Source::Directory(self.settings.get(table::LANGUAGE)))),
         ];
         let entries = lists.map(|(name, source)| {
             let there = source.filter(|source| !matches!(source, Source::File(path) if !path.is_file()));
@@ -603,7 +603,7 @@ impl State {
     pub(super) fn load_stations(&mut self, source: Source) -> Vec<Effect> {
         self.media.jukebox.source = match &source {
             Source::File(path) => usize::from(path.ends_with("radio-stations.xml")),
-            Source::Icecast => 2,
+            Source::Directory(_) => 2,
         };
         let load = self.ask_media(|id| Job::Stations(id, source));
         let mut effects = self.wait_for_media("audioplayer.load_radio_stations", "audioplayer.receiving_list");

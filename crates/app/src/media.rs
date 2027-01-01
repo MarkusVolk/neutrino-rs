@@ -1,8 +1,10 @@
 //! Films, music and pictures of the viewer, wherever they are: on drives, in playlists or on media servers.
 
 use crate::upnp;
-use crate::webchannels::curl;
+use crate::webchannels::{KEPT, curl};
+use nn_epg::xmltv::Cache;
 use std::cmp::Ordering;
+use std::collections::HashSet;
 use std::io;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
@@ -15,8 +17,9 @@ use std::time::{Duration, SystemTime};
 const MOST: usize = 10_000;
 /// How deep directories in directories are followed.
 const DEEPEST: usize = 12;
-/// The directory of public stations.
-const ICECAST: &str = "https://dir.xiph.org/yp.xml";
+/// A public directory of stations that leaves out those that are gone. The ones most people listen to come first.
+const DIRECTORY: &str = "https://all.api.radio-browser.info/json/stations/search\
+                         ?hidebroken=true&order=clickcount&reverse=true&limit=1000";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
@@ -368,46 +371,76 @@ fn playlist(text: &str, base: Option<&Path>) -> Vec<Track> {
     tracks
 }
 
-/// A list of stations as this program has it, or the directory of Icecast.
+/// A list of stations as this program has it.
 fn stations(text: &str) -> Vec<Track> {
     let options = roxmltree::ParsingOptions { allow_dtd: true, ..Default::default() };
     let Ok(list) = roxmltree::Document::parse_with_options(text, options) else { return Vec::new() };
     let station = |node: roxmltree::Node| {
-        let below = |name| {
-            let node = node.children().find(|child| child.has_tag_name(name))?;
-            Some(node.text().unwrap_or_default().trim().to_owned())
-        };
-        let track = if let Some(address) = node.attribute("url") {
-            let text = |name| node.attribute(name).unwrap_or_default().trim().to_owned();
-            Track { address: address.trim().to_owned(), name: text("name"), logo: text("logo"), ..Track::default() }
-        } else {
-            let kind = below("server_type")?;
-            if !["audio/mpeg", "application/ogg", "audio/aac", "audio/aacp", "mp3"].contains(&kind.as_str()) {
-                return None;
-            }
-            Track { address: below("listen_url")?, name: below("server_name")?, ..Track::default() }
-        };
-        (track.address.contains("://")).then_some(track)
+        let text = |name| node.attribute(name).unwrap_or_default().trim().to_owned();
+        let track = Track { address: text("url"), name: text("name"), logo: text("logo"), ..Track::default() };
+        track.is_remote().then_some(track)
     };
-    list.root_element().children().filter(roxmltree::Node::is_element).filter_map(station).collect()
+    list.root_element().children().filter_map(station).collect()
+}
+
+/// The answer of the directory, in its order.
+fn directory(answer: &[u8]) -> io::Result<Vec<Track>> {
+    let found: Vec<serde_json::Value> = serde_json::from_slice(answer)?;
+    let mut known = HashSet::new();
+    let station = |one: &serde_json::Value| {
+        let text = |name: &str| one[name].as_str().unwrap_or_default().trim().to_owned();
+        // where it leads to may be good for one visit only
+        let track = Track { address: text("url"), name: text("name"), logo: text("favicon"), ..Track::default() };
+        // some are TV
+        let is_sound = track.is_remote() && !text("codec").contains(',');
+        (is_sound && known.insert(track.address.clone())).then_some(track)
+    };
+    Ok(found.iter().filter_map(station).collect())
+}
+
+/// The stations of this answer, or those of the last good one.
+fn listed_or_kept(address: &str, answer: io::Result<Vec<u8>>, cache: Option<&Cache>) -> io::Result<Vec<Track>> {
+    let listed = answer.and_then(|answer| match directory(&answer)? {
+        found if found.is_empty() => Err(io::Error::other("the directory is empty")),
+        found => Ok((answer, found)),
+    });
+    match listed {
+        Ok((answer, found)) => {
+            if let Some(Err(e)) = cache.map(|cache| cache.keep(address, &answer)) {
+                eprintln!("[media] {address}: {e}");
+            }
+            Ok(found)
+        }
+        Err(e) => {
+            eprintln!("[media] {address}: {e}");
+            let kept = cache.and_then(|cache| std::fs::read(cache.path(address)).ok());
+            kept.and_then(|kept| directory(&kept).ok()).ok_or(e)
+        }
+    }
 }
 
 /// Where the stations come from.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Source {
     File(PathBuf),
-    Icecast,
+    /// Those of the directory that speak the language of this locale.
+    Directory(String),
 }
 
 pub fn read_stations(source: &Source) -> io::Result<Vec<Track>> {
-    let bytes = match source {
-        Source::File(path) => std::fs::read(path)?,
-        Source::Icecast => load(ICECAST, 90)?,
+    let mut found = match source {
+        Source::File(path) => stations(&text_of(&std::fs::read(path)?)),
+        Source::Directory(locale) => {
+            let language = match locale.split('-').next().unwrap_or_default() {
+                "deutsch" => "german",
+                "nederlands" => "dutch",
+                "slovak" => "slovak",
+                _ => "english",
+            };
+            let address = format!("{DIRECTORY}&language={language}");
+            listed_or_kept(&address, load(&address, 30), Cache::open(Path::new(KEPT)).as_ref())?
+        }
     };
-    let mut found = stations(&text_of(&bytes));
-    if *source == Source::Icecast {
-        found.sort_by_cached_key(|track| track.name.to_lowercase());
-    }
     found.truncate(MOST);
     Ok(found)
 }
@@ -655,13 +688,35 @@ mod tests {
             stations(r#"<list><station url="http://a" name="A" logo="http://l"/><station url="x" name="B"/></list>"#);
         assert_eq!(own.len(), 1);
         assert_eq!((own[0].name.as_str(), own[0].logo.as_str()), ("A", "http://l"));
-        let entry = |kind| {
+        assert!(stations("<broken").is_empty());
+
+        let entry = |address, codec| {
             format!(
-                "<entry><server_name>S</server_name><listen_url>http://s</listen_url><server_type>{kind}</server_type></entry>"
+                r#"{{"name":" S ","url":"{address}","url_resolved":"http://x","favicon":"http://l","codec":"{codec}"}}"#
             )
         };
-        let directory = format!("<directory>{}{}</directory>", entry("audio/mpeg"), entry("video/nsv"));
-        assert_eq!(stations(&directory).iter().map(|t| t.address.as_str()).collect::<Vec<_>>(), ["http://s"]);
-        assert!(stations("<broken").is_empty());
+        let all =
+            [entry("http://s", "MP3"), entry("http://s", "AAC"), entry("http://t", "AAC,H.264"), entry("", "MP3")];
+        let found = directory(format!("[{}]", all.join(",")).as_bytes()).unwrap();
+        assert_eq!(found.len(), 1);
+        assert_eq!((found[0].address.as_str(), found[0].name.as_str()), ("http://s", "S"));
+        assert_eq!(found[0].logo, "http://l");
+        assert!(directory(b"<html>").is_err());
+    }
+
+    #[test]
+    fn the_last_directory_is_kept() {
+        let dir = std::env::temp_dir().join(format!("nn-media-{}-directory", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let cache = Cache::open(&dir);
+        let ask = |answer| listed_or_kept("http://d", answer, cache.as_ref());
+        let gone = || Err(io::Error::other("gone"));
+        assert!(ask(gone()).is_err() && ask(Ok(b"[]".to_vec())).is_err());
+        let found = ask(Ok(br#"[{"name":"S","url":"http://s"}]"#.to_vec())).unwrap();
+        assert_eq!(found[0].name, "S");
+        for answer in [gone(), Ok(b"[]".to_vec()), Ok(b"<html>".to_vec())] {
+            assert_eq!(ask(answer).unwrap(), found);
+        }
+        std::fs::remove_dir_all(dir).unwrap();
     }
 }

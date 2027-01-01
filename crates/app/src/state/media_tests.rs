@@ -397,7 +397,7 @@ fn music_that_cannot_be_played() {
 fn stations_of_the_internet() {
     let Some(mut s) = with_channel("stations") else { return };
     order(&mut s, MediaOrder::Radio);
-    let asked = order(&mut s, MediaOrder::Stations(crate::media::Source::Icecast));
+    let asked = order(&mut s, MediaOrder::Stations(crate::media::Source::Directory("deutsch".into())));
     s.settings.set(table::INETRADIO_AUTOSTART, true);
     let effects = s.media_news(MediaNews::Stations(job(&asked).unwrap().0, Ok(vec![track("x"), track("y")])));
     let (id, _) = opened(&effects).unwrap();

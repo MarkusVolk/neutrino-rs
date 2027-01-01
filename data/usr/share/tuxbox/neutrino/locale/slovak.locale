@@ -241,8 +241,8 @@ audiomenu.volume_start Počiatočná hlasitosť
 audiomenu.volume_step Krok hlasitosti
 audioplayer.add Pridať
 audioplayer.add_fav Obľúbené webrádia
-audioplayer.add_ic Icecast
 audioplayer.add_loc Webrádio
+audioplayer.add_rb radio-browser.info
 audioplayer.add_sc Shoutcast
 audioplayer.artist_title Umelec, Názov
 audioplayer.building_search_index Tvorenie vyhľadávacieho indexu

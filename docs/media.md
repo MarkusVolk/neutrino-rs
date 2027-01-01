@@ -30,6 +30,8 @@ says), PNG, GIF (its first picture), WebP, BMP and SVG.
   in the marked folder.
 - Pictures can be enlarged to one and a half and twice the size of the screen; the arrows move them then.
 - Only the picture viewer was open to a film that plays; now none of these entries is.
-- "Icecast" reads the public directory over HTTPS. Shoutcast needs a key nobody gets any more and is left out.
+- The directory of stations is radio-browser.info, as that of Icecast is empty. It shows the 1000 most popular ones in the
+  language of the menus. The last answer is kept for when there is none. Shoutcast needs a key nobody gets any more and
+  is left out.
 
 Not built: mounting ISO images (GUI-PLAY-05), recording a station (GUI-MUSIC-28), RAW, HEIC, AVIF and JPEG XL pictures.

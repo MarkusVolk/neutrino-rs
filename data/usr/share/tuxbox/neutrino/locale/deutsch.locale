@@ -241,8 +241,8 @@ audiomenu.volume_start Einschaltlautstärke
 audiomenu.volume_step Lautstärke Schrittweite
 audioplayer.add Hinzufügen
 audioplayer.add_fav Lokale Radiofavoriten
-audioplayer.add_ic Icecast
 audioplayer.add_loc Lokale Radioliste
+audioplayer.add_rb radio-browser.info
 audioplayer.add_sc SHOUTcast
 audioplayer.artist_title Interpret, Titel
 audioplayer.building_search_index Erstelle Suchindex

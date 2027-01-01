@@ -2,14 +2,11 @@
 <zapit api="4">
 	<Bouquet name="öffentl-rechtl">
 		<S i="283d" t="3fb" on="1" s="192" frq="11493" n="Das Erste HD"/>
-		<S i="2887" t="40f" on="1" s="192" frq="11052" n="tagesschau24 HD"/>
-		<S i="2888" t="40f" on="1" s="192" frq="11052" n="ONE HD"/>
 		<S i="2b66" t="3f3" on="1" s="192" frq="11361" n="ZDF HD"/>
-		<S i="2b7a" t="3f3" on="1" s="192" frq="11361" n="zdf_neo HD"/>
-		<S i="2ba2" t="3f2" on="1" s="192" frq="11347" n="ZDFinfo HD"/>
+		<S i="2b7a" t="3f3" on="1" s="192" frq="11361" n="neo HD"/>
+		<S i="2ba2" t="3f2" on="1" s="192" frq="11347" n="INFO HD"/>
 		<S i="2b8e" t="3f2" on="1" s="192" frq="11347" n="3sat HD"/>
 		<S i="283e" t="3fb" on="1" s="192" frq="11493" n="arte HD"/>
-		<S i="2889" t="40f" on="1" s="192" frq="11052" n="ARD alpha HD"/>
 		<S i="285b" t="401" on="1" s="192" frq="11582" n="phoenix HD"/>
 		<S i="2b98" t="3f2" on="1" s="192" frq="11347" n="KiKA HD"/>
 		<S i="283f" t="3fb" on="1" s="192" frq="11493" n="SWR BW HD"/>
@@ -50,6 +47,9 @@
 		<S i="7004" t="436" on="1" s="192" frq="11973" n="Comedy Central"/>
 		<S i="2937" t="458" on="1" s="192" frq="12610" n="Hip Trips"/>
 		<S i="1332" t="3ef" on="1" s="192" frq="11302" n="DF1 HD"/>
+		<S i="2888" t="40f" on="1" s="192" frq="11052" n="DMF 1 HD"/>
+		<S i="2887" t="40f" on="1" s="192" frq="11052" n="DMF 3 HD"/>
+		<S i="2889" t="40f" on="1" s="192" frq="11052" n="TELEGOLD HD"/>
 	</Bouquet>
 	<Bouquet name="regional">
 		<S i="16ad" t="3ff" on="1" s="192" frq="11552" n="Lokal-TV-Portal HD"/>

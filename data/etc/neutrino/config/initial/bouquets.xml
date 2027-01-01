@@ -35,7 +35,7 @@
 	<Bouquet name="[E019.2] Alevi Medya Grubu">
 	</Bouquet>
 	<Bouquet name="[E019.2] ARD">
-		<S i="2889" t="40f" on="1" s="192" frq="11052" n="ARD alpha HD"/>
+		<S i="2889" t="40f" on="1" s="192" frq="11052" n="TELEGOLD HD"/>
 		<S i="2897" t="40f" on="1" s="192" frq="11052" n="ARD-Test-1"/>
 		<S i="2896" t="40f" on="1" s="192" frq="11052" n="ARD-Test-R"/>
 		<S i="283e" t="3fb" on="1" s="192" frq="11493" n="arte HD"/>
@@ -51,7 +51,7 @@
 		<S i="2858" t="401" on="1" s="192" frq="11582" n="NDR FS MV HD"/>
 		<S i="2857" t="401" on="1" s="192" frq="11582" n="NDR FS NDS HD"/>
 		<S i="285a" t="401" on="1" s="192" frq="11582" n="NDR FS SH HD"/>
-		<S i="2888" t="40f" on="1" s="192" frq="11052" n="ONE HD"/>
+		<S i="2888" t="40f" on="1" s="192" frq="11052" n="DMF 1 HD"/>
 		<S i="285b" t="401" on="1" s="192" frq="11582" n="phoenix HD"/>
 		<S i="288b" t="40f" on="1" s="192" frq="11052" n="Radio Bremen HD"/>
 		<S i="286f" t="425" on="1" s="192" frq="10891" n="rbb Berlin HD"/>
@@ -59,7 +59,7 @@
 		<S i="288a" t="40f" on="1" s="192" frq="11052" n="SR Fernsehen HD"/>
 		<S i="283f" t="3fb" on="1" s="192" frq="11493" n="SWR BW HD"/>
 		<S i="2840" t="3fb" on="1" s="192" frq="11493" n="SWR RLP HD"/>
-		<S i="2887" t="40f" on="1" s="192" frq="11052" n="tagesschau24 HD"/>
+		<S i="2887" t="40f" on="1" s="192" frq="11052" n="DMF 3 HD"/>
 		<S i="6ead" t="3fd" on="1" s="192" frq="11523" n="WDR HD Aachen"/>
 		<S i="6eae" t="3fd" on="1" s="192" frq="11523" n="WDR HD Bielefeld"/>
 		<S i="6eaf" t="3fd" on="1" s="192" frq="11523" n="WDR HD Bonn"/>
@@ -1102,8 +1102,8 @@
 		<S i="2b8e" t="3f2" on="1" s="192" frq="11347" n="3sat HD"/>
 		<S i="2b98" t="3f2" on="1" s="192" frq="11347" n="KiKA HD"/>
 		<S i="2b66" t="3f3" on="1" s="192" frq="11361" n="ZDF HD"/>
-		<S i="2b7a" t="3f3" on="1" s="192" frq="11361" n="zdf_neo HD"/>
-		<S i="2ba2" t="3f2" on="1" s="192" frq="11347" n="ZDFinfo HD"/>
+		<S i="2b7a" t="3f3" on="1" s="192" frq="11361" n="neo HD"/>
+		<S i="2ba2" t="3f2" on="1" s="192" frq="11347" n="INFO HD"/>
 		<S i="2bb7" t="3f3" on="1" s="192" frq="11361" n="Dlf"/>
 		<S i="2bb6" t="3f3" on="1" s="192" frq="11361" n="Dlf Kultur"/>
 		<S i="2bb8" t="3f3" on="1" s="192" frq="11361" n="Dlf Nova"/>

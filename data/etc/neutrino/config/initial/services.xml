@@ -307,9 +307,9 @@
 			<S i="76cf" n="M+ Indie" v="a1" a="54" p="1429" pmt="40c" tx="23" t="1" vt="0" s="1" num="691" f="4"/>
 		</TS>
 		<TS id="040f" on="0001" frq="11052000" inv="2" sr="22000000" fec="2" pol="0" mod="9" sys="1">
-			<S i="2887" n="tagesschau24 HD" v="1519" a="151a" p="1519" pmt="1518" tx="151c" t="19" vt="1" s="0" num="2" f="4"/>
-			<S i="2888" n="ONE HD" v="1523" a="1524" p="1523" pmt="1522" tx="1526" t="19" vt="1" s="0" num="3" f="4"/>
-			<S i="2889" n="ARD alpha HD" v="152d" a="152e" p="152d" pmt="152c" tx="1530" t="19" vt="1" s="0" num="9" f="4"/>
+			<S i="2887" n="DMF 3 HD" v="1519" a="151a" p="1519" pmt="1518" tx="151c" t="19" vt="1" s="0" num="2" f="4"/>
+			<S i="2888" n="DMF 1 HD" v="1523" a="1524" p="1523" pmt="1522" tx="1526" t="19" vt="1" s="0" num="3" f="4"/>
+			<S i="2889" n="TELEGOLD HD" v="152d" a="152e" p="152d" pmt="152c" tx="1530" t="19" vt="1" s="0" num="9" f="4"/>
 			<S i="288a" n="SR Fernsehen HD" v="1537" a="1538" p="1537" pmt="1536" tx="153a" t="19" vt="1" s="0" num="37" f="4"/>
 			<S i="288b" n="Radio Bremen HD" v="1541" a="1542" p="1541" pmt="1540" tx="1544" t="19" vt="1" s="0" num="44" f="4"/>
 			<S i="2896" n="ARD-Test-R" v="1519" a="151a" p="1519" pmt="1572" tx="0" t="19" vt="1" s="0" num="500" f="4"/>
@@ -601,11 +601,11 @@
 		<TS id="03f2" on="0001" frq="11347000" inv="2" sr="22000000" fec="2" pol="1" mod="9" sys="1">
 			<S i="2b8e" n="3sat HD" v="196e" a="1978" p="196e" pmt="1964" tx="1982" t="19" vt="1" s="0" num="7" f="4"/>
 			<S i="2b98" n="KiKA HD" v="19d2" a="19dc" p="19d2" pmt="19c8" tx="19e6" t="19" vt="1" s="0" num="11" f="4"/>
-			<S i="2ba2" n="ZDFinfo HD" v="1a36" a="1a40" p="1a36" pmt="1a2c" tx="1a4a" t="19" vt="1" s="0" num="6" f="4"/>
+			<S i="2ba2" n="INFO HD" v="1a36" a="1a40" p="1a36" pmt="1a2c" tx="1a4a" t="19" vt="1" s="0" num="6" f="4"/>
 		</TS>
 		<TS id="03f3" on="0001" frq="11361000" inv="2" sr="22000000" fec="2" pol="0" mod="9" sys="1">
 			<S i="2b66" n="ZDF HD" v="17de" a="17e8" p="17de" pmt="17d4" tx="17f2" t="19" vt="1" s="0" num="4" f="4"/>
-			<S i="2b7a" n="zdf_neo HD" v="18a6" a="18b0" p="18a6" pmt="189c" tx="18ba" t="19" vt="1" s="0" num="5" f="4"/>
+			<S i="2b7a" n="neo HD" v="18a6" a="18b0" p="18a6" pmt="189c" tx="18ba" t="19" vt="1" s="0" num="5" f="4"/>
 			<S i="2bb6" n="Dlf Kultur" v="0" a="1af5" p="1af5" pmt="1af4" tx="0" t="2" vt="0" s="0" num="160" f="1"/>
 			<S i="2bb7" n="Dlf" v="0" a="1aff" p="1aff" pmt="1afe" tx="0" t="2" vt="0" s="0" num="159" f="1"/>
 			<S i="2bb8" n="Dlf Nova" v="0" a="1b09" p="1b09" pmt="1b08" tx="0" t="2" vt="0" s="0" num="161" f="1"/>

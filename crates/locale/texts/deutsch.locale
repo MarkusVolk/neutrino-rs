@@ -82,7 +82,8 @@ action.large_text Große Schrift
 action.options Optionen
 action.watch Ansehen
 adzap Werbezapper
-adzap.announce In %d Sekunden wird umgeschaltet auf\n%s
+adzap.announce.one In {n} Sekunde wird umgeschaltet auf\n{channel}
+adzap.announce.other In {n} Sekunden wird umgeschaltet auf\n{channel}
 adzap.cancel Deaktiviert
 adzap.disable Aus
 adzap.enable Ein (einmalig)
@@ -446,7 +447,7 @@ dish.stands steht
 dish.steps in Schritten
 dish.stop Motor anhalten
 dish.store Motorposition speichern
-dish.taken Diese Motorposition gehört zu %s. Überschreiben?
+dish.taken Diese Motorposition gehört zu {name}. Überschreiben?
 dish.timed nach Zeit
 dish.to_best bis das Signal am besten ist
 dish.turn Zur Motorposition drehen
@@ -677,7 +678,7 @@ flashupdate.head Aktualisierung
 flashupdate.install_image Heruntergeladenes Image installieren?
 flashupdate.md5check Imageprüfung
 flashupdate.md5sumerror Das Image ist fehlerhaft
-flashupdate.msgbox Es wurde folgendes Update gefunden:\n%s %s vom %s, %s\n\nWollen Sie diese Version jetzt herunterladen?
+flashupdate.msgbox Es wurde folgendes Update gefunden:\n{kind} {version} vom {date}, {time}\n\nWollen Sie diese Version jetzt herunterladen?
 flashupdate.new_found Updates verfügbar!
 flashupdate.noversion Die Versionsüberprüfung ist nur bei Online-Aktualisierungen möglich.\nTrotzdem fortfahren?
 flashupdate.proxypassword Passwort
@@ -687,25 +688,25 @@ flashupdate.proxyusername Benutzername
 flashupdate.recording_running Eine Aufnahme läuft. Das Image bitte erst nach ihrem Ende aktualisieren.
 flashupdate.selectimage Verfügbare Images und Updates
 flashupdate.settings Update-Einstellungen
-flashupdate.slot Slot %d
+flashupdate.slot Slot {slot}
 flashupdate.slot_empty leer
-flashupdate.slot_failed Das Image konnte nicht geschrieben werden:\n%s
-flashupdate.slot_keep Slot %d wieder als Startslot setzen?
+flashupdate.slot_failed Das Image konnte nicht geschrieben werden:\n{reason}
+flashupdate.slot_keep Slot {slot} wieder als Startslot setzen?
 flashupdate.slot_next startet als nächstes
-flashupdate.slot_no_room Slot %d hat keinen Platz für dieses Image. Es wurde nichts geschrieben.
-flashupdate.slot_overwrite Slot %d wird überschrieben.\n\nFortfahren?
-flashupdate.slot_own Der laufende Slot %d wird geschrieben.\n\nFortfahren?
+flashupdate.slot_no_room Slot {slot} hat keinen Platz für dieses Image. Es wurde nichts geschrieben.
+flashupdate.slot_overwrite Slot {slot} wird überschrieben.\n\nFortfahren?
+flashupdate.slot_own Der laufende Slot {slot} wird geschrieben.\n\nFortfahren?
 flashupdate.slot_restart Die Box startet neu.
 flashupdate.slot_running läuft
-flashupdate.slot_start Die Box mit Slot %d neu starten?
-flashupdate.slot_start_after Slot %d starten, wenn er geschrieben ist?
-flashupdate.slot_start_failed Slot %d konnte nicht gestartet werden:\n%s
+flashupdate.slot_start Die Box mit Slot {slot} neu starten?
+flashupdate.slot_start_after Slot {slot} starten, wenn er geschrieben ist?
+flashupdate.slot_start_failed Slot {slot} konnte nicht gestartet werden:\n{reason}
 flashupdate.slot_step_kernel Der Kernel wird geschrieben
 flashupdate.slot_step_prepare Das Update wird vorbereitet
 flashupdate.slot_step_rootfs Das Dateisystem wird geschrieben
 flashupdate.slot_step_unzip Das Image wird entpackt
 flashupdate.slot_unknown unbekanntes Image
-flashupdate.slot_written Slot %d ist geschrieben.
+flashupdate.slot_written Slot {slot} ist geschrieben.
 flashupdate.type_addon Erweiterung
 flashupdate.type_beta Beta
 flashupdate.type_locale Sprachdatei
@@ -767,7 +768,7 @@ fontsize.window_radiotext_desc0 Radiotext Infos
 fontsize.window_radiotext_desc1 Radiotext Zusatzinfo
 gamewall.covers Cover laden
 gamewall.covers_none Es fehlt kein Cover.
-gamewall.covers_progress Cover %d/%d
+gamewall.covers_progress Cover {done}/{all}
 gamewall.covers_stop Laden stoppen
 gamewall.details Details
 gamewall.empty Keine Spiele
@@ -940,7 +941,6 @@ margin.bottom Rand unten
 margin.left Rand links
 margin.right Rand rechts
 margin.top Rand oben
-mdb.save_poster_hint Bild speichern mit "%s"
 media.add_directory Dieses Verzeichnis hinzufügen
 media.empty Die Liste ist leer
 media.nothing Nichts gefunden.
@@ -1451,7 +1451,6 @@ miscsettings.volume Lautstärke
 miscsettings.zapto_pre_time Umschalt-Timer-Vorlaufzeit
 motorcontrol.head Motor-Setup
 motorcontrol.network Netzwerk Info
-moviebrowser.ask_rec_to_delete Das Löschen des Films beendet auch die laufende Aufnahme!\n[%s]\nTrotzdem fortsetzen?
 moviebrowser.book_add Lesezeichen setzen
 moviebrowser.book_clear_all Lösche alle
 moviebrowser.book_head Markierungen
@@ -1515,7 +1514,6 @@ moviebrowser.hide_series Verstecke Serien
 moviebrowser.hint_copy_onefile Erstellt aus den Sprungmarken des Films einen neuen Film
 moviebrowser.hint_copy_several Erstellt aus den Sprungmarken des Films mehrere neue Filme
 moviebrowser.hint_cut Schneidet die Sprungmarken aus dem Film und erstellt einen neuen Film
-moviebrowser.hint_newbook_forward Neuer Werbesprung gestartet.\n'%s' bestimmt die Endposition, '0' bricht ab.
 moviebrowser.hint_truncate Entfernt den Filmteil hinter der Filmende-Markierung
 moviebrowser.info_audio Audio
 moviebrowser.info_channel Kanal
@@ -1597,13 +1595,14 @@ moviebrowser.use_rec_dir Aufnahmeverzeichnis verwenden
 moviebrowser.wall_continue Weiterschauen
 moviebrowser.wall_documentaries Dokumentationen
 moviebrowser.wall_empty Keine Aufnahmen
-moviebrowser.wall_episode 1 Folge
-moviebrowser.wall_episodes %d Folgen
-moviebrowser.wall_minutes %d Min.
+moviebrowser.wall_episodes.one {n} Folge
+moviebrowser.wall_episodes.other {n} Folgen
+moviebrowser.wall_minutes {minutes} Min.
 moviebrowser.wall_movies Filme
 moviebrowser.wall_newest Neueste
 moviebrowser.wall_other Sonstige
-moviebrowser.wall_parts %d Teile
+moviebrowser.wall_parts.one {n} Teil
+moviebrowser.wall_parts.other {n} Teile
 moviebrowser.wall_series Serien
 movieplayer.display_playtime Zeige Spielzeit im VFD/LCD
 movieplayer.eof_cnt EOF-Wiederholungen nach Serverabbruch (WebTV/WebRadio)
@@ -1791,7 +1790,7 @@ plugintype.game Spiel
 plugintype.lua Lua-Plugin
 quick.hint Programm, Ton, Untertitel, Teletext und Aufnahme des laufenden Senders
 quick.title Schnellmenü
-radio.files Dateien: %d
+radio.files Dateien: {count}
 radio.kind.1 Nachrichten
 radio.kind.10 Popmusik
 radio.kind.11 Rockmusik
@@ -1819,8 +1818,8 @@ rclock.unlockmsg Fernbedienung reaktiviert
 reception.channel Kanal
 reception.ids Dienst, Netz, Transponder
 reception.source Empfang über
-reception.tuner_of %d von %d
-recording.already_found %s\nwurde bereits gefunden. Trotzdem aufnehmen?
+reception.tuner_of {number} von {count}
+recording.already_found {title}\nwurde bereits gefunden. Trotzdem aufnehmen?
 recording.failed Aufzeichnung ist fehlgeschlagen!
 recording.is_running Folgende Aufnahme läuft bereits! Neue Aufnahme starten?
 recording.library Aus der Mediathek aufnehmen
@@ -1845,7 +1844,8 @@ recordingmenu.end_of_recording_name Ende der Sofortaufnahme
 recordingmenu.filename_template Vorlage für Dateiname
 recordingmenu.filename_template_hint Platzhalter werden durch folgende Werte ersetzt:
 recordingmenu.filename_template_hint2 %C = Kanal, %T = Titel, %I = Info, %d = Datum, %t = Zeit
-recordingmenu.multimenu.ask_stop_all Wirklich alle %d Aufnahmen beenden?
+recordingmenu.multimenu.ask_stop_all.one Wirklich {n} Aufnahme beenden?
+recordingmenu.multimenu.ask_stop_all.other Wirklich alle {n} Aufnahmen beenden?
 recordingmenu.multimenu.rec_akt Aufnahme aktueller Kanal
 recordingmenu.multimenu.stop_all Alle Aufnahmen beenden
 recordingmenu.multimenu.timeshift Starte Timeshift
@@ -1871,7 +1871,7 @@ reset_channels Lösche Kanäle
 reset_confirm Sind Sie sich sicher?
 reset_removed Entferne gelöschte Kanäle
 reset_settings Einstellungen auf Standardwerte
-satsetup.auto_scan Automatische Suche (%s)
+satsetup.auto_scan Automatische Suche ({source})
 satsetup.auto_scan_all Automatische Suche (alle Satelliten)
 satsetup.cable Kabel-Suchlauf
 satsetup.cable_nid Netzwerk ID
@@ -1919,11 +1919,12 @@ satsetup.use_nit Auswertung NIT
 satsetup.use_usals Benutze USALS
 scan.locked vorhanden
 scan.no_signal keines
-scan.no_tuner Kein Tuner empfängt %s.
+scan.no_tuner Kein Tuner empfängt {name}.
 scan.quality Qualität
 scan.signal Signal
 scan.strength Stärke
-scan.turning Die Antenne dreht, %s Sekunden.
+scan.turning.one Die Antenne dreht, {n} Sekunde.
+scan.turning.other Die Antenne dreht, {n} Sekunden.
 scants.abort_body Scanvorgang wirklich abbrechen?
 scants.actcable Kabelnetz:
 scants.actsatellite Satellit:
@@ -1975,7 +1976,8 @@ screenshot.scale Skalierung
 screenshot.tv TV-Auflösung
 screenshot.video Video im Hintergrund
 service.events Sendungen im Programmführer
-service.lists_read Senderlisten neu eingelesen: %s Sender.
+service.lists_read.one Senderlisten neu eingelesen: {n} Sender.
+service.lists_read.other Senderlisten neu eingelesen: {n} Sender.
 service.lists_unreadable Die Senderlisten lassen sich nicht lesen. Die bisherigen bleiben.
 service.loads Last der letzten Stunde
 service.model Modell
@@ -2040,7 +2042,7 @@ speech.muted stumm
 speech.off Sprachausgabe aus
 speech.on Sprachausgabe an
 speech.unmuted Ton an
-speech.volume Lautstärke %d
+speech.volume Lautstärke {volume}
 stream.port_hint Über diesen Port bekommen andere Geräte Sender, zum Beispiel ein Player am PC; 0 schaltet es ab
 streaminfo.casystems CA ID(s)
 streaminfo.head Technische Informationen
@@ -2103,7 +2105,7 @@ timeline.hint Die Programmliste bietet in ihren Optionen die Zeitlinien aller Ka
 timeline.hours Mehr oder weniger Stunden
 timeline.zap Zum Sender
 timer.series Serien-Timer
-timer.series.conflicts Ohne freien Tuner ausgelassen: %d
+timer.series.conflicts Ohne freien Tuner ausgelassen: {count}
 timer.series.delete_ask Serien-Timer und die Timer, die er gesetzt hat, löschen?
 timer.series.failed Der Serien-Timer konnte nicht angelegt werden.
 timer.series.made Serien-Timer angelegt:
@@ -2111,7 +2113,7 @@ timer.series.none Keine Serien-Timer
 timer.series.waiting wartet auf die nächste Folge
 timerlist.alarmtime Alarmzeit
 timerlist.apids_dflt Voreingestellte Tonspuren aufn.
-timerlist.ask_to_delete Das Löschen des Timers beendet auch die laufende Aufnahme!\n%sTrotzdem fortsetzen?
+timerlist.ask_to_delete Das Löschen des Timers beendet auch die laufende Aufnahme!\nTrotzdem fortsetzen?
 timerlist.bouquetselect Bouquet wählen
 timerlist.channel Kanal
 timerlist.channelselect Kanal wählen
@@ -2516,25 +2518,20 @@ web.phone.without_pairing Ohne Koppeln benutzen
 web.record Aufnehmen
 web.recordings.all_have_pictures Jede Aufnahme hat ein Bild
 web.recordings.delete_ask Die Aufnahme „{title}“ löschen?
-web.recordings.delete_many_ask.few {n} Aufnahmen ({size}) löschen?
 web.recordings.delete_many_ask.one {n} Aufnahme ({size}) löschen?
 web.recordings.delete_many_ask.other {n} Aufnahmen ({size}) löschen?
 web.recordings.deleted Aufnahme gelöscht
-web.recordings.deleted_many.few {n} Aufnahmen gelöscht
 web.recordings.deleted_many.one {n} Aufnahme gelöscht
 web.recordings.deleted_many.other {n} Aufnahmen gelöscht
-web.recordings.episodes.few {n} Folgen
 web.recordings.episodes.one {n} Folge
 web.recordings.episodes.other {n} Folgen
 web.recordings.fetch Bilder holen
 web.recordings.fetch_hint Für jede Aufnahme ohne Bild eines holen
-web.recordings.fetching.few Hole {n} Bilder
 web.recordings.fetching.one Hole {n} Bild
 web.recordings.fetching.other Hole {n} Bilder
 web.recordings.list Liste
 web.recordings.none Keine Aufnahmen
 web.recordings.now läuft gerade
-web.recordings.parts.few {n} Aufnahmen
 web.recordings.parts.one {n} Aufnahme
 web.recordings.parts.other {n} Aufnahmen
 web.recordings.play_here Auf diesem Gerät abspielen
@@ -2563,7 +2560,6 @@ web.saved Gespeichert
 web.screenshot.saved Bildschirmfoto gespeichert
 web.screenshot.title Bildschirmfoto vom Fernseher
 web.send Senden
-web.series.conflicts.few {n} Folgen ohne freien Tuner ausgelassen
 web.series.conflicts.one {n} Folge ohne freien Tuner ausgelassen
 web.series.conflicts.other {n} Folgen ohne freien Tuner ausgelassen
 web.series.delete Serien-Timer löschen
@@ -2571,15 +2567,12 @@ web.series.delete_ask Den Serien-Timer „{title}“ und die Timer, die er geset
 web.series.deleted Serien-Timer gelöscht
 web.series.heading Serien-Timer
 web.series.hint Nimmt alle Folgen auf, die das EPG kennt; vergangene kommen aus den Mediatheken
-web.series.missed.few {n} vergangene Folgen werden in den Mediatheken gesucht
 web.series.missed.one {n} vergangene Folge wird in den Mediatheken gesucht
 web.series.missed.other {n} vergangene Folgen werden in den Mediatheken gesucht
 web.series.record_all Alle Folgen aufnehmen
-web.series.set.few Serien-Timer angelegt, {n} Timer gesetzt
 web.series.set.one Serien-Timer angelegt, {n} Timer gesetzt
 web.series.set.other Serien-Timer angelegt, {n} Timer gesetzt
 web.series.tag Serie
-web.series.waiting.few {n} Timer warten
 web.series.waiting.one {n} Timer wartet
 web.series.waiting.other {n} Timer warten
 web.sign_out Abmelden
@@ -2623,9 +2616,9 @@ webradio.head WebRadio
 webradio.xml WebRadio-Dateien
 webradio.xml.auto WebRadio-Dateien automatisch laden
 webtv.box_tuners Tuner mit anderen Boxen teilen
-webtv.dns.blocker_suspected Der Stream-Host wurde auf eine Block-Adresse aufgelöst:\n\nHost: %s\nAdresse: %s\n\nDas kann auf einen DNS-Blocker wie Pi-hole, AdGuard Home oder einen\nRouter-Filter hinweisen.
+webtv.dns.blocker_suspected Der Stream-Host wurde auf eine Block-Adresse aufgelöst:\n\nHost: {host}\nAdresse: {address}\n\nDas kann auf einen DNS-Blocker wie Pi-hole, AdGuard Home oder einen\nRouter-Filter hinweisen.
 webtv.dns.diagnostics DNS-Diagnose
-webtv.dns.failed DNS-Auflösung fehlgeschlagen für:\n%s\n\nBitte Internetverbindung, DNS-Einstellungen oder Router prüfen.
+webtv.dns.failed DNS-Auflösung fehlgeschlagen für:\n{host}\n\nBitte Internetverbindung, DNS-Einstellungen oder Router prüfen.
 webtv.dns_hint Sagt Bescheid, wenn ein Web-Kanal wegen seines Namens nicht läuft
 webtv.head WebTV
 webtv.stream_restart_attempts Stream-Neustarts nach Verbindungsabbruch

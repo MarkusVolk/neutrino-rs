@@ -917,6 +917,10 @@ impl State {
         self.texts.get(key)
     }
 
+    fn with(&self, key: &str, values: &[(&str, &dyn std::fmt::Display)]) -> String {
+        self.texts.with(key, values)
+    }
+
     /// Named as its file is.
     pub fn language(&self) -> &str {
         self.texts.language()

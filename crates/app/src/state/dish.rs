@@ -237,7 +237,7 @@ impl State {
             }
             DishOrder::Store if taken.is_some() => {
                 let name = taken.unwrap_or_default();
-                let text = self.text("dish.taken").replace("%s", &name);
+                let text = self.with("dish.taken", &[("name", &name)]);
                 return self.ask(&text, false, Order::Dish(DishOrder::StoreNow));
             }
             DishOrder::Store | DishOrder::StoreNow => {

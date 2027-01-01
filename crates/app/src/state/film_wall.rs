@@ -137,7 +137,7 @@ impl State {
         let minutes = film.entry.info.as_ref().map_or(0, |info| info.minutes);
         let length = match minutes {
             0 => String::new(),
-            minutes => self.text("moviebrowser.wall_minutes").replacen("%d", &minutes.to_string(), 1),
+            minutes => self.with("moviebrowser.wall_minutes", &[("minutes", &minutes)]),
         };
         let mut info = caption.to_owned();
         for part in [film.title(), &film.episode, &self.film_time(film), &length] {
@@ -162,13 +162,9 @@ impl State {
     }
 
     fn group_tile(&self, shelf: &str, name: &str, films: &[&Film]) -> Tiled {
-        let line = match (films.len(), films[0].series.is_empty()) {
-            (1, false) => self.text("moviebrowser.wall_episode").to_owned(),
-            (count, own) => {
-                let key = if own { "moviebrowser.wall_parts" } else { "moviebrowser.wall_episodes" };
-                self.text(key).replacen("%d", &count.to_string(), 1)
-            }
-        };
+        let own = films[0].series.is_empty();
+        let key = if own { "moviebrowser.wall_parts" } else { "moviebrowser.wall_episodes" };
+        let line = self.texts.count(key, films.len(), &[]);
         let now = SystemTime::now();
         let tile = Tile {
             caption: name.to_owned(),

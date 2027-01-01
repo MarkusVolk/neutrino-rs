@@ -182,10 +182,10 @@ impl State {
     /// The title, which counts the covers, and the keys.
     fn name_wall(&self, wall: &mut GameWall) {
         let title = self.text("mainmenu.games");
-        let count = self.wall.covers.map(|(done, all)| {
-            let text = self.text("gamewall.covers_progress");
-            text.replacen("%d", &done.to_string(), 1).replacen("%d", &all.to_string(), 1)
-        });
+        let count = self
+            .wall
+            .covers
+            .map(|(done, all)| self.with("gamewall.covers_progress", &[("done", &done), ("all", &all)]));
         let covers = if count.is_some() { "gamewall.covers_stop" } else { "gamewall.covers" };
         wall.screen.set_title(joined(&[title, &count.unwrap_or_default()]));
         let commands = vec![

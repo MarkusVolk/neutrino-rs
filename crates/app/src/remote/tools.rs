@@ -663,7 +663,7 @@ impl Remote {
         let mut line = format!("{} {}:  {title}  {channel}  Timer: {}", self.say("timer.series"), rule.id, rule.timers);
         if rule.conflicts > 0 {
             line.push_str("  ");
-            line.push_str(&self.say("timer.series.conflicts").replace("%d", &rule.conflicts.to_string()));
+            line.push_str(&self.fixed.texts.with("timer.series.conflicts", &[("count", &rule.conflicts)]));
         }
         line
     }

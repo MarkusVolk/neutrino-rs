@@ -197,7 +197,7 @@ impl State {
                 return Vec::new();
             }
             let name = self.lists.channel(channel).map_or("", |channel| channel.display_name());
-            let text = self.text("adzap.announce").replace("%d", &NOTICE.as_secs().to_string()).replace("%s", name);
+            let text = self.texts.count("adzap.announce", NOTICE.as_secs() as usize, &[("channel", &name)]);
             let screen = self.dialog(self.text("adzap"), &text, Vec::new(), 0);
             return self.note(screen, NOTICE);
         }

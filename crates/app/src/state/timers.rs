@@ -683,7 +683,7 @@ impl State {
     pub(super) fn end_all_recordings(&mut self, sure: bool) -> Vec<Effect> {
         let ids: Vec<u32> = self.schedule.iter().flat_map(|s| &s.recordings).map(|taken| taken.id).collect();
         if !sure {
-            let text = self.text("recordingmenu.multimenu.ask_stop_all").replace("%d", &ids.len().to_string());
+            let text = self.texts.count("recordingmenu.multimenu.ask_stop_all", ids.len(), &[]);
             return self.ask(&text, false, Order::StopAll(true));
         }
         ids.into_iter().flat_map(|id| self.end_recording(id)).collect()
@@ -784,7 +784,7 @@ impl State {
 
     pub(super) fn delete_timer(&mut self, id: u32, sure: bool) -> Vec<Effect> {
         if !sure && self.schedule.as_mut().is_some_and(|s| s.taken(id).is_some()) {
-            let text = self.text("timerlist.ask_to_delete").replace("%s", "");
+            let text = self.text("timerlist.ask_to_delete").to_owned();
             return self.ask(&text, false, Order::DeleteTimer(id));
         }
         let mut effects = self.stop_recording(id);

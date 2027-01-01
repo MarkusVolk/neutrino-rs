@@ -43,18 +43,6 @@ fn kind_text(kind: char) -> &'static str {
     }
 }
 
-/// Puts the values into the text, one after the other.
-fn filled(text: &str, values: &[&str]) -> String {
-    let mut parts = text.split('%');
-    let mut values = values.iter();
-    let mut result = parts.next().unwrap_or_default().to_owned();
-    for part in parts {
-        result.push_str(values.next().unwrap_or(&""));
-        result.push_str(part.strip_prefix(['s', 'd']).unwrap_or(part));
-    }
-    result
-}
-
 impl State {
     pub fn set_slots(&mut self, has_slots: bool) {
         self.update.has_slots = has_slots;
@@ -84,10 +72,6 @@ impl State {
     /// An image is written, which nothing may disturb.
     pub fn is_writing(&self) -> bool {
         self.update.writes
-    }
-
-    pub(super) fn with(&self, key: &str, values: &[&str]) -> String {
-        filled(self.text(key), values)
     }
 
     // --- under way ---
@@ -155,18 +139,17 @@ impl State {
             }),
             News::Slots(slots, zip) => self.show_slots(&slots, zip),
             News::Written(slot, written) => {
-                let slot = slot.to_string();
                 let text = match written {
                     Written::Restart => self.text("flashupdate.slot_restart").to_owned(),
-                    Written::Done => self.with("flashupdate.slot_written", &[&slot]),
-                    Written::NoRoom => self.with("flashupdate.slot_no_room", &[&slot]),
-                    Written::Failed(why) => self.with("flashupdate.slot_failed", &[&why]),
+                    Written::Done => self.with("flashupdate.slot_written", &[("slot", &slot)]),
+                    Written::NoRoom => self.with("flashupdate.slot_no_room", &[("slot", &slot)]),
+                    Written::Failed(why) => self.with("flashupdate.slot_failed", &[("reason", &why)]),
                 };
                 self.tell(&text)
             }
             News::Started(_, Ok(())) => Vec::new(),
             News::Started(slot, Err(why)) => {
-                let text = self.with("flashupdate.slot_start_failed", &[&slot.to_string(), &why]);
+                let text = self.with("flashupdate.slot_start_failed", &[("slot", &slot), ("reason", &why)]);
                 self.tell(&text)
             }
             News::Step(..) | News::Newer(_) => Vec::new(),
@@ -238,7 +221,10 @@ impl State {
     pub(super) fn ask_for_image(&mut self, image: Box<Image>) -> Vec<Effect> {
         let version = &image.version;
         let kind = self.text(kind_text(version.kind));
-        let text = self.with("flashupdate.msgbox", &[kind, &version.number, &version.date(), &version.time()]);
+        let text = self.with(
+            "flashupdate.msgbox",
+            &[("kind", &kind), ("version", &version.number), ("date", &version.date()), ("time", &version.time())],
+        );
         self.ask(&text, true, Order::LoadImage(image))
     }
 
@@ -283,7 +269,7 @@ impl State {
             return self.tell_of("update.no_slots");
         }
         let entry = |slot: &Slot| {
-            let name = self.with("flashupdate.slot", &[&slot.number.to_string()]);
+            let name = self.with("flashupdate.slot", &[("slot", &slot.number)]);
             let runs = slot.state == SlotState::Running;
             let order = match &zip {
                 Some(zip) => Some(Order::WriteSlot { zip: zip.clone(), slot: slot.number, own: runs }),
@@ -301,20 +287,20 @@ impl State {
     /// Which image the box starts is for the viewer to decide.
     pub(super) fn ask_to_start(&mut self, slot: u32, own: bool) -> Vec<Effect> {
         let key = if own { "flashupdate.slot_keep" } else { "flashupdate.slot_start" };
-        let text = self.with(key, &[&slot.to_string()]);
+        let text = self.with(key, &[("slot", &slot)]);
         self.ask_only_viewer(&text, Then { yes: Order::UpdateNow(Job::Start(slot)), no: None, late: None })
     }
 
     pub(super) fn ask_to_write(&mut self, zip: Zip, slot: u32, own: bool) -> Vec<Effect> {
         let key = if own { "flashupdate.slot_own" } else { "flashupdate.slot_overwrite" };
-        let text = self.with(key, &[&slot.to_string()]);
+        let text = self.with(key, &[("slot", &slot)]);
         let write = Order::UpdateNow(Job::Write { zip: zip.clone(), slot, boot: false });
         let yes = if own { write } else { Order::AskToBoot(zip, slot) };
         self.ask_only_viewer(&text, Then { yes, no: None, late: None })
     }
 
     pub(super) fn ask_to_boot(&mut self, zip: Zip, slot: u32) -> Vec<Effect> {
-        let text = self.with("flashupdate.slot_start_after", &[&slot.to_string()]);
+        let text = self.with("flashupdate.slot_start_after", &[("slot", &slot)]);
         let write = |boot| Order::UpdateNow(Job::Write { zip: zip.clone(), slot, boot });
         self.ask_only_viewer(&text, Then { yes: write(true), no: Some(write(false)), late: None })
     }
@@ -324,16 +310,5 @@ impl State {
             return self.tell_of("flashupdate.recording_running");
         }
         self.begin_update(job)
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::filled;
-
-    #[test]
-    fn texts_with_values() {
-        assert_eq!(filled("Slot %d failed:\n%s", &["2", "100% full"]), "Slot 2 failed:\n100% full");
-        assert_eq!(filled("nothing", &["2"]), "nothing");
     }
 }

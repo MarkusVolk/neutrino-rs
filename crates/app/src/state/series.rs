@@ -93,7 +93,7 @@ impl State {
                 if !recorded.iter().any(|recording| recording.title.trim() == entry.title.trim()) {
                     return self.plan_recording(channel, &entry);
                 }
-                let text = self.text("recording.already_found").replace("%s", &entry.title);
+                let text = self.with("recording.already_found", &[("title", &entry.title)]);
                 self.ask(&text, false, Order::PlanRecording(channel, entry))
             }
         }
@@ -182,7 +182,7 @@ impl State {
                 count => format!("{}: {count}", self.text("timersettings.separator")),
             };
             if rule.conflicts > 0 {
-                let left_out = self.text("timer.series.conflicts").replace("%d", &rule.conflicts.to_string());
+                let left_out = self.with("timer.series.conflicts", &[("count", &rule.conflicts)]);
                 hint.push_str(&format!("\n{left_out}"));
             }
             let item = MenuItem { value: channel.to_owned(), hint, ..MenuItem::entry(&rule.title) };

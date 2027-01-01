@@ -203,7 +203,7 @@ impl State {
     /// With several, the number alone reads as if there were only one.
     pub(super) fn tuner_text(&self, tuner: (usize, usize)) -> String {
         match tuner {
-            (number, count @ 2..) => self.with("reception.tuner_of", &[&number.to_string(), &count.to_string()]),
+            (number, count @ 2..) => self.with("reception.tuner_of", &[("number", &number), ("count", &count)]),
             (number, _) => number.to_string(),
         }
     }

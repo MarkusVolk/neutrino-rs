@@ -102,7 +102,7 @@ fn shelves_of_films() {
     ];
     assert_eq!(rest[9..], shelves);
     let lines: Vec<_> = screen(&s).tiles().skip(11).take(3).map(|(_, tile)| tile.line.as_str()).collect();
-    assert_eq!(lines, ["moviebrowser.wall_parts", "moviebrowser.wall_episodes", "moviebrowser.wall_episode"]);
+    assert_eq!(lines, ["moviebrowser.wall_parts", "moviebrowser.wall_episodes", "moviebrowser.wall_episodes"]);
 }
 
 /// GUI-MOVIE-34, GUI-MOVIE-36

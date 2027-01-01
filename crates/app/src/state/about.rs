@@ -170,7 +170,7 @@ impl State {
         if !done {
             return self.tell_of("service.lists_unreadable");
         }
-        let text = self.text("service.lists_read").replace("%s", &self.channels.len().to_string());
+        let text = self.texts.count("service.lists_read", self.channels.len(), &[]);
         self.tell(&text)
     }
 }

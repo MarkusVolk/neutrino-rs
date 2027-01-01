@@ -71,7 +71,7 @@ impl State {
         let mut effects = self.tapes_changed();
         match done {
             Ok(count) => {
-                let files = self.text("radio.files").replace("%d", &count.to_string());
+                let files = self.with("radio.files", &[("count", &count)]);
                 let text = format!("{name}\n{files}");
                 if !self.is_in_standby() && self.film.is_none() && !self.is_away() {
                     effects.extend(self.say_shortly("radio.recorded", &text));

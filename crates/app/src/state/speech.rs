@@ -102,7 +102,7 @@ impl State {
             let text = self.text(if now.muted { "speech.muted" } else { "speech.unmuted" });
             return Some((text.to_owned(), Duration::ZERO));
         }
-        let volume = || self.text("speech.volume").replace("%d", &now.volume.to_string());
+        let volume = || self.with("speech.volume", &[("volume", &now.volume)]);
         (now.volume != before.volume).then(|| (volume(), VOLUME_DELAY))
     }
 

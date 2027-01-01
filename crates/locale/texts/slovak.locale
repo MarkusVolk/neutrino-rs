@@ -82,7 +82,9 @@ action.large_text Veľké písmo
 action.options Možnosti
 action.watch Sledovať
 adzap Prepnúť za
-adzap.announce O %d sekúnd bude kanál prepnutý na\n%s
+adzap.announce.few O {n} sekundy bude kanál prepnutý na\n{channel}
+adzap.announce.one O {n} sekundu bude kanál prepnutý na\n{channel}
+adzap.announce.other O {n} sekúnd bude kanál prepnutý na\n{channel}
 adzap.cancel Časovač bol zrušený
 adzap.disable Vyp
 adzap.enable Zap (raz)
@@ -446,7 +448,7 @@ dish.stands stojí
 dish.steps po krokoch
 dish.stop Zastaviť motor
 dish.store Uložiť pozíciu motora
-dish.taken Táto pozícia motora patrí %s. Prepísať?
+dish.taken Táto pozícia motora patrí {name}. Prepísať?
 dish.timed podľa času
 dish.to_best po najlepší signál
 dish.turn Otočiť na pozíciu motora
@@ -677,7 +679,7 @@ flashupdate.head Aktualizácia softvéru
 flashupdate.install_image Aktualizovať stiahnutý softvér?
 flashupdate.md5check Kontrola softvéru
 flashupdate.md5sumerror Softvér má chyby
-flashupdate.msgbox Bola nájdená táto aktualizácia:\n%s %s z %s, %s\n\nChcete túto verziu teraz stiahnuť?
+flashupdate.msgbox Bola nájdená táto aktualizácia:\n{kind} {version} z {date}, {time}\n\nChcete túto verziu teraz stiahnuť?
 flashupdate.new_found Dostupná nová aktualizácia!
 flashupdate.noversion Kontrola verzie je momentálne podporovaná len pri aktualizácii cez web.\nSkutočne chcete inštalovať túto verziu?
 flashupdate.proxypassword Heslo
@@ -687,25 +689,25 @@ flashupdate.proxyusername Užívateľ
 flashupdate.recording_running Prebieha nahrávanie. Image aktualizujte až po jeho skončení.
 flashupdate.selectimage Dostupné verzie / súbory
 flashupdate.settings Aktualizácia nastavení
-flashupdate.slot Slot %d
+flashupdate.slot Slot {slot}
 flashupdate.slot_empty prázdny
-flashupdate.slot_failed Image sa nepodarilo zapísať:\n%s
-flashupdate.slot_keep Nastaviť slot %d znova ako štartovací?
+flashupdate.slot_failed Image sa nepodarilo zapísať:\n{reason}
+flashupdate.slot_keep Nastaviť slot {slot} znova ako štartovací?
 flashupdate.slot_next spustí sa ako ďalší
-flashupdate.slot_no_room Slot %d nemá miesto pre tento image. Nič nebolo zapísané.
-flashupdate.slot_overwrite Slot %d sa prepíše.\n\nPokračovať?
-flashupdate.slot_own Zapíše sa bežiaci slot %d.\n\nPokračovať?
+flashupdate.slot_no_room Slot {slot} nemá miesto pre tento image. Nič nebolo zapísané.
+flashupdate.slot_overwrite Slot {slot} sa prepíše.\n\nPokračovať?
+flashupdate.slot_own Zapíše sa bežiaci slot {slot}.\n\nPokračovať?
 flashupdate.slot_restart Prijímač sa reštartuje.
 flashupdate.slot_running beží
-flashupdate.slot_start Reštartovať prijímač so slotom %d?
-flashupdate.slot_start_after Spustiť slot %d po jeho zapísaní?
-flashupdate.slot_start_failed Slot %d sa nepodarilo spustiť:\n%s
+flashupdate.slot_start Reštartovať prijímač so slotom {slot}?
+flashupdate.slot_start_after Spustiť slot {slot} po jeho zapísaní?
+flashupdate.slot_start_failed Slot {slot} sa nepodarilo spustiť:\n{reason}
 flashupdate.slot_step_kernel Zapisuje sa jadro
 flashupdate.slot_step_prepare Pripravuje sa aktualizácia
 flashupdate.slot_step_rootfs Zapisuje sa súborový systém
 flashupdate.slot_step_unzip Rozbaľuje sa image
 flashupdate.slot_unknown neznámy image
-flashupdate.slot_written Slot %d je zapísaný.
+flashupdate.slot_written Slot {slot} je zapísaný.
 flashupdate.type_addon Doplnok
 flashupdate.type_beta Skúšobný
 flashupdate.type_locale Lokálny
@@ -767,7 +769,7 @@ fontsize.window_radiotext_desc0 Rádiotext informácie
 fontsize.window_radiotext_desc1 Ďalšie rádiotext informácie
 gamewall.covers Obaly
 gamewall.covers_none Nechýba žiadny obal.
-gamewall.covers_progress Obaly %d/%d
+gamewall.covers_progress Obaly {done}/{all}
 gamewall.covers_stop Zastaviť
 gamewall.details Podrobnosti
 gamewall.empty Žiadne hry
@@ -940,7 +942,6 @@ margin.bottom Dolný okraj
 margin.left Ľavý okraj
 margin.right Pravý okraj
 margin.top Horný okraj
-mdb.save_poster_hint Uložiť plagát s "%s"
 media.add_directory Pridať tento adresár
 media.empty Zoznam je prázdny
 media.nothing Nič sa nenašlo.
@@ -1451,7 +1452,6 @@ miscsettings.volume Hlasitosť
 miscsettings.zapto_pre_time Korekcia času prepnutia kanálu
 motorcontrol.head Satelitný vyhľadávač
 motorcontrol.network Informácia siete
-moviebrowser.ask_rec_to_delete Vymazanie nahrávaných filmových stôp!\n[%s]\nSkutočne vykonať?
 moviebrowser.book_add Pridať záložku
 moviebrowser.book_clear_all Vyčistiť všetko
 moviebrowser.book_head Záložky
@@ -1515,7 +1515,6 @@ moviebrowser.hide_series Skryť seriály
 moviebrowser.hint_copy_onefile Vytvorenie nového filmu zo záložiek filmu
 moviebrowser.hint_copy_several Vytvorenie niekoľko nových filmov zo záložiek filmu
 moviebrowser.hint_cut Vystrihnutie záložiek z filmu a vytvorenie nového filmu
-moviebrowser.hint_newbook_forward Nový skok vpred spustený\n'%s' definuje koncovú pozíciu, '0' zrušiť
 moviebrowser.hint_truncate Skrátenie všetkých údajov za koncovú záložku
 moviebrowser.info_audio Zvuk
 moviebrowser.info_channel Kanál
@@ -1597,13 +1596,16 @@ moviebrowser.use_rec_dir Použiť priečinok nahrávania
 moviebrowser.wall_continue Pokračovať v sledovaní
 moviebrowser.wall_documentaries Dokumenty
 moviebrowser.wall_empty Žiadne nahrávky
-moviebrowser.wall_episode 1 epizóda
-moviebrowser.wall_episodes %d epizód
-moviebrowser.wall_minutes %d min
+moviebrowser.wall_episodes.few {n} epizódy
+moviebrowser.wall_episodes.one {n} epizóda
+moviebrowser.wall_episodes.other {n} epizód
+moviebrowser.wall_minutes {minutes} min
 moviebrowser.wall_movies Filmy
 moviebrowser.wall_newest Najnovšie
 moviebrowser.wall_other Ostatné
-moviebrowser.wall_parts %d častí
+moviebrowser.wall_parts.few {n} časti
+moviebrowser.wall_parts.one {n} časť
+moviebrowser.wall_parts.other {n} častí
 moviebrowser.wall_series Seriály
 movieplayer.display_playtime Zobraziť čas prehrávania na VFD
 movieplayer.eof_cnt Opakovania EOF po strate pripojenia k serveru (WebTV/WebRadio)
@@ -1791,7 +1793,7 @@ plugintype.game Hra
 plugintype.lua Lua doplnok
 quick.hint Program, zvuk, titulky, teletext a nahrávanie bežiacej stanice
 quick.title Rýchla ponuka
-radio.files Súbory: %d
+radio.files Súbory: {count}
 radio.kind.1 Správy
 radio.kind.10 Popová hudba
 radio.kind.11 Rocková hudba
@@ -1819,8 +1821,8 @@ rclock.unlockmsg Diaľkové ovládanie funkčné...
 reception.channel Kanál
 reception.ids Služba, sieť, transpondér
 reception.source Príjem cez
-reception.tuner_of %d z %d
-recording.already_found %s\nbolo už nájdené. Napriek tomu začať záznam ?
+reception.tuner_of {number} z {count}
+recording.already_found {title}\nbolo už nájdené. Napriek tomu začať záznam ?
 recording.failed Nahrávanie zlyhalo!
 recording.is_running Tento kanál sa nahráva. Spustiť nové nahrávanie?
 recording.library Nahrávať z mediatéky
@@ -1845,7 +1847,9 @@ recordingmenu.end_of_recording_name Ukončiť nahrávanie podľa
 recordingmenu.filename_template Šablóna názvu súboru
 recordingmenu.filename_template_hint Zástupné znaky súborov budú nahradené
 recordingmenu.filename_template_hint2 %C = kanál, %T = názov, %I = info, %d = dátum, %t = čas
-recordingmenu.multimenu.ask_stop_all Skutočne zastaviť všetky %d nahrávania?
+recordingmenu.multimenu.ask_stop_all.few Skutočne zastaviť všetky {n} nahrávania?
+recordingmenu.multimenu.ask_stop_all.one Skutočne zastaviť {n} nahrávanie?
+recordingmenu.multimenu.ask_stop_all.other Skutočne zastaviť všetkých {n} nahrávaní?
 recordingmenu.multimenu.rec_akt Nahrať aktuálny kanál
 recordingmenu.multimenu.stop_all Zastaviť všetky nahrávania
 recordingmenu.multimenu.timeshift Časový posun
@@ -1871,7 +1875,7 @@ reset_channels Zmazanie všetkych kanálov
 reset_confirm Skutočne?
 reset_removed Zmazanie odstránených kanálov
 reset_settings Návrat k predvoleným nastaveniam
-satsetup.auto_scan Automatické prehľadávanie (%s)
+satsetup.auto_scan Automatické prehľadávanie ({source})
 satsetup.auto_scan_all Automatické prehľadávanie (všetky satelity)
 satsetup.cable Káblové vyhľadávanie
 satsetup.cable_nid ID siete
@@ -1919,11 +1923,13 @@ satsetup.use_nit Použiť NIT (Network Information Table)
 satsetup.use_usals Použitie USALS
 scan.locked prítomný
 scan.no_signal žiadny
-scan.no_tuner Žiadny tuner neprijíma %s.
+scan.no_tuner Žiadny tuner neprijíma {name}.
 scan.quality Kvalita
 scan.signal Signál
 scan.strength Sila
-scan.turning Anténa sa otáča, %s sekúnd.
+scan.turning.few Anténa sa otáča, {n} sekundy.
+scan.turning.one Anténa sa otáča, {n} sekunda.
+scan.turning.other Anténa sa otáča, {n} sekúnd.
 scants.abort_body Skutočne prerušiť vyhľadávanie?
 scants.actcable Kábel:
 scants.actsatellite Satelit:
@@ -1975,7 +1981,9 @@ screenshot.scale Pomer
 screenshot.tv TV rozlíšenie
 screenshot.video Obraz na pozadí
 service.events Relácie v programovom sprievodcovi
-service.lists_read Zoznamy kanálov znova načítané: %s kanálov.
+service.lists_read.few Zoznamy kanálov znova načítané: {n} kanály.
+service.lists_read.one Zoznamy kanálov znova načítané: {n} kanál.
+service.lists_read.other Zoznamy kanálov znova načítané: {n} kanálov.
 service.lists_unreadable Zoznamy kanálov sa nedajú prečítať. Zostávajú doterajšie.
 service.loads Zaťaženie za poslednú hodinu
 service.model Model
@@ -2040,7 +2048,7 @@ speech.muted stlmené
 speech.off Hlasový výstup vypnutý
 speech.on Hlasový výstup zapnutý
 speech.unmuted zvuk zapnutý
-speech.volume Hlasitosť %d
+speech.volume Hlasitosť {volume}
 stream.port_hint Cez tento port dostávajú iné zariadenia stanice, napríklad prehrávač na PC; 0 to vypne
 streaminfo.casystems Systém podmieneného prístupu
 streaminfo.head Technické informácie
@@ -2103,7 +2111,7 @@ timeline.hint Zoznam programov ponúka v možnostiach časovú os všetkých sta
 timeline.hours Viac alebo menej hodín
 timeline.zap Na stanicu
 timer.series Časovače seriálov
-timer.series.conflicts Vynechané, žiadny voľný tuner: %d
+timer.series.conflicts Vynechané, žiadny voľný tuner: {count}
 timer.series.delete_ask Zmazať časovač seriálu a časovače, ktoré nastavil?
 timer.series.failed Časovač seriálu sa nepodarilo vytvoriť.
 timer.series.made Časovač seriálu vytvorený:
@@ -2111,7 +2119,7 @@ timer.series.none Žiadne časovače seriálov
 timer.series.waiting čaká na ďalšiu epizódu
 timerlist.alarmtime Čas spustenia
 timerlist.apids_dflt Nahrávanie normálnych zvukových stôp
-timerlist.ask_to_delete Zmazanie časovača ukončí aj prebiehajúce nahrávanie!\n%sNapriek tomu pokračovať?
+timerlist.ask_to_delete Zmazanie časovača ukončí aj prebiehajúce nahrávanie!\nNapriek tomu pokračovať?
 timerlist.bouquetselect Výber buketu
 timerlist.channel Kanál
 timerlist.channelselect Výber kanálu
@@ -2623,9 +2631,9 @@ webradio.head WebRádio
 webradio.xml Súbory WebRádia
 webradio.xml.auto Automatické načítanie WebRádio súborov
 webtv.box_tuners Zdieľať tunery s inými prijímačmi
-webtv.dns.blocker_suspected Hostiteľ streamu sa preložil na blokovaciu adresu:\n\nHostiteľ: %s\nAdresa: %s\n\nMôže to znamenať blokovač DNS ako Pi-hole, AdGuard Home alebo\nfilter v routeri.
+webtv.dns.blocker_suspected Hostiteľ streamu sa preložil na blokovaciu adresu:\n\nHostiteľ: {host}\nAdresa: {address}\n\nMôže to znamenať blokovač DNS ako Pi-hole, AdGuard Home alebo\nfilter v routeri.
 webtv.dns.diagnostics Diagnostika DNS
-webtv.dns.failed Vyhľadanie DNS zlyhalo pre:\n%s\n\nSkontrolujte prosím pripojenie na internet, nastavenia DNS alebo router.
+webtv.dns.failed Vyhľadanie DNS zlyhalo pre:\n{host}\n\nSkontrolujte prosím pripojenie na internet, nastavenia DNS alebo router.
 webtv.dns_hint Oznámi, keď webový kanál nehrá kvôli svojmu názvu
 webtv.head WebTV
 webtv.stream_restart_attempts Reštarty streamu po prerušení spojenia

@@ -390,7 +390,7 @@ impl State {
     }
 
     pub(super) fn scan_title(&self, page: Page) -> String {
-        let auto = |kind| self.text("satsetup.auto_scan").replace("%s", self.source_label(kind));
+        let auto = |kind| self.with("satsetup.auto_scan", &[("source", &self.source_label(kind))]);
         match page {
             Page::Main => self.text("servicemenu.scants").to_owned(),
             Page::Auto(kind) => auto(kind),
@@ -912,7 +912,7 @@ impl State {
         if scan.test.is_none() {
             facts.push(line("scants.transponders", format!("{}/{}", scan.numbers.0, scan.numbers.1)));
         }
-        let turning = scan.turning.map(|time| self.text("scan.turning").replace("%s", &time.as_secs().to_string()));
+        let turning = scan.turning.map(|time| self.texts.count("scan.turning", time.as_secs() as usize, &[]));
         facts.push(line("scants.freqdata", turning.unwrap_or_else(|| scan.frequency.clone())));
         if scan.test.is_none() {
             let Counts { tv, radio, data, .. } = scan.counts;
@@ -961,7 +961,7 @@ impl State {
 
     /// How it goes.
     pub fn scan_message(&mut self, message: Message) -> Vec<Effect> {
-        let no_tuner = |state: &Self, name: &str| state.text("scan.no_tuner").replace("%s", name);
+        let no_tuner = |state: &Self, name: &str| state.with("scan.no_tuner", &[("name", &name)]);
         let note = match &message {
             Message::NoTuner { name, error } => {
                 let name = if name.is_empty() { self.scanning.as_ref().map_or("", |s| &s.satellite) } else { name };

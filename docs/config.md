@@ -73,3 +73,7 @@ The secret service of a desktop is still missing; it becomes a third `Store`.
 `crates/locale/texts` has them in every language; they are built into the program. Files of the viewer in
 `/var/tuxbox/locale` go before them: `<language>.locale`, one `key text` per line. Tests see that every language has every
 text and that every key named in the code has one.
+
+A value stands in a text as `{name}`, filled by `Texts::with`. What counts something has a text for each form of the
+language, `key.one`, `key.few`, `key.other`, with the number as `{n}`; `Texts::count` takes the right one, `trn` in the web
+interface.

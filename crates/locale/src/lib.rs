@@ -1,7 +1,8 @@
 //! The texts of the program in every language it speaks (docs/config.md).
 #![deny(unsafe_code)]
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap};
+use std::fmt::Display;
 use std::io;
 use std::path::Path;
 
@@ -19,8 +20,8 @@ const BUILT_IN: &[(&str, &str)] = &[
 pub struct Texts {
     language: String,
     texts: HashMap<String, String>,
-    /// For tests: the keys there are, which are shown instead of their texts.
-    keys: HashSet<&'static str>,
+    /// For tests: the English texts, whose keys are shown instead.
+    keys: HashMap<&'static str, &'static str>,
 }
 
 impl Texts {
@@ -31,7 +32,7 @@ impl Texts {
         if !found || language != FALLBACK {
             add(own, FALLBACK, &mut texts)?;
         }
-        Ok(Self { language: if found { language } else { FALLBACK }.to_owned(), texts, keys: HashSet::new() })
+        Ok(Self { language: if found { language } else { FALLBACK }.to_owned(), texts, keys: HashMap::new() })
     }
 
     /// Only what is built in.
@@ -42,7 +43,7 @@ impl Texts {
     /// For tests: every text is its key, and one that has none is a panic.
     pub fn keys(language: &str) -> Self {
         let (_, file) = BUILT_IN[1];
-        let keys = file.lines().filter_map(|line| Some(line.split_once(' ')?.0)).collect();
+        let keys = file.lines().filter_map(|line| line.split_once(' ')).collect();
         Self { language: language.to_owned(), texts: HashMap::new(), keys }
     }
 
@@ -53,14 +54,63 @@ impl Texts {
     /// A key nobody knows is shown as it is, like a text that needs no translation.
     pub fn get<'a>(&'a self, key: &'a str) -> &'a str {
         let is_key = || key.contains('.') && !key.contains([' ', '/']) && !key.ends_with('.');
-        assert!(self.keys.is_empty() || self.keys.contains(key) || !is_key(), "no text for {key}");
+        assert!(self.keys.is_empty() || self.keys.contains_key(key) || !is_key(), "no text for {key}");
         self.texts.get(key).map_or(key, String::as_str)
+    }
+
+    /// The text with its values, which stand in it as `{name}`.
+    pub fn with(&self, key: &str, values: &[(&str, &dyn Display)]) -> String {
+        if let Some(text) = self.keys.get(key) {
+            let named: BTreeSet<_> = values.iter().map(|(name, _)| *name).collect();
+            assert_eq!(names(text), named, "{key}");
+        }
+        filled(self.get(key), values)
+    }
+
+    /// The text for so many, which stand in it as `{n}`: `key.one`, `key.few` and so on.
+    pub fn count(&self, key: &str, n: usize, values: &[(&str, &dyn Display)]) -> String {
+        let values: Vec<_> = values.iter().copied().chain([("n", &n as &dyn Display)]).collect();
+        let other = format!("{key}.other");
+        if !self.keys.is_empty() {
+            self.with(&other, &values);
+            return key.to_owned();
+        }
+        let text = self.texts.get(&format!("{key}.{}", form(&self.language, n)));
+        filled(text.map_or_else(|| self.get(&other), String::as_str), &values)
     }
 
     /// The texts whose key begins so, with the rest of the key.
     pub fn starting<'a>(&'a self, start: &'a str) -> impl Iterator<Item = (&'a str, &'a str)> {
         self.texts.iter().filter_map(move |(key, text)| Some((key.strip_prefix(start)?, text.as_str())))
     }
+}
+
+/// Which form of a word goes with the number, by the names of Unicode, which a browser uses, too.
+fn form(language: &str, n: usize) -> &'static str {
+    match (language, n) {
+        (_, 1) => "one",
+        ("slovak", 2..=4) => "few",
+        _ => "other",
+    }
+}
+
+/// What stands in braces.
+fn names(text: &str) -> BTreeSet<&str> {
+    text.split('{').skip(1).filter_map(|rest| Some(rest.split_once('}')?.0)).collect()
+}
+
+/// A value is never looked through for names.
+fn filled(text: &str, values: &[(&str, &dyn Display)]) -> String {
+    let mut parts = text.split('{');
+    let mut result = parts.next().unwrap_or_default().to_owned();
+    for part in parts {
+        let value = part.split_once('}').and_then(|(name, rest)| {
+            let (_, value) = values.iter().find(|(known, _)| *known == name)?;
+            Some(format!("{value}{rest}"))
+        });
+        result.push_str(&value.unwrap_or_else(|| format!("{{{part}")));
+    }
+    result
 }
 
 /// The languages there are, sorted.
@@ -110,7 +160,7 @@ fn read(file: &str, texts: &mut HashMap<String, String>) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::collections::BTreeSet;
+    use std::collections::BTreeMap;
     use std::path::PathBuf;
 
     struct Dir(PathBuf);
@@ -166,14 +216,62 @@ mod tests {
         }
     }
 
-    fn keys(file: &str) -> Vec<&str> {
-        file.lines().map(|l| l.split_once(' ').unwrap().0).collect()
+    #[test]
+    fn values() {
+        let dir = Dir::new(
+            "values",
+            &[("english", "a {b} of {c}, {b}\nd {n} day, {c}\nx.one {n} day\nx.other {n} days {c}")],
+        );
+        let t = Texts::load(&dir.0, "english").unwrap();
+        assert_eq!(t.with("a", &[("c", &2), ("b", &"{c}")]), "{c} of 2, {c}");
+        assert_eq!(t.with("d", &[("c", &"100% full")]), "{n} day, 100% full");
+        assert_eq!([0, 1, 2].map(|n| t.count("x", n, &[("c", &"on")])), ["0 days on", "1 day", "2 days on"]);
+        let t = Texts::load(&dir.0, "slovak").unwrap();
+        // English, as nobody translated it
+        assert_eq!(t.count("x", 3, &[("c", &"on")]), "3 days on");
+        let words = [1, 2, 5].map(|n| t.count("moviebrowser.wall_episodes", n, &[]));
+        assert_eq!(words, ["1 epizóda", "2 epizódy", "5 epizód"]);
+    }
+
+    fn texts(file: &str) -> HashMap<&str, &str> {
+        file.lines().map(|l| l.split_once(' ').unwrap()).collect()
+    }
+
+    /// The form at the end of a key, when it counts something.
+    fn counted<'a>(all: &HashMap<&str, &str>, key: &'a str) -> Option<(&'a str, &'a str)> {
+        let (base, form) = key.rsplit_once('.')?;
+        let is = ["one", "few", "many", "other"].contains(&form) && all.contains_key(format!("{base}.one").as_str());
+        is.then_some((base, form))
+    }
+
+    /// The forms of each key that counts something, the other keys without any.
+    fn keys<'a>(all: &HashMap<&'a str, &str>) -> BTreeMap<&'a str, BTreeSet<&'a str>> {
+        let mut keys = BTreeMap::<_, BTreeSet<_>>::new();
+        for key in all.keys() {
+            match counted(all, key) {
+                Some((base, form)) => drop(keys.entry(base).or_default().insert(form)),
+                None => drop(keys.entry(*key).or_default()),
+            }
+        }
+        keys
     }
 
     #[test]
     fn every_language_has_every_text() {
+        let english = texts(BUILT_IN[1].1);
+        let known = keys(&english);
         for (language, file) in BUILT_IN {
-            assert_eq!(keys(file), keys(BUILT_IN[1].1), "{language}");
+            let all = texts(file);
+            let own = keys(&all);
+            assert!(own.keys().eq(known.keys()), "{language}");
+            let forms: BTreeSet<_> = (0..200).map(|n| form(language, n)).collect();
+            for (key, has) in own.iter().filter(|(_, has)| !has.is_empty()) {
+                assert_eq!(*has, forms, "{language}: {key}");
+            }
+            for (key, text) in &all {
+                let original = counted(&all, key).map_or((*key).to_owned(), |(base, _)| format!("{base}.other"));
+                assert_eq!(names(text), names(english[original.as_str()]), "{language}: {key}");
+            }
         }
     }
 
@@ -198,7 +296,7 @@ mod tests {
 
     #[test]
     fn what_the_program_names_has_a_text() {
-        let known: BTreeSet<_> = keys(BUILT_IN[1].1).into_iter().collect();
+        let known = texts(BUILT_IN[1].1);
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let mut files = Vec::new();
         sources(&root.join("crates"), &mut files);
@@ -212,13 +310,19 @@ mod tests {
             let calls: &[(&str, &str, &str)] = if is_web {
                 &[(" tr(\"", "web.", ""), ("(tr(\"", "web.", ""), ("trn(\"", "web.", ".other"), ("trx(\"", "web.", "")]
             } else {
-                &[("text(\"", "", ""), ("named(\"", "", ""), ("texts.get(\"", "", "")]
+                &[
+                    ("text(\"", "", ""),
+                    ("named(\"", "", ""),
+                    ("texts.get(\"", "", ""),
+                    (".with(\"", "", ""),
+                    (".count(\"", "", ".other"),
+                ]
             };
             for (call, start, end) in calls {
                 for name in named(&source, call) {
                     asked += 1;
                     let key = format!("{start}{name}{end}");
-                    if !known.contains(key.as_str()) {
+                    if !known.contains_key(key.as_str()) {
                         unknown.push(format!("{}: {key}", file.display()));
                     }
                 }

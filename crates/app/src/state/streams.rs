@@ -196,10 +196,9 @@ impl State {
         }
         let text = match name {
             Name::Good => return Vec::new(),
-            Name::Unknown => self.text("webtv.dns.failed").replacen("%s", host, 1),
+            Name::Unknown => self.with("webtv.dns.failed", &[("host", &host)]),
             Name::Blocked(address) => {
-                let text = self.text("webtv.dns.blocker_suspected");
-                text.replacen("%s", host, 1).replacen("%s", &address.to_string(), 1)
+                self.with("webtv.dns.blocker_suspected", &[("host", &host), ("address", address)])
             }
         };
         self.tell(&text)

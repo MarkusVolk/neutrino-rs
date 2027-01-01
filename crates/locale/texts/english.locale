@@ -82,7 +82,8 @@ action.large_text Large text
 action.options Options
 action.watch Watch
 adzap AdZap
-adzap.announce In %d seconds, the channel will be switched to\n%s
+adzap.announce.one In {n} second, the channel will be switched to\n{channel}
+adzap.announce.other In {n} seconds, the channel will be switched to\n{channel}
 adzap.cancel Timer was cancelled
 adzap.disable Off
 adzap.enable On (once)
@@ -446,7 +447,7 @@ dish.stands stands
 dish.steps by steps
 dish.stop Stop the motor
 dish.store Store the motor position
-dish.taken %s has this motor position. Overwrite it?
+dish.taken {name} has this motor position. Overwrite it?
 dish.timed by time
 dish.to_best until the signal is best
 dish.turn Turn to the motor position
@@ -677,7 +678,7 @@ flashupdate.head Software update
 flashupdate.install_image Flash downloaded image?
 flashupdate.md5check checking image
 flashupdate.md5sumerror image has errors
-flashupdate.msgbox Found the following update:\n%s %s of %s, %s\n\nDo you want to download this version now?
+flashupdate.msgbox Found the following update:\n{kind} {version} of {date}, {time}\n\nDo you want to download this version now?
 flashupdate.new_found New image found !
 flashupdate.noversion Version check is only supported via online updates.\nAre you sure that you want to continue?
 flashupdate.proxypassword Password
@@ -687,25 +688,25 @@ flashupdate.proxyusername Username
 flashupdate.recording_running A recording is running. Please update the image after it has ended.
 flashupdate.selectimage Available images and updates
 flashupdate.settings Update settings
-flashupdate.slot Slot %d
+flashupdate.slot Slot {slot}
 flashupdate.slot_empty empty
-flashupdate.slot_failed The image could not be written:\n%s
-flashupdate.slot_keep Make slot %d the boot slot again?
+flashupdate.slot_failed The image could not be written:\n{reason}
+flashupdate.slot_keep Make slot {slot} the boot slot again?
 flashupdate.slot_next starts next
-flashupdate.slot_no_room Slot %d has no room for this image. Nothing was written.
-flashupdate.slot_overwrite Slot %d is overwritten.\n\nContinue?
-flashupdate.slot_own The running slot %d is written.\n\nContinue?
+flashupdate.slot_no_room Slot {slot} has no room for this image. Nothing was written.
+flashupdate.slot_overwrite Slot {slot} is overwritten.\n\nContinue?
+flashupdate.slot_own The running slot {slot} is written.\n\nContinue?
 flashupdate.slot_restart The box restarts.
 flashupdate.slot_running running
-flashupdate.slot_start Restart the box with slot %d?
-flashupdate.slot_start_after Start slot %d when it is written?
-flashupdate.slot_start_failed Slot %d could not be started:\n%s
+flashupdate.slot_start Restart the box with slot {slot}?
+flashupdate.slot_start_after Start slot {slot} when it is written?
+flashupdate.slot_start_failed Slot {slot} could not be started:\n{reason}
 flashupdate.slot_step_kernel Writing the kernel
 flashupdate.slot_step_prepare Preparing the update
 flashupdate.slot_step_rootfs Writing the file system
 flashupdate.slot_step_unzip Unpacking the image
 flashupdate.slot_unknown unknown image
-flashupdate.slot_written Slot %d is written.
+flashupdate.slot_written Slot {slot} is written.
 flashupdate.type_addon Addon
 flashupdate.type_beta Beta
 flashupdate.type_locale Locale
@@ -767,7 +768,7 @@ fontsize.window_radiotext_desc0 Radiotext infos
 fontsize.window_radiotext_desc1 Radiotext additional infos
 gamewall.covers Covers
 gamewall.covers_none No game lacks a cover.
-gamewall.covers_progress Covers %d/%d
+gamewall.covers_progress Covers {done}/{all}
 gamewall.covers_stop Stop
 gamewall.details Details
 gamewall.empty No games
@@ -940,7 +941,6 @@ margin.bottom Bottom margin
 margin.left Left margin
 margin.right Right margin
 margin.top Top margin
-mdb.save_poster_hint Save poster with "%s"
 media.add_directory Add this directory
 media.empty The list is empty
 media.nothing Nothing was found.
@@ -1451,7 +1451,6 @@ miscsettings.volume Volume
 miscsettings.zapto_pre_time Zap-to timer time correction
 motorcontrol.head Satellite finder
 motorcontrol.network Network info
-moviebrowser.ask_rec_to_delete Deletion of movie stops current recording!\n[%s]\nContinue anyway?
 moviebrowser.book_add Add bookmark
 moviebrowser.book_clear_all Clear all
 moviebrowser.book_head Bookmarks
@@ -1515,7 +1514,6 @@ moviebrowser.hide_series Hide series
 moviebrowser.hint_copy_onefile Creating one new movie from the bookmarks of the movie
 moviebrowser.hint_copy_several Creating several new movies from the bookmarks of the movie
 moviebrowser.hint_cut Cutting bookmarks from movie and creating one new movie
-moviebrowser.hint_newbook_forward New jump forward started\n'%s' to define endposition, '0' to cancel
 moviebrowser.hint_truncate Truncating all data beyond the end-bookmark
 moviebrowser.info_audio Audio
 moviebrowser.info_channel Channel
@@ -1597,13 +1595,14 @@ moviebrowser.use_rec_dir Use record directory
 moviebrowser.wall_continue Continue watching
 moviebrowser.wall_documentaries Documentaries
 moviebrowser.wall_empty No recordings
-moviebrowser.wall_episode 1 episode
-moviebrowser.wall_episodes %d episodes
-moviebrowser.wall_minutes %d min
+moviebrowser.wall_episodes.one {n} episode
+moviebrowser.wall_episodes.other {n} episodes
+moviebrowser.wall_minutes {minutes} min
 moviebrowser.wall_movies Films
 moviebrowser.wall_newest Newest
 moviebrowser.wall_other Other
-moviebrowser.wall_parts %d parts
+moviebrowser.wall_parts.one {n} part
+moviebrowser.wall_parts.other {n} parts
 moviebrowser.wall_series Series
 movieplayer.display_playtime Show playtime in VFD
 movieplayer.eof_cnt EOF repetitions after lost server connection (WebTV/WebRadio)
@@ -1791,7 +1790,7 @@ plugintype.game Game
 plugintype.lua Lua plugin
 quick.hint Guide, sound, subtitles, teletext and recording of the running channel
 quick.title Quick menu
-radio.files Files: %d
+radio.files Files: {count}
 radio.kind.1 News
 radio.kind.10 Pop music
 radio.kind.11 Rock music
@@ -1819,8 +1818,8 @@ rclock.unlockmsg Remote control unlocked
 reception.channel Channel
 reception.ids Service, network, transponder
 reception.source Received from
-reception.tuner_of %d of %d
-recording.already_found %s\nwas already found. Nevertheless start record?
+reception.tuner_of {number} of {count}
+recording.already_found {title}\nwas already found. Nevertheless start record?
 recording.failed Recording failed!
 recording.is_running This channel already recording. Start new record?
 recording.library Record from the media library
@@ -1845,7 +1844,8 @@ recordingmenu.end_of_recording_name Endtime of recording
 recordingmenu.filename_template Filename template
 recordingmenu.filename_template_hint Wildcards will be replaced
 recordingmenu.filename_template_hint2 %C = channel, %T = title, %I = info, %d = date, %t = time
-recordingmenu.multimenu.ask_stop_all really stop all %d recordings?
+recordingmenu.multimenu.ask_stop_all.one Really stop {n} recording?
+recordingmenu.multimenu.ask_stop_all.other Really stop all {n} recordings?
 recordingmenu.multimenu.rec_akt Start recording
 recordingmenu.multimenu.stop_all Stop all recordings
 recordingmenu.multimenu.timeshift Start timeshift
@@ -1871,7 +1871,7 @@ reset_channels Delete all channels
 reset_confirm Are you sure ?
 reset_removed Delete removed channels
 reset_settings Reset settings to defaults
-satsetup.auto_scan Auto-Scan selected %s
+satsetup.auto_scan Auto-Scan selected {source}
 satsetup.auto_scan_all Auto-Scan multiple Satellites
 satsetup.cable Cable scan
 satsetup.cable_nid Network ID
@@ -1919,11 +1919,12 @@ satsetup.use_nit Use NIT
 satsetup.use_usals Use usals for all
 scan.locked locked
 scan.no_signal none
-scan.no_tuner No tuner receives %s.
+scan.no_tuner No tuner receives {name}.
 scan.quality Quality
 scan.signal Signal
 scan.strength Strength
-scan.turning The dish turns, %s seconds.
+scan.turning.one The dish turns, {n} second.
+scan.turning.other The dish turns, {n} seconds.
 scants.abort_body Should the search really be aborted?
 scants.actcable Cable:
 scants.actsatellite Satellite:
@@ -1975,7 +1976,8 @@ screenshot.scale Scale
 screenshot.tv TV resolution
 screenshot.video Video in the background
 service.events Events in the programme guide
-service.lists_read Channel lists read again: %s channels.
+service.lists_read.one Channel lists read again: {n} channel.
+service.lists_read.other Channel lists read again: {n} channels.
 service.lists_unreadable The channel lists cannot be read. The old ones stay in use.
 service.loads Load of the last hour
 service.model Model
@@ -2040,7 +2042,7 @@ speech.muted muted
 speech.off Speech output off
 speech.on Speech output on
 speech.unmuted sound on
-speech.volume Volume %d
+speech.volume Volume {volume}
 stream.port_hint Other devices get channels from this port, for example a player on the PC; 0 switches it off
 streaminfo.casystems CA ID(s)
 streaminfo.head Technical informations
@@ -2103,7 +2105,7 @@ timeline.hint The list of programmes offers the timeline of all channels in its 
 timeline.hours More or fewer hours
 timeline.zap Go to channel
 timer.series Series timers
-timer.series.conflicts Left out, no tuner free: %d
+timer.series.conflicts Left out, no tuner free: {count}
 timer.series.delete_ask Delete the series timer and the timers it has set?
 timer.series.failed The series timer could not be made.
 timer.series.made Series timer made:
@@ -2111,7 +2113,7 @@ timer.series.none No series timers
 timer.series.waiting waiting for the next episode
 timerlist.alarmtime Alarm time
 timerlist.apids_dflt record default audio streams
-timerlist.ask_to_delete Deletion of timer stops current recording!\n%sContinue anyway?
+timerlist.ask_to_delete Deletion of timer stops current recording!\nContinue anyway?
 timerlist.bouquetselect choose bouquet
 timerlist.channel Channel
 timerlist.channelselect choose channel
@@ -2516,25 +2518,20 @@ web.phone.without_pairing Use without pairing
 web.record Record
 web.recordings.all_have_pictures Every recording has a picture
 web.recordings.delete_ask Delete the recording "{title}"?
-web.recordings.delete_many_ask.few Delete {n} recordings ({size})?
 web.recordings.delete_many_ask.one Delete {n} recording ({size})?
 web.recordings.delete_many_ask.other Delete {n} recordings ({size})?
 web.recordings.deleted Recording deleted
-web.recordings.deleted_many.few {n} recordings deleted
 web.recordings.deleted_many.one {n} recording deleted
 web.recordings.deleted_many.other {n} recordings deleted
-web.recordings.episodes.few {n} episodes
 web.recordings.episodes.one {n} episode
 web.recordings.episodes.other {n} episodes
 web.recordings.fetch Fetch pictures
 web.recordings.fetch_hint Fetch a picture for every recording that has none
-web.recordings.fetching.few Fetching {n} pictures
 web.recordings.fetching.one Fetching {n} picture
 web.recordings.fetching.other Fetching {n} pictures
 web.recordings.list List
 web.recordings.none No recordings
 web.recordings.now recording now
-web.recordings.parts.few {n} recordings
 web.recordings.parts.one {n} recording
 web.recordings.parts.other {n} recordings
 web.recordings.play_here Play on this device
@@ -2563,7 +2560,6 @@ web.saved Saved
 web.screenshot.saved Screenshot saved
 web.screenshot.title Screenshot of the TV
 web.send Send
-web.series.conflicts.few {n} episodes left out, no tuner free
 web.series.conflicts.one {n} episode left out, no tuner free
 web.series.conflicts.other {n} episodes left out, no tuner free
 web.series.delete Delete series timer
@@ -2571,15 +2567,12 @@ web.series.delete_ask Delete the series timer “{title}” and the timers it ha
 web.series.deleted Series timer deleted
 web.series.heading Series timers
 web.series.hint Records all episodes the EPG has; those that are over come from the media libraries
-web.series.missed.few {n} episodes that are over are looked for in the media libraries
 web.series.missed.one {n} episode that is over is looked for in the media libraries
 web.series.missed.other {n} episodes that are over are looked for in the media libraries
 web.series.record_all Record all episodes
-web.series.set.few Series timer made, {n} timers set
 web.series.set.one Series timer made, {n} timer set
 web.series.set.other Series timer made, {n} timers set
 web.series.tag series
-web.series.waiting.few {n} timers waiting
 web.series.waiting.one {n} timer waiting
 web.series.waiting.other {n} timers waiting
 web.sign_out Sign out
@@ -2623,9 +2616,9 @@ webradio.head WebRadio
 webradio.xml WebRadio files
 webradio.xml.auto Auto-load WebRadio files
 webtv.box_tuners Share tuners with other boxes
-webtv.dns.blocker_suspected The stream host resolved to a block address:\n\nHost: %s\nAddress: %s\n\nThis can indicate a DNS blocker such as Pi-hole, AdGuard Home or a\nrouter filter.
+webtv.dns.blocker_suspected The stream host resolved to a block address:\n\nHost: {host}\nAddress: {address}\n\nThis can indicate a DNS blocker such as Pi-hole, AdGuard Home or a\nrouter filter.
 webtv.dns.diagnostics DNS diagnostics
-webtv.dns.failed DNS lookup failed for:\n%s\n\nPlease check the internet connection, DNS settings or router.
+webtv.dns.failed DNS lookup failed for:\n{host}\n\nPlease check the internet connection, DNS settings or router.
 webtv.dns_hint Says so if a web channel does not play because of its name
 webtv.head WebTV
 webtv.stream_restart_attempts Stream restarts after connection reset

@@ -214,7 +214,18 @@ mod tests {
         assert_eq!((t.get("action.watch"), t.get("messagebox.yes")), ("Gucken", "Ja"));
         assert_eq!(
             languages(&own.0),
-            ["bairisch", "deutsch", "english", "français", "italiano", "nederlands", "polski", "slovak", "čeština"]
+            [
+                "bairisch",
+                "dansk",
+                "deutsch",
+                "english",
+                "français",
+                "italiano",
+                "nederlands",
+                "polski",
+                "slovak",
+                "čeština"
+            ]
         );
     }
 

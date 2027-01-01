@@ -31,6 +31,7 @@ fn one_few_other(n: usize) -> usize {
 
 /// Sorted by name.
 pub const LANGUAGES: &[Language] = &[
+    Language { name: "dansk", code: "da", english: "danish", forms: ONE_OTHER, form: one_other },
     Language { name: "deutsch", code: "de", english: "german", forms: ONE_OTHER, form: one_other },
     Language { name: "english", code: "en", english: "english", forms: ONE_OTHER, form: one_other },
     Language { name: "français", code: "fr", english: "french", forms: ONE_OTHER, form: |n| usize::from(n > 1) },

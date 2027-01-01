@@ -6,7 +6,6 @@
 //! SIGUSR1 writes what the TV shows to /tmp/neutrino-rs.ppm.
 
 mod assistant;
-mod bootmode;
 mod boxes;
 mod browser;
 mod copies;
@@ -394,6 +393,7 @@ impl remote::Host for Program {
         if let Some(web) = &self.web {
             web.settings_changed(&self.state.settings);
         }
+        self.keep_boot_picture();
         self.state.settings.save().inspect_err(|e| eprintln!("[remote] {e}")).is_ok()
     }
 
@@ -738,6 +738,7 @@ impl Program {
                     if let Err(e) = self.state.settings.save() {
                         eprintln!("[settings] {e}");
                     }
+                    self.keep_boot_picture();
                     if let Some(web) = &self.web {
                         web.settings_changed(&self.state.settings);
                     }
@@ -943,8 +944,13 @@ impl Program {
     fn tell_boot_loader(&self) {
         let mode = self.state.settings.get(table::VIDEO_MODE);
         if self.hal.video_modes().checked_shr(mode as u32).is_some_and(|modes| modes & 1 != 0) {
-            bootmode::keep(mode);
+            nn_boot::mode::keep(mode);
         }
+    }
+
+    /// The boot loader shows the picture of the start in the colours of the theme.
+    fn keep_boot_picture(&self) {
+        nn_boot::picture::keep(self.data.join("icons/start.jpg"), self.state.tint());
     }
 
     /// What the state does not see to itself.
@@ -1186,6 +1192,7 @@ impl Program {
         if self.greeting.take().is_some() {
             self.hal.take_back();
             self.clear();
+            self.keep_boot_picture();
         }
     }
 
@@ -2347,7 +2354,9 @@ fn start() -> Result<ExitCode, Box<dyn Error>> {
             let path = options.data.join("neutrino/icons/start.jpg");
             let size = (nn_hal::OSD_SIZE.0 as i32, nn_hal::OSD_SIZE.1 as i32);
             let tint = skin.pictures.tint();
-            let load = move || nn_pictures::load(&path, size).map(|picture| Greeting::new(picture, tint));
+            let load = move || {
+                nn_pictures::load(&path, size).map(|picture| Greeting::new(picture, nn_boot::picture::shown(), tint))
+            };
             scene = Some(std::thread::spawn(load));
         }
     }
@@ -2582,6 +2591,9 @@ fn start() -> Result<ExitCode, Box<dyn Error>> {
     program.state.set_can_pip(program.hal.can_pip());
     program.hal.set_video_mode(program.state.settings.get(table::VIDEO_MODE) as i32);
     program.tell_boot_loader();
+    if program.greeting.is_none() {
+        program.keep_boot_picture();
+    }
     program.show_picture();
     let asked = program.sender.clone();
     program.hal.cec_listen(Some(Box::new(move |request| {

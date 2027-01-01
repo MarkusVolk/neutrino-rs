@@ -735,6 +735,7 @@ version = "0.0.1"
 dependencies = [
  "jpeg-encoder",
  "nn-assistant",
+ "nn-boot",
  "nn-config",
  "nn-covers",
  "nn-drives",
@@ -767,6 +768,15 @@ name = "nn-assistant"
 version = "0.0.1"
 dependencies = [
  "serde_json",
+]
+
+[[package]]
+name = "nn-boot"
+version = "0.0.1"
+dependencies = [
+ "jpeg-encoder",
+ "nn-pictures",
+ "nn-ui",
 ]
 
 [[package]]
@@ -903,6 +913,7 @@ name = "nn-splash"
 version = "0.0.1"
 dependencies = [
  "cc",
+ "nn-boot",
  "nn-config",
  "nn-pictures",
  "nn-ui",

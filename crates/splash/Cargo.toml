@@ -12,6 +12,7 @@ path = "src/main.rs"
 workspace = true
 
 [dependencies]
+nn-boot = { path = "../boot" }
 nn-config = { path = "../config" }
 nn-pictures = { path = "../pictures" }
 nn-ui = { path = "../ui" }

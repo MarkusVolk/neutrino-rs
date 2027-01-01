@@ -106,8 +106,7 @@ fn show(settings: &Path, picture: &Path) -> Result<(), String> {
     let mode = nn_config::display_mode(settings.get(nn_config::table::VIDEO_MODE));
     let (width, height, rate) = mode.unwrap_or((1920, 1080, "50"));
     let mut display = open(width, height, rate.parse().unwrap_or(50.0))?;
-    // the boot loader has shown it in these colours until now
-    let image = display.load(picture, None);
+    let image = display.load(picture, nn_boot::picture::shown());
     if let Ok(image) = &image {
         display.put(image.pixels(), (image.width(), image.height()), image.bounds());
     }

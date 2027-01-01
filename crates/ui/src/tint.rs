@@ -81,8 +81,22 @@ impl Tint {
             None => (orbits, writing),
         };
         let (orbits, writing) = (bright(orbits), bright(writing));
+        Some(Self::with(orbits, writing))
+    }
+
+    fn with(orbits: u32, writing: u32) -> Self {
         let sign = canvas::mix(orbits, WHITE, 90);
-        Some(Self { orbits: parts(orbits), writing: parts(writing), sign: parts(sign) })
+        Self { orbits: parts(orbits), writing: parts(writing), sign: parts(sign) }
+    }
+
+    /// To be noted beside a picture that has the colours.
+    pub fn to_bytes(self) -> [u8; 6] {
+        let [[a, b, c], [d, e, f]] = [self.orbits, self.writing];
+        [a, b, c, d, e, f].map(|part| part as u8)
+    }
+
+    pub fn from_bytes([a, b, c, d, e, f]: [u8; 6]) -> Self {
+        Self::with(u32::from_be_bytes([0xff, a, b, c]), u32::from_be_bytes([0xff, d, e, f]))
     }
 
     pub fn is_for(path: &Path) -> bool {
@@ -139,6 +153,12 @@ mod tests {
     fn its_own_theme_leaves_a_picture_as_it_is() {
         assert_eq!(tint([5, 32, 9], [66, 29, 0]), None);
         assert!(tint([5, 32, 9], [0, 29, 66]).is_some());
+    }
+
+    #[test]
+    fn a_note_says_it_all() {
+        let tint = tint([0, 0, 40], [60, 60, 60]).unwrap();
+        assert_eq!(Tint::from_bytes(tint.to_bytes()), tint);
     }
 
     #[test]

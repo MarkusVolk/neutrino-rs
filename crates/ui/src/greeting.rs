@@ -12,22 +12,22 @@ pub const FRAME: Duration = Duration::from_millis(20);
 
 pub struct Greeting {
     orbits: Orbits,
-    /// The picture in its own colours until it has those of the theme, and what of it is not black.
+    /// The picture as the boot loader has shown it until it has those of the theme, and what of it is not black.
     before: Option<(Image, Rect)>,
     /// When it began to fade.
     fades: Option<Duration>,
 }
 
 impl Greeting {
-    /// The picture is to fill the screen.
-    pub fn new(scene: Image, tint: Option<Tint>) -> Self {
-        let (scene, before) = match tint {
-            Some(tint) => (tint.image(&scene), {
-                let seen = scene.seen(0);
-                Some((scene, seen))
-            }),
-            None => (scene, None),
-        };
+    /// The picture is to fill the screen. The boot loader has shown it in the colours of `shown`.
+    pub fn new(scene: Image, shown: Option<Tint>, tint: Option<Tint>) -> Self {
+        let coloured = |tint: Option<Tint>| tint.map(|tint| tint.image(&scene));
+        let before = (shown != tint).then(|| {
+            let before = coloured(shown).unwrap_or_else(|| scene.clone());
+            let seen = before.seen(0).union(&scene.seen(0));
+            (before, seen)
+        });
+        let scene = coloured(tint).unwrap_or(scene);
         Self { orbits: Orbits::new(scene, tint), before, fades: None }
     }
 
@@ -64,7 +64,7 @@ mod tests {
     #[test]
     fn it_waits_and_leaves() {
         let ground = 0xff10_4010;
-        let mut greeting = Greeting::new(Image::new(W, H, vec![ground; W * H]), None);
+        let mut greeting = Greeting::new(Image::new(W, H, vec![ground; W * H]), None, None);
         let mut px = vec![0; W * H];
         let mut frame = |ms: u64, may: bool| {
             let left = greeting.draw(&mut Canvas::new(&mut px, W, H, W), Duration::from_millis(ms), may);
@@ -88,7 +88,11 @@ mod tests {
         let ground = 0xff00_8000;
         let theme = crate::theme::Theme::parse("menu_Head_red=0\nmenu_Head_green=0\nmenu_Head_blue=50");
         let tint = Tint::of(&theme).unwrap();
-        let mut greeting = Greeting::new(Image::new(W, H, vec![ground; W * H]), Some(tint));
+        let scene = Image::new(W, H, vec![ground; W * H]);
+        assert!(Greeting::new(scene.clone(), Some(tint), Some(tint)).before.is_none());
+        let back = Greeting::new(scene.clone(), Some(tint), None).before.unwrap().0;
+        assert_eq!(back.pixels()[0], tint.colour(ground));
+        let mut greeting = Greeting::new(scene, None, Some(tint));
         let mut px = vec![0; W * H];
         // the corner, where no light comes
         let mut corner = |ms: u64| {

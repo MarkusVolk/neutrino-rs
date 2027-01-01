@@ -1,19 +1,11 @@
-//! What the boot loader of a HiSilicon box sends. When it is what Neutrino sends, too, the TV set keeps its picture
-//! from the first one on.
-//!
-//! The partition `baseparam` holds tables of named entries: a name of 32 bytes, the length and the value. A table is
-//! an entry whose value is more entries.
+//! The video mode. When it is the one Neutrino sends, too, the TV set keeps its picture from the first one on.
 
-use std::fs::{self, File, OpenOptions};
-use std::io::{Error, ErrorKind, Read, Result};
-use std::ops::Range;
+use crate::{partition, place, table, unknown};
+use std::fs::{File, OpenOptions};
+use std::io::{Read, Result};
 use std::os::unix::fs::FileExt;
-use std::path::PathBuf;
 
 const PARTITION: &str = "baseparam";
-const MAGIC: u32 = 0x0023_2323;
-const HEAD: usize = 8;
-const NAME: usize = 32;
 /// Far more than the tables take.
 const MOST: u64 = 0x1_0000;
 /// The display of the HDMI output.
@@ -42,63 +34,26 @@ fn format_of(mode: i64) -> Option<u32> {
     })
 }
 
-fn number(data: &[u8], at: usize) -> Option<u32> {
-    Some(u32::from_le_bytes(data.get(at..at + 4)?.try_into().ok()?))
-}
-
-/// Where the value of an entry is.
-fn find(data: &[u8], within: Range<usize>, name: &str) -> Option<Range<usize>> {
-    let mut at = within.start;
-    while at < within.end {
-        let value = at + NAME + 4;
-        let end = value.checked_add(number(data, at + NAME)? as usize)?;
-        if end > within.end {
-            return None;
-        }
-        let known = data.get(at..at + NAME)?;
-        if known.split(|byte| *byte == 0).next() == Some(name.as_bytes()) {
-            return Some(value..end);
-        }
-        at = end;
-    }
-    None
-}
-
 /// The places to change and what goes there; none if the tables are not as expected.
 fn changes(data: &[u8], format: u32) -> Option<Vec<(usize, u32)>> {
-    if number(data, 0)? != MAGIC {
-        return None;
-    }
-    let all = HEAD..HEAD.checked_add(number(data, 4)? as usize)?.min(data.len());
-    let display = find(data, all, DISPLAY)?;
+    let display = table(data, DISPLAY)?;
     let mut changes = Vec::new();
     for (name, value) in [(FORMAT, format), (COLOURS, YCBCR444)] {
-        let place = find(data, display.clone(), name)?;
-        if place.len() != 4 {
-            return None;
-        }
-        if number(data, place.start)? != value {
-            changes.push((place.start, value));
+        let at = place(data, display.clone(), name)?;
+        if crate::number(data, at)? != value {
+            changes.push((at, value));
         }
     }
     Some(changes)
 }
 
-fn partition() -> Option<PathBuf> {
-    let line = format!("PARTNAME={PARTITION}");
-    let is_it =
-        |dir: &PathBuf| fs::read_to_string(dir.join("uevent")).is_ok_and(|text| text.lines().any(|l| l == line));
-    let mut parts = fs::read_dir("/sys/class/block").ok()?.filter_map(|entry| Some(entry.ok()?.path()));
-    Some(PathBuf::from("/dev").join(parts.find(is_it)?.file_name()?))
-}
-
 /// Tells the boot loader the mode for the next start. There is nothing to do where it has no such partition or no
 /// number for the mode.
 fn write(mode: i64) -> Result<bool> {
-    let (Some(format), Some(path)) = (format_of(mode), partition()) else { return Ok(false) };
+    let (Some(format), Some(path)) = (format_of(mode), partition(PARTITION)) else { return Ok(false) };
     let mut data = Vec::new();
     File::open(&path)?.take(MOST).read_to_end(&mut data)?;
-    let changes = changes(&data, format).ok_or_else(|| Error::new(ErrorKind::InvalidData, "unknown tables"))?;
+    let changes = changes(&data, format).ok_or_else(unknown)?;
     if changes.is_empty() {
         return Ok(false);
     }
@@ -111,27 +66,18 @@ fn write(mode: i64) -> Result<bool> {
 }
 
 pub fn keep(mode: i64) {
-    let work = move || match write(mode) {
+    crate::in_background("bootmode", move || match write(mode) {
         Ok(true) => println!("[start] the boot loader sends video mode {mode} from now on"),
         Ok(false) => {}
         Err(e) => eprintln!("[start] the boot loader keeps its video mode: {e}"),
-    };
-    if let Err(e) = std::thread::Builder::new().name("bootmode".into()).spawn(work) {
-        eprintln!("[start] {e}");
-    }
+    });
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn entry(name: &str, value: &[u8]) -> Vec<u8> {
-        let mut entry = name.as_bytes().to_vec();
-        entry.resize(NAME, 0);
-        entry.extend((value.len() as u32).to_le_bytes());
-        entry.extend(value);
-        entry
-    }
+    use crate::testing::{entry, partition};
+    use crate::{HEAD, NAME};
 
     fn display(name: &str, format: u32, colours: u32) -> Vec<u8> {
         let mut entries = entry("BASE_KEY_SOURCE_DISP", &1u32.to_le_bytes());
@@ -139,15 +85,6 @@ mod tests {
         entries.extend(entry("BASE_KEY_ASPECT", &[0; 12]));
         entries.extend(entry(COLOURS, &colours.to_le_bytes()));
         entry(name, &entries)
-    }
-
-    fn partition(tables: &[Vec<u8>]) -> Vec<u8> {
-        let tables = tables.concat();
-        let mut data = MAGIC.to_le_bytes().to_vec();
-        data.extend((tables.len() as u32).to_le_bytes());
-        data.extend(tables);
-        data.resize(data.len() + 100, 0);
-        data
     }
 
     #[test]

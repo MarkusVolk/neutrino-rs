@@ -6,15 +6,12 @@ use super::{Effect, State};
 use nn_config::table;
 use nn_dvb::ChannelId;
 use nn_dvb::psi::AudioCodec;
-use nn_ui::Action;
 use nn_ui::{Canvas, ClockMark, Marks, MenuItem, Rect, VolumeMark, VolumePlace};
 use std::path::PathBuf;
 use std::time::{Duration, Instant, SystemTime};
 
 /// With no time set, a key takes the volume away.
 const LONG: Duration = Duration::from_secs(24 * 3600);
-/// How long the arrows change the volume after the last one.
-const ARROWS: Duration = Duration::from_secs(5);
 /// From one loudness of a track to the next, in percent.
 const FINER: usize = 5;
 
@@ -22,8 +19,6 @@ const FINER: usize = 5;
 pub(super) struct Standing {
     /// The viewer has just changed the volume.
     pub(super) volume_until: Option<Instant>,
-    /// So long the arrows are for the volume, for a remote control without keys for it.
-    arrows_until: Option<Instant>,
     /// As drawn last, and where.
     drawn: Marks,
     places: Vec<Rect>,
@@ -38,28 +33,6 @@ impl State {
     pub(super) fn show_volume(&mut self) {
         let time = u64::try_from(self.settings.get(table::TIMING_VOLUMEBAR)).ok().filter(|time| *time > 0);
         self.standing.volume_until = Some(Instant::now() + time.map_or(LONG, Duration::from_secs));
-    }
-
-    pub(super) fn volume_by_arrows(&mut self) -> Vec<Effect> {
-        self.standing.arrows_until = Some(Instant::now() + ARROWS);
-        if !self.tv_has_volume() {
-            self.show_volume();
-        }
-        vec![Effect::Draw]
-    }
-
-    /// OK turns the sound off and on; any other key ends it and does its own work.
-    pub(super) fn act_on_volume(&mut self, action: &Action) -> Option<Vec<Effect>> {
-        self.standing.arrows_until.take().filter(|until| Instant::now() < *until)?;
-        let meant = match action {
-            Action::Up | Action::Right => Action::VolumeUp,
-            Action::Down | Action::Left => Action::VolumeDown,
-            Action::Confirm => Action::Mute,
-            _ => return None,
-        };
-        let effects = self.act_on_sound(meant);
-        self.standing.arrows_until = Some(Instant::now() + ARROWS);
-        Some(effects)
     }
 
     /// Whether there was one.

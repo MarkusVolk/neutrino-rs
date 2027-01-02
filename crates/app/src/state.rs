@@ -957,9 +957,6 @@ impl State {
             // these come from clients, as the program has the remote control
             return if action == Action::Back { self.end_program() } else { self.act_on_sound(action) };
         }
-        if let Some(effects) = self.act_on_volume(&action) {
-            return effects;
-        }
         if !matches!(action, Action::VolumeUp | Action::VolumeDown) && self.hide_volume() && action == Action::Back {
             return Vec::new();
         }

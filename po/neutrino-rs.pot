@@ -4340,7 +4340,6 @@ msgid "Video"
 msgstr ""
 
 #: crates/app/src/state/bindings.rs
-#: crates/app/src/state/quick.rs
 msgctxt "keybindingmenu.volume"
 msgid "Volume"
 msgstr ""

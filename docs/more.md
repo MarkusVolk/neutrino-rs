@@ -27,7 +27,6 @@
   password, as a phone cannot sign in. It does not take the screen from a film or a plugin of the viewer. After a title
   or a picture live TV stays away for 8 s, as another one may follow. There is no list of what comes next, the phone
   sends it.
-- **Volume by the arrows**: in the quick menu, for a remote control without keys for it.
 - **Web channels**: if one does not play because the name of its address is unknown or blocked, a message says so.
 - **Recording radio of the internet** (`state/radio_tape.rs`, `nn_record::radio`): the record key takes the marked station of
   the internet radio, or the web channel that is on in radio mode, and stops it again. Each song becomes a file with

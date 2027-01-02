@@ -40,24 +40,6 @@ fn the_volume_stands_until_a_key() {
     assert!(s.standing.volume_until.is_none());
 }
 
-#[test]
-fn the_arrows_change_the_volume_for_a_while() {
-    let Some(mut s) = live("volume-arrows") else { return };
-    s.show_quick();
-    super::scan_tests::choose(&mut s, "keybindingmenu.volume");
-    assert!(s.layers.is_empty() && s.has_new_marks());
-    let volume = s.volume;
-    s.act(Action::Up);
-    assert!(s.volume > volume);
-    s.act(Action::Left);
-    assert_eq!(s.volume, volume);
-    assert_eq!(s.act(Action::Confirm), [Effect::Mute(true)]);
-    s.act(Action::Back);
-    assert!(s.layers.is_empty());
-    s.act(Action::Confirm);
-    assert!(matches!(s.top(), Some(Content::Channels)));
-}
-
 /// GUI-AUDIO-12, GUI-AUDIO-17
 #[test]
 fn the_tv_set_may_have_the_volume() {

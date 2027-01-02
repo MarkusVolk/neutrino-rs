@@ -369,7 +369,7 @@ msgstr "Große Schrift"
 #: crates/app/src/state/timeline.rs
 msgctxt "action.options"
 msgid "Options"
-msgstr "Optionen"
+msgstr "Funktionen"
 
 #: crates/app/src/state/bouquets.rs
 #: crates/app/src/state/shelves.rs
@@ -1208,7 +1208,7 @@ msgstr "Diese Taste wird gebraucht, um sich in den Menüs zu bewegen."
 #: crates/app/src/state/bindings.rs
 msgctxt "bindings.options"
 msgid "Options, quick menu"
-msgstr "Optionen, Schnellmenü"
+msgstr "Funktionen, Schnellmenü"
 
 #: crates/app/src/state/bindings.rs
 msgctxt "bindings.reset"
@@ -10874,7 +10874,7 @@ msgstr "Bouquet davor"
 #: crates/app/src/state/pages.rs
 msgctxt "timeline.hint"
 msgid "The list of programmes offers the timeline of all channels in its options"
-msgstr "Die Programmliste bietet in ihren Optionen die Zeitlinien aller Kanäle an"
+msgstr "Die Programmliste bietet unter Funktionen die Zeitlinien aller Kanäle an"
 
 #: crates/app/src/state/timeline.rs
 msgctxt "timeline.hours"

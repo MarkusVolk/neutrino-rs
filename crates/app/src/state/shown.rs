@@ -102,6 +102,9 @@ impl State {
         for page in PAGES {
             lines.push((MenuItem { name: self.text(page.title).to_owned(), ..MenuItem::separator() }, Does::Nothing));
             for entry in page.entries.iter().filter(|entry| !is_needed(entry)) {
+                if matches!(entry, Entry::Order(_, _, _, Order::Quick)) && self.quick_has_key() {
+                    continue;
+                }
                 let Some(name) = name_of(page, entry) else { continue };
                 lines.push(self.value_line(MenuItem::entry(self.text(name.1)), Place::Shown(name), self.on_off()));
             }

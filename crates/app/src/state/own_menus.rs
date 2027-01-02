@@ -9,15 +9,14 @@ use super::*;
 use nn_script::Kind;
 use nn_ui::{MenuItem, Shortcut};
 
-pub(super) const COLOURS: [Colour; 4] = [Colour::Red, Colour::Green, Colour::Yellow, Colour::Blue];
+/// Blue is for the quick menu.
+const COLOURS: [Colour; 3] = [Colour::Red, Colour::Green, Colour::Yellow];
 
 /// As long as the file says nothing. The numbers are those of the old program.
-const ITEMS: [&str; 4] = ["2,4,13", "6", "8,39,10", "12,11,20,21,19,15,35"];
-const TITLES: [&str; 4] =
-    ["usermenu.title_red", "usermenu.title_green", "usermenu.title_yellow", "usermenu.title_blue"];
-const NAMES: [&str; 4] =
-    ["usermenu.button_red", "usermenu.button_green", "usermenu.button_yellow", "usermenu.button_blue"];
-/// Those the viewer may put on other keys, behind the four.
+const ITEMS: [&str; 3] = ["2,4,13", "6", "8,39,10"];
+const TITLES: [&str; 3] = ["usermenu.title_red", "usermenu.title_green", "usermenu.title_yellow"];
+const NAMES: [&str; 3] = ["usermenu.button_red", "usermenu.button_green", "usermenu.button_yellow"];
+/// Those the viewer may put on other keys, behind those of the colours.
 pub(super) const OWN: usize = 4;
 const OWN_TITLES: [&str; OWN] = ["ownmenu.title_1", "ownmenu.title_2", "ownmenu.title_3", "ownmenu.title_4"];
 
@@ -81,8 +80,8 @@ pub(crate) enum KeyOrder {
     Remove(usize),
 }
 
-fn place(colour: Colour) -> usize {
-    COLOURS.iter().position(|other| *other == colour).unwrap_or(0)
+fn place(colour: Colour) -> Option<usize> {
+    COLOURS.iter().position(|other| *other == colour)
 }
 
 impl State {
@@ -95,12 +94,8 @@ impl State {
 
     fn key_items(&self, at: usize) -> Vec<String> {
         let own = self.settings.file().get(&Self::key_name(at, ""));
-        let mut first = ITEMS.get(at).copied().unwrap_or_default().to_owned();
-        // where yellow is for the small picture, its menu goes to blue
-        if COLOURS.get(at) == Some(&Colour::Blue) && self.can_pip() {
-            first = format!("{first},{}", ITEMS[place(Colour::Yellow)]);
-        }
-        let items = own.unwrap_or(&first).split(',').map(str::trim);
+        let first = ITEMS.get(at).copied().unwrap_or_default();
+        let items = own.unwrap_or(first).split(',').map(str::trim);
         items.filter(|item| !item.is_empty() && *item != "0").map(str::to_owned).collect()
     }
 
@@ -136,7 +131,7 @@ impl State {
     }
 
     /// What an item is now. Nothing for one that makes no sense, or that this program does not have.
-    fn function(&self, id: &str) -> Vec<(MenuItem, Option<Order>)> {
+    pub(super) fn function(&self, id: &str) -> Vec<(MenuItem, Option<Order>)> {
         let clock = self.settings.get(table::MODE_CLOCK);
         let order = match id {
             "2" => Order::Events,
@@ -211,7 +206,7 @@ impl State {
     pub(super) fn open_key_menu(&mut self, name: &str) -> Vec<Effect> {
         let own = name.strip_prefix("menu-").and_then(|number| number.parse::<usize>().ok());
         let own = own.filter(|number| (1..=OWN).contains(number)).map(|number| COLOURS.len() + number - 1);
-        let Some(at) = super::quick::colour(name).map(place).or(own) else { return Vec::new() };
+        let Some(at) = super::quick::colour(name).and_then(place).or(own) else { return Vec::new() };
         if !self.key_is_on(at) {
             return Vec::new();
         }
@@ -223,10 +218,7 @@ impl State {
         if entries.is_empty() {
             return Vec::new();
         }
-        let numbered = entries.iter_mut().filter(|(_, order)| order.is_some()).take(9);
-        for (at, (item, _)) in numbered.enumerate() {
-            item.key.get_or_insert(Shortcut::Digit(at as u8 + 1));
-        }
+        super::quick::number(&mut entries);
         self.show_choice(&self.key_title(at), entries, 0)
     }
 
@@ -240,7 +232,10 @@ impl State {
 
     /// What the key does, for the infobar.
     pub(super) fn key_label(&self, colour: Colour) -> Option<String> {
-        let at = place(colour);
+        if colour == Colour::Blue {
+            return Some(self.text("quick.title").to_owned());
+        }
+        let at = place(colour)?;
         if colour == Colour::Red && self.red_starts_app() {
             return Some(self.text("infoviewer.hbbtv").to_owned());
         }

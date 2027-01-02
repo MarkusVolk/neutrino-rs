@@ -419,9 +419,9 @@ pub(crate) fn plugin(stem: &str, cfg: &str) -> Found {
 #[test]
 fn context_lists_the_plugins() {
     let Some(mut s) = state("context") else { return };
-    s.settings.set_raw("usermenu_tv_blue", "15");
+    s.settings.set_raw("usermenu_tv_yellow", "15");
     s.set_plugins(vec![plugin("a", "type=4"), plugin("b", "type=4")]);
-    let open = |s: &mut State| s.act(Action::Command("blue".into()));
+    let open = |s: &mut State| s.act(Action::Command("yellow".into()));
     assert_eq!(open(&mut s), [Effect::Draw]);
     assert_eq!(s.act(Action::Down), [Effect::Draw]);
     assert_eq!(s.act(Action::Confirm), [Effect::Clear, Effect::StartPlugin(Box::new(plugin("b", "type=4")))]);
@@ -1095,6 +1095,16 @@ fn both_menus_during_a_film() {
         assert_eq!(s.screen_text().lines().next(), Some(title.as_str()));
         s.act(Action::Back);
     }
+    // the other ways to the quick menu lead to that of the film, too
+    s.act(Action::Command("blue".into()));
+    let of_film = s.screen_text();
+    assert!(of_film.contains(s.text("mpkey.stop")));
+    s.act(Action::Back);
+    s.act(Action::Context);
+    s.obey(Order::Quick, 0);
+    assert_eq!(s.screen_text(), of_film);
+    s.act(Action::Back);
+    assert!(s.layers.is_empty() || s.bar_shown());
     // the film goes on behind them
     assert!(s.film.is_some());
 }

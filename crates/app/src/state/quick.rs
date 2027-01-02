@@ -247,6 +247,14 @@ pub(super) fn plugin_entry(plugin: &Found) -> (MenuItem, Option<Order>) {
     (plugin_item(plugin), Some(Order::Plugin(plugin.stem.clone())))
 }
 
+/// Digits for the first nine that are no lines.
+pub(super) fn number(entries: &mut [(MenuItem, Option<Order>)]) {
+    let line = MenuItem::separator();
+    for (at, (item, _)) in entries.iter_mut().filter(|(item, _)| *item != line).take(9).enumerate() {
+        item.key.get_or_insert(Shortcut::Digit(at as u8 + 1));
+    }
+}
+
 impl State {
     // --- menus ---
 
@@ -262,6 +270,12 @@ impl State {
         self.push(Content::Choice { screen, orders })
     }
 
+    /// Blue opens it, so the main menu need not.
+    pub(super) fn quick_has_key(&self) -> bool {
+        self.profile.key_for(&nn_ui::Action::Command("blue".into())).is_some()
+    }
+
+    /// What is a key away in the main menu is not in it: it fits on the screen without scrolling.
     pub(super) fn show_quick(&mut self) -> Vec<Effect> {
         let entry = |key: &str, order| (MenuItem::entry(self.text(key)), Some(order));
         let mut text = entry("web.key.text", Order::Teletext);
@@ -269,26 +283,17 @@ impl State {
         let mut apps = entry("infoviewer.hbbtv", Order::Apps);
         apps.1.take_if(|_| !self.has_apps());
         let hold = if self.is_held() { "mpkey.play" } else { "mpkey.pause" };
-        let mut back = entry("extra.key_timeshift_back", Order::BackInTime);
-        back.1.take_if(|_| !self.has_tape());
+        let line = || (MenuItem::separator(), None);
         let mut entries = vec![
             entry("eventlist.name", Order::Events),
             entry("EPGMenu.epgplus", Order::Timeline),
             entry("EPGMenu.eventinfo", Order::About),
             entry("eventfinder.head", Order::Find(super::finder::FindOrder::Open)),
+            line(),
             entry("AUDIOSelectMenue.head", Order::Sounds),
             entry("subtitles.head", Order::Subtitles),
-            entry("mainsettings.video", Order::Show(&super::pages::PICTURE)),
             text,
             apps,
-            entry(hold, Order::Hold),
-            back,
-            entry("recordingmenu.multimenu.rec_akt", Order::Record(false)),
-            entry("timerlist.name", Order::Timers),
-            entry("moviebrowser.head", Order::Films),
-            entry("channellist.history", Order::History),
-            entry("adzap", Order::Ads(if self.ads.is_some() { AdOrder::End } else { AdOrder::Open })),
-            entry("plugins.title", Order::Plugins),
         ];
         if self.pip_fits() {
             entries.push(entry("pip.title", Order::Pip(PipOrder::Turn)));
@@ -296,6 +301,22 @@ impl State {
                 entries.push(entry("pip.swap", Order::Pip(PipOrder::Swap)));
             }
         }
+        entries.extend([line(), entry(hold, Order::Hold)]);
+        if self.has_tape() {
+            entries.push(entry("extra.key_timeshift_back", Order::BackInTime));
+        }
+        entries.extend([
+            entry("recordingmenu.multimenu.rec_akt", Order::Record(false)),
+            line(),
+            entry("channellist.history", Order::History),
+        ]);
+        entries.extend(self.function("12"));
+        entries.push(entry("adzap", Order::Ads(if self.ads.is_some() { AdOrder::End } else { AdOrder::Open })));
+        entries.extend(self.function("35"));
+        entries.push(line());
+        entries.extend(self.function("19"));
+        entries.push(entry("plugins.title", Order::Plugins));
+        number(&mut entries);
         let title = self.text("quick.title").to_owned();
         self.show_choice(&title, entries, 0)
     }
@@ -323,9 +344,7 @@ impl State {
         none: &str,
         selected: usize,
     ) -> Vec<Effect> {
-        for (at, (item, _)) in entries.iter_mut().take(9).enumerate() {
-            item.key.get_or_insert(Shortcut::Digit(at as u8 + 1));
-        }
+        number(&mut entries);
         if entries.is_empty() {
             entries.push((MenuItem::entry(self.text(none)), None));
         }
@@ -405,6 +424,12 @@ impl State {
     /// An entry of a menu was chosen; `index` is its place.
     pub(super) fn obey(&mut self, order: Order, index: usize) -> Vec<Effect> {
         match order {
+            // its orders are for the film, not for the menu below
+            Order::Quick if self.film.is_some() => {
+                let mut effects = self.close_menus();
+                effects.extend(self.show_film_menu());
+                return effects;
+            }
             Order::Quick => return self.show_quick(),
             Order::Power => return self.show_power(),
             Order::Set(setting, number) => {
@@ -633,6 +658,7 @@ impl State {
             (None, "pip-corner") => self.next_pip_corner(),
             (Some(Content::Channels), "pip") => self.turn_pip_marked(),
             (None, "red") if self.red_starts_app() => self.press_red(),
+            (None, "blue") => self.show_quick(),
             (None, _) if colour(name).is_some() || name.starts_with("menu-") => self.open_key_menu(name),
             (None | Some(Content::Channels), "television") => self.set_mode(false),
             (None | Some(Content::Channels), "radio") => self.set_mode(true),

@@ -254,7 +254,7 @@ impl State {
         data.symbols = symbols;
         data.radio = self.radio_lines();
         let label = |colour| self.key_label(colour).map(|label| (colour, label));
-        data.keys = super::own_menus::COLOURS.into_iter().filter_map(label).collect();
+        data.keys = [Colour::Red, Colour::Green, Colour::Yellow, Colour::Blue].into_iter().filter_map(label).collect();
     }
 
     /// Another programme has begun on the running channel.

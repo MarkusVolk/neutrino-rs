@@ -17,6 +17,8 @@ the settings, in the words of the profiles, and only the differences: `KEY_HELP 
 - Holding the help key switches the speech on and off, on all screens, also with holding off.
 - Which formats the format keys step through cannot be chosen: they go through all of them. The key for the next
   resolution takes only what the display can show, and asks whether it is seen.
-- Yellow is for picture in picture where there is one, and its menu goes to blue. Once `command pip` has a key of its
-  own, yellow opens its menu again.
+- Blue opens the quick menu, on live TV and during a film. Where no key is for blue it is in the main menu; holding OK
+  opens it, too. `usermenu_tv_blue` of the old program is not read; one of the own menus can be put on blue.
+- Yellow is for picture in picture where there is one. Once `command pip` has a key of its own, yellow opens its menu
+  again; what is in it by itself is in the quick menu, too.
 - Not there: keys for the bookmarks and for cutting recordings.

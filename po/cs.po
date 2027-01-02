@@ -4769,7 +4769,6 @@ msgid "Timezone"
 msgstr "Časové pásmo"
 
 #: crates/app/src/state/pages.rs
-#: crates/app/src/state/quick.rs
 #: crates/app/src/state/reception.rs
 #: crates/app/src/state/shown.rs
 msgctxt "mainsettings.video"
@@ -7933,7 +7932,6 @@ msgstr "Plakáty"
 #: crates/app/src/state/film_wall.rs
 #: crates/app/src/state/own_menus.rs
 #: crates/app/src/state/pages.rs
-#: crates/app/src/state/quick.rs
 #: crates/app/src/state/remote.rs
 #: crates/app/src/state/shown.rs
 #: crates/app/src/state/speech.rs
@@ -9399,6 +9397,7 @@ msgctxt "quick.hint"
 msgid "Guide, sound, subtitles, teletext and recording of the running channel"
 msgstr "Průvodce, zvuk, titulky, teletext a nahrávání aktuálního kanálu"
 
+#: crates/app/src/state/own_menus.rs
 #: crates/app/src/state/pages.rs
 #: crates/app/src/state/player.rs
 #: crates/app/src/state/quick.rs
@@ -11123,7 +11122,6 @@ msgstr "Změnit"
 #: crates/app/src/state/own_menus.rs
 #: crates/app/src/state/pages.rs
 #: crates/app/src/state/player.rs
-#: crates/app/src/state/quick.rs
 #: crates/app/src/state/shown.rs
 #: crates/app/src/state/timer_page.rs
 msgctxt "timerlist.name"
@@ -11615,7 +11613,6 @@ msgid "Scanning for UPnP servers"
 msgstr "Hledání serverů UPnP"
 
 #: crates/app/src/state/bindings.rs
-#: crates/app/src/state/own_menus.rs
 msgctxt "usermenu.button_blue"
 msgid "User menu blue"
 msgstr "Modrá uživatelská nabídka"
@@ -11708,11 +11705,6 @@ msgstr ""
 msgctxt "usermenu.name"
 msgid "Name"
 msgstr "Název"
-
-#: crates/app/src/state/own_menus.rs
-msgctxt "usermenu.title_blue"
-msgid "Features"
-msgstr "Funkce"
 
 #: crates/app/src/state/own_menus.rs
 msgctxt "usermenu.title_green"

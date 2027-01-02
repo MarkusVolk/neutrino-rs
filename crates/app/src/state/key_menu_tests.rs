@@ -62,7 +62,7 @@ fn the_infobar_names_the_keys() {
     assert_eq!(s.key_label(Colour::Yellow).unwrap(), s.text("timerlist.name"));
     s.settings.set(table::INFOBAR_BUTTONS_USERTITLE, true);
     assert_eq!(s.key_label(Colour::Yellow).unwrap(), "Mine");
-    assert_eq!(s.info().keys.len(), 4 - usize::from(s.key_label(Colour::Blue).is_none()));
+    assert_eq!(s.info().keys.len(), 4);
 }
 
 #[test]
@@ -93,16 +93,58 @@ fn the_menus_are_put_together() {
     assert!(s.set_key_title(2, "x").contains(&Effect::SaveSettings));
 }
 
+#[test]
+fn blue_is_the_quick_menu() {
+    let Some(mut s) = live("key-blue") else { return };
+    // what the old program has there does not count
+    s.settings.set_raw("usermenu_tv_blue", "10");
+    s.settings.set_raw("personalize_bluebutton", "0");
+    assert_eq!(s.key_label(Colour::Blue).unwrap(), s.text("quick.title"));
+    for can_pip in [false, true] {
+        s.set_can_pip(can_pip);
+        press(&mut s, "blue");
+        let there = orders(&s);
+        assert_eq!(there.contains(&Some(Order::Pip(super::pip::PipOrder::Turn))), can_pip);
+        assert!(there.contains(&Some(Order::Favourite)) && there.contains(&Some(Order::Plugins)));
+        assert!(!there.contains(&Some(Order::Show(&pages::WEB_TV))) && !there.contains(&Some(Order::BackInTime)));
+        assert!(there.iter().flatten().count() <= 17);
+        s.layers.clear();
+    }
+    // lines do not count for the digits
+    press(&mut s, "blue");
+    s.act(Action::Digit(5));
+    assert!(s.screen_text().contains(s.text("AUDIOSelectMenue.head")) && s.layers.len() == 2);
+}
+
+#[test]
+fn the_main_menu_has_it_without_a_blue_key() {
+    let Some(mut s) = live("key-quick") else { return };
+    let title = s.text("quick.title").to_owned();
+    let is_there = |s: &mut State| {
+        s.show_main();
+        let (text, lines) = (s.screen_text(), s.shown_lines());
+        s.layers.clear();
+        let is_listed = lines.iter().any(|(item, _)| item.name == title);
+        assert_eq!(text.contains(&title), is_listed);
+        is_listed
+    };
+    assert!(is_there(&mut s));
+    s.take_keys("KEY_BLUE = command blue\n");
+    assert!(!is_there(&mut s));
+    s.take_keys("KEY_BLUE = mute\n");
+    assert!(is_there(&mut s));
+}
+
 /// GUI-PERS-13
 #[test]
 fn a_menu_on_another_key() {
     let Some(mut s) = live("own-menu") else { return };
     assert!(press(&mut s, "menu-1").is_empty() && press(&mut s, "menu-9").is_empty());
-    s.show_form(Form::Keys(Some(4)));
+    s.show_form(Form::Keys(Some(3)));
     for order in [KeyOrder::Choose(None), KeyOrder::Put(None, "10".into())] {
-        s.obey(Order::Key(4, order), 0);
+        s.obey(Order::Key(3, order), 0);
     }
-    s.obey(Order::Key(4, KeyOrder::Put(None, "2".into())), 0);
+    s.obey(Order::Key(3, KeyOrder::Put(None, "2".into())), 0);
     assert_eq!(s.settings.file().get("usermenu_own1"), Some("10,2"));
     s.layers.clear();
     press(&mut s, "menu-1");

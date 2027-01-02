@@ -633,6 +633,7 @@ impl State {
             Action::Command(name) => match name.as_str() {
                 "green" => self.show_film_sounds(),
                 "yellow" => self.show_marks(),
+                "blue" => self.show_film_menu(),
                 "subtitles" => self.show_film_subtitles(),
                 "record" => self.record_channel(false),
                 "playlist" => self.show_reel(),
@@ -720,7 +721,7 @@ impl State {
 
     // --- its menus ---
 
-    fn show_film_menu(&mut self) -> Vec<Effect> {
+    pub(super) fn show_film_menu(&mut self) -> Vec<Effect> {
         let entry = |key: &str, order| (MenuItem::entry(self.text(key)), Some(order));
         let mut entries = vec![
             entry("EPGMenu.eventinfo", Order::Command("epg".into())),

@@ -4766,7 +4766,6 @@ msgid "Timezone"
 msgstr "Zeitzone"
 
 #: crates/app/src/state/pages.rs
-#: crates/app/src/state/quick.rs
 #: crates/app/src/state/reception.rs
 #: crates/app/src/state/shown.rs
 msgctxt "mainsettings.video"
@@ -7820,7 +7819,6 @@ msgstr "Wand"
 #: crates/app/src/state/film_wall.rs
 #: crates/app/src/state/own_menus.rs
 #: crates/app/src/state/pages.rs
-#: crates/app/src/state/quick.rs
 #: crates/app/src/state/remote.rs
 #: crates/app/src/state/shown.rs
 #: crates/app/src/state/speech.rs
@@ -9284,6 +9282,7 @@ msgctxt "quick.hint"
 msgid "Guide, sound, subtitles, teletext and recording of the running channel"
 msgstr "Programm, Ton, Untertitel, Teletext und Aufnahme des laufenden Senders"
 
+#: crates/app/src/state/own_menus.rs
 #: crates/app/src/state/pages.rs
 #: crates/app/src/state/player.rs
 #: crates/app/src/state/quick.rs
@@ -11006,7 +11005,6 @@ msgstr "Bearbeiten"
 #: crates/app/src/state/own_menus.rs
 #: crates/app/src/state/pages.rs
 #: crates/app/src/state/player.rs
-#: crates/app/src/state/quick.rs
 #: crates/app/src/state/shown.rs
 #: crates/app/src/state/timer_page.rs
 msgctxt "timerlist.name"
@@ -11498,7 +11496,6 @@ msgid "Scanning for UPnP servers"
 msgstr "Suche nach UPnP-Servern"
 
 #: crates/app/src/state/bindings.rs
-#: crates/app/src/state/own_menus.rs
 msgctxt "usermenu.button_blue"
 msgid "User menu blue"
 msgstr "Benutzermenü 'blau'"
@@ -11591,11 +11588,6 @@ msgstr ""
 msgctxt "usermenu.name"
 msgid "Name"
 msgstr "Name"
-
-#: crates/app/src/state/own_menus.rs
-msgctxt "usermenu.title_blue"
-msgid "Features"
-msgstr "Erweiterungen"
 
 #: crates/app/src/state/own_menus.rs
 msgctxt "usermenu.title_green"

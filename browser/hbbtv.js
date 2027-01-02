@@ -1057,6 +1057,41 @@
 		return out.join('\n');
 	};
 
+	/* the row of colours for a remote control without them, over whatever the
+	 * page shows; `at` is the marked one, below 0 it goes. The look is
+	 * "<ground> <text> <marked ground> <marked text> <name of the end>". */
+	var row = null;
+	window.__neutrinoBar = function (at) {
+		if (row)
+			row.remove();
+		row = null;
+		if (at < 0 || !window.__neutrinoBarLook)
+			return;
+		var look = /^(\S+) (\S+) (\S+) (\S+) (.*)$/.exec(window.__neutrinoBarLook);
+		row = document.createElement('div');
+		row.style.cssText = 'all:initial;visibility:visible;position:fixed;z-index:2147483647;' +
+			'left:0;right:0;bottom:24px;text-align:center;pointer-events:none';
+		/* the styles of the page end here */
+		var box = document.createElement('div');
+		box.style.cssText = 'display:inline-flex;align-items:center;padding:6px;border-radius:12px;' +
+			'font:22px sans-serif;opacity:.9;background:' + look[1];
+		['#c0392b', '#27ae60', '#d4ac0d', '#2e86c1', look[5]].forEach(function (what, i) {
+			var item = document.createElement('div'), is_marked = i == at;
+			item.style.cssText = 'padding:6px 16px;border-radius:8px;color:' + (is_marked ? look[4] : look[2]) +
+				(is_marked ? ';background:' + look[3] : '');
+			if (i < 4) {
+				var dot = document.createElement('div');
+				dot.style.cssText = 'width:22px;height:22px;border-radius:50%;background:' + what;
+				item.appendChild(dot);
+			} else {
+				item.textContent = what;
+			}
+			box.appendChild(item);
+		});
+		row.attachShadow({ mode: 'closed' }).appendChild(box);
+		document.documentElement.appendChild(row);
+	};
+
 	/* an application that ends or removes its player stops the video */
 	window.addEventListener('pagehide', stopCurrent);
 	new MutationObserver(function () {

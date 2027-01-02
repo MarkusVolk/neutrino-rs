@@ -3993,6 +3993,11 @@ msgid "Start"
 msgstr "Démarrer"
 
 #: crates/app/src/state/hbbtv.rs
+msgctxt "hbbtv.end"
+msgid "Quit"
+msgstr "Quitter"
+
+#: crates/app/src/state/hbbtv.rs
 msgctxt "hbbtv.none"
 msgid "This channel has no HbbTV application."
 msgstr "Cette chaîne n'a pas d'application HbbTV."

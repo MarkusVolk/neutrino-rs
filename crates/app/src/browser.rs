@@ -62,6 +62,7 @@ impl Setup {
         set("NEUTRINO_HBBTV_RENDER_NODE", self.render_node.as_ref());
         set("NEUTRINO_HBBTV_KEYS", if self.is_windowed { "forward" } else { "" }.as_ref());
         set("NEUTRINO_HBBTV_START_KEY", launch.start_key.map(|key| key.to_string()).unwrap_or_default().as_ref());
+        set("NEUTRINO_HBBTV_BAR", launch.bar.as_ref());
         let languages = if language == "en" { "en".to_owned() } else { format!("{language},en") };
         set("NEUTRINO_HBBTV_LANGUAGES", languages.as_ref());
         // also without a script it tells a page from an application of the channel
@@ -151,7 +152,7 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let program = dir.join("neutrino-hbbtv");
         let script = "#!/bin/bash\nexec 7<&$NEUTRINO_HBBTV_FD 8>&$NEUTRINO_HBBTV_FD\n\
-            echo \"$1|$2|$NEUTRINO_HBBTV_LANGUAGES|$NEUTRINO_HBBTV_START_KEY|$NEUTRINO_HBBTV_KEYS\" >&8\n\
+            echo \"$1|$2|$NEUTRINO_HBBTV_LANGUAGES|$NEUTRINO_HBBTV_START_KEY|$NEUTRINO_HBBTV_KEYS|$NEUTRINO_HBBTV_BAR\" >&8\n\
             read -r line <&7; echo \"got $line\" >&8\nread -r line <&7\n";
         std::fs::write(&program, script).unwrap();
         std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
@@ -161,12 +162,13 @@ mod tests {
             channel: "1.2.3:One".into(),
             others: String::new(),
             start_key: Some(403),
+            bar: "look".into(),
             own: None,
         };
         let (sender, news) = mpsc::channel();
         let browser = Browser::start(&setup, &launch, "de", None, move |n| sender.send(n).unwrap()).unwrap();
         let next = || news.recv_timeout(Duration::from_secs(5)).unwrap();
-        assert_eq!(next(), News::Said("http://tv.example/|1.2.3:One|de,en|403|forward".into()));
+        assert_eq!(next(), News::Said("http://tv.example/|1.2.3:One|de,en|403|forward|look".into()));
         browser.say("key 28");
         assert_eq!(next(), News::Said("got key 28".into()));
         // the end of the socket ends it

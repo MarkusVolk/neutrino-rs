@@ -36,6 +36,8 @@ pub struct Launch {
     /// All applications of the channel, as one may start another by its number.
     pub others: String,
     pub start_key: Option<u16>,
+    /// How the row of colours looks for a remote without coloured keys; empty with them.
+    pub bar: String,
     /// For the page of a plugin.
     pub own: Option<OwnPage>,
 }
@@ -319,6 +321,7 @@ impl State {
             channel: context(channel),
             others: self.startable().iter().map(one).collect::<Vec<_>>().join(" "),
             start_key: app.autostart.then_some(RED),
+            bar: self.colour_bar(),
             own: None,
         };
         self.layers.clear();
@@ -326,6 +329,17 @@ impl State {
         let mut effects = self.end_shift();
         effects.push(self.launch(app, launch, None));
         effects
+    }
+
+    /// For a remote without coloured keys; the pages of the channels want them.
+    pub(super) fn colour_bar(&self) -> String {
+        if self.profile.has_colours {
+            return String::new();
+        }
+        let theme = &self.skin.theme;
+        let colours = [theme.content[0], theme.content_text, theme.selected[0], theme.selected_text];
+        let colours = colours.map(|colour| format!("#{:06x}", colour & 0xff_ffff)).join(" ");
+        format!("{colours} {}", self.text("hbbtv.end"))
     }
 
     fn launch(&mut self, app: App, launch: Launch, resolver: Option<String>) -> Effect {
@@ -348,6 +362,8 @@ impl State {
             channel: channel.map(context).unwrap_or_default(),
             others: String::new(),
             start_key: None,
+            // other pages know no coloured keys
+            bar: if page.is_app { self.colour_bar() } else { String::new() },
             own: Some(OwnPage { script: page.script, data: page.data, is_app: page.is_app }),
         };
         let app = App { organisation: 0, application: 0, autostart: false, name: page.name, url: page.url };

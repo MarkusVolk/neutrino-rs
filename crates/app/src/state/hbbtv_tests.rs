@@ -60,6 +60,7 @@ fn red_starts_the_application_that_wants_it() {
         channel: "1.1.1:One".into(),
         others: "19.1=http://tv.example/1 19.2=http://tv.example/2".into(),
         start_key: Some(403),
+        bar: s.colour_bar(),
         own: None,
     };
     assert_eq!(red(&mut s), [Effect::Browser(BrowserOrder::Open(1, launch))]);
@@ -73,6 +74,18 @@ fn red_starts_the_application_that_wants_it() {
     s.set_browser(false);
     s.apps_found(vec![app(2, true, "Start")]);
     assert_eq!(red(&mut s), []);
+}
+
+#[test]
+fn the_row_of_colours_is_for_a_remote_without() {
+    let Some(mut s) = with_apps("colour-bar") else { return };
+    let bar = s.colour_bar();
+    let parts: Vec<_> = bar.splitn(5, ' ').collect();
+    assert!(parts.len() == 5 && parts[..4].iter().all(|colour| colour.len() == 7 && colour.starts_with('#')), "{bar}");
+    assert_eq!(parts[4], s.text("hbbtv.end"));
+    s.given_keys = Rc::new(Profile::parse(Profile::INFRARED).unwrap());
+    s.take_keys("");
+    assert_eq!(s.colour_bar(), "");
 }
 
 #[test]
@@ -252,6 +265,7 @@ fn a_plugin_opens_a_page() {
         channel: "1.1.1:One".into(),
         others: String::new(),
         start_key: None,
+        bar: String::new(),
         own: Some(OwnPage { script: "/usr/share/films.js".into(), data: String::new(), is_app: false }),
     };
     assert!(effects.contains(&Effect::LeaveLive));

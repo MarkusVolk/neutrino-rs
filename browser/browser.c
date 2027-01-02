@@ -277,6 +277,76 @@ static void report_input(void)
 	control_send("input");
 }
 
+/* For a remote control without coloured keys: a row with the four colours and
+ * the end, which the menu key or the home key opens. NEUTRINO_HBBTV_BAR is
+ * there for such a remote only and says how it looks. */
+enum { BAR_COLOURS = 4, BAR_END = BAR_COLOURS, BAR_ITEMS };
+#define BAR_SECONDS 8
+
+/* the marked one, or none while the row is not shown */
+static int bar_at = -1;
+static guint bar_timer;
+/* the key that is down belongs to the row, and so does its release */
+static unsigned bar_key_down;
+
+static gboolean bar_timeout(gpointer data);
+
+static void show_bar(int at)
+{
+	char script[64];
+
+	bar_at = at;
+	if (bar_timer)
+		g_source_remove(bar_timer);
+	bar_timer = at < 0 ? 0 : g_timeout_add_seconds(BAR_SECONDS, bar_timeout, NULL);
+	snprintf(script, sizeof(script), "window.__neutrinoBar && window.__neutrinoBar(%d);", at);
+	webkit_web_view_evaluate_javascript(view, script, -1, NULL, NULL, NULL, NULL, NULL);
+}
+
+static gboolean bar_timeout(gpointer data)
+{
+	(void)data;
+	bar_timer = 0;
+	show_bar(-1);
+	return G_SOURCE_REMOVE;
+}
+
+/* whether the key was for the row */
+static gboolean bar_key(unsigned code, int value)
+{
+	if (!g_getenv("NEUTRINO_HBBTV_BAR"))
+		return FALSE;
+	if (value != 1) {
+		if (!bar_key_down || code != bar_key_down)
+			return FALSE;
+		if (!value)
+			bar_key_down = 0;
+		else if (bar_at >= 0 && (code == KEY_LEFT || code == KEY_RIGHT))
+			show_bar((bar_at + (code == KEY_LEFT ? BAR_ITEMS - 1 : 1)) % BAR_ITEMS);
+		return TRUE;
+	}
+	if (code == KEY_POWER)
+		return FALSE;
+	int at = bar_at;
+	if (at < 0) {
+		if (code != KEY_MENU && code != KEY_HOME)
+			return FALSE;
+		show_bar(0);
+	} else if (code == KEY_LEFT || code == KEY_RIGHT) {
+		show_bar((at + (code == KEY_LEFT ? BAR_ITEMS - 1 : 1)) % BAR_ITEMS);
+	} else {
+		show_bar(-1);
+		if (code == KEY_OK || code == KEY_ENTER || code == KEY_SELECT) {
+			if (at == BAR_END)
+				quit("key");
+			else
+				press_key(GINT_TO_POINTER(403 + at));
+		}
+	}
+	bar_key_down = code;
+	return TRUE;
+}
+
 /* a key of the remote control, from the input devices or from Neutrino:
  * value 1 down, 2 held, 0 up, as the input devices give it */
 static void device_key(unsigned code, int value)
@@ -301,6 +371,8 @@ static void device_key(unsigned code, int value)
 			control_send("volume mute");
 		return;
 	}
+	if (bar_key(code, value))
+		return;
 	gboolean leave = FALSE;
 	if (code == KEY_EXIT && exit_is_back) {
 		/* held, it leaves whatever the page does */
@@ -707,6 +779,14 @@ static void add_scripts(WebKitUserContentManager *manager, const char *channel)
 		add_script(manager, script);
 		g_free(script);
 	}
+	const char *bar = g_getenv("NEUTRINO_HBBTV_BAR");
+	if (bar) {
+		GString *script = g_string_new("window.__neutrinoBarLook=");
+		append_js_string(script, bar);
+		g_string_append_c(script, ';');
+		add_script(manager, script->str);
+		g_string_free(script, TRUE);
+	}
 	if (!g_file_get_contents(HBBTV_SCRIPT, &source, NULL, NULL)) {
 		fprintf(stderr, "neutrino-hbbtv: %s missing\n", HBBTV_SCRIPT);
 		return;
@@ -736,6 +816,9 @@ static void load_changed(WebKitWebView *v, WebKitLoadEvent event, gpointer data)
 		else if (strlen(first) != n || strncmp(first, uri, n))
 			exit_is_back = TRUE;
 		typing = FALSE;
+		/* it went with the page before */
+		if (bar_at >= 0)
+			show_bar(-1);
 	}
 	if (event == WEBKIT_LOAD_COMMITTED || event == WEBKIT_LOAD_FINISHED)
 		fprintf(stderr, "neutrino-hbbtv: %s %s\n",

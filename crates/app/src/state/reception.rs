@@ -253,7 +253,7 @@ impl State {
         }
         data.symbols = symbols;
         data.radio = self.radio_lines();
-        let label = |colour| self.key_label(colour).map(|label| (colour, label));
+        let label = |colour| self.key_label(colour).filter(|_| self.profile.has_colours).map(|label| (colour, label));
         data.keys = [Colour::Red, Colour::Green, Colour::Yellow, Colour::Blue].into_iter().filter_map(label).collect();
     }
 

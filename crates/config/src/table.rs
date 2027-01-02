@@ -372,6 +372,7 @@ settings! {
 
     // keybindingmenu.edit
     HBBTV_RED_KEY: Bool = "hbbtv_red_key", Some("keybindingmenu.hbbtv_red"), Kind::Bool { default: true };
+    REMOTE_COLOURS: Bool = "remote_colours", Some("remote.colours"), Kind::Bool { default: true };
     KEY_HOLD_DURATION: Int = "key_hold_duration", Some("keybindingmenu.longkeypress_duration"), Kind::Int { default: 0, min: 0, max: 9999 };
     REPEAT_BLOCKER: Int = "repeat_blocker", Some("keybindingmenu.repeatblock"), Kind::Int { default: 450, min: 0, max: 999 };
     REPEAT_GENERICBLOCKER: Int = "repeat_genericblocker", Some("keybindingmenu.repeatblockgeneric"), Kind::Int { default: 100, min: 0, max: 999 };

@@ -56,6 +56,8 @@ fn a_coloured_key_opens_its_menu() {
 #[test]
 fn the_infobar_names_the_keys() {
     let Some(mut s) = live("key-names") else { return };
+    s.given_keys = Rc::new(Profile::parse(Profile::INFRARED).unwrap());
+    s.take_keys("");
     s.settings.set_raw("usermenu_tv_yellow", "10");
     s.settings.set_raw("usermenu_tv_yellow_text", "Mine");
     s.settings.set(table::INFOBAR_BUTTONS_USERTITLE, false);

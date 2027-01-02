@@ -921,6 +921,14 @@ static MANAGE: Page = Page {
     ],
 };
 
+/// The first start asks for it.
+pub(super) static REMOTE: Page = Page {
+    title: "web.remote.title",
+    icon: "settings",
+    plugins: Integration::List,
+    entries: &[Entry::Value(value(table::REMOTE_COLOURS.info(), "remote.colours_hint"))],
+};
+
 static KEYS: Page = Page {
     title: "mainsettings.keybinding",
     icon: "settings",
@@ -940,6 +948,7 @@ static KEYS: Page = Page {
             Order::Manage(ManageOrder::Load(What::Keys)),
         ),
         Entry::Line,
+        Entry::Value(value(table::REMOTE_COLOURS.info(), "remote.colours_hint")),
         Entry::Value(Value {
             names: &[(0, "options.off")],
             unit: "unit.short.millisecond",

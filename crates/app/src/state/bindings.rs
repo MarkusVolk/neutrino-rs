@@ -139,6 +139,7 @@ impl State {
 
     /// At the start, or from a file. What cannot be read is left out.
     pub fn take_keys(&mut self, file: &str) {
+        self.first_keys = self.keys_of_remote();
         let mut profile = (*self.first_keys).clone();
         for fault in profile.change(file) {
             eprintln!("[keys] {fault}");
@@ -155,11 +156,23 @@ impl State {
         vec![Effect::Keys(self.own_keys()), Effect::Draw]
     }
 
-    /// Whether keys may be held, as the setting says.
-    pub(super) fn take_hold(&mut self) {
-        if self.profile.can_hold != self.wants_hold() {
+    /// What the remote has for keys and whether they may be held, as the settings say.
+    pub(super) fn take_remote(&mut self) {
+        let first = self.keys_of_remote();
+        if first != self.first_keys {
+            let own = self.own_keys();
+            self.first_keys = first;
+            self.take_keys(&own);
+        } else if self.profile.can_hold != self.wants_hold() {
             self.set_keys((*self.profile).clone());
         }
+    }
+
+    fn keys_of_remote(&self) -> Rc<Profile> {
+        if self.settings.get(table::REMOTE_COLOURS) {
+            return self.given_keys.clone();
+        }
+        Rc::new(Profile::parse(Profile::DPAD).expect("it is built in"))
     }
 
     fn wants_hold(&self) -> bool {
@@ -310,6 +323,7 @@ mod tests {
 
     const BLUE: u16 = 401;
     const GAMES: u16 = 417;
+    const HELP: u16 = 138;
 
     fn place(function: &str) -> usize {
         FUNCTIONS.iter().position(|(known, _)| *known == function).unwrap()
@@ -330,19 +344,36 @@ mod tests {
         s.bind_order(BindOrder::Function(place("command screenshot")));
         s.act(Action::Confirm);
         assert!(s.wants_key());
-        let effects = s.key_chosen(press(GAMES));
+        let effects = s.key_chosen(press(HELP));
         assert!(!s.wants_key());
-        assert!(effects.contains(&Effect::Keys("KEY_GAMES = command screenshot\n".into())), "{effects:?}");
-        assert_eq!(s.profile().action(GAMES, false), Some(command("screenshot")));
+        assert!(effects.contains(&Effect::Keys("KEY_HELP = command screenshot\n".into())), "{effects:?}");
+        assert_eq!(s.profile().action(HELP, false), Some(command("screenshot")));
 
         // another function takes the key away
         s.bind_order(BindOrder::Wait(place("command epg")));
-        s.key_chosen(press(GAMES));
-        assert_eq!(s.profile().keys_for(&command("screenshot")), []);
+        s.key_chosen(press(HELP));
+        assert_eq!(s.profile().keys_for(&command("screenshot")), [press(GAMES)]);
         s.bind_order(BindOrder::Reset(false));
         s.act(Action::Left);
         s.act(Action::Confirm);
         assert_eq!(s.own_keys(), "");
+    }
+
+    #[test]
+    fn a_remote_without_colours() {
+        let Some(mut s) = super::super::tests::state("bindings-small") else { return };
+        s.given_keys = Rc::new(Profile::parse(Profile::INFRARED).unwrap());
+        s.take_keys("KEY_GAMES = mute");
+        assert!(s.profile().has_colours && s.quick_has_key());
+        s.set_number(table::REMOTE_COLOURS.info(), 0);
+        assert!(!s.profile().has_colours && !s.quick_has_key());
+        // what the viewer has chosen stays
+        assert_eq!(s.own_keys(), "KEY_GAMES = mute\n");
+        let titles = |s: &State| s.key_lines(None).iter().filter(|(item, _)| item.key.is_some()).count();
+        assert_eq!((titles(&s), s.info().keys.len()), (0, 0));
+        s.set_number(table::REMOTE_COLOURS.info(), 1);
+        assert!(s.profile().has_colours && titles(&s) == 3);
+        assert_eq!(s.profile().action(GAMES, false), Some(Action::Mute));
     }
 
     #[test]

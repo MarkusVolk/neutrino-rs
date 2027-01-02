@@ -269,7 +269,8 @@ impl State {
                 let item = MenuItem { value: self.key_title(at), ..self.named(Self::first_title(at), "ownmenu.hint") };
                 (item, Does::Open(Form::Keys(Some(at))))
             };
-            let mut lines: Vec<Line> = (0..COLOURS.len()).map(line).collect();
+            let colours = if self.profile.has_colours { COLOURS.len() } else { 0 };
+            let mut lines: Vec<Line> = (0..colours).map(line).collect();
             lines.push((
                 MenuItem { name: self.text("ownmenu.others").to_owned(), ..MenuItem::separator() },
                 Does::Nothing,

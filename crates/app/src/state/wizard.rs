@@ -4,7 +4,7 @@ use super::quick::Order;
 use super::*;
 use nn_ui::pictures::Known;
 
-const STEPS: usize = 8;
+const STEPS: usize = 9;
 
 impl State {
     /// `initial` has channel lists that came with the program.
@@ -50,16 +50,17 @@ impl State {
             let has_tuners = self.schedule.as_ref().is_some_and(|s| !s.reach().setup().list.is_empty());
             effects.extend(match step {
                 0 => self.show_page(&pages::LANGUAGE),
-                1 => self.show_page(&pages::KNOWN),
-                2 => self.show_page(&pages::PICTURE),
-                3 => self.show_page(&pages::OSD),
-                4 => self.show_page(&pages::NETWORK),
-                5 if self.initial_channels().is_some() => {
+                1 => self.show_page(&pages::REMOTE),
+                2 => self.show_page(&pages::KNOWN),
+                3 => self.show_page(&pages::PICTURE),
+                4 => self.show_page(&pages::OSD),
+                5 => self.show_page(&pages::NETWORK),
+                6 if self.initial_channels().is_some() => {
                     let text = self.text("wizard.install_settings").to_owned();
                     self.ask(&text, true, Order::InitialChannels)
                 }
-                6 if has_tuners => self.show_tuners(),
-                7 if has_tuners => self.show_scan(),
+                7 if has_tuners => self.show_tuners(),
+                8 if has_tuners => self.show_scan(),
                 _ => Vec::new(),
             });
         }

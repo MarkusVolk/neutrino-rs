@@ -12,6 +12,8 @@ the settings, in the words of the profiles, and only the differences: `KEY_HELP 
 - `key_hold_duration`: 0 is off, and then every key acts when it is pressed. Otherwise a key that means something else
   when held acts when it is let go, which an infrared receiver tells late. The old `longkeypress_duration` is taken over
   once; there 499 was off.
+- `remote_colours` off is for a small remote: the keys are those of the profile `dpad`, no screen shows colours, and what
+  they do is in the options menu, on live TV in the quick menu. The first start asks for it.
 - Without holding, the menu key opens the options of a list; on live TV they are in the main menu.
 - `repeat_blocker` and `repeat_genericblocker` count for all keys that repeat.
 - Holding the help key switches the speech on and off, on all screens, also with holding off.

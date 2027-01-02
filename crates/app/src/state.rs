@@ -493,7 +493,9 @@ pub struct State {
     /// The characters of the display in the front of the box.
     front: Option<usize>,
     /// What the keys do without the changes of the viewer.
+    /// Without those the viewer has chosen; `given_keys` while the remote has coloured keys.
     first_keys: Rc<Profile>,
+    given_keys: Rc<Profile>,
     binding: Option<usize>,
     /// How often the viewer has pressed a key.
     pressed: u64,
@@ -749,6 +751,7 @@ impl State {
             list,
             skin,
             first_keys: profile.clone(),
+            given_keys: profile.clone(),
             profile,
             size,
             screen,

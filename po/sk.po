@@ -9705,6 +9705,16 @@ msgctxt "recordingmenu.zap_on_announce"
 msgid "Zap on recording announce"
 msgstr "Prepnúť na kanál pred začatím nahrávania"
 
+#: crates/config/src/table.rs
+msgctxt "remote.colours"
+msgid "Coloured keys"
+msgstr "Farebné tlačidlá"
+
+#: crates/app/src/state/pages.rs
+msgctxt "remote.colours_hint"
+msgid "Off for a small remote: what they do is then in the options"
+msgstr "Vypnuté pre malý ovládač: ich funkcie sú potom v Možnostiach"
+
 msgctxt "remotebox_add"
 msgid "Add"
 msgstr "pridať"
@@ -13165,6 +13175,7 @@ msgctxt "web.remote.page_title"
 msgid "Remote - Neutrino"
 msgstr "Ovládač - Neutrino"
 
+#: crates/app/src/state/pages.rs
 #: data/usr/share/tuxbox/neutrino/httpd/js/app.js
 #: data/usr/share/tuxbox/neutrino/httpd/js/remote.js
 msgctxt "web.remote.title"
